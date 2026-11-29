@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GLO Studio</title>
-<link rel="icon" href="assets/glo-round.jpg">
+<link rel="icon" href="assets/glo-round.jpg"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GLO Studio"><meta name="theme-color" content="#0b0b0b">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Tamil:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -129,10 +129,18 @@ pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 @media(prefers-reduced-motion:reduce){#toast{transition:none}.ib:active{transform:none}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 .scroll{overflow-x:auto}
+.cosw button{font-size:11px;letter-spacing:.04em;white-space:nowrap}
+header .logo.ccf{height:44px;background:#fff;border-radius:8px;padding:2px 6px}
+.stps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.stps span{width:58px;flex:none}.stps i{flex:1;height:7px;border-radius:4px;background:var(--line)}.stps i.d{background:var(--grn)}.stps i.n{background:var(--gold)}
+.wf{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.wf>b{display:block;margin-bottom:4px}.wf .row{min-height:34px}
+#sheet h3{margin:16px 0 6px}#sheet>.x+.row,#sheet>.x+h2{padding-right:44px}
+@media(max-width:700px){.cosw button{font-size:10px;padding:4px 6px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<script src="ccf.js"></script>
 <script src="app.js"></script>
 </body></html>

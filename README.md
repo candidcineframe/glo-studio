@@ -82,3 +82,26 @@ Your main website on Squarespace is not affected.
 - **Security:** the database only accepts the two signed-in accounts. A staff member on a studio computer could, in theory, change records through the browser's developer tools. Every change is stamped with who did it and when, and backups let you restore anything. Never share the owner password.
 - **Changing the software later:** edit the files and upload them again to GitHub. Any developer who knows HTML and JavaScript can work on it, and Claude can too.
 - **Candid Cine Frame (stage 2):** the same code with `company: 'ccf'` in its own folder and repository. Its data is kept separately under `co/ccf/`.
+
+## Candid Cine Frame (added 29 Nov 2026)
+
+Use the **GLO DIGITAL / CANDID CINE FRAME** switch at the top. Only you and Anusha see the switch.
+
+**First time:**
+1. Upload the new files to GitHub: `index.html`, `app.js`, `ccf.js`, `manifest.json`, `sw.js`, `data/ccf-seed.json` and the new pictures in `assets/`.
+2. Switch to CANDID CINE FRAME and press **Load CCF starter data**. This loads:
+   - the packages and commission rates
+   - the team: Raju PIN 5001, Prakash PIN 5002 (change both in CCF Settings)
+   - drives 01–05 and the WD drives
+   - jobs 689–720
+   - the old jobs still waiting for selection or confirmation
+   - the Austriya ledger
+
+**Raju working from home (CCF only):**
+1. In Supabase, go to **Authentication → Users → Add user**. Enter `harishanth@candidcineframe.com` and a password, and tick Auto confirm.
+2. In the **SQL Editor**, run `setup-ccf.sql`. It links that email to Raju and limits what home logins can see: CCF jobs, the calendar, drives and their own pay only. They get no money, quotations, Austriya or GLO DIGITAL.
+3. Raju opens the app address at home and signs in with that email and password.
+
+To add another home login later, create the user, then run:
+`insert into public.restricted_users (email, staff_id) values ('name@candidcineframe.com','prakash');`
+Use the person's id from the starter data: `harishanth` or `prakash`.

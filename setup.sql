@@ -47,6 +47,13 @@ create policy "customer sends form" on public.forms for insert to anon, authenti
 create policy "studio reads forms"  on public.forms for select to authenticated using (true);
 create policy "studio clears forms" on public.forms for delete to authenticated using (true);
 
+-- 2b. Let the app reach the tables. New Supabase projects (from May 2026) don't do this automatically.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select, insert, delete on public.forms to authenticated;
+grant insert on public.forms to anon;
+grant usage, select on all sequences in schema public to anon, authenticated;
+
 -- 3. Live updates between counter, studio PCs and phones.
 do $$ begin
   begin alter publication supabase_realtime add table public.docs;  exception when duplicate_object then null; end;

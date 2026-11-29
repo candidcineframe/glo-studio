@@ -69,7 +69,7 @@ const Store={mode:'none',db:null,sb:null,session:null,
   async init(){
     if(CFG.supabaseUrl&&CFG.supabaseKey){
       await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
-      this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+      this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'glo-auth',lock:async(_n,_t,fn)=>await fn()}});
       this.mode='supabase';const {data}=await this.sb.auth.getSession();this.session=data.session;
       this.sb.auth.onAuthStateChange((_e,s)=>{this.session=s});return;
     }
@@ -86,11 +86,11 @@ const Store={mode:'none',db:null,sb:null,session:null,
   },
   subs:{},
   subscribe(coll,since,cb){
-    const full=BASE+coll;
+    const full=coll.startsWith('co/')?coll:BASE+coll;
     if(this.mode==='claude'){let ref=this.db.collection(full);if(since){try{ref=ref.where('ts','>=',since)}catch(e){}}
       ref.onSnapshot(s=>{const L=(s&&s.docs)||[];cb(L.map(d=>({...(typeof d.data==='function'?d.data():d.data),id:d.id})))},e=>{console.warn(e);setOnline(false)});return}
     if(this.mode==='supabase'){const rows=new Map();this.subs[full]={rows,cb,since};
-      const load=async()=>{rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(error){console.warn(error);setOnline(false);break}for(const r of data)rows.set(r.path,r.data);if(data.length<1000)break}
+      const load=async()=>{rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(error){console.warn(error);Store.err=error;setOnline(false);render();return}for(const r of data)rows.set(r.path,r.data);if(data.length<1000)break}
         cb([...rows].map(([p,d])=>({...d,id:p.split('/').pop()})));};
       this.subs[full].load=load;load();return}
     const all=JSON.parse(ls.get('gloLocal')||'{}');cb(Object.entries(all).filter(([p])=>p.startsWith(full+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})));
@@ -130,7 +130,7 @@ async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   applyLocal(coll,id,clean);schedule();
   const path=BASE+coll+'/'+id;
-  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
+  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
 }
 const del=(coll,id)=>put(coll,id,null);
 async function flushQ(){
@@ -138,6 +138,9 @@ async function flushQ(){
   for(const w of Q.slice()){try{await Store.write(w.p,w.d);Q.shift();saveQ()}catch(e){setOnline(false);return}}
   setOnline(true);toast('Back online — all saved');
 }
+async function writeRaw(path,data){try{await Store.write(path,data);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data});saveQ();setOnline(false)}}
+let restrictedSid=null,coView=ls.get('gloCo')||'gd';
+const inCCF=()=>me&&(me.co==='ccf'||(coView==='ccf'&&(me.role==='owner'||me.role==='accountant')));
 function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
 window.addEventListener('online',flushQ);setInterval(flushQ,20000);
 let rt=null,pending=false;
@@ -266,12 +269,23 @@ function render(){
   const app=$('#app');
   if(!ready){app.innerHTML='<main><p class="mut">Opening GLO Studio…</p></main>';return}
   if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
-  if(!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Load the GLO DIGITAL price list, staff, suppliers and settings to start.</p><button class="btn pri big" data-a="seed">Load starter data</button></main>`;return}
+  if(restrictedSid){
+    if(!me){const m=window.CCF&&CCF.member(restrictedSid);if(m)me={...m,role:'ccf',co:'ccf'};else{app.innerHTML=`<main class="login"><img class="round" src="assets/ccf-logo.jpg" alt=""><p class="mut">${window.CCF&&CCF.loaded()?'This email is not linked to a Candid Cine Frame team member. Ask the owner.':'Opening Candid Cine Frame…'}</p><button class="lnk" data-a="signout">Sign out</button></main>`;return}}
+  }
+  if(!restrictedSid&&Store.err&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>Can't reach the database</h1><p class="mut">Your data is safe. The software could not read from Supabase, so nothing is shown. Send this message to Claude:</p><pre class="msg" style="text-align:left;white-space:pre-wrap">${esc((Store.err.code||'')+' '+(Store.err.message||Store.err)+(Store.err.hint?' — '+Store.err.hint:''))}</pre><button class="btn pri" onclick="location.reload()">Try again</button></main>`;return}
+  if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Load the GLO DIGITAL price list, staff, suppliers and settings to start.</p><button class="btn pri big" data-a="seed">Load starter data</button></main>`;return}
+  if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
   if(!me){app.innerHTML=vLogin();return}
+  const cosw=(me.role==='owner'||me.role==='accountant')?`<div class="lang cosw" role="group" aria-label="Company"><button data-a="co" data-v="gd" class="${coView!=='ccf'?'on':''}">GLO DIGITAL</button><button data-a="co" data-v="ccf" class="${coView==='ccf'?'on':''}">CANDID CINE FRAME</button></div>`:'';
+  const meBox=`<div class="me">${cosw}${inCCF()?'':`<div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div>`}<span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b><button class="lnk" data-a="logout">${restrictedSid?'Sign out':T('Switch user')}</button></div>`;
+  if(inCCF()&&window.CCF){
+    const ct=CCF.tabs();if(!ct.find(t=>t[0]===CCF.ui.tab))CCF.ui.tab=ct[0][0];
+    app.innerHTML=`<header class="ccfh"><img class="logo ccf" src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
+    <div class="strip" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header><img class="logo" src="assets/glo-wordmark.png" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
   <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}</a>`).join('')}</nav>
-  <div class="me"><div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div><span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b><button class="lnk" data-a="logout">${T('Switch user')}</button></div></header>
+  ${meBox}</header>
   <div class="strip" id="strip">${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
   if(ui.tab==='counter')drawPick();
@@ -280,7 +294,7 @@ function render(){
 function strip(c){
   const cp=counterPerson();
   return`<button class="chip c-red" data-a="jf" data-v="late">● ${c.late} ${T('late')}</button><button class="chip c-amb" data-a="jf" data-v="soon">● ${c.soon} ${T('due soon')}</button><button class="chip c-grn" data-a="jf" data-v="ready">● ${c.ready} ${T('ready for pickup')}</button>${c.sel?`<button class="chip c-gry" data-a="jf" data-v="waiting">${c.sel} waiting selection</button>`:''}${c.app?`<button class="chip c-gold" data-a="jf" data-v="apps">${c.app} application${c.app>1?'s':''} to submit</button>`:''}${isMgr()&&c.appr?`<button class="chip c-gold" data-a="approvals">⚑ ${c.appr} discount${c.appr>1?'s':''} to approve</button>`:''}${isMgr()&&c.refund?`<button class="chip c-gold" data-a="goto" data-v="money" data-g="refunds">${c.refund} refund${c.refund>1?'s':''} to approve</button>`:''}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}<span class="sp"></span><span class="chip c-gry">Counter: ${cp?esc(sname(cp)):'free'}</span>`}
-setInterval(()=>{const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(ui.tab==='jobs'&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
+setInterval(()=>{if(inCCF())return;const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(ui.tab==='jobs'&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h)){ui.tab=h;render()}});
 
 /* ================= sign in ================= */
@@ -292,7 +306,7 @@ function vAuth(){
 function vLogin(){
   const R={owner:'Owner',accountant:'Accounts',counter:'Counter',studio:'Studio'};
   return`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>${T("Who's using this computer?")}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
-  <div class="grid">${staff().map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${R[s.role]||''}</small></button>`).join('')}</div>
+  <div class="grid">${staff().map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${R[s.role]||''}</small></button>`).join('')}${window.CCF?CCF.team().filter(t=>t.role!=='owner').map(t=>`<button class="ib who" data-a="pickc" data-id="${esc(t.id)}">${esc(t.name)}<small>Candid Cine Frame</small></button>`).join(''):''}</div>
   ${Store.mode==='supabase'?'<p style="margin-top:24px"><button class="lnk" data-a="signout">Sign this device out</button></p>':''}</main>`;
 }
 function askPin(sid,title,cb){
@@ -921,7 +935,7 @@ function sNums(){const s=set(),n=nextSeq();
   ${isOwner()?`<div class="g3"><label>New series prefix<input id="np" placeholder="e.g. GD27-"></label><button class="btn dang" data-a="newseries">Start new series</button></div>`:'<p class="mut">Only the owner can start a new series.</p>'}</div>`}
 
 /* ================= modal ================= */
-function modal(h){modalLive=false;$('#sheet').innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
+function modal(h){modalLive=false;const sh=$('#sheet');sh.oninput=sh.onchange=sh.onclick=null;sh.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';modalLive=false;if(pending){pending=false;render()}}
 async function viewFile(ref,type){
   try{const u=await Store.fileUrl(ref);if(!u)return toast('File not found');
@@ -939,10 +953,12 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
   const A={
     close:closeModal,
-    seed:async()=>{b.disabled=true;b.textContent='Loading…';try{const d=await (await fetch('data/seed.json',{cache:'no-store'})).json();for(const[k,v]of Object.entries(d)){const[c,i]=k.split('/');await put(c,i,v)}toast('Starter data loaded');setTimeout(()=>{for(const k in Store.subs)Store.subs[k].load&&Store.subs[k].load()},500)}catch(x){toast('Could not load: '+x.message);b.disabled=false}},
+    seed:async()=>{if(Store.err||(S.cfg.staff||[]).length){toast('Starter data not loaded — the database already has data or cannot be reached');return}b.disabled=true;b.textContent='Loading…';try{const d=await (await fetch('data/seed.json',{cache:'no-store'})).json();for(const[k,v]of Object.entries(d)){const[c,i]=k.split('/');await put(c,i,v)}toast('Starter data loaded');setTimeout(()=>{for(const k in Store.subs)Store.subs[k].load&&Store.subs[k].load()},500)}catch(x){toast('Could not load: '+x.message);b.disabled=false}},
     lang:()=>{lang=v;ls.set('gloLang',v);render()},
     pick:()=>askPin(id,null,()=>{me=staffById(id);ls.set('gloMe',id);ui.tab=me.role==='studio'?'jobs':me.role==='accountant'?'dash':'counter';render()}),
-    logout:()=>{if(Store.mode==='supabase'&&Store.session&&Store.session.user.email===CFG.ownerEmail){Store.sb.auth.signOut();me=null;render();return}me=null;ls.set('gloMe',null);render()},
+    pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);const go=()=>{if(String($('#pin').value)===String(m.pin||'')){closeModal();me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id);render()}else{toast('Wrong PIN');$('#pin').value=''}};$('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50)},
+    co:()=>{coView=v;ls.set('gloCo',v);render()},
+    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(Store.mode==='supabase'&&Store.session&&Store.session.user.email===CFG.ownerEmail){Store.sb.auth.signOut();me=null;render();return}me=null;ls.set('gloMe',null);render()},
     signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
     cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
     arrange:()=>{ui.arr=!ui.arr;render()},
@@ -1046,7 +1062,10 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.id;
-  if(f==='authf'){const {error}=await Store.sb.auth.signInWithPassword({email:$('#ae').value.trim(),password:$('#ap').value});if(error){toast('Sign-in failed: '+error.message);return}const {data}=await Store.sb.auth.getSession();Store.session=data.session;afterAuth();return}
+  if(f==='authf'){const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Signing in…';
+    try{const r=await Promise.race([Store.sb.auth.signInWithPassword({email:$('#ae').value.trim(),password:$('#ap').value}),new Promise((_,no)=>setTimeout(()=>no(new Error('No answer from the server — check the internet and try again')),20000))]);
+      if(r.error)throw r.error;Store.session=r.data.session;ready=false;render();afterAuth();}
+    catch(er){toast('Sign-in failed: '+er.message);btn.disabled=false;btn.textContent='Sign in'}return}
   if(f==='stf'){const g=k=>$('#s_'+k).value.trim(),lines=k=>$('#s_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean);
     saveSet({studio:g('studio'),legal:g('legal'),address:g('address'),phones:g('phones'),whatsapp:g('whatsapp'),email:g('email'),ownerPhone:g('ownerPhone'),startTime:g('startTime')||'09:00',leaveLimit:num(g('leaveLimit'))||5,discount:{staff:num(g('dstaff')),accountant:num(g('dacc'))},expCats:lines('expCats'),
       policies:{photo:$('#p_photo').value.trim(),frame:$('#p_frame').value.trim(),refund:$('#p_refund').value.trim()},policiesTa:{photo:$('#pt_photo').value.trim(),frame:$('#pt_frame').value.trim(),refund:$('#pt_refund').value.trim()}});toast('Saved')}
@@ -1054,19 +1073,24 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('click',e=>{if(e.target.id==='ccgo'){const d=ui.date||todayK(),x=drawerOf(d);const id=(x.close&&x.close.id)||uid();put('cash',id,{type:'close',date:d,ts:nowISO(),counted:num($('#cc').value),expected:x.expected,by:me.id});toast('Day closed')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('on'))closeModal()});
 
+/* ================= shared with ccf.js ================= */
+const API={Store,writeRaw,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
   for(const o of S.orders)if(o.app&&o.app.fields&&o.ts<cut)put('orders',o.id,{...o,app:{...o.app,fields:null,purged:true}});
 }
-let started=false;
-function afterAuth(){
+let started=false,pendingCcf=null;
+async function afterAuth(){
   if(started)return;started=true;
+  if(Store.mode==='supabase'&&Store.session&&Store.session.user.email!==CFG.ownerEmail){try{const {data}=await Store.sb.from('restricted_users').select('staff_id,company').eq('email',Store.session.user.email.toLowerCase()).maybeSingle();if(data&&data.staff_id)restrictedSid=data.staff_id}catch(e){}}
+  if(window.CCF)CCF.start(API);
+  if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
   const since=d=>new Date(Date.now()-d*864e5).toISOString();
   let firstCfg=true;
   Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=d.id==='settings'?d:(d.list||[]);
-    if(firstCfg){firstCfg=false;ready=true;const id=ls.get('gloMe');if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail)me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id)me=staffById(id)||null}
-    else if(me)me=staffById(me.id)||null;schedule()});
+    if(firstCfg){firstCfg=false;ready=true;const id=ls.get('gloMe');if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail)me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
+    else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
   arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
