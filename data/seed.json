@@ -1,0 +1,1606 @@
+{
+ "cfg/items": {
+  "list": [
+   {
+    "id": "i001",
+    "name": "Passport photo 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": false,
+    "tn": "பாஸ்போர்ட் புகைப்படம் 35×45 (4 பிரதி + படம்)",
+    "short": "Passport photo",
+    "ord": 1
+   },
+   {
+    "id": "i002",
+    "name": "Passport extra 4 copies",
+    "cat": "photos",
+    "price": 500,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "பாஸ்போர்ட் மேலதிக 4 பிரதிகள்",
+    "ord": 2
+   },
+   {
+    "id": "i003",
+    "name": "Passport extra copies (EXT+)",
+    "cat": "photos",
+    "price": 600,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "பாஸ்போர்ட் மேலதிக பிரதிகள்",
+    "ord": 3
+   },
+   {
+    "id": "i004",
+    "name": "Passport online acknowledgement",
+    "cat": "ack",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": true,
+    "tn": "பாஸ்போர்ட் ஆன்லைன் ஒப்புகை",
+    "gov": true,
+    "form": "passport",
+    "short": "Passport acknowledgement",
+    "ord": 4
+   },
+   {
+    "id": "i005",
+    "name": "NIC online acknowledgement",
+    "cat": "ack",
+    "price": 400,
+    "kind": "photo",
+    "ta": 30,
+    "pin": true,
+    "tn": "அடையாள அட்டை ஆன்லைன் ஒப்புகை",
+    "gov": true,
+    "form": "nic",
+    "short": "NIC acknowledgement",
+    "addWith": "i100",
+    "ord": 5
+   },
+   {
+    "id": "i006",
+    "name": "Postal ID (2 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "தபால் அடையாள அட்டை (2 பிரதி + படம்)",
+    "ord": 6
+   },
+   {
+    "id": "i007",
+    "name": "Stamp size 25×35 (6 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "முத்திரை அளவு 25×35 (6 பிரதி + படம்)",
+    "ord": 7
+   },
+   {
+    "id": "i008",
+    "name": "Visa – UK 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": true,
+    "tn": "விசா – UK 35×45 (4 பிரதி + படம்)",
+    "ord": 8
+   },
+   {
+    "id": "i009",
+    "name": "Visa – Schengen 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": true,
+    "tn": "விசா – Schengen 35×45 (4 பிரதி + படம்)",
+    "ord": 9
+   },
+   {
+    "id": "i010",
+    "name": "Visa – Canada 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": false,
+    "tn": "விசா – Canada 35×45 (4 பிரதி + படம்)",
+    "ord": 10
+   },
+   {
+    "id": "i011",
+    "name": "Visa – Japan 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": false,
+    "tn": "விசா – Japan 35×45 (4 பிரதி + படம்)",
+    "ord": 11
+   },
+   {
+    "id": "i012",
+    "name": "Visa – India 2×2 in (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": false,
+    "tn": "விசா – India 2×2 in (4 பிரதி + படம்)",
+    "ord": 12
+   },
+   {
+    "id": "i013",
+    "name": "Visa – USA 2×2 in (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "pin": false,
+    "tn": "விசா – USA 2×2 in (4 பிரதி + படம்)",
+    "ord": 13
+   },
+   {
+    "id": "i014",
+    "name": "Visa – other 35×45 (4 copies + image)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "விசா – other 35×45 (4 பிரதி + படம்)",
+    "ord": 14
+   },
+   {
+    "id": "i106",
+    "name": "Visa – China 33×48 (4 copies + image)",
+    "tn": "விசா – சீனா 33×48",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "ord": 15
+   },
+   {
+    "id": "i107",
+    "name": "Visa – Malaysia 35×50 (4 copies + image)",
+    "tn": "விசா – மலேசியா 35×50",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "ord": 16
+   },
+   {
+    "id": "i108",
+    "name": "Visa – Egypt / Vietnam / Indonesia 40×60 (4 copies + image)",
+    "tn": "விசா – எகிப்து / வியட்நாம் / இந்தோனேசியா 40×60",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "ord": 17
+   },
+   {
+    "id": "i109",
+    "name": "Canada PR 50×70 (4 copies + image)",
+    "tn": "கனடா PR 50×70",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "ord": 18
+   },
+   {
+    "id": "i110",
+    "name": "Stamp size 20×25 (copies + image)",
+    "tn": "முத்திரை அளவு 20×25",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "photo",
+    "ta": 30,
+    "ord": 19
+   },
+   {
+    "id": "i111",
+    "name": "Original photo (not resized)",
+    "tn": "அசல் புகைப்படம் (அளவு மாற்றாதது)",
+    "cat": "photos",
+    "price": 1000,
+    "kind": "service",
+    "ta": 10,
+    "allowFree": true,
+    "ord": 20
+   },
+   {
+    "id": "i015",
+    "name": "Visa extra 4 copies",
+    "cat": "photos",
+    "price": 500,
+    "kind": "photo",
+    "ta": 30,
+    "tn": "விசா மேலதிக 4 பிரதிகள்",
+    "ord": 21
+   },
+   {
+    "id": "i016",
+    "name": "Visa – Germany",
+    "cat": "photos",
+    "price": 0,
+    "kind": "photo",
+    "ta": 30,
+    "hidden": true,
+    "tn": "விசா – Germany",
+    "ord": 22
+   },
+   {
+    "id": "i017",
+    "name": "Visa – Malaysia",
+    "cat": "photos",
+    "price": 0,
+    "kind": "photo",
+    "ta": 30,
+    "hidden": true,
+    "tn": "விசா – Malaysia",
+    "ord": 23
+   },
+   {
+    "id": "i018",
+    "name": "Visa – Romania",
+    "cat": "photos",
+    "price": 0,
+    "kind": "photo",
+    "ta": 30,
+    "hidden": true,
+    "tn": "விசா – Romania",
+    "ord": 24
+   },
+   {
+    "id": "i019",
+    "name": "Print 4×6",
+    "cat": "prints",
+    "price": 100,
+    "kind": "print",
+    "ta": 60,
+    "pin": true,
+    "tn": "பிரிண்ட் 4×6",
+    "ord": 25
+   },
+   {
+    "id": "i020",
+    "name": "Print 5×7",
+    "cat": "prints",
+    "price": 400,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 5×7",
+    "ord": 26
+   },
+   {
+    "id": "i021",
+    "name": "Print 6×8",
+    "cat": "prints",
+    "price": 400,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 6×8",
+    "ord": 27
+   },
+   {
+    "id": "i022",
+    "name": "Print 6×10",
+    "cat": "prints",
+    "price": 400,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 6×10",
+    "ord": 28
+   },
+   {
+    "id": "i023",
+    "name": "Print 8×10",
+    "cat": "prints",
+    "price": 500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 8×10",
+    "ord": 29
+   },
+   {
+    "id": "i024",
+    "name": "Print 8×12",
+    "cat": "prints",
+    "price": 500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 8×12",
+    "ord": 30
+   },
+   {
+    "id": "i025",
+    "name": "Print 10×12",
+    "cat": "prints",
+    "price": 700,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 10×12",
+    "ord": 31
+   },
+   {
+    "id": "i026",
+    "name": "Print 10×15",
+    "cat": "prints",
+    "price": 800,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 10×15",
+    "ord": 32
+   },
+   {
+    "id": "i027",
+    "name": "Print 12×12",
+    "cat": "prints",
+    "price": 500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 12×12",
+    "ord": 33
+   },
+   {
+    "id": "i028",
+    "name": "Print 12×15",
+    "cat": "prints",
+    "price": 900,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 12×15",
+    "ord": 34
+   },
+   {
+    "id": "i029",
+    "name": "Print 12×16",
+    "cat": "prints",
+    "price": 1000,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 12×16",
+    "ord": 35
+   },
+   {
+    "id": "i030",
+    "name": "Print 12×18",
+    "cat": "prints",
+    "price": 1000,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 12×18",
+    "ord": 36
+   },
+   {
+    "id": "i031",
+    "name": "Print 16×20",
+    "cat": "prints",
+    "price": 4000,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 16×20",
+    "ord": 37
+   },
+   {
+    "id": "i032",
+    "name": "Print 16×24",
+    "cat": "prints",
+    "price": 4000,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 16×24",
+    "ord": 38
+   },
+   {
+    "id": "i033",
+    "name": "Print 18×24",
+    "cat": "prints",
+    "price": 5000,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 18×24",
+    "ord": 39
+   },
+   {
+    "id": "i034",
+    "name": "Print 20×24",
+    "cat": "prints",
+    "price": 5500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 20×24",
+    "ord": 40
+   },
+   {
+    "id": "i035",
+    "name": "Print 20×30",
+    "cat": "prints",
+    "price": 6500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 20×30",
+    "ord": 41
+   },
+   {
+    "id": "i036",
+    "name": "Print 24×30",
+    "cat": "prints",
+    "price": 7200,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 24×30",
+    "ord": 42
+   },
+   {
+    "id": "i037",
+    "name": "Print 24×36",
+    "cat": "prints",
+    "price": 8200,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 24×36",
+    "ord": 43
+   },
+   {
+    "id": "i038",
+    "name": "Print 24×45",
+    "cat": "prints",
+    "price": 9500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 24×45",
+    "ord": 44
+   },
+   {
+    "id": "i039",
+    "name": "Print 24×48",
+    "cat": "prints",
+    "price": 10500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 24×48",
+    "ord": 45
+   },
+   {
+    "id": "i040",
+    "name": "Print 24×72",
+    "cat": "prints",
+    "price": 16500,
+    "kind": "print",
+    "ta": 60,
+    "pin": false,
+    "tn": "பிரிண்ட் 24×72",
+    "ord": 46
+   },
+   {
+    "id": "i041",
+    "name": "4-up × 2-up print & cut",
+    "cat": "prints",
+    "price": 500,
+    "kind": "print",
+    "ta": 60,
+    "tn": "4-அப் × 2-அப் பிரிண்ட் & வெட்டு",
+    "ord": 47
+   },
+   {
+    "id": "i042",
+    "name": "Full sitting 4×6 + image",
+    "cat": "sittings",
+    "price": 1000,
+    "kind": "sitting",
+    "ta": 1440,
+    "tn": "முழு சிட்டிங் 4×6 + image",
+    "ord": 48
+   },
+   {
+    "id": "i043",
+    "name": "Full sitting 6×8 + image",
+    "cat": "sittings",
+    "price": 1500,
+    "kind": "sitting",
+    "ta": 1440,
+    "tn": "முழு சிட்டிங் 6×8 + image",
+    "ord": 49
+   },
+   {
+    "id": "i044",
+    "name": "Full sitting 8×12 + image",
+    "cat": "sittings",
+    "price": 2000,
+    "kind": "sitting",
+    "ta": 1440,
+    "tn": "முழு சிட்டிங் 8×12 + image",
+    "ord": 50
+   },
+   {
+    "id": "i045",
+    "name": "Full sitting 10×15 + image",
+    "cat": "sittings",
+    "price": 3000,
+    "kind": "sitting",
+    "ta": 1440,
+    "tn": "முழு சிட்டிங் 10×15 + image",
+    "ord": 51
+   },
+   {
+    "id": "i046",
+    "name": "Full sitting 12×15 + image",
+    "cat": "sittings",
+    "price": 3500,
+    "kind": "sitting",
+    "ta": 1440,
+    "tn": "முழு சிட்டிங் 12×15 + image",
+    "ord": 52
+   },
+   {
+    "id": "i047",
+    "name": "Glass frame 4×6",
+    "cat": "frames",
+    "price": 1500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 4×6",
+    "ord": 53
+   },
+   {
+    "id": "i048",
+    "name": "Glass frame 5×7",
+    "cat": "frames",
+    "price": 1800,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 5×7",
+    "ord": 54
+   },
+   {
+    "id": "i049",
+    "name": "Glass frame 6×8",
+    "cat": "frames",
+    "price": 2000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 6×8",
+    "ord": 55
+   },
+   {
+    "id": "i050",
+    "name": "Glass frame 6×10",
+    "cat": "frames",
+    "price": 2500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 6×10",
+    "ord": 56
+   },
+   {
+    "id": "i051",
+    "name": "Glass frame 8×10",
+    "cat": "frames",
+    "price": 2800,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 8×10",
+    "ord": 57
+   },
+   {
+    "id": "i052",
+    "name": "Glass frame 8×12",
+    "cat": "frames",
+    "price": 2800,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 8×12",
+    "ord": 58
+   },
+   {
+    "id": "i053",
+    "name": "Glass frame 10×12",
+    "cat": "frames",
+    "price": 3250,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 10×12",
+    "ord": 59
+   },
+   {
+    "id": "i054",
+    "name": "Glass frame 10×15",
+    "cat": "frames",
+    "price": 3750,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 10×15",
+    "ord": 60
+   },
+   {
+    "id": "i055",
+    "name": "Glass frame 12×15",
+    "cat": "frames",
+    "price": 4000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 12×15",
+    "ord": 61
+   },
+   {
+    "id": "i056",
+    "name": "Glass frame 12×16",
+    "cat": "frames",
+    "price": 4300,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 12×16",
+    "ord": 62
+   },
+   {
+    "id": "i057",
+    "name": "Glass frame 12×18",
+    "cat": "frames",
+    "price": 5000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 12×18",
+    "ord": 63
+   },
+   {
+    "id": "i058",
+    "name": "Glass frame 16×20",
+    "cat": "frames",
+    "price": 6500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 16×20",
+    "ord": 64
+   },
+   {
+    "id": "i059",
+    "name": "Glass frame 16×24",
+    "cat": "frames",
+    "price": 7000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 16×24",
+    "ord": 65
+   },
+   {
+    "id": "i060",
+    "name": "Glass frame 18×24",
+    "cat": "frames",
+    "price": 7000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 18×24",
+    "ord": 66
+   },
+   {
+    "id": "i061",
+    "name": "Glass frame 20×24",
+    "cat": "frames",
+    "price": 7000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 20×24",
+    "ord": 67
+   },
+   {
+    "id": "i062",
+    "name": "Glass frame 20×30",
+    "cat": "frames",
+    "price": 8500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 20×30",
+    "ord": 68
+   },
+   {
+    "id": "i063",
+    "name": "Glass frame 24×30",
+    "cat": "frames",
+    "price": 9000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 24×30",
+    "ord": 69
+   },
+   {
+    "id": "i064",
+    "name": "Glass frame 24×36",
+    "cat": "frames",
+    "price": 9500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 24×36",
+    "ord": 70
+   },
+   {
+    "id": "i065",
+    "name": "Glass frame 24×45",
+    "cat": "frames",
+    "price": 10000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 24×45",
+    "ord": 71
+   },
+   {
+    "id": "i066",
+    "name": "Glass frame 24×48",
+    "cat": "frames",
+    "price": 10000,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 24×48",
+    "ord": 72
+   },
+   {
+    "id": "i067",
+    "name": "Glass frame 24×72",
+    "cat": "frames",
+    "price": 12500,
+    "kind": "frame",
+    "ta": 2880,
+    "tn": "கண்ணாடி பிரேம் 24×72",
+    "ord": 73
+   },
+   {
+    "id": "i068",
+    "name": "Duro frame 4×6",
+    "cat": "frames",
+    "price": 1200,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 4×6",
+    "ord": 74
+   },
+   {
+    "id": "i069",
+    "name": "Duro frame 5×7",
+    "cat": "frames",
+    "price": 1200,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 5×7",
+    "ord": 75
+   },
+   {
+    "id": "i070",
+    "name": "Duro frame 6×8",
+    "cat": "frames",
+    "price": 1500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 6×8",
+    "ord": 76
+   },
+   {
+    "id": "i071",
+    "name": "Duro frame 6×10",
+    "cat": "frames",
+    "price": 1500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 6×10",
+    "ord": 77
+   },
+   {
+    "id": "i072",
+    "name": "Duro frame 8×10",
+    "cat": "frames",
+    "price": 1800,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 8×10",
+    "ord": 78
+   },
+   {
+    "id": "i073",
+    "name": "Duro frame 8×12",
+    "cat": "frames",
+    "price": 2000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 8×12",
+    "ord": 79
+   },
+   {
+    "id": "i074",
+    "name": "Duro frame 10×12",
+    "cat": "frames",
+    "price": 2500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 10×12",
+    "ord": 80
+   },
+   {
+    "id": "i075",
+    "name": "Duro frame 10×15",
+    "cat": "frames",
+    "price": 2800,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 10×15",
+    "ord": 81
+   },
+   {
+    "id": "i076",
+    "name": "Duro frame 12×15",
+    "cat": "frames",
+    "price": 3200,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 12×15",
+    "ord": 82
+   },
+   {
+    "id": "i077",
+    "name": "Duro frame 12×16",
+    "cat": "frames",
+    "price": 3700,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 12×16",
+    "ord": 83
+   },
+   {
+    "id": "i078",
+    "name": "Duro frame 12×18",
+    "cat": "frames",
+    "price": 4000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 12×18",
+    "ord": 84
+   },
+   {
+    "id": "i079",
+    "name": "Duro frame 16×20",
+    "cat": "frames",
+    "price": 5000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 16×20",
+    "ord": 85
+   },
+   {
+    "id": "i080",
+    "name": "Duro frame 16×24",
+    "cat": "frames",
+    "price": 5500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 16×24",
+    "ord": 86
+   },
+   {
+    "id": "i081",
+    "name": "Duro frame 18×24",
+    "cat": "frames",
+    "price": 6000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 18×24",
+    "ord": 87
+   },
+   {
+    "id": "i082",
+    "name": "Duro frame 20×24",
+    "cat": "frames",
+    "price": 6500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 20×24",
+    "ord": 88
+   },
+   {
+    "id": "i083",
+    "name": "Duro frame 20×30",
+    "cat": "frames",
+    "price": 7000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 20×30",
+    "ord": 89
+   },
+   {
+    "id": "i084",
+    "name": "Duro frame 24×30",
+    "cat": "frames",
+    "price": 7500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 24×30",
+    "ord": 90
+   },
+   {
+    "id": "i085",
+    "name": "Duro frame 24×36",
+    "cat": "frames",
+    "price": 8000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 24×36",
+    "ord": 91
+   },
+   {
+    "id": "i086",
+    "name": "Duro frame 24×45",
+    "cat": "frames",
+    "price": 8500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 24×45",
+    "ord": 92
+   },
+   {
+    "id": "i087",
+    "name": "Duro frame 24×48",
+    "cat": "frames",
+    "price": 9000,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 24×48",
+    "ord": 93
+   },
+   {
+    "id": "i088",
+    "name": "Duro frame 24×72",
+    "cat": "frames",
+    "price": 9500,
+    "kind": "frame",
+    "ta": 1440,
+    "tn": "டியூரோ பிரேம் 24×72",
+    "ord": 94
+   },
+   {
+    "id": "i089",
+    "name": "Editing / creation charge",
+    "cat": "design",
+    "price": 500,
+    "kind": "design",
+    "ta": 1440,
+    "tn": "எடிட்டிங் கட்டணம்",
+    "ord": 95
+   },
+   {
+    "id": "i090",
+    "name": "Design time (30 min)",
+    "cat": "design",
+    "price": 500,
+    "kind": "design",
+    "ta": 1440,
+    "tn": "வடிவமைப்பு நேரம் (30 நிமி)",
+    "ord": 96
+   },
+   {
+    "id": "i091",
+    "name": "Photo restoration (quote)",
+    "cat": "design",
+    "price": 0,
+    "kind": "design",
+    "ta": 1440,
+    "variable": true,
+    "tn": "புகைப்பட மீட்டமைப்பு (விலை கூறப்படும்)",
+    "ord": 97
+   },
+   {
+    "id": "i092",
+    "name": "Memorial photo design (quote)",
+    "cat": "design",
+    "price": 0,
+    "kind": "design",
+    "ta": 1440,
+    "variable": true,
+    "tn": "நினைவு புகைப்பட வடிவமைப்பு",
+    "ord": 98
+   },
+   {
+    "id": "i093",
+    "name": "Graphic design (quote)",
+    "cat": "design",
+    "price": 0,
+    "kind": "design",
+    "ta": 1440,
+    "variable": true,
+    "tn": "கிராஃபிக் வடிவமைப்பு",
+    "ord": 99
+   },
+   {
+    "id": "i094",
+    "name": "Photocopy B&W",
+    "cat": "copies",
+    "price": 100,
+    "kind": "service",
+    "ta": 10,
+    "tn": "கருப்பு-வெள்ளை நகல்",
+    "ord": 100
+   },
+   {
+    "id": "i095",
+    "name": "Colour print-out – text",
+    "cat": "copies",
+    "price": 200,
+    "kind": "service",
+    "ta": 10,
+    "tn": "வண்ண பிரிண்ட் – உரை",
+    "ord": 101
+   },
+   {
+    "id": "i096",
+    "name": "Colour print-out – image",
+    "cat": "copies",
+    "price": 400,
+    "kind": "service",
+    "ta": 10,
+    "tn": "வண்ண பிரிண்ட் – படம்",
+    "ord": 102
+   },
+   {
+    "id": "i097",
+    "name": "Colour print-out – text & image",
+    "cat": "copies",
+    "price": 300,
+    "kind": "service",
+    "ta": 10,
+    "tn": "வண்ண பிரிண்ட் – உரை & படம்",
+    "ord": 103
+   },
+   {
+    "id": "i098",
+    "name": "Scan & email",
+    "cat": "copies",
+    "price": 200,
+    "kind": "service",
+    "ta": 10,
+    "tn": "ஸ்கேன் & மின்னஞ்சல்",
+    "ord": 104
+   },
+   {
+    "id": "i099",
+    "name": "Application form print",
+    "cat": "copies",
+    "price": 200,
+    "kind": "service",
+    "ta": 10,
+    "tn": "விண்ணப்பப் படிவம் பிரிண்ட்",
+    "ord": 105
+   },
+   {
+    "id": "i100",
+    "name": "Envelope",
+    "cat": "copies",
+    "price": 100,
+    "kind": "service",
+    "ta": 10,
+    "tn": "கடித உறை",
+    "ord": 106
+   },
+   {
+    "id": "i101",
+    "name": "Service charge",
+    "cat": "copies",
+    "price": 100,
+    "kind": "service",
+    "ta": 10,
+    "tn": "சேவைக் கட்டணம்",
+    "ord": 107
+   },
+   {
+    "id": "i102",
+    "name": "Lamination",
+    "cat": "copies",
+    "price": 0,
+    "kind": "service",
+    "ta": 60,
+    "hidden": false,
+    "tn": "லேமினேஷன்",
+    "variable": true,
+    "ord": 108
+   },
+   {
+    "id": "i103",
+    "name": "Mug printing",
+    "cat": "copies",
+    "price": 0,
+    "kind": "service",
+    "ta": 60,
+    "hidden": true,
+    "ord": 109
+   },
+   {
+    "id": "i104",
+    "name": "Album",
+    "cat": "copies",
+    "price": 0,
+    "kind": "service",
+    "ta": 60,
+    "hidden": true,
+    "ord": 110
+   },
+   {
+    "id": "i105",
+    "name": "Video edit",
+    "cat": "copies",
+    "price": 0,
+    "kind": "service",
+    "ta": 60,
+    "hidden": true,
+    "ord": 111
+   }
+  ]
+ },
+ "cfg/staff": {
+  "list": [
+   {
+    "id": "owner",
+    "name": "Vasanth",
+    "role": "owner",
+    "skills": [],
+    "pin": "1000",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "anusha",
+    "name": "Anusha",
+    "role": "accountant",
+    "skills": [],
+    "pin": "2000",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "monisha",
+    "name": "Monisha",
+    "role": "counter",
+    "skills": [
+     "counter"
+    ],
+    "pin": "3001",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "mathusha",
+    "name": "Mathusha",
+    "role": "counter",
+    "skills": [
+     "counter"
+    ],
+    "pin": "3002",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "zambra",
+    "name": "Zambra",
+    "role": "studio",
+    "skills": [
+     "photo",
+     "design"
+    ],
+    "pin": "4001",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "sagithyan",
+    "name": "Sagithyan",
+    "role": "studio",
+    "skills": [
+     "photo",
+     "design",
+     "framing"
+    ],
+    "pin": "4002",
+    "basic": 0,
+    "active": true
+   },
+   {
+    "id": "dilukshan",
+    "name": "Dilukshan",
+    "role": "studio",
+    "skills": [
+     "framing",
+     "counter",
+     "photo"
+    ],
+    "pin": "4003",
+    "basic": 0,
+    "active": true
+   }
+  ]
+ },
+ "cfg/suppliers": {
+  "list": [
+   {
+    "id": "s01",
+    "name": "A4 Paper"
+   },
+   {
+    "id": "s02",
+    "name": "Abans"
+   },
+   {
+    "id": "s03",
+    "name": "Asian Computer Forms"
+   },
+   {
+    "id": "s04",
+    "name": "V. Ariaratnam & Co (Chartered Accountants)"
+   },
+   {
+    "id": "s05",
+    "name": "Cleaning Services"
+   },
+   {
+    "id": "s06",
+    "name": "Colombo Super Mart"
+   },
+   {
+    "id": "s07",
+    "name": "Company Maintenance"
+   },
+   {
+    "id": "s08",
+    "name": "DIGIMAX"
+   },
+   {
+    "id": "s09",
+    "name": "Elcardo – Door Repair"
+   },
+   {
+    "id": "s10",
+    "name": "EPF"
+   },
+   {
+    "id": "s11",
+    "name": "ETF"
+   },
+   {
+    "id": "s12",
+    "name": "Fancy Museum"
+   },
+   {
+    "id": "s13",
+    "name": "SMA Hardware & Electricals"
+   },
+   {
+    "id": "s14",
+    "name": "HIKVISION – Advanced Digital Tech",
+    "phone": "0767041242"
+   },
+   {
+    "id": "s15",
+    "name": "Camera Second Option (Jaffna-CSOJ)"
+   },
+   {
+    "id": "s16",
+    "name": "Jeya Mohan – Accounting & Management"
+   },
+   {
+    "id": "s17",
+    "name": "Lakdam Technologies",
+    "phone": "0777743680"
+   },
+   {
+    "id": "s18",
+    "name": "Counthits Accounting (Luxman)"
+   },
+   {
+    "id": "s19",
+    "name": "M I Mohideen"
+   },
+   {
+    "id": "s20",
+    "name": "M. M. Muharis"
+   },
+   {
+    "id": "s21",
+    "name": "M. Z. M. Rizwie"
+   },
+   {
+    "id": "s22",
+    "name": "Maaya Studio",
+    "phone": "0775562020"
+   },
+   {
+    "id": "s23",
+    "name": "Ceylon Electricity Board"
+   },
+   {
+    "id": "s24",
+    "name": "National Water Supply"
+   },
+   {
+    "id": "s25",
+    "name": "New Amman"
+   },
+   {
+    "id": "s26",
+    "name": "Osin Enterprises"
+   },
+   {
+    "id": "s27",
+    "name": "P Stalin"
+   },
+   {
+    "id": "s28",
+    "name": "Pick Me"
+   },
+   {
+    "id": "s29",
+    "name": "Pick N Pack"
+   },
+   {
+    "id": "s30",
+    "name": "PLUSS INT PVT LTD"
+   },
+   {
+    "id": "s31",
+    "name": "Pulasthi Hewamanna"
+   },
+   {
+    "id": "s32",
+    "name": "R. T. Trading"
+   },
+   {
+    "id": "s33",
+    "name": "Roselands"
+   },
+   {
+    "id": "s34",
+    "name": "Samanala Frames",
+    "phone": "0312224515",
+    "frame": true,
+    "lead": "weekday:4"
+   },
+   {
+    "id": "s35",
+    "name": "Saravana Radio & Electricals",
+    "phone": "0112556626"
+   },
+   {
+    "id": "s36",
+    "name": "Seya Color Lab"
+   },
+   {
+    "id": "s37",
+    "name": "Sri Lanka Telecom"
+   },
+   {
+    "id": "s38",
+    "name": "Thillai Digital Pvt Ltd"
+   },
+   {
+    "id": "s39",
+    "name": "U N Holdings Pvt Ltd",
+    "phone": "0777890532"
+   },
+   {
+    "id": "s40",
+    "name": "Unity PC System"
+   },
+   {
+    "id": "s41",
+    "name": "Venu Ref Cool",
+    "phone": "0771115399"
+   },
+   {
+    "id": "s42",
+    "name": "Watsans"
+   },
+   {
+    "id": "s43",
+    "name": "Yadhu Frame",
+    "phone": "0767484903",
+    "frame": true,
+    "lead": "days:2"
+   }
+  ]
+ },
+ "cfg/settings": {
+  "studio": "GLO DIGITAL STUDIO",
+  "legal": "GLO DIGITAL (Pvt) Ltd",
+  "address": "118A, Galle Road, Wellawatte, Colombo 06",
+  "phones": "011 250 2182 · 077 300 0873",
+  "whatsapp": "077 696 0118",
+  "email": "glodigitalstudio@gmail.com",
+  "prefix": "GD-",
+  "startTime": "09:00",
+  "leaveLimit": 5,
+  "expCats": [
+   "Frames & framing",
+   "Printing & lab",
+   "Paper & ink",
+   "Electricity",
+   "Water",
+   "Telephone & internet",
+   "Rent",
+   "Salaries",
+   "EPF / ETF",
+   "Commissions",
+   "Staff tea & food",
+   "Stationery",
+   "Cleaning",
+   "Repairs & maintenance",
+   "Renovation & equipment",
+   "Transport & delivery",
+   "Accountant fees",
+   "Advertising",
+   "Bank charges",
+   "Taxes",
+   "Other"
+  ],
+  "policies": {
+   "photo": "We don't store your photos. Your digital copy has been sent to you — please save it.",
+   "frame": "Please collect your frame within two months of the ready date.",
+   "refund": "Advances are non-refundable once work has started, as frames and materials are ordered for you. Refunds are given only if we miss the promised time or make an error, and are paid by bank transfer within 3 working days."
+  },
+  "groups": [
+   {
+    "id": "photos",
+    "name": "Passport-size & Visa photos",
+    "tn": "பாஸ்போர்ட் & விசா புகைப்படங்கள்",
+    "icon": "id"
+   },
+   {
+    "id": "prints",
+    "name": "Prints",
+    "tn": "பிரிண்ட்கள்",
+    "icon": "print"
+   },
+   {
+    "id": "frames",
+    "name": "Frames",
+    "tn": "பிரேம்கள்",
+    "icon": "frame"
+   },
+   {
+    "id": "design",
+    "name": "Editing & Graphic works",
+    "tn": "எடிட்டிங் & கிராஃபிக்",
+    "icon": "design"
+   },
+   {
+    "id": "sittings",
+    "name": "Studio sittings",
+    "tn": "ஸ்டுடியோ சிட்டிங்",
+    "icon": "camera"
+   },
+   {
+    "id": "copies",
+    "name": "Copies & Scans",
+    "tn": "நகல் & ஸ்கேன்",
+    "icon": "copy"
+   }
+  ],
+  "heroes": [
+   "i001",
+   "i004",
+   "i005"
+  ],
+  "layout": {
+   "size": "M",
+   "billSide": "right"
+  },
+  "counterOrder": [
+   "monisha",
+   "mathusha",
+   "dilukshan"
+  ],
+  "discount": {
+   "staff": 5,
+   "accountant": 10
+  },
+  "ownerPhone": "",
+  "recurring": [
+   {
+    "name": "Electricity (CEB)",
+    "cat": "Electricity",
+    "sup": "s23",
+    "day": 15
+   },
+   {
+    "name": "Water",
+    "cat": "Water",
+    "sup": "s24",
+    "day": 15
+   },
+   {
+    "name": "SLT 011 250 2182",
+    "cat": "Telephone & internet",
+    "sup": "s37",
+    "day": 15
+   },
+   {
+    "name": "SLT 011 208 1657",
+    "cat": "Telephone & internet",
+    "sup": "s37",
+    "day": 15
+   },
+   {
+    "name": "Samanala Frames monthly bill",
+    "cat": "Frames & framing",
+    "sup": "s34",
+    "day": 5
+   }
+  ],
+  "policiesTa": {
+   "photo": "நாங்கள் உங்கள் புகைப்படங்களைச் சேமித்து வைப்பதில்லை. டிஜிட்டல் பிரதி உங்களுக்கு அனுப்பப்பட்டுள்ளது — தயவுசெய்து சேமித்துக் கொள்ளவும்.",
+   "frame": "தயாரான நாளிலிருந்து இரண்டு மாதங்களுக்குள் உங்கள் பிரேமை எடுத்துச் செல்லவும்.",
+   "refund": "வேலை தொடங்கிய பின் முன்பணம் திருப்பித் தரப்படாது. நாங்கள் வாக்களித்த நேரத்தைத் தவறவிட்டால் அல்லது எங்கள் தவறு என்றால் மட்டுமே பணம் திருப்பித் தரப்படும்; 3 வேலை நாட்களுக்குள் வங்கி மூலம் செலுத்தப்படும்."
+  }
+ },
+ "roster/2026-12": {
+  "leave": {
+   "mathusha": [
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-30",
+    "2026-12-31"
+   ],
+   "monisha": [
+    "2026-12-13",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26"
+   ],
+   "zambra": [
+    "2026-12-06",
+    "2026-12-13",
+    "2026-12-20",
+    "2026-12-23",
+    "2026-12-27"
+   ],
+   "sagithyan": [
+    "2026-12-05",
+    "2026-12-12",
+    "2026-12-19",
+    "2026-12-26"
+   ],
+   "dilukshan": [
+    "2026-12-06",
+    "2026-12-13",
+    "2026-12-20",
+    "2026-12-23",
+    "2026-12-27"
+   ]
+  },
+  "approved": false
+ }
+}

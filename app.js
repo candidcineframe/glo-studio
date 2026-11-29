@@ -1,0 +1,1082 @@
+/* GLO Studio — studio management software for GLO DIGITAL (Pvt) Ltd
+   Runs on Supabase (own hosting) or inside a Claude artifact (preview).
+   Plain HTML/CSS/JavaScript — no build step. */
+{
+/* ================= utils ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const rs=n=>'Rs. '+Math.round(num(n)).toLocaleString('en-LK');
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const dkey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mkey=d=>dkey(d).slice(0,7);
+const todayK=()=>dkey(new Date());
+const nowISO=()=>new Date().toISOString();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+const fmtT=s=>s?new Date(s).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):'';
+const fmtD=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
+const fmtDY=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
+const fmtDT=s=>s?(dkey(s)===todayK()?T('Today')+' ':fmtD(s)+', ')+fmtT(s):'—';
+const monL=m=>new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const toLocalInput=d=>{d=new Date(d);return dkey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const digits=p=>String(p||'').replace(/\D/g,'');
+const waNum=p=>{let d=digits(p);if(d.startsWith('00'))d=d.slice(2);if(d.length===10&&d[0]==='0')d='94'+d.slice(1);else if(d.length===9&&d[0]==='7')d='94'+d;return d};
+const mins=m=>m<60?Math.round(m)+' min':m<1440?(m/60).toFixed(m%60?1:0)+' h':(m/1440).toFixed(1)+' days';
+const sum=(a,f)=>a.reduce((s,x)=>s+num(f(x)),0);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+function addDays(d,n,h){d=new Date(d);d.setDate(d.getDate()+n);if(h!=null)d.setHours(h,0,0,0);return d}
+const fyOf=d=>{d=new Date(d);const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y};
+const fyLabel=y=>`${y}/${String(y+1).slice(2)} (1 Apr ${y} – 31 Mar ${y+1})`;
+
+/* ================= language ================= */
+let lang=ls.get('gloLang')||'en';
+const TA={'New bill':'புதிய பில்','Customer phone':'வாடிக்கையாளர் தொலைபேசி','No number':'எண் இல்லை','Total':'மொத்தம்','Cash':'பணம்','Card':'அட்டை','Transfer':'வங்கி மாற்றம்','Paying now (Rs.)':'இப்போது செலுத்துவது (Rs.)','Balance':'மீதி','Ready by':'தயாராகும் நேரம்','Assign to':'பொறுப்பாளர்','Order number':'ஆர்டர் எண்','Search items':'பொருட்களைத் தேடு','All groups':'அனைத்து பிரிவுகள்','Clear':'அழி','Bill':'பில் போடு','New bill ':'புதிய பில்','Tap items to start a bill.':'பில் தொடங்க பொருட்களைத் தொடவும்.','Details for the photographer':'புகைப்படக் கலைஞருக்கான விவரம்','Discount %':'தள்ளுபடி %','Free':'இலவசம்','Jobs':'வேலைகள்','Counter':'கவுண்டர்','Orders':'ஆர்டர்கள்','Team':'குழு','late':'தாமதம்','due soon':'விரைவில்','ready for pickup':'எடுக்கத் தயார்','Start':'தொடங்கு','Ready ✓':'தயார் ✓','Delivered ✓':'வழங்கப்பட்டது ✓','Delay…':'தாமதம்…','Details':'விவரம்','Clock in':'வருகை பதிவு','Lunch out':'மதிய உணவு','Back from lunch':'உணவு முடிந்து திரும்பினேன்','Clock out':'வெளியேறு','Switch user':'பயனரை மாற்று',"Who's using this computer?":'இந்தக் கணினியை யார் பயன்படுத்துகிறீர்கள்?','Tap your name and enter your PIN.':'உங்கள் பெயரைத் தொட்டு PIN ஐ உள்ளிடவும்.','Cash out':'பணம் வெளியே','Send bill on WhatsApp':'WhatsApp இல் பில் அனுப்பு','Copy text':'நகலெடு','Today':'இன்று','Favourites':'பிடித்தவை','Name (optional)':'பெயர் (விருப்பம்)','Email (optional)':'மின்னஞ்சல் (விருப்பம்)','Paid in full':'முழுமையாகச் செலுத்தப்பட்டது','Waiting':'காத்திருப்பு','To do':'செய்ய வேண்டியவை','Ready':'தயார்','Late':'தாமதம்','Due soon':'விரைவில்','All open':'அனைத்தும்','Only mine':'என்னுடையவை மட்டும்','Log wastage / redo':'வீணானது / மீண்டும் செய்தல்','Application details':'விண்ணப்ப விவரங்கள்','Fill at counter':'கவுண்டரில் நிரப்பு','Send form on WhatsApp':'படிவத்தை WhatsApp இல் அனுப்பு','Attendance':'வருகை','Roster':'பணி அட்டவணை'};
+const T=s=>lang==='ta'&&TA[s]||s;
+const iname=it=>lang==='ta'&&it.tn?it.tn:it.name;
+
+/* ================= state ================= */
+const CFG=window.GLO_CONFIG||{};
+const CO=CFG.company||'gd';
+const BASE='co/'+CO+'/';
+const COMPANIES={gd:'GLO DIGITAL',ccf:'Candid Cine Frame (GLO STUDIO)'};
+const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address:'',phones:'',whatsapp:'',email:'',ownerPhone:'',prefix:'GD-',startTime:'09:00',leaveLimit:5,
+  groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
+  expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
+  recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[]};
+const ARR=['orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live'];
+let ready=false,me=null,online=true;
+const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
+let cart=newCart();
+function newCart(){return{lines:[],phone:'',name:'',email:'',noWa:false,walkin:false,method:'Cash',paid:null,due:'',dueManual:false,details:'',assignee:'',frame:{type:'Glass',model:'',supplier:''},disc:'',apprId:null,app:null}}
+const set=()=>{const s=S.cfg.settings||{};return{...DEF_SET,...s,layout:{...DEF_SET.layout,...(s.layout||{})},discount:{...DEF_SET.discount,...(s.discount||{})},policies:{...DEF_SET.policies,...(s.policies||{})},policiesTa:{...DEF_SET.policiesTa,...(s.policiesTa||{})}}};
+const items=()=>S.cfg.items||[];
+const itemById=id=>items().find(i=>i.id===id);
+const staff=()=>(S.cfg.staff||[]).filter(s=>s.active!==false);
+const staffById=id=>(S.cfg.staff||[]).find(s=>s.id===id);
+const sname=id=>id==='owner'&&!staffById(id)?'Owner':staffById(id)?.name||'—';
+const isMgr=()=>me&&(me.role==='owner'||me.role==='accountant');
+const isOwner=()=>me&&me.role==='owner';
+const supName=id=>(S.cfg.suppliers||[]).find(s=>s.id===id)?.name||'';
+const groups=()=>set().groups||[];
+
+/* ================= storage adapters ================= */
+let Q=[];try{Q=JSON.parse(ls.get('gloQ')||'[]')}catch(e){}
+const saveQ=()=>ls.set('gloQ',JSON.stringify(Q));
+const Store={mode:'none',db:null,sb:null,session:null,
+  async init(){
+    if(CFG.supabaseUrl&&CFG.supabaseKey){
+      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}});
+      this.mode='supabase';const {data}=await this.sb.auth.getSession();this.session=data.session;
+      this.sb.auth.onAuthStateChange((_e,s)=>{this.session=s});return;
+    }
+    const db=window.claude&&claude.use?await claude.use('db'):null;
+    if(db){this.mode='claude';this.db=db;return}
+    this.mode='local';
+  },
+  async write(path,data){
+    if(this.mode==='supabase'){const coll=path.split('/').slice(0,-1).join('/');
+      const r=data===null?await this.sb.from('docs').delete().eq('path',path):await this.sb.from('docs').upsert({path,coll,data,ts:data.ts||data.date||null,updated_at:nowISO()});
+      if(r.error)throw r.error;return}
+    if(this.mode==='claude'){if(data===null)await this.db.doc(path).delete();else await this.db.doc(path).set(data);return}
+    const all=JSON.parse(ls.get('gloLocal')||'{}');if(data===null)delete all[path];else all[path]=data;ls.set('gloLocal',JSON.stringify(all));
+  },
+  subs:{},
+  subscribe(coll,since,cb){
+    const full=BASE+coll;
+    if(this.mode==='claude'){let ref=this.db.collection(full);if(since){try{ref=ref.where('ts','>=',since)}catch(e){}}
+      ref.onSnapshot(s=>{const L=(s&&s.docs)||[];cb(L.map(d=>({...(typeof d.data==='function'?d.data():d.data),id:d.id})))},e=>{console.warn(e);setOnline(false)});return}
+    if(this.mode==='supabase'){const rows=new Map();this.subs[full]={rows,cb,since};
+      const load=async()=>{rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(error){console.warn(error);setOnline(false);break}for(const r of data)rows.set(r.path,r.data);if(data.length<1000)break}
+        cb([...rows].map(([p,d])=>({...d,id:p.split('/').pop()})));};
+      this.subs[full].load=load;load();return}
+    const all=JSON.parse(ls.get('gloLocal')||'{}');cb(Object.entries(all).filter(([p])=>p.startsWith(full+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})));
+  },
+  realtime(){
+    if(this.mode!=='supabase')return;
+    this.sb.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+      const path=(p.new&&p.new.path)||(p.old&&p.old.path);if(!path)return;const coll=path.split('/').slice(0,-1).join('/');const s=this.subs[coll];if(!s)return;
+      if(p.eventType==='DELETE')s.rows.delete(path);else s.rows.set(path,p.new.data);
+      s.cb([...s.rows].map(([pp,d])=>({...d,id:pp.split('/').pop()})));setOnline(true);
+    }).on('postgres_changes',{event:'INSERT',schema:'public',table:'forms'},p=>gotForm(p.new)).subscribe(st=>{if(st==='SUBSCRIBED'){for(const k in this.subs)this.subs[k].load&&this.subs[k].load();this.loadForms()}});
+  },
+  async loadForms(){if(this.mode!=='supabase')return;const {data}=await this.sb.from('forms').select('*');(data||[]).forEach(gotForm)},
+  async delForm(id){if(this.mode==='supabase')await this.sb.from('forms').delete().eq('id',id)},
+  async upload(file){
+    const id=uid();let blob=file,type=file.type||'application/octet-stream',name=file.name||'file';
+    if(/^image\//.test(type)){blob=await shrinkImage(file,this.mode==='supabase'?2000:1400,this.mode==='supabase'?.8:.68);type='image/jpeg';name=name.replace(/\.\w+$/,'')+'.jpg'}
+    if(this.mode==='supabase'){const path=`${CO}/${mkey(new Date())}/${id}-${name.replace(/[^\w.\-]+/g,'_')}`;const r=await this.sb.storage.from('files').upload(path,blob,{contentType:type});if(r.error)throw r.error;return{ref:'sb:'+path,name,type}}
+    if(blob.size>900000)throw new Error('File is too large for the preview version (max ~900 KB). It will work on your own hosting.');
+    const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(blob)});
+    await this.write(BASE+'files/'+id,{name,type,data,ts:nowISO()});return{ref:'doc:'+id,name,type};
+  },
+  async fileUrl(ref){
+    if(ref.startsWith('sb:')){const {data,error}=await this.sb.storage.from('files').createSignedUrl(ref.slice(3),3600);if(error)throw error;return data.signedUrl}
+    if(ref.startsWith('doc:')){const id=ref.slice(4);if(this.mode==='claude'){const d=await this.db.doc(BASE+'files/'+id).get();const v=d&&(typeof d.data==='function'?d.data():d.data||d);return v&&v.data}const all=JSON.parse(ls.get('gloLocal')||'{}');return all[BASE+'files/'+id]?.data}
+    return null;
+  }
+};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
+function applyLocal(coll,id,data){
+  if(coll==='cfg'){S.cfg[id]=id==='settings'?data:(data?data.list||[]:[]);return}
+  const a=S[coll];if(!a)return;const i=a.findIndex(x=>x.id===id);
+  if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
+}
+async function put(coll,id,data){
+  const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
+  applyLocal(coll,id,clean);schedule();
+  const path=BASE+coll+'/'+id;
+  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
+}
+const del=(coll,id)=>put(coll,id,null);
+async function flushQ(){
+  if(!Q.length||Store.mode==='none')return;
+  for(const w of Q.slice()){try{await Store.write(w.p,w.d);Q.shift();saveQ()}catch(e){setOnline(false);return}}
+  setOnline(true);toast('Back online — all saved');
+}
+function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
+window.addEventListener('online',flushQ);setInterval(flushQ,20000);
+let rt=null,pending=false;
+function schedule(){clearTimeout(rt);rt=setTimeout(()=>{if(editing()||$('#modal').classList.contains('on')&&!modalLive){pending=true;return}render()},120)}
+let modalLive=false;
+const editing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','button','radio','file'].includes(a.type)};
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing()&&!$('#modal').classList.contains('on')){pending=false;render()}},250));
+
+/* ================= derived ================= */
+const ACTIVE=['new','progress','approval','supplier'];
+const OPEN=['new','progress','approval','supplier','selection','ready'];
+const SLBL={new:'New',progress:'In progress',approval:'Waiting approval',selection:'Waiting selection',supplier:'At supplier',ready:'Ready',delivered:'Delivered',cancelled:'Cancelled'};
+const oPaid=o=>sum(o.pays||[],p=>p.amt);
+const oBal=o=>o.status==='cancelled'?0:num(o.total)-oPaid(o);
+function urgency(o){
+  if(o.status==='ready')return'ready';
+  if(o.status==='selection')return'wait';
+  if(!ACTIVE.includes(o.status)||!o.due)return'';
+  const left=(new Date(o.due)-Date.now())/60000;
+  if(left<0)return'late';const ta=Math.max(10,...(o.lines||[]).map(l=>num(itemById(l.iid)?.ta??60)));if(left<=(ta<=60?Math.min(30,ta/3):60))return'soon';return'';
+}
+const openOrders=()=>S.orders.filter(o=>OPEN.includes(o.status));
+function stripCounts(){const c={late:0,soon:0,ready:0,sel:0,app:0,appr:0,refund:0};for(const o of openOrders()){const u=urgency(o);if(u==='late')c.late++;else if(u==='soon')c.soon++;else if(u==='ready')c.ready++;else if(u==='wait')c.sel++;if(o.app&&o.app.result!=='success'&&o.app.status!=='later')c.app++}
+  c.appr=S.approvals.filter(a=>a.status==='pending').length;c.refund=S.refunds.filter(r=>r.status==='requested').length;return c}
+function onLeave(sid,day){const r=S.roster.find(x=>x.id===day.slice(0,7));return!!(r&&r.leave&&(r.leave[sid]||[]).includes(day))}
+function attState(sid,day=todayK()){const ev=S.att.filter(a=>a.sid===sid&&dkey(a.ts)===day).sort((a,b)=>a.ts.localeCompare(b.ts));const last=ev[ev.length-1];return{ev,last:last?.type||null,first:ev.find(e=>e.type==='in')}}
+const working=sid=>{const s=attState(sid).last;return s==='in'||s==='back'};
+/* one person bills at a time */
+const counterOrder=()=>{const o=set().counterOrder;return(o&&o.length?o:staff().filter(s=>(s.skills||[]).includes('counter')&&s.role!=='accountant').map(s=>s.id)).filter(id=>{const s=staffById(id);return s&&s.active!==false&&s.role!=='accountant'})};
+const ownerHold=()=>{const l=S.live.find(x=>x.id==='counter');return!!(l&&l.ownerHold)};
+function counterPerson(){if(ownerHold())return'owner';for(const id of counterOrder())if(working(id))return id;return null}
+function billState(){
+  if(!me)return{ok:false};
+  if(me.role==='accountant')return{ok:false,why:'Accounts staff do not make bills.'};
+  const cp=counterPerson();
+  if(me.role==='owner'){if(cp==='owner'||!cp)return{ok:true};return{ok:false,why:`${sname(cp)} has the counter now.`,takeover:true}}
+  if(!counterOrder().includes(me.id))return{ok:false,why:'You are not set up to use the counter.'};
+  if(!working(me.id))return{ok:false,why:'Clock in first (Team → Attendance) to use the counter.',clock:true};
+  if(cp===me.id)return{ok:true};
+  if(cp==='owner')return{ok:false,why:'The owner has taken over the counter.'};
+  return{ok:false,why:`${sname(cp)} has the counter. It opens for you when they go for lunch or clock out.`};
+}
+function defaultAssignee(lines){
+  const need=lines.some(l=>l.kind==='frame')?'framing':lines.some(l=>l.kind==='design')?'design':'photo';
+  const c=staff().filter(s=>(s.skills||[]).includes(need));
+  return(c.find(s=>working(s.id))||c.find(s=>!onLeave(s.id,todayK()))||c[0]||{}).id||'';
+}
+function frameDue(fr){
+  const now=new Date();
+  if(fr.type==='Duro')return addDays(now,1,17);
+  const sup=(S.cfg.suppliers||[]).find(s=>s.id===fr.supplier);const rule=(sup&&sup.lead)||'days:2';
+  if(rule.startsWith('weekday:')){const wd=+rule.split(':')[1];const d=addDays(now,1,17);while(d.getDay()!==wd)d.setDate(d.getDate()+1);return d}
+  return addDays(now,num(rule.split(':')[1])||2,17);
+}
+function defaultDue(c=cart){
+  let m=Math.max(0,...c.lines.map(l=>num(itemById(l.iid)?.ta??30)));
+  let d=new Date(Date.now()+m*60000);
+  if(m>=1440)d=addDays(new Date(),Math.round(m/1440),17);
+  if(c.lines.some(l=>l.kind==='frame')){const f=frameDue(c.frame);if(f>d)d=f}
+  return d;
+}
+const cartSub=()=>sum(cart.lines,l=>(l.free?0:num(l.price))*l.qty);
+const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
+const cartTotal=()=>cartSub()-cartDisc();
+const recipeOf=it=>(it&&it.recipe)||[];
+const matCost=mid=>num((S.cfg.materials||[]).find(m=>m.id===mid)?.cost);
+function unitCost(it){if(!it)return null;if(it.cost!=null&&it.cost!=='')return num(it.cost);const r=recipeOf(it);if(!r.length)return null;if(r.some(u=>!(S.cfg.materials||[]).find(m=>m.id===u.m)?.cost))return null;return sum(r,u=>matCost(u.m)*num(u.q))}
+function nextSeq(){const p=set().prefix;return Math.max(num(set().seqFloor&&set().seqFloor[p]),0,...S.orders.filter(o=>o.series===p).map(o=>num(o.seq)))+1}
+function stockOf(mid){
+  const mv=S.moves.filter(m=>m.mat===mid).sort((a,b)=>a.ts.localeCompare(b.ts));
+  let base=0,since='';for(const m of mv)if(m.type==='count'){base=num(m.qty);since=m.ts}
+  let q=base;for(const m of mv){if(m.ts<=since)continue;if(m.type==='buy')q+=num(m.qty);if(m.type==='waste')q-=num(m.qty)}
+  for(const o of S.orders){if(o.status==='cancelled'||o.ts<=since)continue;for(const l of o.lines||[])for(const u of l.use||[])if(u.m===mid)q-=num(u.q)*num(l.qty)}
+  return q;
+}
+function favorites(){
+  const cut=new Date(Date.now()-30*864e5).toISOString(),cnt={};
+  for(const o of S.orders)if(o.ts>=cut&&o.status!=='cancelled')for(const l of o.lines||[])cnt[l.iid]=(cnt[l.iid]||0)+num(l.qty);
+  const heroes=new Set(set().heroes);
+  const vis=items().filter(i=>!i.hidden&&!heroes.has(i.id));
+  const pinned=vis.filter(i=>i.pin);
+  const top=vis.filter(i=>!i.pin&&cnt[i.id]).sort((a,b)=>cnt[b.id]-cnt[a.id]).slice(0,Math.max(0,8-pinned.length));
+  return[...pinned,...top];
+}
+const sellable=i=>!i.hidden&&(num(i.price)>0||i.variable||i.allowFree);
+const byOrd=(a,b)=>num(a.ord)-num(b.ord)||String(a.name).localeCompare(String(b.name));
+
+/* ================= messages ================= */
+const pol=()=>lang==='ta'?set().policiesTa:set().policies;
+function policyFor(o){const p=pol(),k=new Set((o.lines||[]).map(l=>l.kind));const out=[];if(k.has('photo')||k.has('sitting'))out.push(p.photo);if(k.has('frame'))out.push(p.frame);if(k.has('frame')||k.has('design')||oBal(o)>0)out.push(p.refund);return out.filter(Boolean).join('\n')}
+function billText(o){
+  const st=set(),b=oBal(o),ta=lang==='ta';
+  const L=[`*${st.studio}*`,`${ta?'ஆர்டர் எண்':'Order No'}: *${o.no}*`,fmtDT(o.ts),'',
+   ...(o.lines||[]).map(l=>`• ${l.name}${num(l.qty)>1?' ×'+l.qty:''} — ${l.free?(ta?'இலவசம்':'FREE'):rs(num(l.price)*num(l.qty))}`),
+   ...(o.disc&&o.disc.amt?[`${ta?'தள்ளுபடி':'Discount'} (${o.disc.pct}%): − ${rs(o.disc.amt)}`]:[]),'',
+   `*${ta?'மொத்தம்':'Total'}: ${rs(o.total)}*`,...(o.pays||[]).map(p=>`${ta?'செலுத்தியது':'Paid'} (${p.method}): ${rs(p.amt)}`),...(b>0?[`*${ta?'மீதி':'Balance'}: ${rs(b)}*`]:[]),
+   ...(o.due&&new Date(o.due)-new Date(o.ts)>3600000?['',`${ta?'தயாராகும் நேரம்':'Ready by'}: *${fmtDT(o.due)}*`]:[]),'',
+   ta?'எடுக்க வரும்போது உங்கள் ஆர்டர் எண்ணைக் கூறவும். உங்கள் புகைப்படங்கள் இந்த உரையாடலில் அனுப்பப்படும்.':'Please quote your order number when collecting. Your images will be sent in this chat.'];
+  if(o.app&&o.app.via==='whatsapp'&&o.app.token&&Store.mode==='supabase')L.push('',ta?'விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்:':'Please fill in your application details here:',formLink(o));
+  const p=policyFor(o);if(p)L.push('',p);
+  L.push('',[st.address,st.phones].filter(Boolean).join(' · '));
+  return L.join('\n');
+}
+const formLink=o=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}form.html?t=${o.app.token}&k=${o.app.type}&n=${encodeURIComponent(o.no)}`;
+const readyText=o=>lang==='ta'?`*${set().studio}*\nவணக்கம்${o.name?' '+o.name:''}, உங்கள் ஆர்டர் *${o.no}* எடுத்துச் செல்லத் தயாராக உள்ளது.${oBal(o)>0?`\nசெலுத்த வேண்டிய மீதி: *${rs(oBal(o))}*`:''}\n${o.lines.some(l=>l.kind==='frame')?set().policiesTa.frame+'\n':''}${set().address}`
+  :`*${set().studio}*\nHello${o.name?' '+o.name:''}, your order *${o.no}* is ready to collect.${oBal(o)>0?`\nBalance to pay: *${rs(oBal(o))}*`:''}\n${o.lines.some(l=>l.kind==='frame')?set().policies.frame+'\n':''}${set().address}`;
+const delayText=(o,r)=>lang==='ta'?`*${set().studio}*\nமன்னிக்கவும்${o.name?' '+o.name:''} — உங்கள் ஆர்டர் *${o.no}* தாமதமாகிறது (${r}).\nபுதிய நேரம்: *${fmtDT(o.due)}*.\nதயாரானதும் உங்களுக்குத் தெரிவிப்போம். அதற்கு முன் வர வேண்டாம்.`
+  :`*${set().studio}*\nSorry${o.name?' '+o.name:''} — your order *${o.no}* is delayed (${r}).\nNew ready time: *${fmtDT(o.due)}*.\nWe'll message you as soon as it's ready. Please don't travel before then.`;
+const waLink=(phone,t)=>`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(t)}`;
+function sendBtns(o,t,label){
+  const b=[];
+  if(o.phone&&!o.noWa)b.push(`<a class="btn ok" href="${esc(waLink(o.phone,t))}" target="_blank" rel="noopener">${esc(label||T('Send bill on WhatsApp'))}</a>`);
+  if(o.phone&&o.noWa)b.push(`<a class="btn" href="${esc('sms:'+digits(o.phone)+'?body='+encodeURIComponent(t.replace(/\*/g,'')))}">Send SMS</a>`);
+  if(o.email)b.push(`<a class="btn" href="${esc('mailto:'+o.email+'?subject='+encodeURIComponent(set().studio+' – '+o.no)+'&body='+encodeURIComponent(t.replace(/\*/g,'')))}">Email</a>`);
+  b.push(`<button class="btn" data-a="copy" data-t="${esc(t)}">${T('Copy text')}</button>`);
+  return`<div class="row">${b.join('')}</div>`;
+}
+
+/* ================= icons ================= */
+const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.8 2-2.5 3.5-2.5s2.7.7 3.5 2.5M14 10h5M14 13h4"/>',print:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/>',frame:'<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10"/>',design:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/>',copy:'<rect x="6" y="3" width="12" height="6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="7" y="14" width="10" height="7"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
+
+/* ================= shell ================= */
+const TABS=[['counter','Counter',r=>r!=='studio'],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['settings','Settings',r=>r==='owner'||r==='accountant']];
+function render(){
+  const app=$('#app');
+  if(!ready){app.innerHTML='<main><p class="mut">Opening GLO Studio…</p></main>';return}
+  if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
+  if(!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Load the GLO DIGITAL price list, staff, suppliers and settings to start.</p><button class="btn pri big" data-a="seed">Load starter data</button></main>`;return}
+  if(!me){app.innerHTML=vLogin();return}
+  const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
+  app.innerHTML=`<header><img class="logo" src="assets/glo-wordmark.png" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
+  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}</a>`).join('')}</nav>
+  <div class="me"><div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div><span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b><button class="lnk" data-a="logout">${T('Switch user')}</button></div></header>
+  <div class="strip" id="strip">${strip(stripCounts())}</div>
+  <main id="main">${VIEWS[ui.tab]()}</main>`;
+  if(ui.tab==='counter')drawPick();
+  if(ui.tab==='orders')drawOrders();
+}
+function strip(c){
+  const cp=counterPerson();
+  return`<button class="chip c-red" data-a="jf" data-v="late">● ${c.late} ${T('late')}</button><button class="chip c-amb" data-a="jf" data-v="soon">● ${c.soon} ${T('due soon')}</button><button class="chip c-grn" data-a="jf" data-v="ready">● ${c.ready} ${T('ready for pickup')}</button>${c.sel?`<button class="chip c-gry" data-a="jf" data-v="waiting">${c.sel} waiting selection</button>`:''}${c.app?`<button class="chip c-gold" data-a="jf" data-v="apps">${c.app} application${c.app>1?'s':''} to submit</button>`:''}${isMgr()&&c.appr?`<button class="chip c-gold" data-a="approvals">⚑ ${c.appr} discount${c.appr>1?'s':''} to approve</button>`:''}${isMgr()&&c.refund?`<button class="chip c-gold" data-a="goto" data-v="money" data-g="refunds">${c.refund} refund${c.refund>1?'s':''} to approve</button>`:''}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}<span class="sp"></span><span class="chip c-gry">Counter: ${cp?esc(sname(cp)):'free'}</span>`}
+setInterval(()=>{const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(ui.tab==='jobs'&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h)){ui.tab=h;render()}});
+
+/* ================= sign in ================= */
+function vAuth(){
+  return`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>GLO Studio</h1><p class="mut">This computer isn't signed in yet.</p>
+  <form id="authf" class="card" style="text-align:left;max-width:420px;margin:0 auto"><label>Email<input id="ae" type="email" autocomplete="username" required></label><label style="margin-top:10px">Password<input id="ap" type="password" autocomplete="current-password" required></label>
+  <p class="sm mut">Owner: use your own email — works on any device. Studio computers and the studio phone: the owner signs in once with the <b>studio account</b>; staff then use their PIN.</p><button class="btn pri big">Sign in</button></form></main>`;
+}
+function vLogin(){
+  const R={owner:'Owner',accountant:'Accounts',counter:'Counter',studio:'Studio'};
+  return`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>${T("Who's using this computer?")}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
+  <div class="grid">${staff().map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${R[s.role]||''}</small></button>`).join('')}</div>
+  ${Store.mode==='supabase'?'<p style="margin-top:24px"><button class="lnk" data-a="signout">Sign this device out</button></p>':''}</main>`;
+}
+function askPin(sid,title,cb){
+  const s=staffById(sid);
+  modal(`<h2>${esc(title||s.name)}</h2><label>PIN for ${esc(s.name)}<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);
+  const go=()=>{if(String($('#pin').value)===String(s.pin||'')){closeModal();cb()}else{toast('Wrong PIN');$('#pin').value='';$('#pin').focus()}};
+  $('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50);
+}
+
+/* ================= counter ================= */
+function vCounter(){
+  return`<div class="pos ${set().layout.billSide==='left'?'left':''}" style="--ib:${{S:'130px',M:'150px',L:'190px'}[set().layout.size]||'150px'};--ibh:${{S:'64px',M:'78px',L:'100px'}[set().layout.size]||'78px'}"><section><div class="row" style="flex-wrap:nowrap"><input id="search" type="search" placeholder="${esc(T('Search items'))} — schengen, 8x12, duro…" value="${esc(ui.search)}" aria-label="Search items">${isOwner()?`<button class="btn sm ${ui.arr?'on':''}" data-a="arrange">${ui.arr?'Done':'Arrange'}</button>`:''}</div><div id="pick"></div></section><aside class="bill" id="bill">${billPanel()}</aside></div>`;
+}
+const ibtn=i=>`<button class="ib" data-a="add" data-id="${esc(i.id)}">${lang==='ta'&&i.tn?`<span>${esc(i.tn)}<span class="en">${esc(i.name)}</span></span>`:esc(i.name)}<small>${i.variable?'Enter price':i.allowFree&&!num(i.price)?'Free':rs(i.price)}</small>${ui.arr?`<span class="arr"><button data-a="mvi" data-id="${esc(i.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvi" data-id="${esc(i.id)}" data-d="1" aria-label="Move right">▶</button><button data-a="pin" data-id="${esc(i.id)}" aria-label="Pin">${i.pin?'★':'☆'}</button></span>`:''}</button>`;
+function drawPick(){
+  const p=$('#pick');if(!p)return;const q=ui.search.trim().toLowerCase(),st=set();
+  const vis=items().filter(sellable);
+  if(q){const L=vis.filter(i=>(i.name+' '+(i.tn||'')+' '+(i.cat||'')).toLowerCase().includes(q));p.innerHTML=`<div class="grid" style="margin-top:10px">${L.map(ibtn).join('')||'<p class="mut">No item matches.</p>'}</div>`;return}
+  const G=groups();
+  if(!ui.grp){
+    const heroes=st.heroes.map(itemById).filter(Boolean);
+    const fav=favorites();
+    p.innerHTML=`${ui.arr?arrangeBar():''}<div class="heroes">${heroes.map((h,k)=>`<button class="hero ${h.gov?'gov':''}" data-a="add" data-id="${esc(h.id)}">${h.gov?'<img src="assets/gov-drp.png" alt="Government authorised">':''}<span><b>${esc(lang==='ta'&&h.tn?h.tn:h.short||h.name)}</b>${lang==='ta'&&h.tn?`<span class="en">${esc(h.short||h.name)}</span>`:''}</span><small>${rs(h.price)}</small></button>`).join('')}</div>
+    ${fav.length?`<div class="favs" aria-label="Favourites">${fav.map(ibtn).join('')}</div>`:''}
+    <div class="groups">${G.map((g,k)=>`<button class="gt" data-a="grp" data-v="${esc(g.id)}"><span class="n">${pad(k+1)}</span>${icon(g.icon)}<b>${esc(lang==='ta'&&g.tn?g.tn:g.name)}${lang==='ta'&&g.tn?`<span class="en">${esc(g.name)}</span>`:''}</b>${ui.arr?`<span class="arr"><button data-a="mvg" data-v="${esc(g.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvg" data-v="${esc(g.id)}" data-d="1" aria-label="Move right">▶</button></span>`:''}</button>`).join('')}</div>`;
+    return;
+  }
+  const g=G.find(x=>x.id===ui.grp)||G[0];
+  p.innerHTML=`<div class="tabs"><button class="tab" data-a="grp" data-v="">← ${T('All groups')}</button>${G.map(x=>`<button class="tab${x.id===g.id?' on':''}" data-a="grp" data-v="${esc(x.id)}">${esc(lang==='ta'&&x.tn?x.tn:x.name)}</button>`).join('')}</div>
+  <div class="sec"><span>${pad(G.indexOf(g)+1)}</span><b>${esc(lang==='ta'&&g.tn?g.tn:g.name)}</b></div>
+  <div class="grid">${vis.filter(i=>i.cat===g.id).sort(byOrd).map(ibtn).join('')||'<p class="mut">No items in this group yet.</p>'}</div>`;
+}
+function arrangeBar(){const st=set(),L=items().filter(i=>!i.hidden);
+  return`<div class="arrbar"><b>Arrange the counter</b> <span class="sm mut">— use ◀ ▶ on groups and items, ☆ to pin a favourite. Changes apply on every counter screen.</span>
+  <div class="g3" style="margin-top:8px">${[0,1,2].map(k=>`<label>Big button ${k+1}<select data-hero="${k}"><option value="">—</option>${L.map(i=>`<option value="${esc(i.id)}"${st.heroes[k]===i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}
+  <label>Button size<select data-lay="size">${[['S','Small'],['M','Medium'],['L','Large']].map(o=>`<option value="${o[0]}"${st.layout.size===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label>
+  <label>Bill panel<select data-lay="billSide">${[['right','Right'],['left','Left']].map(o=>`<option value="${o[0]}"${st.layout.billSide===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div></div>`}
+function custHint(){
+  if(cart.walkin)return'Walk-in — no bill will be sent. Tell the customer their order number.';
+  const d=digits(cart.phone);if(d.length<9)return'';
+  const c=S.customers.find(x=>x.id===d);if(!c)return'New customer';
+  const n=S.orders.filter(o=>digits(o.phone)===d).length;
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}`;
+}
+const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
+  passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
+function billPanel(){
+  if(ui.done){const o=S.orders.find(x=>x.id===ui.done);if(o)return donePanel(o)}
+  const c=cart,sub=cartSub(),t=cartTotal(),hasFrame=c.lines.some(l=>l.kind==='frame'),bs=billState();
+  const due=c.dueManual&&c.due?c.due:toLocalInput(defaultDue());
+  const sups=(S.cfg.suppliers||[]).filter(s=>s.frame);
+  const appType=(c.lines.map(l=>itemById(l.iid)?.form).find(Boolean))||null;
+  const lim=me.role==='owner'?100:num(set().discount.staff);const dpct=num(c.disc);
+  const appr=c.apprId&&S.approvals.find(a=>a.id===c.apprId);
+  const needAppr=dpct>lim&&!(appr&&appr.status==='approved'&&num(appr.pct)>=dpct);
+  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm" data-a="cashout">${T('Cash out')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
+  ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="in">${T('Clock in')}</button>`:''}</div>`:''}
+  ${me.role==='owner'&&ownerHold()?'<div class="lock">You hold the counter. <button class="btn sm dark" data-a="handback">Hand counter back</button></div>':''}
+  <div class="row" style="flex-wrap:nowrap"><input id="phone" data-c="phone" inputmode="tel" placeholder="${esc(T('Customer phone'))}" value="${esc(c.phone)}" ${c.walkin?'disabled':''} aria-label="Customer phone"><button class="btn sm ${c.walkin?'on':''}" data-a="walkin">${T('No number')}</button></div>
+  <div class="hint" id="custhint">${custHint()}</div>
+  <details ${c.name||c.email||c.noWa?'open':''}><summary>Name, email, no WhatsApp</summary><div class="g2" style="margin-top:6px"><input data-c="name" placeholder="${esc(T('Name (optional)'))}" value="${esc(c.name)}" aria-label="Name"><input data-c="email" type="email" placeholder="${esc(T('Email (optional)'))}" value="${esc(c.email)}" aria-label="Email"></div><label class="ck"><input type="checkbox" data-c="noWa" ${c.noWa?'checked':''}> Customer has no WhatsApp (send SMS instead)</label></details>
+  <div>${c.lines.map((l,k)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="sm mut">${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="Price" value="${esc(l.price||'')}" style="min-height:36px;width:120px" aria-label="Price">`:l.free?`<b style="color:var(--grn)">${T('Free')}</b>`:rs(l.price)+' each'}${l.allowFree?` <label class="ck" style="display:inline-flex;min-height:0"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div></div><div class="q"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`).join('')||`<p class="mut" style="text-align:center;padding:24px 0">${T('Tap items to start a bill.')}</p>`}</div>
+  ${c.lines.length?`
+  ${appType?`<div class="appbox"><b>${T('Application details')}</b> <span class="sm mut">${esc(APPF[appType].title)}</span><div class="row" style="margin-top:6px"><button class="btn sm ${c.app&&c.app.via==='counter'?'on':''}" data-a="appfill" data-v="${appType}">${T('Fill at counter')}${c.app&&c.app.fields?' ✓':''}</button>${Store.mode==='supabase'?`<button class="btn sm ${c.app&&c.app.via==='whatsapp'?'on':''}" data-a="appwa" data-v="${appType}">${T('Send form on WhatsApp')}</button>`:'<span class="sm mut">WhatsApp form works once on your own hosting.</span>'}<button class="btn sm ${c.app&&c.app.via==='later'?'on':''}" data-a="applater" data-v="${appType}">Later</button></div></div>`:''}
+  <label>${T('Details for the photographer')}<input data-c="details" placeholder="e.g. UK visa, white background" value="${esc(c.details)}"></label>
+  ${hasFrame?`<div class="card" style="background:var(--bg)"><b>Frame order</b><div class="g2" style="margin-top:8px"><label>Frame type<select data-c="frame.type">${['Glass','Duro'].map(x=>`<option${c.frame.type===x?' selected':''}>${x}</option>`).join('')}</select></label><label>Model / border no. (e.g. SP44A)<input data-c="frame.model" value="${esc(c.frame.model)}"></label><label style="grid-column:1/-1">Supplier<select data-c="frame.supplier"><option value="">Choose…</option>${sups.map(s=>`<option value="${esc(s.id)}"${c.frame.supplier===s.id?' selected':''}>${esc(s.name)}${s.lead?' · '+leadLbl(s.lead):''}</option>`).join('')}</select></label></div></div>`:''}
+  <div class="g2"><label>${T('Ready by')}<input type="datetime-local" data-c="due" value="${esc(due)}"></label><label>${T('Assign to')}<select data-c="assignee">${staff().filter(s=>s.role!=='owner'&&s.role!=='accountant').map(s=>`<option value="${esc(s.id)}"${(c.assignee||defaultAssignee(c.lines))===s.id?' selected':''}>${esc(s.name)}${onLeave(s.id,todayK())?' (leave)':''}</option>`).join('')}</select></label></div>
+  <div class="g2"><label>${T('Discount %')} <span class="mut">(up to ${lim}%${me.role!=='owner'?', more needs approval':''})</span><input data-c="disc" inputmode="decimal" value="${esc(c.disc)}" placeholder="0"></label>${dpct?`<div class="hint" style="align-self:end">− ${rs(cartDisc())}${needAppr?(appr&&appr.status==='pending'?' · <b>waiting for approval…</b>':appr&&appr.status==='rejected'?' · <b style="color:var(--red)">rejected</b>':` · <button class="btn sm dark" data-a="askappr">Ask approval</button>`):appr&&appr.status==='approved'?' · approved by '+esc(sname(appr.by2)):''}</div>`:''}</div>
+  <div class="total"><span>${T('Total')}${cartDisc()?` <span class="sm mut">(${rs(sub)} − ${rs(cartDisc())})</span>`:''}</span><b>${rs(t)}</b></div>
+  <div class="pm">${['Cash','Card','Transfer'].map(m=>`<button class="btn ${c.method===m?'on':''}" data-a="method" data-v="${m}">${T(m)}</button>`).join('')}</div>
+  <label>${T('Paying now (Rs.)')} — less than total = advance<input data-c="paid" inputmode="decimal" value="${esc(c.paid??t)}"></label>
+  <div class="hint" id="balshow">${balText()}</div>
+  <button class="btn pri big" data-a="bill" ${!bs.ok||needAppr?'disabled':''}>${T('Bill')} ${rs(t)}</button>`:''}`;
+}
+const leadLbl=r=>r.startsWith('weekday:')?'delivers '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][+r.split(':')[1]]:r.split(':')[1]+' day'+(r.split(':')[1]==='1'?'':'s');
+function balText(){const t=cartTotal(),p=Math.min(t,num(cart.paid??t));return t-p>0?`Advance ${rs(p)} · <b style="color:var(--gold)">${T('Balance')} ${rs(t-p)}</b>`:T('Paid in full')}
+function donePanel(o){
+  return`<div class="done"><div class="mut">${T('Order number')}</div><div class="ono">${esc(o.no)}</div><div>${rs(o.total)} · ${oBal(o)>0?T('Balance')+' '+rs(oBal(o)):T('Paid in full')} · ${T('Ready by')} ${fmtDT(o.due)}</div><div class="mut sm">→ ${esc(sname(o.assignee))}</div></div>
+  ${o.walkin?'<p class="hint" style="text-align:center">Walk-in: tell the customer their order number.</p>':sendBtns(o,billText(o))}
+  <button class="btn pri big" data-a="newbill">${T('New bill')}</button>`;
+}
+function redrawBill(){const b=$('#bill');if(b)b.innerHTML=billPanel()}
+function addItem(id){
+  const it=itemById(id);if(!it)return;ui.done=null;
+  const ex=cart.lines.find(l=>l.iid===id&&!it.variable);
+  if(ex)ex.qty++;else cart.lines.push({iid:id,name:it.name,price:it.variable?'':num(it.price),qty:1,kind:it.kind||'service',variable:!!it.variable,allowFree:!!it.allowFree,free:!!it.allowFree&&!num(it.price)});
+  if(it.addWith&&!ex){const w=itemById(it.addWith);if(w){const e2=cart.lines.find(l=>l.iid===w.id);if(e2)e2.qty++;else cart.lines.push({iid:w.id,name:w.name,price:num(w.price),qty:1,kind:w.kind||'service'})}}
+  if(it.kind==='frame')cart.frame.type=/^DF|duro/i.test(it.name)?'Duro':'Glass';
+  if(!cart.dueManual)cart.due='';
+  redrawBill();
+}
+function appModal(type,cb,init){
+  const F=APPF[type],v=init||{};
+  modal(`<h2>${esc(F.title)}</h2><p class="sm mut">Type exactly as the customer wants it on the government form. Ask the customer to check the spelling before saving.</p><div class="g2">${F.fields.map(([k,l,o])=>Array.isArray(o)?`<label>${esc(l)}<select data-af="${k}">${o.map(x=>`<option${v[k]===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`:`<label${k==='address'?' style="grid-column:1/-1"':''}>${esc(l)}<input data-af="${k}" ${o==='date'?'type="date"':o==='tel'?'inputmode="tel"':''} value="${esc(v[k]||'')}"></label>`).join('')}</div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="afgo">Save details</button></div>`);
+  $('#afgo').onclick=()=>{const out={};document.querySelectorAll('[data-af]').forEach(i=>out[i.dataset.af]=i.value.trim());closeModal();cb(out)};
+}
+function doBill(){
+  const c=cart;if(!c.lines.length)return;const bs=billState();if(!bs.ok){toast(bs.why);return}
+  if(!c.walkin&&digits(c.phone).length<9){toast('Enter the customer phone number, or tap "No number"');$('#phone')?.focus();return}
+  const bad=c.lines.find(l=>l.variable&&!(num(l.price)>0));if(bad){toast('Enter a price for '+bad.name);return}
+  const hasFrame=c.lines.some(l=>l.kind==='frame');
+  if(hasFrame&&c.frame.type==='Glass'&&!c.frame.supplier){toast('Choose the frame supplier');return}
+  const appType=c.lines.map(l=>itemById(l.iid)?.form).find(Boolean);
+  if(appType&&!c.app){toast('Choose how the application details will be filled');return}
+  if(appType&&c.app.via==='whatsapp'&&(c.walkin||c.noWa)){toast('No WhatsApp — fill the details at the counter');return}
+  const t=cartTotal(),paid=Math.max(0,Math.min(t,num(c.paid??t))),p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
+  const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
+  const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
+    lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:unitCost(it),use:recipeOf(it)}}),
+    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,
+    total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
+    frame:hasFrame?{...c.frame}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
+  if(appType){o.app={type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
+  put('orders',id,o);
+  if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
+  if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1})}
+  ui.done=id;cart=newCart();redrawBill();toast('Billed '+o.no);
+}
+function gotForm(row){
+  if(!row||!row.token)return;const o=S.orders.find(x=>x.app&&x.app.token===row.token);if(!o)return;
+  if(o.app.status!=='waiting'){Store.delForm(row.id);return}
+  if(!isMgr()&&!(me&&(me.role==='studio'||counterOrder().includes(me.id)))) return;
+  put('orders',o.id,{...o,app:{...o.app,fields:row.data,status:'received',recvTs:nowISO()},log:[...(o.log||[]),{ts:nowISO(),s:o.status,by:'customer',note:'application form received'}]});
+  Store.delForm(row.id);toast(o.no+': customer form received');
+}
+
+/* ================= cash out ================= */
+function cashoutModal(){
+  modal(`<h2>${T('Cash out')} — from the drawer</h2><div class="g2"><label>Amount (Rs.)<input id="coa" inputmode="decimal"></label><label>Given to<select id="cot">${staff().map(s=>`<option value="${esc(s.id)}"${s.id===me.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label style="grid-column:1/-1">For what<input id="cop" placeholder="e.g. frame hooks, cleaning liquid, tea"></label></div><p class="sm mut">It stays "open" until the change and the bill come back.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="cogo">Give cash</button></div>`);
+  $('#cogo').onclick=()=>{const amt=num($('#coa').value);if(amt<=0)return toast('Enter the amount');const pr=$('#cop').value.trim();if(!pr)return toast('Say what it is for');put('cashouts',uid(),{amt,to:$('#cot').value,purpose:pr,by:me.id,ts:nowISO(),date:todayK(),status:'open'});closeModal();toast('Cash out recorded')};
+}
+function settleModal(id){
+  const c=S.cashouts.find(x=>x.id===id);
+  modal(`<h2>Close cash out</h2><p>${rs(c.amt)} given to <b>${esc(sname(c.to))}</b> for ${esc(c.purpose)} · ${fmtDT(c.ts)}</p><div class="g2"><label>Change returned (Rs.)<input id="scr" inputmode="decimal" value="0"></label><label>Expense category<select id="scc">${set().expCats.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label style="grid-column:1/-1">Photo of the bill (optional)<input id="scf" type="file" accept="image/*,application/pdf"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="scgo">Close</button></div>`);
+  $('#scgo').onclick=async()=>{const ret=Math.min(num(c.amt),num($('#scr').value));const spent=num(c.amt)-ret;let files=[];const f=$('#scf').files[0];
+    try{if(f)files=[await Store.upload(f)]}catch(e){toast(e.message);return}
+    const eid=uid();put('expenses',eid,{company:CO,paidBy:CO,date:c.date||todayK(),ts:nowISO(),cat:$('#scc').value,sup:'',amt:spent,from:'Cash drawer',status:'paid',note:c.purpose+' ('+sname(c.to)+')',files,cashout:id,by:me.id});
+    put('cashouts',id,{...c,status:'closed',returned:ret,spent,closedTs:nowISO(),closedBy:me.id,expense:eid,files});closeModal();toast('Cash out closed')};
+}
+
+/* ================= jobs ================= */
+function vJobs(){
+  const f=ui.jfil;let L=openOrders();
+  if(ui.jmine)L=L.filter(o=>o.assignee===me.id);
+  const fil={todo:o=>['new','progress'].includes(o.status),waiting:o=>['approval','supplier','selection'].includes(o.status),ready:o=>o.status==='ready',late:o=>urgency(o)==='late',soon:o=>urgency(o)==='soon',apps:o=>o.app&&o.app.result!=='success'&&o.app.status!=='later',all:()=>true}[f]||(()=>true);
+  L=L.filter(fil).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  const chips=[['todo','To do'],['waiting','Waiting'],['ready','Ready'],['late','Late'],['soon','Due soon'],['apps','Applications'],['all','All open']];
+  const oc=S.cashouts.filter(c=>c.status==='open');
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${T('Jobs')}</h1><span class="sp"></span><label class="ck"><input type="checkbox" data-a="mine" ${ui.jmine?'checked':''}> ${T('Only mine')}</label><button class="btn sm" data-a="waste">${T('Log wastage / redo')}</button></div>
+  ${oc.length?`<div class="card" style="margin-bottom:12px;background:var(--ambb)"><b>Open cash outs</b>${oc.map(c=>`<div class="row sm"><span>${fmtDT(c.ts)} · ${rs(c.amt)} → ${esc(sname(c.to))} · ${esc(c.purpose)}</span><span class="sp"></span><button class="btn sm" data-a="settle" data-id="${esc(c.id)}">Close</button></div>`).join('')}</div>`:''}
+  <div class="sub">${chips.map(c=>`<button class="tab${f===c[0]?' on':''}" data-a="jf" data-v="${c[0]}">${esc(T(c[1]))}</button>`).join('')}</div>
+  ${L.length?`<div class="jobs">${L.map(jobCard).join('')}</div>`:'<div class="empty">Nothing here right now.</div>'}`;
+}
+function appBlock(o){
+  const a=o.app;if(!a)return'';const F=APPF[a.type];
+  if(a.result==='success')return`<div class="sm" style="color:var(--grn)"><b>✓ ${esc(F.title)}</b> · ref ${esc(a.ref)}</div>`;
+  const fields=a.fields?F.fields.filter(([k])=>a.fields[k]).map(([k,l])=>`<span>${esc(l)}</span><b>${esc(a.fields[k])}</b><button class="lnk" data-a="copy" data-t="${esc(a.fields[k])}">copy</button>`).join(''):'';
+  return`<div class="appbox"><b class="sm">${esc(F.title)}</b> <span class="pill ${a.result==='failed'?'p-cancelled':''}">${a.result==='failed'?'Failed — redo':a.status==='waiting'?'Waiting for customer form':a.status==='later'?'Details not taken':'Details ready'}</span>
+  ${fields?`<div class="kv" style="margin-top:6px">${fields}</div>`:''}
+  <div class="row" style="margin-top:6px">${!a.fields?`<button class="btn sm" data-a="appedit" data-id="${esc(o.id)}">Fill details</button>`:`<button class="lnk" data-a="appedit" data-id="${esc(o.id)}">Edit</button>`}${a.via==='whatsapp'&&a.status==='waiting'&&o.phone?`<a class="btn sm" href="${esc(waLink(o.phone,(o.lang==='ta'?'விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்: ':'Please fill in your application details: ')+formLink(o)))}" target="_blank" rel="noopener">Resend form</a>`:''}<input data-ref="${esc(o.id)}" placeholder="Reference no." value="${esc(a.ref||'')}" style="flex:1;min-height:36px;font-size:14px" aria-label="Reference number"><button class="btn sm ok" data-a="appok" data-id="${esc(o.id)}">Success</button><button class="btn sm dang" data-a="appfail" data-id="${esc(o.id)}">Failed</button></div></div>`;
+}
+function jobCard(o){
+  const u=urgency(o),left=o.due?(new Date(o.due)-Date.now())/60000:0;
+  const dueTxt=o.status==='selection'?'Waiting for customer to select':o.status==='ready'?'Ready since '+fmtT(o.readyTs):u==='late'?'LATE by '+mins(-left):'Due '+fmtDT(o.due)+(left<240?' · in '+mins(left):'');
+  const A=[];const s=o.status;
+  if(s==='new')A.push(['progress',T('Start')]);
+  if(s==='new'||s==='progress'){if(o.lines.some(l=>l.kind==='design'||l.kind==='frame'))A.push(['approval','Sent for approval']);if(o.frame)A.push(['supplier','At supplier']);if(o.lines.some(l=>l.kind==='sitting'))A.push(['selection','Waiting selection'])}
+  if(s==='approval')A.push(['progress','Approved']);
+  if(s==='supplier')A.push(['progress','Back from supplier']);
+  if(s==='selection')A.push(['selected','Customer selected']);
+  if(['new','progress','approval','supplier'].includes(s))A.push(['ready',T('Ready ✓')]);
+  if(s==='ready')A.push(['deliver',T('Delivered ✓')]);
+  return`<article class="job ${u}"><div class="top"><b>${esc(o.no)}</b><span class="pill p-${s}">${SLBL[s]}</span></div>
+  <div class="due">${dueTxt}</div>
+  <div>${o.lines.map(l=>`${esc(l.name)}${l.qty>1?' ×'+l.qty:''}`).join(', ')}</div>
+  ${o.details?`<div class="sm"><b>Note:</b> ${esc(o.details)}</div>`:''}
+  ${o.frame?`<div class="sm">${esc(o.frame.type)} frame${o.frame.model?' · model '+esc(o.frame.model):''}${o.frame.supplier?' · '+esc(supName(o.frame.supplier)):''}</div>`:''}
+  ${appBlock(o)}
+  <div class="sm mut">${o.walkin?'Walk-in':esc(o.name||o.phone)}${oBal(o)>0?` · <b style="color:var(--gold)">${T('Balance')} ${rs(oBal(o))}</b>`:''}</div>
+  <div class="row"><select data-asg="${esc(o.id)}" aria-label="Assigned to" style="flex:1;min-height:36px;font-size:14px">${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant').map(x=>`<option value="${esc(x.id)}"${o.assignee===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div class="row">${A.map(a=>`<button class="btn sm ${a[0]==='ready'||a[0]==='deliver'?'ok':''}" data-a="st" data-id="${esc(o.id)}" data-s="${a[0]}">${esc(a[1])}</button>`).join('')}${s!=='ready'&&s!=='selection'?`<button class="btn sm" data-a="delay" data-id="${esc(o.id)}">${T('Delay…')}</button>`:''}<button class="lnk" data-a="order" data-id="${esc(o.id)}">${T('Details')}</button></div></article>`;
+}
+function upd(o,ch,logS,note){const n={...o,...ch,log:[...(o.log||[]),{ts:nowISO(),s:logS||ch.status||o.status,by:me.id,note:note||''}]};put('orders',o.id,n);return n}
+function setStatus(id,s){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  if(s==='ready'){const late=o.due&&Date.now()>new Date(o.due);const n=upd(o,{status:'ready',readyTs:nowISO(),late:late?{by:o.assignee,mins:Math.round((Date.now()-new Date(o.due))/60000)}:null});
+    modal(`<h2>${esc(o.no)} is ready</h2>${n.walkin?'<p>Walk-in customer — no message to send.</p>':`<p class="mut">Let the customer know:</p><pre class="msg">${esc(readyText(n))}</pre>${sendBtns(n,readyText(n),'Send ready message')}`}<div class="row end"><button class="btn" data-a="close">Done</button></div>`);return}
+  if(s==='deliver'){const b=oBal(o);
+    if(b>0){modal(`<h2>Collect balance · ${esc(o.no)}</h2><p>Balance due: <b>${rs(b)}</b></p><div class="g2"><label>Amount<input id="pamt" inputmode="decimal" value="${b}"></label><label>Method<select id="pmeth"><option>Cash</option><option>Card</option><option>Transfer</option></select></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn ok" id="pgo">Collect &amp; deliver</button></div>`);
+      $('#pgo').onclick=()=>{const amt=num($('#pamt').value);upd(o,{status:'delivered',deliveredTs:nowISO(),pays:[...(o.pays||[]),...(amt>0?[{ts:nowISO(),amt,method:$('#pmeth').value,by:me.id}]:[])]});closeModal();toast(o.no+' delivered')};return}
+    upd(o,{status:'delivered',deliveredTs:nowISO()});toast(o.no+' delivered');return}
+  if(s==='selected'){const it=Math.max(60,...o.lines.map(l=>num(itemById(l.iid)?.ta)));
+    modal(`<h2>Customer selected · ${esc(o.no)}</h2><label>New ready time<input id="nd" type="datetime-local" value="${toLocalInput(new Date(Date.now()+Math.min(it,1440)*60000))}"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ndgo">Save</button></div>`);
+    $('#ndgo').onclick=()=>{upd(o,{status:'progress',due:new Date($('#nd').value).toISOString()},'progress','customer selected');closeModal()};return}
+  if(s==='selection'){upd(o,{status:'selection',selTs:nowISO()});toast('Waiting for customer — reminder in 7 days');return}
+  upd(o,{status:s});
+}
+const DREASONS=[['Supplier delay','supplier'],['Waiting customer approval','customer'],['Waiting customer selection','customer'],['Printer / machine problem','studio'],['Staff delay','staff'],['Other','staff']];
+function delayModal(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;
+  modal(`<h2>Delay · ${esc(o.no)}</h2><p class="mut">The customer is told the new time before they travel.</p><div class="g2"><label>Reason<select id="dr">${DREASONS.map(r=>`<option>${r[0]}</option>`).join('')}</select></label><label>New ready time<input id="dn" type="datetime-local" value="${toLocalInput(new Date(Math.max(Date.now(),new Date(o.due||Date.now()))+86400000))}"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="dgo">Save &amp; message customer</button></div>`);
+  $('#dgo').onclick=()=>{const r=$('#dr').value,fault=DREASONS.find(x=>x[0]===r)[1],nd=new Date($('#dn').value).toISOString();
+    const n=upd(o,{due:nd,delays:[...(o.delays||[]),{ts:nowISO(),reason:r,fault,from:o.due,to:nd,by:me.id,who:o.assignee,wasLate:Date.now()>new Date(o.due)}]},o.status,'delayed: '+r);
+    modal(`<h2>Tell the customer</h2>${n.walkin?'<p>Walk-in customer — no phone number. Note the new time on the order.</p>':`<pre class="msg">${esc(delayText(n,r))}</pre>${sendBtns(n,delayText(n,r),'Send delay message')}`}<div class="row end"><button class="btn" data-a="close">Done</button></div>`)};
+}
+
+/* ================= orders ================= */
+function vOrders(){
+  return`<h1>${T('Orders')}</h1><div class="row" style="margin-bottom:12px"><input id="oq" type="search" placeholder="Order no., phone or name" value="${esc(ui.oq)}" style="flex:1 1 260px" aria-label="Search orders"><select id="ofil" style="flex:0 1 200px" aria-label="Filter">${[['open','Open'],['balance','With balance'],['today','Today'],['frames','Frames not yet billed by supplier'],['all','All (last 4 months)'],['cancelled','Cancelled']].map(f=>`<option value="${f[0]}"${ui.ofil===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select></div><div id="olist"></div>`;
+}
+function drawOrders(){
+  const el=$('#olist');if(!el)return;const q=ui.oq.trim().toLowerCase(),t=todayK();
+  let L=S.orders.filter(o=>({open:OPEN.includes(o.status),balance:oBal(o)>0,today:dkey(o.ts)===t,frames:o.frame&&o.frame.supplier&&!o.frame.billId&&o.status!=='cancelled',all:true,cancelled:o.status==='cancelled'})[ui.ofil]);
+  if(q)L=S.orders.filter(o=>[o.no,o.phone,o.name,digits(o.phone)].join(' ').toLowerCase().includes(q));
+  L.sort((a,b)=>b.ts.localeCompare(a.ts));const shown=L.slice(0,200);
+  el.innerHTML=shown.length?`<table class="stack"><thead><tr><th>No.</th><th>Time</th><th>Customer</th><th>Items</th><th class="r">Total</th><th class="r">Balance</th><th>Status</th></tr></thead><tbody>${shown.map(o=>`<tr class="click" data-a="order" data-id="${esc(o.id)}"><td><b>${esc(o.no)}</b></td><td class="nw">${fmtDT(o.ts)}</td><td>${o.walkin?'<span class="mut">Walk-in</span>':esc(o.name||o.phone)}</td><td>${esc(o.lines.map(l=>l.name).join(', '))}</td><td class="r">${rs(o.total)}</td><td class="r">${oBal(o)>0?rs(oBal(o)):''}</td><td><span class="pill p-${o.status}">${SLBL[o.status]}</span></td></tr>`).join('')}</tbody></table>${L.length>200?'<p class="mut sm">Showing the latest 200. Search to find older ones.</p>':''}`:'<div class="empty">No orders found.</div>';
+}
+function orderModal(id){
+  const o=S.orders.find(x=>x.id===id);if(!o)return;const b=oBal(o);
+  const refs=S.refunds.filter(r=>r.oid===id);
+  modal(`<div class="row"><h2 style="margin:0">${esc(o.no)}</h2><span class="pill p-${o.status}">${SLBL[o.status]}</span></div>
+  <div class="sm mut">${fmtDT(o.ts)} · billed by ${esc(sname(o.by))} · assigned to ${esc(sname(o.assignee))}</div>
+  <div>${o.walkin?'Walk-in customer':`<b>${esc(o.name||'')}</b> ${esc(o.phone)}${o.email?' · '+esc(o.email):''}${o.noWa?' · no WhatsApp':''}`}</div>
+  ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}
+  <table><tbody>${o.lines.map(l=>`<tr><td>${esc(l.name)}${l.qty>1?' ×'+l.qty:''}${l.free?' <b style="color:var(--grn)">FREE</b>':''}</td><td class="r">${rs(l.price*l.qty)}</td></tr>`).join('')}${o.disc?`<tr><td>Discount ${o.disc.pct}% (${esc(sname(o.disc.by))})</td><td class="r">− ${rs(o.disc.amt)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="r"><b>${rs(o.total)}</b></td></tr>${(o.pays||[]).map(p=>`<tr class="mut"><td>Paid ${fmtDT(p.ts)} · ${esc(p.method)} · ${esc(sname(p.by))}</td><td class="r">${rs(p.amt)}</td></tr>`).join('')}${b>0?`<tr><td><b>Balance</b></td><td class="r"><b style="color:var(--gold)">${rs(b)}</b></td></tr>`:''}</tbody></table>
+  <div class="sm"><b>Promised:</b> ${fmtDT(o.due0)}${o.due!==o.due0?' → now '+fmtDT(o.due):''}${o.readyTs?' · ready '+fmtDT(o.readyTs):''}${o.deliveredTs?' · delivered '+fmtDT(o.deliveredTs)+' ('+mins((new Date(o.deliveredTs)-new Date(o.ts))/60000)+' after billing)':''}${o.late?` · <b style="color:var(--red)">late ${mins(o.late.mins)}</b>`:''}</div>
+  ${o.frame?`<div class="sm"><b>Frame:</b> ${esc(o.frame.type)} ${esc(o.frame.model||'')} · ${esc(supName(o.frame.supplier)||'')} · ${o.frame.billId?'on supplier bill':'not yet on a supplier bill'}</div>`:''}
+  ${(o.delays||[]).length?`<div class="sm"><b>Delays:</b> ${o.delays.map(d=>`${fmtDT(d.ts)} — ${esc(d.reason)}`).join('; ')}</div>`:''}
+  ${refs.length?`<div class="sm"><b>Refunds:</b> ${refs.map(r=>`${rs(r.amt)} ${r.status}`).join('; ')}</div>`:''}
+  <details><summary>History</summary><div class="sm">${(o.log||[]).map(l=>`${fmtDT(l.ts)} · ${esc(SLBL[l.s]||l.s)} · ${esc(l.by==='customer'?'customer':sname(l.by))}${l.note?' · '+esc(l.note):''}`).join('<br>')}</div></details>
+  ${o.walkin?'':`<div><b class="sm">Resend bill</b>${sendBtns(o,billText(o))}</div>`}
+  <div class="row end">${b>0&&o.status!=='cancelled'?`<button class="btn" data-a="pay" data-id="${esc(id)}">Add payment</button>`:''}${o.status!=='cancelled'&&oPaid(o)>0?`<button class="btn" data-a="refund" data-id="${esc(id)}">Request refund</button>`:''}${isMgr()&&o.status!=='cancelled'?`<button class="btn dang" data-a="cancel" data-id="${esc(id)}">Cancel order</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
+}
+function payModal(id){const o=S.orders.find(x=>x.id===id);const b=oBal(o);
+  modal(`<h2>Add payment · ${esc(o.no)}</h2><div class="g2"><label>Amount<input id="pamt" inputmode="decimal" value="${b}"></label><label>Method<select id="pmeth"><option>Cash</option><option>Card</option><option>Transfer</option></select></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo">Save</button></div>`);
+  $('#pgo').onclick=()=>{const amt=num($('#pamt').value);if(amt<=0)return;upd(o,{pays:[...(o.pays||[]),{ts:nowISO(),amt,method:$('#pmeth').value,by:me.id}]},o.status,'payment '+amt);closeModal();toast('Payment saved')}}
+function refundModal(id){const o=S.orders.find(x=>x.id===id);
+  modal(`<h2>Request refund · ${esc(o.no)}</h2><p class="sm mut">${esc(set().policies.refund)}</p><div class="g2"><label>Amount<input id="ramt" inputmode="decimal" value="${oPaid(o)}"></label><label>Reason<select id="rr"><option>Missed promised time</option><option>Studio mistake</option><option>Other (approved by owner)</option></select></label></div><label>Notes<input id="rn"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="rgo">Send for approval</button></div>`);
+  $('#rgo').onclick=()=>{const amt=num($('#ramt').value);if(amt<=0)return;put('refunds',uid(),{oid:o.id,no:o.no,phone:o.phone,amt,reason:$('#rr').value,note:$('#rn').value,reqBy:me.id,ts:nowISO(),status:'requested'});closeModal();toast('Refund sent to owner / Anusha for approval')}}
+function cancelModal(id){const o=S.orders.find(x=>x.id===id);
+  modal(`<h2>Cancel ${esc(o.no)}?</h2><p>The order is kept for the record but removed from sales and stock. Money already paid needs a refund.</p><label>Reason<input id="cr"></label><div class="row end"><button class="btn" data-a="close">Keep order</button><button class="btn dang" id="cgo">Cancel order</button></div>`);
+  $('#cgo').onclick=()=>{const r=$('#cr').value.trim();if(!r){toast('Give a reason');return}upd(o,{status:'cancelled'},'cancelled',r);closeModal()}}
+function approvalsModal(){
+  const L=S.approvals.filter(a=>a.status==='pending');const lim=me.role==='owner'?100:num(set().discount.accountant);
+  modal(`<h2>Discounts waiting for approval</h2>${L.map(a=>`<div class="card"><div class="row"><b>${a.pct}% off ${rs(a.sub)}</b> <span class="mut">= − ${rs(Math.round(a.sub*a.pct/100))}</span><span class="sp"></span><span class="sm mut">${esc(sname(a.by))} · ${fmtDT(a.ts)}</span></div><div class="sm">${esc(a.items||'')}${a.reason?' · '+esc(a.reason):''}</div><div class="row end">${num(a.pct)<=lim?`<button class="btn sm ok" data-a="approk" data-id="${esc(a.id)}">Approve</button>`:`<span class="sm mut">Over ${lim}% — owner only</span>`}<button class="btn sm dang" data-a="apprno" data-id="${esc(a.id)}">Reject</button></div></div>`).join('')||'<p class="mut">Nothing waiting.</p>'}<div class="row end"><button class="btn" data-a="close">Close</button></div>`);
+  modalLive=true;
+}
+
+/* ================= stock ================= */
+function vStock(){
+  const sb=ui.sub.stock,M=S.cfg.materials||[];
+  const tabs=[['levels','Stock levels'],['waste','Wastage'],['counts','Counts']];
+  let body='';
+  if(!M.length)body=`<div class="empty"><p>No stock items yet. Create them from your price list: one paper item per print size, one frame item per glass and Duro frame size, A4 paper, ink, lamination pouches and envelopes, with recipes so selling an item uses its stock.</p><button class="btn pri" data-a="mkstock">Create stock items from price list</button></div>`;
+  else if(sb==='levels'){const rows=M.map(m=>({m,q:stockOf(m.id)}));
+    body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="buy">Record purchase</button><button class="btn" data-a="waste">Log wastage</button><button class="btn" data-a="count">Stock count</button></div>
+    <table class="stack"><thead><tr><th>Item</th><th class="r">In stock</th><th class="r">Min</th><th class="r">Cost / unit</th><th class="r">Value</th></tr></thead><tbody>${rows.map(({m,q})=>`<tr${m.min&&q<=num(m.min)?' class="warn"':''}><td>${esc(m.name)}</td><td class="r"><b>${Math.round(q*10)/10}</b> ${esc(m.unit||'')}</td><td class="r">${m.min||''}</td><td class="r">${m.cost?rs(m.cost):'<span class="mut">not set</span>'}</td><td class="r">${m.cost?rs(q*num(m.cost)):''}</td></tr>`).join('')}</tbody></table>
+    <p class="sm mut">Stock = last count + purchases − items billed − wastage.</p>`}
+  else if(sb==='waste'){const L=S.moves.filter(m=>m.type==='waste'&&mkey(m.ts)===ui.month).sort((a,b)=>b.ts.localeCompare(a.ts));
+    body=`${monthPick()}<div class="row" style="margin:10px 0"><button class="btn pri" data-a="waste">Log wastage</button><span class="mut">${L.length} entries · ${rs(sum(L,w=>num(w.qty)*matCost(w.mat)))} lost</span></div>
+    <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">Qty</th><th>Reason</th><th>Who</th><th>Order</th></tr></thead><tbody>${L.map(w=>`<tr><td class="nw">${fmtDT(w.ts)}</td><td>${esc(matName(w.mat))}</td><td class="r">${w.qty}</td><td>${esc(w.reason)}${w.fault==='studio'?' · <b>our mistake</b>':''}</td><td>${esc(sname(w.who))}</td><td>${esc(w.no||'')}</td></tr>`).join('')}</tbody></table>`}
+  else{const L=S.moves.filter(m=>m.type==='count').sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,300);
+    body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="count">New stock count</button></div><table class="stack"><thead><tr><th>Date</th><th>Item</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Gap</th><th>By</th></tr></thead><tbody>${L.map(c=>`<tr${num(c.gap)<0?' class="warn"':''}><td class="nw">${fmtD(c.ts)}</td><td>${esc(matName(c.mat))}</td><td class="r">${Math.round(num(c.expected)*10)/10}</td><td class="r">${c.qty}</td><td class="r"><b>${num(c.gap)>0?'+':''}${Math.round(num(c.gap)*10)/10}</b></td><td>${esc(sname(c.by))}</td></tr>`).join('')}</tbody></table><p class="sm mut">A negative gap means stock was used without a bill or a wastage record.</p>`}
+  return`<h1>Stock</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="stock" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+}
+const matName=id=>(S.cfg.materials||[]).find(m=>m.id===id)?.name||'—';
+const matOpts=sel=>(S.cfg.materials||[]).map(m=>`<option value="${esc(m.id)}"${sel===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
+const supOpts=sel=>`<option value="">—</option>${(S.cfg.suppliers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${esc(s.id)}"${sel===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}`;
+function buyModal(){
+  modal(`<h2>Record purchase (stock in)</h2><div class="g2"><label>Stock item<select id="bm">${matOpts()}</select></label><label>Quantity<input id="bq" inputmode="decimal"></label><label>Cost per unit (Rs.)<input id="bc" inputmode="decimal"></label><label>Supplier<select id="bs">${supOpts()}</select></label></div><p class="sm mut">Stock goes in now. The supplier's bill can be entered later under Money → Bills.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="bgo">Save</button></div>`);
+  $('#bm').onchange=()=>{$('#bc').value=(S.cfg.materials||[]).find(m=>m.id===$('#bm').value)?.cost||''};$('#bm').onchange();
+  $('#bgo').onclick=()=>{const mat=$('#bm').value,q=num($('#bq').value),c=num($('#bc').value);if(q<=0)return toast('Enter a quantity');
+    put('moves',uid(),{type:'buy',mat,qty:q,cost:c,sup:$('#bs').value,by:me.id,ts:nowISO()});
+    if(c&&c!==matCost(mat))put('cfg','materials',{list:(S.cfg.materials||[]).map(m=>m.id===mat?{...m,cost:c}:m)});
+    closeModal();toast('Stock added')};
+}
+function wasteModal(){
+  if(!(S.cfg.materials||[]).length){toast('Stock items are not set up yet');return}
+  modal(`<h2>Log wastage / redo</h2><div class="g2"><label>Stock item<select id="wm">${matOpts()}</select></label><label>Quantity<input id="wq" inputmode="decimal" value="1"></label><label>Reason<select id="wr"><option>Print error / colour</option><option>Wrong size or crop</option><option>Customer retake</option><option>Broken frame</option><option>Machine / paper jam</option><option>Other</option></select></label><label>Whose mistake<select id="wf"><option value="studio">Studio (free redo)</option><option value="customer">Customer's request</option><option value="supplier">Supplier</option></select></label><label>Who<select id="ww">${staff().map(s=>`<option value="${esc(s.id)}"${s.id===me.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label>Order no. (optional)<input id="wn" placeholder="${esc(set().prefix)}0001"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="wgo">Save</button></div>`);
+  $('#wgo').onclick=()=>{const q=num($('#wq').value);if(q<=0)return;put('moves',uid(),{type:'waste',mat:$('#wm').value,qty:q,reason:$('#wr').value,fault:$('#wf').value,who:$('#ww').value,no:$('#wn').value.trim(),by:me.id,ts:nowISO()});closeModal();toast('Wastage logged')};
+}
+function countModal(){
+  const M=S.cfg.materials||[];
+  modal(`<h2>Stock count</h2><p class="sm mut">Count what's on the shelf. Leave blank to skip an item.</p><div style="max-height:55vh;overflow:auto"><table><thead><tr><th>Item</th><th class="r">Expected</th><th class="r">Counted</th></tr></thead><tbody>${M.map(m=>`<tr><td>${esc(m.name)}</td><td class="r">${Math.round(stockOf(m.id)*10)/10}</td><td style="width:110px"><input data-cnt="${esc(m.id)}" inputmode="decimal" aria-label="Counted"></td></tr>`).join('')}</tbody></table></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="kgo">Save count</button></div>`);
+  $('#kgo').onclick=()=>{let n=0,neg=0;document.querySelectorAll('[data-cnt]').forEach(i=>{if(i.value.trim()==='')return;const mat=i.dataset.cnt,exp=stockOf(mat),q=num(i.value);put('moves',uid(),{type:'count',mat,qty:q,expected:exp,gap:q-exp,by:me.id,ts:nowISO()});n++;if(q<exp)neg++});closeModal();toast(`${n} item${n===1?'':'s'} counted${neg?` · ${neg} short`:''}`)};
+}
+function makeStock(){
+  const M=[],byKey={},add=(key,name,unit,cost)=>{if(!byKey[key]){byKey[key]='m'+(M.length+1);M.push({id:byKey[key],name,unit,cost:cost??null,min:null})}return byKey[key]};
+  const sz=n=>{const m=String(n).match(/(\d+)\s*[x×X]\s*(\d+)/);return m?m[1]+'x'+m[2]:null};
+  const L=items().map(it=>{const s=sz(it.name);let r=[];
+    if(it.kind==='frame'&&s){const duro=/^DF|duro/i.test(it.name);r=[{m:add((duro?'df':'gf')+s,(duro?'Duro frame ':'Glass frame ')+s.replace('x','×'),'pcs'),q:1}]}
+    else if((it.kind==='print'||it.kind==='sitting')&&s)r=[{m:add('p'+s,'Photo paper '+s.replace('x','×'),'sheets',s==='4x6'?12.08:null),q:1}];
+    else if(it.kind==='photo')r=[{m:add('p4x6','Photo paper 4×6','sheets',12.08),q:1}];
+    else if(/copy|print-out|application|form/i.test(it.name))r=[{m:add('a4','A4 paper','sheets'),q:1}];
+    else if(/lamination/i.test(it.name))r=[{m:add('lam','Lamination pouch','pcs'),q:1}];
+    else if(/envelope/i.test(it.name))r=[{m:add('env','Envelope','pcs'),q:1}];
+    return it.recipe&&it.recipe.length?it:{...it,recipe:r}});
+  add('ink','Epson 057 ink 70ml','bottles',3200);
+  put('cfg','materials',{list:M});put('cfg','items',{list:L});toast(M.length+' stock items created — add costs in Settings → Stock items');
+}
+
+/* ================= money ================= */
+function vMoney(){
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['export','Reports & export']];
+  const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,export:mExport})[ui.sub.money]()}`;
+}
+function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
+function drawerOf(d){
+  const t=takings(d),C=S.cash.filter(c=>c.date===d),co=S.cashouts.filter(c=>c.date===d);
+  const exDrawer=sum(S.expenses.filter(e=>e.date===d&&e.from==='Cash drawer'&&!e.cashout),e=>e.amt);
+  const coOut=sum(co,c=>c.status==='closed'?num(c.amt)-num(c.returned):c.amt);
+  const dep=sum(C.filter(c=>c.type==='deposit'),c=>c.amt),take=sum(C.filter(c=>c.type==='owner_take'&&c.src!=='Bank'),c=>c.amt),ret=sum(C.filter(c=>c.type==='owner_return'&&c.to==='Cash drawer'),c=>c.amt),fl=sum(C.filter(c=>c.type==='float'),c=>c.amt);
+  return{t,C,co,exDrawer,coOut,dep,take,ret,fl,expected:fl+t.Cash-exDrawer-coOut-dep-take+ret,close:C.find(c=>c.type==='close')};
+}
+function dayReport(d){
+  const x=drawerOf(d),os=S.orders.filter(o=>dkey(o.ts)===d&&o.status!=='cancelled'),late=S.orders.filter(o=>o.late&&o.readyTs&&dkey(o.readyTs)===d);
+  return[`*${set().studio} — day report ${fmtDY(d)}*`,`Bills: ${os.length} · Sales ${rs(sum(os,o=>o.total))}`,`Money in: Cash ${rs(x.t.Cash)} · Card ${rs(x.t.Card)} · Transfer ${rs(x.t.Transfer)}`,`Cash outs: ${rs(x.coOut)}${x.co.filter(c=>c.status==='open').length?` (${x.co.filter(c=>c.status==='open').length} still open)`:''}`,`Expenses from drawer: ${rs(x.exDrawer)}`,`Deposited: ${rs(x.dep)} · Owner took: ${rs(x.take)}`,`Drawer should be: ${rs(x.expected)}${x.close?` · counted ${rs(x.close.counted)} (${num(x.close.counted)-x.expected>=0?'+':''}${rs(num(x.close.counted)-x.expected)})`:''}`,`Late jobs: ${late.length}`,`Balances to collect: ${rs(sum(S.orders.filter(o=>OPEN.includes(o.status)),o=>oBal(o)))}`].join('\n');
+}
+function mClose(){
+  const d=ui.date||todayK(),x=drawerOf(d),rep=dayReport(d);
+  return`<div class="row" style="margin-bottom:12px"><input type="date" id="cdate" value="${d}" style="max-width:200px" aria-label="Date"><span class="sp"></span><button class="btn" data-a="cashmv" data-v="float">Opening cash</button><button class="btn" data-a="cashmv" data-v="deposit">Bank deposit</button><button class="btn" data-a="cashmv" data-v="owner_take">Owner took</button><button class="btn" data-a="cashmv" data-v="owner_return">Owner returned</button></div>
+  <div class="tiles"><div class="tile hot"><span>Total takings</span><b>${rs(x.t.Cash+x.t.Card+x.t.Transfer)}</b></div><div class="tile"><span>Cash</span><b>${rs(x.t.Cash)}</b></div><div class="tile"><span>Card (to bank)</span><b>${rs(x.t.Card)}</b></div><div class="tile"><span>Transfer (to bank)</span><b>${rs(x.t.Transfer)}</b></div></div>
+  <div class="two"><div class="card"><h3 style="margin-top:0">Cash drawer</h3><table><tbody><tr><td>Opening cash</td><td class="r">${rs(x.fl)}</td></tr><tr><td>+ Cash sales</td><td class="r">${rs(x.t.Cash)}</td></tr><tr><td>− Cash outs (${x.co.length})</td><td class="r">${rs(x.coOut)}</td></tr><tr><td>− Other expenses from drawer</td><td class="r">${rs(x.exDrawer)}</td></tr><tr><td>− Deposited to bank</td><td class="r">${rs(x.dep)}</td></tr><tr><td>− Taken by owner</td><td class="r">${rs(x.take)}</td></tr><tr><td>+ Returned by owner</td><td class="r">${rs(x.ret)}</td></tr><tr><td><b>Should be in drawer</b></td><td class="r"><b>${rs(x.expected)}</b></td></tr></tbody></table>
+  <div class="g3" style="margin-top:10px"><label>Counted cash<input id="cc" inputmode="decimal" value="${x.close?x.close.counted:''}"></label><button class="btn pri" id="ccgo">Save day close</button></div>
+  ${x.close?`<p>Closed by ${esc(sname(x.close.by))}: counted ${rs(x.close.counted)} · <b style="color:${num(x.close.counted)-x.close.expected<0?'var(--red)':'var(--grn)'}">${num(x.close.counted)-x.close.expected>=0?'+':''}${rs(num(x.close.counted)-x.close.expected)}</b></p>`:''}
+  ${set().ownerPhone?`<a class="btn ok" href="${esc(waLink(set().ownerPhone,rep))}" target="_blank" rel="noopener">Send day report to owner</a>`:'<p class="sm mut">Add the owner\'s phone in Settings to send the day report on WhatsApp.</p>'}</div>
+  <div class="card"><h3 style="margin-top:0">Cash outs</h3>${x.co.map(c=>`<div class="row sm"><span>${fmtT(c.ts)} · ${rs(c.amt)} → ${esc(sname(c.to))} · ${esc(c.purpose)}</span><span class="sp"></span>${c.status==='open'?`<button class="btn sm" data-a="settle" data-id="${esc(c.id)}">Close</button>`:`<span class="mut">spent ${rs(c.spent)}</span>`}</div>`).join('')||'<p class="mut">None.</p>'}
+  <h3>Other cash movements</h3>${x.C.filter(c=>c.type!=='close').map(c=>`<div class="row sm"><span>${fmtT(c.ts)} · ${esc({deposit:'Bank deposit',owner_take:'Owner took',owner_return:'Owner returned',float:'Opening cash'}[c.type])}${c.note?' · '+esc(c.note):''}</span><span class="sp"></span><b>${rs(c.amt)}</b></div>`).join('')||'<p class="mut">None recorded.</p>'}</div></div>`;
+}
+function cashMv(type){
+  const T2={deposit:'Bank deposit',owner_take:'Cash taken by owner',owner_return:'Cash returned by owner',float:'Opening cash in drawer'}[type];
+  modal(`<h2>${T2}</h2><div class="g2"><label>Amount (Rs.)<input id="ca" inputmode="decimal"></label>${type==='owner_take'?'<label>Taken from<select id="cs"><option>Cash drawer</option><option>Bank</option></select></label>':''}${type==='owner_return'?'<label>Returned to<select id="cs"><option>Cash drawer</option><option>Bank</option></select></label>':''}<label style="grid-column:1/-1">Note<input id="cn"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="cgo">Save</button></div>`);
+  $('#cgo').onclick=()=>{const amt=num($('#ca').value);if(amt<=0)return;const x={type,amt,date:ui.date||todayK(),ts:nowISO(),note:$('#cn').value,by:me.id};if(type==='owner_take')x.src=$('#cs').value;if(type==='owner_return')x.to=$('#cs').value;put('cash',uid(),x);closeModal();toast('Saved')};
+}
+const coOpts=sel=>Object.entries(COMPANIES).map(([k,v])=>`<option value="${k}"${sel===k?' selected':''}>${esc(v)}</option>`).join('');
+function fileBtns(files){return(files||[]).length?`<span class="files">${files.map(f=>`<button class="btn sm" data-a="viewfile" data-ref="${esc(f.ref)}" data-type="${esc(f.type)}">📎 ${esc(f.name.slice(0,22))}</button>`).join('')}</span>`:''}
+function billForm(e){
+  e=e||{company:CO,paidBy:CO,date:todayK(),status:'unpaid'};const fr=S.orders.filter(o=>o.frame&&o.frame.supplier&&(!o.frame.billId||o.frame.billId===e.id)&&o.status!=='cancelled');
+  modal(`<h2>${e.id?'Edit bill':'New bill / expense'}</h2><div class="g2">
+  <label>Belongs to company<select id="xco">${coOpts(e.company)}</select></label><label>Date on bill<input id="xd" type="date" value="${esc(e.date)}"></label>
+  <label>Supplier<select id="xs">${supOpts(e.sup)}</select></label><label>Invoice / bill no.<input id="xi" value="${esc(e.invNo||'')}"></label>
+  <label>Category<select id="xc">${set().expCats.map(c=>`<option${e.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Amount (Rs.)<input id="xa" inputmode="decimal" value="${esc(e.amt||'')}"></label>
+  <label>Status<select id="xst"><option value="unpaid"${e.status==='unpaid'?' selected':''}>Not paid yet (credit bill)</option><option value="paid"${e.status==='paid'?' selected':''}>Paid now</option></select></label>
+  <label id="xdl">Due date<input id="xdue" type="date" value="${esc(e.due||'')}"></label>
+  <label id="xfl">Paid from<select id="xp">${['Cash drawer','Bank','Owner'].map(x=>`<option${e.from===x?' selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Paid by company<select id="xpb">${coOpts(e.paidBy||e.company)}</select></label>
+  <label style="grid-column:1/-1">Note<input id="xn" value="${esc(e.note||'')}"></label>
+  <label style="grid-column:1/-1">Attach bill / invoice (photo or PDF)<input id="xf" type="file" accept="image/*,application/pdf" multiple></label></div>
+  ${(e.files||[]).length?`<div class="sm">Attached: ${fileBtns(e.files)}</div>`:''}
+  <div id="xfr"></div>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="xgo">Save</button></div>`);
+  const toggle=()=>{const paid=$('#xst').value==='paid';$('#xdl').style.display=paid?'none':'';$('#xfl').style.display=paid?'':'none'};$('#xst').onchange=toggle;toggle();
+  const drawFr=()=>{const s=$('#xs').value,L=fr.filter(o=>o.frame.supplier===s);$('#xfr').innerHTML=L.length?`<div class="card"><b>Frames sent to this supplier and not yet billed</b> <span class="sm mut">— tick the ones on this bill</span>${L.map(o=>{const fl=o.lines.filter(l=>l.kind==='frame');return`<label class="ck"><input type="checkbox" data-fo="${esc(o.id)}" ${o.frame.billId===e.id&&e.id?'checked':''}> ${fmtD(o.ts)} · ${esc(o.no)} · ${esc(fl.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join(', '))}${o.frame.model?' · '+esc(o.frame.model):''} · expected ${sum(fl,l=>num(l.cost)*l.qty)?rs(sum(fl,l=>num(l.cost)*l.qty)):'cost not set'}</label>`}).join('')}<div class="hint" id="xfx"></div></div>`:'';
+    const upd2=()=>{const ids=[...document.querySelectorAll('[data-fo]:checked')].map(i=>i.dataset.fo);const ex=sum(ids.map(id=>S.orders.find(o=>o.id===id)),o=>sum(o.lines.filter(l=>l.kind==='frame'),l=>num(l.cost)*l.qty));const h=$('#xfx');if(h)h.innerHTML=ids.length?`${ids.length} frame order${ids.length>1?'s':''} ticked · expected ${rs(ex)}${num($('#xa').value)&&ex&&Math.abs(ex-num($('#xa').value))>1?` · <b style="color:var(--red)">bill differs by ${rs(num($('#xa').value)-ex)}</b>`:''}`:''};
+    $('#xfr').onchange=upd2;$('#xa').oninput=upd2;upd2()};
+  $('#xs').onchange=drawFr;drawFr();
+  $('#xgo').onclick=async()=>{const amt=num($('#xa').value);if(amt<=0)return toast('Enter the amount');let files=[...(e.files||[])];
+    try{for(const f of $('#xf').files)files.push(await Store.upload(f))}catch(er){toast(er.message);return}
+    const id=e.id||uid(),paid=$('#xst').value==='paid';
+    const rec={...e,company:$('#xco').value,paidBy:$('#xpb').value,date:$('#xd').value||todayK(),ts:e.ts||nowISO(),sup:$('#xs').value,invNo:$('#xi').value.trim(),cat:$('#xc').value,amt,status:paid?'paid':'unpaid',due:paid?'':$('#xdue').value,from:paid?$('#xp').value:'',note:$('#xn').value.trim(),files,by:e.by||me.id};delete rec.id;
+    const ticked=[...document.querySelectorAll('[data-fo]')].map(i=>({id:i.dataset.fo,on:i.checked}));
+    rec.frames=ticked.filter(x=>x.on).map(x=>x.id);
+    put('expenses',id,rec);
+    for(const t of ticked){const o=S.orders.find(x=>x.id===t.id);if(!o)continue;const has=o.frame.billId===id;if(t.on&&!has)put('orders',o.id,{...o,frame:{...o.frame,billId:id}});if(!t.on&&has)put('orders',o.id,{...o,frame:{...o.frame,billId:null}})}
+    closeModal();toast('Saved')};
+}
+function mBills(){
+  const L=S.expenses.filter(e=>String(e.date).startsWith(ui.month)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const bc={};L.forEach(e=>bc[e.cat]=(bc[e.cat]||0)+num(e.amt));const mx=Math.max(1,...Object.values(bc));
+  const rec=set().recurring||[],day=new Date().getDate(),cur=mkey(new Date());
+  const missing=ui.month===cur?rec.filter(r=>day>=num(r.day)&&!S.expenses.some(e=>String(e.date).startsWith(cur)&&e.cat===r.cat&&(!r.sup||e.sup===r.sup))):[];
+  return`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newbill2">New bill / expense</button>${monthPick()}<span class="sp"></span><b>${rs(sum(L,e=>e.amt))}</b></div>
+  ${missing.length?`<div class="card" style="background:var(--ambb);margin-bottom:12px"><b>Monthly bills not entered yet:</b> ${missing.map(r=>esc(r.name)).join(', ')}</div>`:''}
+  ${L.length?`<div class="card" style="margin-bottom:12px">${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none">${esc(c)}</span><div style="flex:1"><div class="bar" style="width:${v/mx*100}%"></div></div><span class="r" style="width:110px">${rs(v)}</span></div>`).join('')}</div>
+  <table class="stack"><thead><tr><th>Date</th><th>Supplier / note</th><th>Category</th><th>Company</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td class="nw">${fmtD(e.date)}</td><td>${esc(supName(e.sup)||'')}${e.invNo?' · #'+esc(e.invNo):''}${e.note?`<div class="sm mut">${esc(e.note)}</div>`:''} ${fileBtns(e.files)}</td><td>${esc(e.cat)}</td><td class="sm">${e.company!==CO?esc(COMPANIES[e.company]):''}${e.paidBy&&e.paidBy!==e.company?`<div class="mut">paid by ${esc(COMPANIES[e.paidBy])}</div>`:''}</td><td>${e.status==='unpaid'?`<span class="pill p-unpaid">Unpaid${e.due?' · due '+fmtD(e.due):''}</span>`:`<span class="pill p-paid">Paid</span> <span class="sm mut">${esc(e.from||'')}</span>`}</td><td class="r">${rs(e.amt)}</td><td class="r"><button class="lnk" data-a="editbill" data-id="${esc(e.id)}">Edit</button>${isMgr()&&!e.payId?`<button class="lnk" data-a="delexp" data-id="${esc(e.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No bills or expenses this month.</div>'}`;
+}
+function mOwed(){
+  const L=S.expenses.filter(e=>e.status==='unpaid');const by={};L.forEach(e=>{(by[e.sup||'']=by[e.sup||'']||[]).push(e)});
+  const fr=S.orders.filter(o=>o.frame&&o.frame.supplier&&!o.frame.billId&&o.status!=='cancelled');const fby={};fr.forEach(o=>{(fby[o.frame.supplier]=fby[o.frame.supplier]||[]).push(o)});
+  return`<h2 style="margin-top:0">Bills waiting to be paid · ${rs(sum(L,e=>e.amt))}</h2>
+  ${Object.keys(by).length?Object.entries(by).map(([s,es])=>`<div class="card" style="margin-bottom:10px"><div class="row"><b>${esc(supName(s)||'No supplier')}</b><span class="sp"></span><b>${rs(sum(es,e=>e.amt))}</b> <button class="btn sm pri" data-a="paysup" data-v="${esc(s)}">Pay</button></div>${es.sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(e=>`<div class="row sm"><span>${fmtD(e.date)}${e.invNo?' · #'+esc(e.invNo):''} · ${esc(e.note||e.cat)}${e.due&&e.due<todayK()?' · <b style="color:var(--red)">overdue</b>':e.due?' · due '+fmtD(e.due):''}</span><span class="sp"></span>${rs(e.amt)} ${fileBtns(e.files)}</div>`).join('')}</div>`).join(''):'<p class="mut">Nothing waiting.</p>'}
+  <h2>Frames sent out, supplier bill not received yet</h2><p class="sm mut">When the supplier's bill arrives, add it under "Bills & expenses" and tick these orders on it.</p>
+  ${Object.keys(fby).length?Object.entries(fby).map(([s,os])=>`<div class="card" style="margin-bottom:10px"><div class="row"><b>${esc(supName(s))}</b><span class="sp"></span><span class="mut">${os.length} order${os.length>1?'s':''} · expected ${rs(sum(os,o=>sum(o.lines.filter(l=>l.kind==='frame'),l=>num(l.cost)*l.qty)))}</span></div>${os.map(o=>`<div class="sm">${fmtD(o.ts)} · ${esc(o.no)} · ${esc(o.lines.filter(l=>l.kind==='frame').map(l=>l.name).join(', '))}${o.frame.model?' · '+esc(o.frame.model):''}</div>`).join('')}</div>`).join(''):'<p class="mut">None.</p>'}`;
+}
+function payModal2(sup){
+  const L=S.expenses.filter(e=>e.status==='unpaid'&&(e.sup||'')===sup).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  modal(`<h2>Pay ${esc(supName(sup)||'supplier')}</h2><p class="sm mut">Tick the bills this payment covers. One bank transfer can clear several bills.</p>${L.map(e=>`<label class="ck"><input type="checkbox" data-pb="${esc(e.id)}" checked> ${fmtD(e.date)}${e.invNo?' · #'+esc(e.invNo):''} · ${esc(e.note||e.cat)} · <b>${rs(e.amt)}</b></label>`).join('')}
+  <div class="g2" style="margin-top:8px"><label>Amount paid (Rs.)<input id="pa" inputmode="decimal"></label><label>Date<input id="pd" type="date" value="${todayK()}"></label><label>Method<select id="pm"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option></select></label><label>Paid by company<select id="ppb">${coOpts(L[0]?L[0].paidBy||L[0].company:CO)}</select></label><label>Reference / receipt no.<input id="pr"></label><label>Bank receipt (photo or PDF)<input id="pf" type="file" accept="image/*,application/pdf" multiple></label></div>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo2">Mark paid</button></div>`);
+  const calc=()=>{$('#pa').value=sum([...document.querySelectorAll('[data-pb]:checked')].map(i=>S.expenses.find(e=>e.id===i.dataset.pb)),e=>e.amt)};calc();$('#sheet').onchange=e=>{if(e.target.dataset.pb)calc()};
+  $('#pgo2').onclick=async()=>{const ids=[...document.querySelectorAll('[data-pb]:checked')].map(i=>i.dataset.pb);if(!ids.length)return toast('Tick at least one bill');let files=[];
+    try{for(const f of $('#pf').files)files.push(await Store.upload(f))}catch(er){toast(er.message);return}
+    const pid=uid(),amt=num($('#pa').value),pb=$('#ppb').value,meth=$('#pm').value;
+    put('payments',pid,{sup,date:$('#pd').value||todayK(),ts:nowISO(),amt,method:meth,ref:$('#pr').value.trim(),files,bills:ids,paidBy:pb,by:me.id});
+    for(const id of ids){const e=S.expenses.find(x=>x.id===id);put('expenses',id,{...e,status:'paid',payId:pid,paidDate:$('#pd').value||todayK(),from:meth==='Cash'?'Cash drawer':'Bank',paidBy:pb})}
+    $('#sheet').onchange=null;closeModal();toast('Payment recorded')};
+}
+function mPaid(){
+  const L=S.payments.filter(p=>String(p.date).startsWith(ui.month)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span><b>${rs(sum(L,p=>p.amt))}</b></div>${L.length?`<table class="stack"><thead><tr><th>Date</th><th>Supplier</th><th>Bills</th><th>Method / ref</th><th class="r">Amount</th></tr></thead><tbody>${L.map(p=>`<tr><td class="nw">${fmtD(p.date)}</td><td>${esc(supName(p.sup))}</td><td class="sm">${p.bills.map(id=>{const e=S.expenses.find(x=>x.id===id);return e?`${fmtD(e.date)}${e.invNo?' #'+esc(e.invNo):''} ${fileBtns(e.files)}`:''}).join('<br>')}</td><td>${esc(p.method)}${p.ref?' · '+esc(p.ref):''} ${fileBtns(p.files)}${p.paidBy!==CO?`<div class="sm mut">paid by ${esc(COMPANIES[p.paidBy])}</div>`:''}</td><td class="r">${rs(p.amt)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No payments this month.</div>'}`;
+}
+function mOwner(){
+  const L=S.cash.filter(c=>c.type==='owner_take'||c.type==='owner_return').sort((a,b)=>b.ts.localeCompare(a.ts));
+  const ex=S.expenses.filter(e=>e.from==='Owner');
+  const bal=sum(L,c=>c.type==='owner_take'?c.amt:-c.amt)-sum(ex,e=>e.amt);
+  return`<div class="tiles"><div class="tile hot"><span>Owner is holding (company money)</span><b>${rs(bal)}</b></div><div class="tile"><span>Taken in total</span><b>${rs(sum(L.filter(c=>c.type==='owner_take'),c=>c.amt))}</b></div><div class="tile"><span>Returned + bills paid by owner</span><b>${rs(sum(L.filter(c=>c.type==='owner_return'),c=>c.amt)+sum(ex,e=>e.amt))}</b></div></div>
+  <p class="sm mut">For a Pvt Ltd this is the director's current account. Bills marked "Paid from: Owner" reduce the balance.</p>
+  <table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>${L.map(c=>`<tr><td class="nw">${fmtD(c.date)}</td><td>${c.type==='owner_take'?'Taken'+(c.src==='Bank'?' from bank':''):'Returned'+(c.to?' to '+esc(c.to.toLowerCase()):'')}</td><td>${esc(c.note)}</td><td class="r">${c.type==='owner_take'?'':'−'}${rs(c.amt)}</td></tr>`).join('')}</tbody></table>`;
+}
+function mBetween(){
+  const X=S.expenses.filter(e=>e.paidBy&&e.company&&e.paidBy!==e.company);const P=S.payments.filter(p=>{const e=S.expenses.find(x=>x.id===p.bills[0]);return e&&p.paidBy&&p.paidBy!==e.company});
+  const owe={};X.forEach(e=>{const k=e.company+'>'+e.paidBy;owe[k]=(owe[k]||0)+num(e.amt)});
+  return`<p class="sm mut">When one company pays a bill that belongs to the other (for example GLO DIGITAL's HNB account paying a Candid Cine Frame commission), it's recorded here. No money moves — this is so you and your accountant can see who owes whom.</p>
+  <div class="tiles">${Object.entries(owe).map(([k,v])=>{const [a,b]=k.split('>');return`<div class="tile hot"><span>${esc(COMPANIES[a])} owes ${esc(COMPANIES[b])}</span><b>${rs(v)}</b></div>`}).join('')||'<div class="tile"><span>Nothing recorded</span><b>Rs. 0</b></div>'}</div>
+  <table class="stack"><thead><tr><th>Date</th><th>Bill</th><th>Belongs to</th><th>Paid by</th><th class="r">Amount</th></tr></thead><tbody>${X.map(e=>`<tr><td>${fmtD(e.date)}</td><td>${esc(supName(e.sup)||e.note||e.cat)}</td><td>${esc(COMPANIES[e.company])}</td><td>${esc(COMPANIES[e.paidBy])}</td><td class="r">${rs(e.amt)}</td></tr>`).join('')}</tbody></table>
+  <p class="sm mut">Rent and shared electricity / water charged to Candid Cine Frame: decide the amounts with your accountant, then enter them here as bills belonging to CCF, paid by GLO DIGITAL.</p>`;
+}
+function workdaysSince(ts){let d=new Date(ts),n=0;const now=new Date();while(d<now){d.setDate(d.getDate()+1);if(d<=now&&d.getDay()!==0&&d.getDay()!==6)n++}return n}
+function mRefunds(){
+  const L=S.refunds.slice().sort((a,b)=>b.ts.localeCompare(a.ts));
+  return L.length?`<table class="stack"><thead><tr><th>Requested</th><th>Order</th><th>Reason</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${L.map(r=>{const over=r.status==='approved'&&workdaysSince(r.appTs)>=2;return`<tr${over?' class="warn"':''}><td class="nw">${fmtDT(r.ts)} · ${esc(sname(r.reqBy))}</td><td>${esc(r.no)}</td><td>${esc(r.reason)}${r.note?' · '+esc(r.note):''}</td><td class="r">${rs(r.amt)}</td><td>${r.status==='paid'?'Paid '+fmtD(r.paidTs)+(r.ref?' · '+esc(r.ref):''):r.status==='approved'?`Approved by ${esc(sname(r.appBy))}${over?' · <b>pay today (3-day promise)</b>':''}`:r.status==='rejected'?'Rejected':'<b>Waiting approval</b>'}</td><td class="r">${r.status==='requested'?`<button class="btn sm ok" data-a="rapp" data-id="${esc(r.id)}">Approve</button> <button class="btn sm" data-a="rrej" data-id="${esc(r.id)}">Reject</button>`:r.status==='approved'?`<button class="btn sm pri" data-a="rpaid" data-id="${esc(r.id)}">Mark paid</button>`:''}</td></tr>`}).join('')}</tbody></table><p class="sm mut">Approved refunds are paid by bank transfer within 3 working days.</p>`:'<div class="empty">No refunds.</div>';
+}
+function monthPick(){return`<input type="month" id="mpick" value="${ui.month}" style="max-width:200px" aria-label="Month">`}
+function mExport(){
+  const fys=[];for(let y=fyOf(new Date());y>=fyOf(new Date())-3;y--)fys.push(y);
+  return`<div class="two"><div class="card"><h3 style="margin-top:0">Excel for the accountant</h3><p class="sm mut">Sales, payments received, bills & expenses, supplier payments, cash, cash outs, payroll, advances, refunds, stock and assets — one sheet each. Attached bills and receipts are listed with links.</p>
+  <div class="g2"><label>Month<input type="month" id="exm" value="${ui.month}"></label><button class="btn pri" data-a="xls" data-v="month" style="align-self:end">Download month</button></div>
+  <div class="g2" style="margin-top:10px"><label>Accounting year<select id="exy">${fys.map(y=>`<option value="${y}">${esc(fyLabel(y))}</option>`).join('')}</select></label><button class="btn pri" data-a="xls" data-v="year" style="align-self:end">Download year</button></div></div>
+  <div class="card"><h3 style="margin-top:0">Full backup</h3><p class="sm mut">Downloads everything in the software as one file. Keep a copy on a hard disk and in Google Drive or iCloud every week.</p><button class="btn dark" data-a="backup">Download full backup</button>
+  ${isOwner()?`<h3>Restore</h3><p class="sm mut">Owner only. Choose a backup file to load it back.</p><input type="file" id="rfile" accept="application/json"><button class="btn" data-a="restore" style="margin-top:8px">Restore from file</button>`:''}</div></div>`;
+}
+async function saveFile(name,data,mime){
+  if(Store.mode==='claude'){const dl=await claude.use('downloads');if(dl){try{await dl.save({filename:name,data:data instanceof Blob?data:new Blob([data],{type:mime})});return}catch(e){toast('Download was not allowed');return}}}
+  const b=data instanceof Blob?data:new Blob([data],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+async function exportXls(kind){
+  let from,to,label;if(kind==='month'){const m=$('#exm').value||ui.month;from=m+'-01';to=m+'-31';label=m}else{const y=num($('#exy').value);from=y+'-04-01';to=(y+1)+'-03-31';label='FY'+y+'-'+String(y+1).slice(2)}
+  toast('Preparing Excel…');try{if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch(e){toast('Could not load the Excel tool — check the internet');return}
+  const inR=d=>{const k=String(d||'').slice(0,10);return k>=from&&k<=to};const fl=f=>(f||[]).map(x=>x.name).join('; ');
+  const sheets={
+    Sales:S.orders.filter(o=>inR(dkey(o.ts))).map(o=>({Order:o.no,Date:dkey(o.ts),Customer:o.name||'',Phone:o.phone||'',Items:o.lines.map(l=>l.name+(l.qty>1?' x'+l.qty:'')+(l.free?' (free)':'')).join(', '),Subtotal:o.sub??o.total,Discount:o.disc?o.disc.amt:0,Total:o.total,Paid:oPaid(o),Balance:oBal(o),Status:o.status,BilledBy:sname(o.by)})),
+    'Payments in':S.orders.flatMap(o=>(o.pays||[]).filter(p=>inR(dkey(p.ts))).map(p=>({Date:dkey(p.ts),Order:o.no,Method:p.method,Amount:p.amt,By:sname(p.by)}))),
+    'Bills & expenses':S.expenses.filter(e=>inR(e.date)).map(e=>({Date:e.date,Company:COMPANIES[e.company]||'',Supplier:supName(e.sup),InvoiceNo:e.invNo||'',Category:e.cat,Amount:num(e.amt),Status:e.status,PaidFrom:e.from||'',PaidBy:COMPANIES[e.paidBy]||'',PaidDate:e.paidDate||'',Note:e.note||'',Files:fl(e.files)})),
+    'Supplier payments':S.payments.filter(p=>inR(p.date)).map(p=>({Date:p.date,Supplier:supName(p.sup),Amount:p.amt,Method:p.method,Ref:p.ref||'',PaidBy:COMPANIES[p.paidBy]||'',Bills:p.bills.length,Files:fl(p.files)})),
+    Cash:S.cash.filter(c=>inR(c.date)).map(c=>({Date:c.date,Type:c.type,Amount:c.amt,Counted:c.counted??'',Expected:c.expected??'',Note:c.note||'',By:sname(c.by)})),
+    'Cash outs':S.cashouts.filter(c=>inR(c.date)).map(c=>({Date:c.date,Amount:c.amt,To:sname(c.to),Purpose:c.purpose,Status:c.status,Returned:c.returned??'',Spent:c.spent??''})),
+    Payroll:S.payroll.filter(p=>inR(p.id+'-01')).flatMap(p=>Object.entries(p.rows||{}).map(([sid,r])=>({Month:p.id,Staff:sname(sid),Basic:r.basic,UnpaidDays:r.unpaid,Deduction:r.ded??'',Advances:r.adv??'',EPF8:r.epf8??'',Net:r.net??'',EPF12:r.epf12??'',ETF3:r.etf??''}))),
+    Advances:S.advances.filter(a=>inR(a.date)).map(a=>({Date:a.date,Staff:sname(a.sid),Amount:a.amt,Note:a.note||''})),
+    Refunds:S.refunds.filter(r=>inR(dkey(r.ts))).map(r=>({Date:dkey(r.ts),Order:r.no,Amount:r.amt,Reason:r.reason,Status:r.status,Ref:r.ref||''})),
+    'Stock moves':S.moves.filter(m=>inR(dkey(m.ts))).map(m=>({Date:dkey(m.ts),Type:m.type,Item:matName(m.mat),Qty:m.qty,Cost:m.cost??'',Gap:m.gap??'',Reason:m.reason||''})),
+    Assets:S.assets.map(a=>({Name:a.name,Company:COMPANIES[a.company]||'',Bought:a.date,Cost:num(a.cost),Supplier:supName(a.sup)||a.supText||'',Location:a.location||'',Serial:a.serial||'',Warranty:a.warranty||'',DepreciationPct:a.rate??'',Files:fl(a.files)}))};
+  const wb=XLSX.utils.book_new();for(const[n,rows]of Object.entries(sheets))XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{Note:'No records'}]),n.slice(0,31));
+  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await saveFile(`GLO-DIGITAL-${label}.xlsx`,new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+async function backup(){const data={exported:nowISO(),company:CO,cfg:S.cfg};for(const k of ARR)data[k]=S[k];await saveFile(`GLO-backup-${todayK()}.json`,JSON.stringify(data),'application/json')}
+async function restore(){const f=$('#rfile')?.files[0];if(!f)return toast('Choose a backup file');const b=$('[data-a="restore"]');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to restore (overwrites matching records)';return}
+  const d=JSON.parse(await f.text());let n=0;for(const k of ['items','materials','suppliers','staff'])if(d.cfg&&d.cfg[k]){put('cfg',k,{list:d.cfg[k]});n++}if(d.cfg&&d.cfg.settings){put('cfg','settings',d.cfg.settings);n++}
+  for(const k of ARR)for(const r of d[k]||[]){const{id,...rest}=r;await put(k,id,rest);n++}toast(`Restored ${n} records`)}
+
+/* ================= assets ================= */
+function vAssets(){
+  const L=S.assets.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const val=a=>{if(!a.rate)return null;const yrs=Math.max(0,(Date.now()-new Date(a.date))/(365.25*864e5));return Math.max(0,num(a.cost)*(1-num(a.rate)/100*yrs))};
+  return`<div class="row"><h1 style="margin:0">Assets</h1><span class="sp"></span><button class="btn pri" data-a="asset">Add asset</button></div><p class="sm mut">Cameras, lenses, printers, computers, ACs, furniture and renovation work. Only you and Anusha see this.</p>
+  <div class="tiles"><div class="tile hot"><span>Total cost</span><b>${rs(sum(L,a=>a.cost))}</b></div>${Object.keys(COMPANIES).map(k=>`<div class="tile"><span>${esc(COMPANIES[k])}</span><b>${rs(sum(L.filter(a=>a.company===k),a=>a.cost))}</b></div>`).join('')}</div>
+  ${L.length?`<table class="stack"><thead><tr><th>Asset</th><th>Company</th><th>Bought</th><th>Supplier</th><th>Where</th><th class="r">Cost</th><th class="r">Value now</th><th></th></tr></thead><tbody>${L.map(a=>`<tr><td><b>${esc(a.name)}</b>${a.serial?`<div class="sm mut">S/N ${esc(a.serial)}</div>`:''}${a.warranty?`<div class="sm mut">Warranty to ${fmtDY(a.warranty)}</div>`:''} ${fileBtns(a.files)}</td><td class="sm">${esc(COMPANIES[a.company]||'')}</td><td class="nw">${fmtDY(a.date)}</td><td>${esc(supName(a.sup)||a.supText||'')}</td><td>${esc(a.location||'')}</td><td class="r">${rs(a.cost)}</td><td class="r">${val(a)==null?'<span class="mut">rate not set</span>':rs(val(a))}</td><td><button class="lnk" data-a="asset" data-id="${esc(a.id)}">Edit</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No assets yet. Start with the October renovation and equipment bills.</div>'}`;
+}
+function assetModal(id){
+  const a=id?S.assets.find(x=>x.id===id):{company:CO,date:todayK()};
+  modal(`<h2>${id?'Edit asset':'Add asset'}</h2><div class="g2"><label style="grid-column:1/-1">What is it<input id="an" value="${esc(a.name||'')}" placeholder="e.g. Camozee background support system"></label><label>Company<select id="aco">${coOpts(a.company)}</select></label><label>Purchase date<input id="ad" type="date" value="${esc(a.date||'')}"></label><label>Cost (Rs.)<input id="ac" inputmode="decimal" value="${esc(a.cost||'')}"></label><label>Supplier<select id="as">${supOpts(a.sup)}</select></label><label>Or supplier name<input id="ast" value="${esc(a.supText||'')}"></label><label>Where in the studio<input id="al" value="${esc(a.location||'')}"></label><label>Serial number<input id="asn" value="${esc(a.serial||'')}"></label><label>Warranty until<input id="aw" type="date" value="${esc(a.warranty||'')}"></label><label>Depreciation % per year (from accountant)<input id="ar" inputmode="decimal" value="${esc(a.rate??'')}"></label><label style="grid-column:1/-1">Bill / photo<input id="af" type="file" accept="image/*,application/pdf" multiple></label></div>${(a.files||[]).length?`<div class="sm">Attached: ${fileBtns(a.files)}</div>`:''}<div class="row end">${id?'<button class="btn dang" id="adel">Delete</button>':''}<button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ago">Save</button></div>`);
+  $('#ago').onclick=async()=>{const name=$('#an').value.trim();if(!name)return toast('Name the asset');let files=[...(a.files||[])];try{for(const f of $('#af').files)files.push(await Store.upload(f))}catch(e){toast(e.message);return}
+    put('assets',id||uid(),{name,company:$('#aco').value,date:$('#ad').value,cost:num($('#ac').value),sup:$('#as').value,supText:$('#ast').value.trim(),location:$('#al').value.trim(),serial:$('#asn').value.trim(),warranty:$('#aw').value,rate:$('#ar').value.trim()===''?null:num($('#ar').value),files,ts:a.ts||nowISO(),by:a.by||me.id});closeModal();toast('Saved')};
+  if(id)$('#adel').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Tap again';return}del('assets',id);closeModal()};
+}
+
+/* ================= team ================= */
+function vTeam(){
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['pay','Payroll'],['late','Late jobs']]:[])];
+  if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,pay:tPay,late:tLate})[ui.sub.team]()}`;
+}
+const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',out:'Gone home'};
+function tAtt(){
+  const d=ui.date||todayK(),isToday=d===todayK(),st=set().startTime;
+  const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
+    const late=a.first&&fmtHM(a.first.ts)>addMin(st,10);const missing=!a.first&&!leave&&(!isToday||nowHM()>addMin(st,30));
+    const lunchE=a.ev.filter(e=>e.type==='lunch'),backE=a.ev.filter(e=>e.type==='back');
+    const lunchM=lunchE.reduce((m,e,i)=>m+((backE[i]?new Date(backE[i].ts):(isToday&&a.last==='lunch'?new Date():new Date(e.ts)))-new Date(e.ts))/60000,0);
+    const nx={null:['in',T('Clock in')],in:['lunch',T('Lunch out')],lunch:['back',T('Back from lunch')],back:['out',T('Clock out')],out:null}[a.last];
+    return`<div class="card"><div class="row"><b style="font-size:17px">${esc(s.name)}</b><span class="sp"></span>${leave?'<span class="pill">Leave (roster)</span>':`<span class="pill ${a.last==='in'||a.last==='back'?'p-ready':a.last==='lunch'?'p-supplier':''}">${AST[a.last]}</span>`}</div>
+    <div class="sm mut">${a.ev.map(e=>`${{in:'In',lunch:'Lunch',back:'Back',out:'Out'}[e.type]} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchE.length?' · lunch '+mins(lunchM):''}</div>
+    ${isToday&&nx?`<div class="row" style="margin-top:8px"><button class="btn ${nx[0]==='in'?'pri':''}" data-a="clock" data-id="${esc(s.id)}" data-v="${nx[0]}">${esc(nx[1])}</button></div>`:''}</div>`}).join('');
+  return`<div class="row" style="margin-bottom:12px"><input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date"><span class="mut sm">Start time ${esc(st)} · late after 10 minutes</span></div><div class="att">${cards}</div>`;
+}
+const fmtHM=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const nowHM=()=>fmtHM(new Date());
+const addMin=(hm,m)=>{const[h,mm]=hm.split(':').map(Number);const t=h*60+mm+m;return pad(Math.floor(t/60))+':'+pad(t%60)};
+function clock(sid,type){
+  const go=()=>{put('att',uid(),{sid,type,ts:nowISO(),by:me.id});toast(sname(sid)+': '+{in:'clocked in',lunch:'lunch out',back:'back from lunch',out:'clocked out'}[type])};
+  if(sid===me.id||isMgr())go();else askPin(sid,sname(sid)+' — '+{in:T('Clock in'),lunch:T('Lunch out'),back:T('Back from lunch'),out:T('Clock out')}[type],go);
+}
+const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
+const rStaff=()=>staff().filter(s=>s.role!=='owner');
+function rosterCheck(m,r){
+  const sk=['counter','photo','framing'],out=[];
+  for(let i=1;i<=daysIn(m);i++){const day=m+'-'+pad(i);const on=rStaff().filter(s=>!((r.leave||{})[s.id]||[]).includes(day)&&s.role!=='accountant');
+    const miss=sk.filter(k=>!on.some(s=>(s.skills||[]).includes(k)));if(miss.length||on.length<=2)out.push({day,on:on.length,miss})}
+  return out;
+}
+function tRoster(){
+  const m=ui.month,r=S.roster.find(x=>x.id===m)||{leave:{},approved:false},lim=num(set().leaveLimit)||5,ed=isMgr()&&!r.approved,St=rStaff();
+  const warn=rosterCheck(m,r),wd=Object.fromEntries(warn.map(w=>[w.day,w]));
+  let rows='';for(let i=1;i<=daysIn(m);i++){const day=m+'-'+pad(i),dt=new Date(day+'T00:00');const w=wd[day];
+    rows+=`<tr${w?' class="warn"':''}><td>${dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}${w?` <span class="sm" style="color:var(--amb)">${w.miss.length?'no '+w.miss.join(', '):'only '+w.on+' working'}</span>`:''}</td>${St.map(s=>{const L=((r.leave||{})[s.id]||[]).includes(day);return`<td><button class="cell ${L?'L':'P'}" ${ed?`data-a="rcell" data-id="${esc(s.id)}" data-v="${day}"`:'disabled'} aria-label="${esc(s.name)} ${day}">${L?'Leave':'In'}</button></td>`}).join('')}</tr>`}
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span>${r.approved?`<span class="pill p-ready">Approved by ${esc(sname(r.appBy))}</span>${isMgr()?' <button class="btn sm" data-a="runapp">Unlock to edit</button>':''}`:isMgr()?`<button class="btn pri" data-a="rapprove">Approve roster</button>`:'<span class="pill">Draft</span>'}</div>
+  <div class="tiles">${St.map(s=>{const n=((r.leave||{})[s.id]||[]).filter(d=>d.startsWith(m)).length;return`<div class="tile${n!==lim?' hot':''}"><span>${esc(s.name)}</span><b>${n} / ${lim}</b><span>${n>lim?'over the limit':n<lim?'under the limit':'days off'}</span></div>`}).join('')}</div>
+  ${warn.length?`<p style="color:var(--amb)"><b>${warn.length} day${warn.length>1?'s':''} need attention</b> — highlighted below.</p>`:'<p style="color:var(--grn)"><b>Every day has counter, photography and framing covered.</b></p>'}
+  <div class="scroll"><table class="rgrid"><thead><tr><th>Day</th>${St.map(s=>`<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function payCalc(m){
+  const goLive=S.att.length?S.att.map(a=>dkey(a.ts)).sort()[0]:null,run=S.payroll.find(p=>p.id===m);
+  return staff().filter(s=>s.role!=='owner').map(s=>{const sv=run&&run.rows&&run.rows[s.id];const basic=num(sv?sv.basic:s.basic);
+    const present=new Set(S.att.filter(a=>a.sid===s.id&&a.type==='in'&&mkey(a.ts)===m).map(a=>dkey(a.ts))).size;
+    const cur=mkey(new Date()),last=m>cur?0:m===cur?new Date().getDate()-1:daysIn(m);let absent=0;
+    for(let i=1;i<=last;i++){const day=m+'-'+pad(i);if(!goLive||day<goLive)continue;if(!onLeave(s.id,day)&&!S.att.some(a=>a.sid===s.id&&a.type==='in'&&dkey(a.ts)===day))absent++}
+    const ov=(ui.unp[m]||{})[s.id],unpaid=ov!=null?ov:sv?num(sv.unpaid):absent,adv=sum(S.advances.filter(a=>a.sid===s.id&&String(a.date).startsWith(m)),a=>a.amt);
+    const ded=Math.round(basic/daysIn(m)*unpaid),epf8=Math.round(basic*.08),epf12=Math.round(basic*.12),etf=Math.round(basic*.03),net=basic-ded-epf8-adv;
+    return{s,basic,present,absent,unpaid,adv,ded,epf8,epf12,etf,net}});
+}
+function tPay(){
+  const m=ui.month,run=S.payroll.find(p=>p.id===m),rows=payCalc(m);
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span><button class="btn" data-a="adv">Record salary advance</button>${run?`<span class="pill p-ready">Saved ${fmtD(run.ts)}</span>`:''}<button class="btn pri" data-a="savepay">Save payroll</button></div>
+  <div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Basic</th><th class="r">Days in</th><th class="r">Absent*</th><th class="r">Unpaid days</th><th class="r">Deduction</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net pay</th><th class="r">EPF 12% + ETF 3% (company)</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.basic)}</td><td class="r">${x.present}</td><td class="r">${x.absent}</td><td style="width:90px"><input data-unp="${esc(x.s.id)}" inputmode="numeric" value="${x.unpaid}" aria-label="Unpaid days"></td><td class="r">${rs(x.ded)}</td><td class="r">${rs(x.adv)}</td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td><td class="r">${rs(x.epf12+x.etf)}</td><td><button class="lnk" data-a="slip" data-id="${esc(x.s.id)}">Payslip</button></td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.basic))}</td><td colspan="5"></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td><td class="r">${rs(sum(rows,x=>x.epf12+x.etf))}</td><td></td></tr></tfoot></table></div>
+  <p class="sm mut">*Absent = rostered to work but no clock-in (counted from the first day anyone clocked in). Change "Unpaid days" if an absence was approved. Basic salaries are set in Settings → Staff. Check EPF/ETF rules with your accountant.</p>
+  ${S.advances.filter(a=>String(a.date).startsWith(m)).length?`<h3>Advances this month</h3>${S.advances.filter(a=>String(a.date).startsWith(m)).map(a=>`<div class="sm">${fmtD(a.date)} · ${esc(sname(a.sid))} · ${rs(a.amt)}${a.note?' · '+esc(a.note):''}</div>`).join('')}`:''}`;
+}
+function tLate(){
+  const m=ui.month,St=staff().filter(s=>s.role!=='owner'&&s.role!=='accountant');
+  const ready=S.orders.filter(o=>o.late&&o.readyTs&&mkey(o.readyTs)===m);
+  const dl=S.orders.flatMap(o=>(o.delays||[]).map(d=>({...d,no:o.no}))).filter(d=>mkey(d.ts)===m);
+  const doneBy=sid=>S.orders.filter(o=>o.readyTs&&mkey(o.readyTs)===m&&o.assignee===sid).length;
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}</div>
+  <table class="stack"><thead><tr><th>Staff</th><th class="r">Jobs done</th><th class="r">Finished late</th><th class="r">Staff delays</th><th class="r">On time</th></tr></thead><tbody>${St.map(s=>{const n=doneBy(s.id),l=ready.filter(o=>o.late.by===s.id).length,sd=dl.filter(d=>d.who===s.id&&d.fault==='staff').length;return`<tr><td>${esc(s.name)}</td><td class="r">${n}</td><td class="r">${l?`<b style="color:var(--red)">${l}</b>`:0}</td><td class="r">${sd}</td><td class="r">${n?Math.round((n-l)/n*100)+'%':'—'}</td></tr>`}).join('')}</tbody></table>
+  <p class="sm mut">Supplier delays this month: ${dl.filter(d=>d.fault==='supplier').length} (not counted against staff). Customer delays: ${dl.filter(d=>d.fault==='customer').length}.</p>
+  ${ready.length?`<h3>Late jobs</h3>${ready.map(o=>`<div class="sm">${esc(o.no)} · ${esc(sname(o.late.by))} · late ${mins(o.late.mins)} · ${esc(o.lines.map(l=>l.name).join(', '))}</div>`).join('')}`:''}`;
+}
+
+/* ================= dashboard ================= */
+function vDash(){
+  const t=todayK(),m=mkey(new Date()),tk=takings(t);
+  const mo=S.orders.filter(o=>o.status!=='cancelled'&&mkey(o.ts)===m),to=mo.filter(o=>dkey(o.ts)===t);
+  const sales=sum(mo,o=>o.total),cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),noCost=new Set(mo.flatMap(o=>o.lines.filter(l=>l.cost==null).map(l=>l.name)));
+  const ex=S.expenses.filter(e=>String(e.date).startsWith(m)&&(e.company||CO)===CO&&e.cat!=='Renovation & equipment');const exps=sum(ex,e=>e.amt);
+  const bal=sum(S.orders.filter(o=>OPEN.includes(o.status)),o=>oBal(o));
+  const owed=sum(S.expenses.filter(e=>e.status==='unpaid'),e=>e.amt);
+  const del=S.orders.filter(o=>o.deliveredTs&&dkey(o.deliveredTs)===t&&Math.max(0,...o.lines.map(l=>num(itemById(l.iid)?.ta)))<=60);const avg=del.length?sum(del,o=>(new Date(o.deliveredTs)-new Date(o.ts))/60000)/del.length:0;
+  const cnt={};mo.forEach(o=>o.lines.forEach(l=>{cnt[l.name]=(cnt[l.name]||0)+num(l.price)*l.qty}));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8),tmx=top[0]?top[0][1]:1;
+  const owner=sum(S.cash.filter(c=>c.type==='owner_take'),c=>c.amt)-sum(S.cash.filter(c=>c.type==='owner_return'),c=>c.amt)-sum(S.expenses.filter(e=>e.from==='Owner'),e=>e.amt);
+  const low=(S.cfg.materials||[]).filter(x=>x.min&&stockOf(x.id)<=num(x.min));
+  const waste=S.moves.filter(x=>x.type==='waste'&&mkey(x.ts)===m);
+  const late=S.orders.filter(o=>urgency(o)==='late');
+  const free=mo.flatMap(o=>o.lines.filter(l=>l.free).map(l=>({o,l}))),discs=mo.filter(o=>o.disc);
+  const who=staff().filter(s=>s.role!=='owner').map(s=>({s,st:attState(s.id).last}));
+  return`<h1>${T('Today')} · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1>
+  <div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>
+  ${late.length?`<div class="card" style="background:var(--redb);margin-bottom:16px"><b style="color:var(--red)">${late.length} late job${late.length>1?'s':''}:</b> ${late.map(o=>`<button class="lnk" data-a="order" data-id="${esc(o.id)}">${esc(o.no)} (${esc(sname(o.assignee))})</button>`).join(' ')}</div>`:''}
+  <h2>${monL(m)}</h2>
+  <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div><div class="tile hot"><span>Profit (sales − expenses)</span><b>${rs(sales-exps)}</b></div><div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
+  ${noCost.size?`<p class="sm" style="color:var(--amb)"><b>${noCost.size} item${noCost.size>1?'s':''} sold this month ${noCost.size>1?'have':'has'} no cost price yet</b>, so the item margin is overstated.</p>`:''}
+  <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers this month</h3>${top.map(([n,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><div style="flex:1"><div class="bar" style="width:${v/tmx*100}%"></div></div><span class="r" style="width:100px">${rs(v)}</span></div>`).join('')||'<p class="mut">No sales yet.</p>'}
+  <h3>Discounts & free items this month</h3><div class="sm">${discs.length} discount${discs.length===1?'':'s'} · ${rs(sum(discs,o=>o.disc.amt))}<br>${free.length} free item${free.length===1?'':'s'} (${[...new Set(free.map(x=>sname(x.o.by)))].map(esc).join(', ')||'—'})</div></div>
+  <div class="card"><h3 style="margin-top:0">Team now</h3>${who.map(w=>`<div class="row sm"><span>${esc(w.s.name)}</span><span class="sp"></span><span class="pill ${w.st==='in'||w.st==='back'?'p-ready':w.st==='lunch'?'p-supplier':''}">${onLeave(w.s.id,t)?'Leave':AST[w.st]}</span></div>`).join('')}
+  <h3>Watch</h3><div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(c=>c.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: <b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short</b>`:'none'})()}</div></div></div>`;
+}
+
+/* ================= settings ================= */
+function vSettings(){
+  const sb=ui.sub.settings,tabs=[['studio','Studio & policies'],['items','Price list'],['groups','Counter groups'],['mats','Stock items'],['sups','Suppliers'],['rec','Monthly bills'],['staff','Staff & counter'],['nums','Order numbers']];
+  return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums})[sb]()}`;
+}
+function sStudio(){const s=set();
+  return`<form id="stf" class="card"><div class="g2"><label>Studio name (on bills)<input id="s_studio" value="${esc(s.studio)}"></label><label>Registered company name<input id="s_legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input id="s_address" value="${esc(s.address)}"></label><label>Phone numbers<input id="s_phones" value="${esc(s.phones)}"></label><label>WhatsApp number<input id="s_whatsapp" value="${esc(s.whatsapp)}"></label><label>Email<input id="s_email" value="${esc(s.email)}"></label><label>Owner's phone (day reports)<input id="s_ownerPhone" value="${esc(s.ownerPhone)}"></label><label>Work start time<input id="s_startTime" type="time" value="${esc(s.startTime)}"></label><label>Leave days per month<input id="s_leaveLimit" inputmode="numeric" value="${esc(s.leaveLimit)}"></label><label>Counter staff may give discount up to %<input id="s_dstaff" inputmode="decimal" value="${esc(s.discount.staff)}"></label><label>Anusha may approve up to %<input id="s_dacc" inputmode="decimal" value="${esc(s.discount.accountant)}"></label></div>
+  <h3>Policies — added to bills (English)</h3><label>Photos<textarea id="p_photo">${esc(s.policies.photo)}</textarea></label><label>Frames<textarea id="p_frame">${esc(s.policies.frame)}</textarea></label><label>Refunds<textarea id="p_refund">${esc(s.policies.refund)}</textarea></label>
+  <h3>Policies — Tamil</h3><label>Photos<textarea id="pt_photo" class="ta">${esc(s.policiesTa.photo)}</textarea></label><label>Frames<textarea id="pt_frame" class="ta">${esc(s.policiesTa.frame)}</textarea></label><label>Refunds<textarea id="pt_refund" class="ta">${esc(s.policiesTa.refund)}</textarea></label>
+  <label>Expense categories, one per line<textarea id="s_expCats">${esc(s.expCats.join('\n'))}</textarea></label>
+  <div class="row end"><button class="btn pri">Save</button></div></form>`;
+}
+const KINDS=[['photo','Passport/visa photo'],['sitting','Studio sitting'],['print','Print'],['frame','Frame'],['design','Design'],['service','Counter service']];
+const TAS=[[10,'10 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours'],[1440,'1 day'],[2880,'2 days'],[4320,'3 days'],[10080,'1 week']];
+function sItems(){
+  const q=(ui.iq||'').toLowerCase(),L=items().filter(i=>!q||(i.name+' '+(i.tn||'')+' '+i.cat).toLowerCase().includes(q));const G=groups();
+  return`<div class="row" style="margin-bottom:10px"><input id="iq" type="search" placeholder="Find item" value="${esc(ui.iq||'')}" style="flex:1 1 220px" aria-label="Find item"><button class="btn pri" data-a="additem">Add item</button></div>
+  <p class="sm mut">Changes save when you leave a box. Items that have been sold can't be deleted — hide them instead, so old bills stay correct.</p>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Tamil name</th><th>Group</th><th class="r">Price</th><th class="r">Cost</th><th>Type</th><th>Ready in</th><th>Pin</th><th>Hide</th><th>Price at counter</th><th>Can be free</th><th>Uses stock</th><th></th></tr></thead><tbody>${L.map(i=>`<tr><td style="min-width:200px"><input data-it="${esc(i.id)}" data-f="name" value="${esc(i.name)}" aria-label="Name"></td><td style="min-width:160px"><input class="ta" data-it="${esc(i.id)}" data-f="tn" value="${esc(i.tn||'')}" aria-label="Tamil name"></td><td><select data-it="${esc(i.id)}" data-f="cat" aria-label="Group">${G.map(g=>`<option value="${esc(g.id)}"${i.cat===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}<option value="ack"${i.cat==='ack'?' selected':''}>Acknowledgements (big buttons)</option></select></td><td style="width:100px"><input data-it="${esc(i.id)}" data-f="price" inputmode="decimal" value="${esc(i.price)}" aria-label="Price"></td><td style="width:100px"><input data-it="${esc(i.id)}" data-f="cost" inputmode="decimal" value="${esc(i.cost??'')}" placeholder="${unitCost({...i,cost:null})!=null?Math.round(unitCost({...i,cost:null})):''}" aria-label="Cost"></td><td><select data-it="${esc(i.id)}" data-f="kind" aria-label="Type">${KINDS.map(k=>`<option value="${k[0]}"${i.kind===k[0]?' selected':''}>${k[1]}</option>`).join('')}</select></td><td><select data-it="${esc(i.id)}" data-f="ta_" aria-label="Ready in">${TAS.map(t=>`<option value="${t[0]}"${num(i.ta)===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></td><td><input type="checkbox" data-it="${esc(i.id)}" data-f="pin" ${i.pin?'checked':''} aria-label="Pin"></td><td><input type="checkbox" data-it="${esc(i.id)}" data-f="hidden" ${i.hidden?'checked':''} aria-label="Hide"></td><td><input type="checkbox" data-it="${esc(i.id)}" data-f="variable" ${i.variable?'checked':''} aria-label="Price at counter"></td><td><input type="checkbox" data-it="${esc(i.id)}" data-f="allowFree" ${i.allowFree?'checked':''} aria-label="Can be free"></td><td class="sm">${(i.recipe||[]).map(u=>esc(matName(u.m))+(u.q!=1?' ×'+u.q:'')).join(', ')||'—'} <button class="lnk" data-a="recipe" data-id="${esc(i.id)}">Edit</button></td><td>${S.orders.some(o=>o.lines.some(l=>l.iid===i.id))?'':`<button class="lnk" data-a="delitem" data-id="${esc(i.id)}">Delete</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function sGroups(){const G=groups();
+  return`<p class="sm mut">The big group tiles on the counter. Use Arrange on the counter screen to change their order.</p><table class="stack"><thead><tr><th>Name</th><th>Tamil</th><th>Icon</th><th class="r">Items</th></tr></thead><tbody>${G.map(g=>`<tr><td><input data-gr="${esc(g.id)}" data-f="name" value="${esc(g.name)}" aria-label="Name"></td><td><input class="ta" data-gr="${esc(g.id)}" data-f="tn" value="${esc(g.tn||'')}" aria-label="Tamil"></td><td><select data-gr="${esc(g.id)}" data-f="icon" aria-label="Icon">${Object.keys(IC).map(k=>`<option${g.icon===k?' selected':''}>${k}</option>`).join('')}</select></td><td class="r">${items().filter(i=>i.cat===g.id).length}</td></tr>`).join('')}</tbody></table><div class="row" style="margin-top:10px"><button class="btn" data-a="addgrp">Add group</button></div>`}
+function recipeModal(id){
+  const it=itemById(id);let R=JSON.parse(JSON.stringify(it.recipe||[]));
+  const draw=()=>{$('#rcp').innerHTML=R.map((u,k)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><select data-rm="${k}" style="flex:1">${matOpts(u.m)}</select><input data-rq="${k}" inputmode="decimal" value="${u.q}" style="width:80px" aria-label="Quantity"><button class="btn sm" data-rx="${k}" aria-label="Remove">×</button></div>`).join('')||'<p class="mut">Uses no stock.</p>'};
+  modal(`<h2>Stock used by: ${esc(it.name)}</h2><p class="sm mut">Each time this item is billed, these quantities are taken out of stock.</p><div id="rcp"></div><button class="btn sm" id="radd">+ Add stock item</button><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="rgo">Save</button></div>`);draw();
+  $('#radd').onclick=()=>{const m=(S.cfg.materials||[])[0];if(!m)return toast('Create stock items first');R.push({m:m.id,q:1});draw()};
+  $('#rcp').onchange=$('#rcp').oninput=e=>{const t=e.target;if(t.dataset.rm!=null)R[+t.dataset.rm].m=t.value;if(t.dataset.rq!=null)R[+t.dataset.rq].q=num(t.value)};
+  $('#rcp').onclick=e=>{const x=e.target.dataset.rx;if(x!=null){R.splice(+x,1);draw()}};
+  $('#rgo').onclick=()=>{saveItems(items().map(i=>i.id===id?{...i,recipe:R}:i));closeModal()};
+}
+const saveItems=L=>put('cfg','items',{list:L});
+const saveSet=ch=>put('cfg','settings',{...(S.cfg.settings||{}),...ch});
+function sMats(){const M=S.cfg.materials||[];
+  return`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="addmat">Add stock item</button>${!M.length?'<button class="btn" data-a="mkstock">Create from price list</button>':''}</div>
+  <table class="stack"><thead><tr><th>Name</th><th>Unit</th><th class="r">Cost per unit (Rs.)</th><th class="r">Warn below</th></tr></thead><tbody>${M.map(m=>`<tr><td><input data-mt="${esc(m.id)}" data-f="name" value="${esc(m.name)}" aria-label="Name"></td><td style="width:110px"><input data-mt="${esc(m.id)}" data-f="unit" value="${esc(m.unit||'')}" aria-label="Unit"></td><td style="width:140px"><input data-mt="${esc(m.id)}" data-f="cost" inputmode="decimal" value="${esc(m.cost??'')}" aria-label="Cost"></td><td style="width:120px"><input data-mt="${esc(m.id)}" data-f="min" inputmode="decimal" value="${esc(m.min??'')}" aria-label="Minimum"></td></tr>`).join('')}</tbody></table>`}
+function sSups(){const L=S.cfg.suppliers||[];
+  return`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="addsup">Add supplier</button></div><p class="sm mut">Tick "Frames" for frame suppliers and set when they deliver, so the promised date is worked out automatically.</p>
+  <table class="stack"><thead><tr><th>Name</th><th>Phone</th><th>Frames</th><th>Delivers</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sp="${esc(s.id)}" data-f="name" value="${esc(s.name)}" aria-label="Name"></td><td style="width:160px"><input data-sp="${esc(s.id)}" data-f="phone" value="${esc(s.phone||'')}" aria-label="Phone"></td><td><input type="checkbox" data-sp="${esc(s.id)}" data-f="frame" ${s.frame?'checked':''} aria-label="Frame supplier"></td><td><select data-sp="${esc(s.id)}" data-f="lead" aria-label="Delivery">${[['','—'],['days:0','Same day'],['days:1','Next day'],['days:2','In 2 days'],['days:3','In 3 days'],['weekday:1','Every Monday'],['weekday:2','Every Tuesday'],['weekday:3','Every Wednesday'],['weekday:4','Every Thursday'],['weekday:5','Every Friday'],['weekday:6','Every Saturday']].map(o=>`<option value="${o[0]}"${(s.lead||'')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`}
+function sRec(){const L=set().recurring||[];
+  return`<p class="sm mut">Bills that come every month. If one isn't entered by its day, it shows as a reminder under Money → Bills.</p><table class="stack"><thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th class="r">Expected by day</th><th></th></tr></thead><tbody>${L.map((r,k)=>`<tr><td><input data-rc="${k}" data-f="name" value="${esc(r.name)}" aria-label="Name"></td><td><select data-rc="${k}" data-f="cat" aria-label="Category">${set().expCats.map(c=>`<option${r.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></td><td><select data-rc="${k}" data-f="sup" aria-label="Supplier">${supOpts(r.sup)}</select></td><td style="width:100px"><input data-rc="${k}" data-f="day" inputmode="numeric" value="${esc(r.day)}" aria-label="Day of month"></td><td><button class="lnk" data-a="delrec" data-v="${k}">Remove</button></td></tr>`).join('')}</tbody></table><div class="row" style="margin-top:10px"><button class="btn" data-a="addrec">Add monthly bill</button></div>`}
+const SKILLS=[['counter','Counter'],['photo','Photography'],['design','Design'],['framing','Framing']];
+function sStaff(){const L=S.cfg.staff||[];const own=isOwner();const co=counterOrder();
+  return`<div class="row" style="margin-bottom:10px">${own?'<button class="btn pri" data-a="addstaff">Add staff</button>':''}</div><p class="sm mut">Skills decide who can cover each job in the roster. ${own?'Only you can see and change PINs and salaries.':''}</p>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${SKILLS.map(k=>`<th>${k[1]}</th>`).join('')}${own?'<th>PIN</th><th class="r">Basic salary</th>':''}<th>Active</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sf="${esc(s.id)}" data-f="name" value="${esc(s.name)}" ${own?'':'disabled'} aria-label="Name"></td><td><select data-sf="${esc(s.id)}" data-f="role" ${own?'':'disabled'} aria-label="Role">${[['owner','Owner'],['accountant','Accounts'],['counter','Counter'],['studio','Studio']].map(r=>`<option value="${r[0]}"${s.role===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td>${SKILLS.map(k=>`<td><input type="checkbox" data-sf="${esc(s.id)}" data-sk="${k[0]}" ${(s.skills||[]).includes(k[0])?'checked':''} ${isMgr()?'':'disabled'} aria-label="${k[1]}"></td>`).join('')}${own?`<td style="width:100px"><input data-sf="${esc(s.id)}" data-f="pin" inputmode="numeric" value="${esc(s.pin||'')}" aria-label="PIN"></td><td style="width:130px"><input data-sf="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${esc(s.basic||'')}" aria-label="Basic salary"></td>`:''}<td><input type="checkbox" data-sf="${esc(s.id)}" data-f="active" ${s.active!==false?'checked':''} ${own?'':'disabled'} aria-label="Active"></td></tr>`).join('')}</tbody></table></div>
+  <h3>Who has the counter</h3><p class="sm mut">Only one person can bill at a time. The first person in this list who is clocked in (and not on lunch) has the counter. When they go for lunch or leave, the next one takes over automatically. Anusha can't bill.</p>
+  ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}`}
+function sNums(){const s=set(),n=nextSeq();
+  return`<div class="card"><p>Current series: <b>${esc(s.prefix)}</b> · next order number <b>${esc(s.prefix+pad(n,4))}</b></p><p class="sm mut">One number sequence for all orders. Staff can't change numbers. Starting a new series keeps every old bill; new bills start again from 0001 with the new prefix.</p>
+  ${isOwner()?`<div class="g3"><label>New series prefix<input id="np" placeholder="e.g. GD27-"></label><button class="btn dang" data-a="newseries">Start new series</button></div>`:'<p class="mut">Only the owner can start a new series.</p>'}</div>`}
+
+/* ================= modal ================= */
+function modal(h){modalLive=false;$('#sheet').innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';modalLive=false;if(pending){pending=false;render()}}
+async function viewFile(ref,type){
+  try{const u=await Store.fileUrl(ref);if(!u)return toast('File not found');
+    if(/^image\//.test(type))modal(`<img class="view" src="${esc(u)}" alt="Attached bill"><div class="row end"><button class="btn" data-a="close">Close</button></div>`);
+    else if(u.startsWith('https://')){window.open(u,'_blank','noopener')||modal(`<p><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener">Open PDF</a></p>`)}
+    else modal(`<p>PDF attached. It opens directly once the software runs on your own hosting.</p><div class="row end"><button class="btn" data-a="close">Close</button></div>`);
+  }catch(e){toast('Could not open file')}
+}
+
+/* ================= events ================= */
+const VIEWS={counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
+document.addEventListener('click',e=>{
+  if(e.target.id==='modal'){closeModal();return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
+  const A={
+    close:closeModal,
+    seed:async()=>{b.disabled=true;b.textContent='Loading…';try{const d=await (await fetch('data/seed.json',{cache:'no-store'})).json();for(const[k,v]of Object.entries(d)){const[c,i]=k.split('/');await put(c,i,v)}toast('Starter data loaded');setTimeout(()=>{for(const k in Store.subs)Store.subs[k].load&&Store.subs[k].load()},500)}catch(x){toast('Could not load: '+x.message);b.disabled=false}},
+    lang:()=>{lang=v;ls.set('gloLang',v);render()},
+    pick:()=>askPin(id,null,()=>{me=staffById(id);ls.set('gloMe',id);ui.tab=me.role==='studio'?'jobs':me.role==='accountant'?'dash':'counter';render()}),
+    logout:()=>{if(Store.mode==='supabase'&&Store.session&&Store.session.user.email===CFG.ownerEmail){Store.sb.auth.signOut();me=null;render();return}me=null;ls.set('gloMe',null);render()},
+    signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
+    cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
+    arrange:()=>{ui.arr=!ui.arr;render()},
+    mvg:()=>{e.stopPropagation();const G=groups();saveSet({groups:moveIn(G,G.findIndex(g=>g.id===v),+b.dataset.d)});setTimeout(drawPick,150)},
+    mvi:()=>{e.stopPropagation();const it=itemById(id);const L=items().filter(i=>i.cat===it.cat).sort(byOrd);const k=L.findIndex(i=>i.id===id);const M=moveIn(L,k,+b.dataset.d);const ord={};M.forEach((x,i)=>ord[x.id]=i+1);saveItems(items().map(i=>ord[i.id]?{...i,ord:ord[i.id]}:i));setTimeout(drawPick,150)},
+    pin:()=>{e.stopPropagation();saveItems(items().map(i=>i.id===id?{...i,pin:!i.pin}:i));setTimeout(drawPick,150)},
+    add:()=>{if(ui.arr&&e.target.closest('.arr'))return;addItem(id)},
+    qty:()=>{const l=cart.lines[+b.dataset.k];l.qty+=+b.dataset.d;if(l.qty<=0)cart.lines.splice(+b.dataset.k,1);redrawBill()},
+    clear:()=>{cart=newCart();ui.done=null;redrawBill()},
+    walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
+    method:()=>{cart.method=v;redrawBill()},
+    bill:doBill,
+    newbill:()=>{ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
+    takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
+    handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
+    appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
+    appwa:()=>{cart.app={via:'whatsapp',fields:null};redrawBill()},
+    applater:()=>{cart.app={via:'later',fields:null};redrawBill()},
+    appedit:()=>{const o=S.orders.find(x=>x.id===id);appModal(o.app.type,f=>put('orders',o.id,{...o,app:{...o.app,fields:f,status:'received'}}),o.app.fields)},
+    appok:()=>{const o=S.orders.find(x=>x.id===id);const ref=document.querySelector(`[data-ref="${CSS.escape(id)}"]`)?.value.trim();if(!ref)return toast('Type the reference number first');upd(o,{app:{...o.app,ref,result:'success',fields:null,purged:true,doneTs:nowISO(),doneBy:me.id}},o.status,'application submitted · ref '+ref);toast('Saved — customer details deleted, reference kept')},
+    appfail:()=>{const o=S.orders.find(x=>x.id===id);const ref=document.querySelector(`[data-ref="${CSS.escape(id)}"]`)?.value.trim();upd(o,{app:{...o.app,ref:ref||o.app.ref,result:'failed'}},o.status,'application failed');toast('Marked failed — redo it')},
+    askappr:()=>{const aid=uid();put('approvals',aid,{pct:num(cart.disc),sub:cartSub(),items:cart.lines.map(l=>l.name).join(', '),by:me.id,ts:nowISO(),status:'pending'});cart.apprId=aid;toast('Sent to Anusha / owner for approval');setTimeout(redrawBill,150)},
+    approvals:approvalsModal,
+    approk:()=>{const x=S.approvals.find(y=>y.id===id);put('approvals',id,{...x,status:'approved',by2:me.id,ts2:nowISO()});setTimeout(approvalsModal,150)},
+    apprno:()=>{const x=S.approvals.find(y=>y.id===id);put('approvals',id,{...x,status:'rejected',by2:me.id,ts2:nowISO()});setTimeout(approvalsModal,150)},
+    cashout:cashoutModal,settle:()=>settleModal(id),
+    copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);toast('Copied')}catch(x){toast('Copy not allowed here — select the text instead')}},
+    jf:()=>{ui.tab='jobs';ui.jfil=v;location.hash='jobs';render()},
+    mine:()=>{ui.jmine=!ui.jmine;render()},
+    st:()=>setStatus(id,b.dataset.s),
+    delay:()=>delayModal(id),order:()=>orderModal(id),
+    pay:()=>payModal(id),refund:()=>refundModal(id),cancel:()=>cancelModal(id),
+    waste:wasteModal,buy:buyModal,count:countModal,mkstock:makeStock,
+    sub:()=>{ui.sub[b.dataset.g]=v;render()},
+    goto:()=>{ui.tab=v;if(b.dataset.g)ui.sub[v]=b.dataset.g;location.hash=v;render()},
+    cashmv:()=>cashMv(v),
+    newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
+    delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
+    paysup:()=>payModal2(v),
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),
+    xls:()=>exportXls(v),backup,restore,
+    asset:()=>assetModal(id),
+    rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
+    rrej:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'rejected',appBy:me.id,appTs:nowISO()})},
+    rpaid:()=>{const r=S.refunds.find(x=>x.id===id);modal(`<h2>Refund paid · ${esc(r.no)}</h2><label>Bank transfer reference<input id="rref"></label><label>Bank receipt<input id="rfl" type="file" accept="image/*,application/pdf"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="rpgo">Mark paid</button></div>`);$('#rpgo').onclick=async()=>{let files=[];try{const f=$('#rfl').files[0];if(f)files=[await Store.upload(f)]}catch(er){toast(er.message);return}put('refunds',id,{...r,status:'paid',paidTs:nowISO(),ref:$('#rref').value,paidBy:me.id,files});closeModal()}},
+    clock:()=>clock(id,v),
+    rcell:()=>{const m=v.slice(0,7),r=S.roster.find(x=>x.id===m)||{leave:{},approved:false};const L={...(r.leave||{})};const arr=new Set(L[id]||[]);arr.has(v)?arr.delete(v):arr.add(v);L[id]=[...arr].sort();put('roster',m,{...r,leave:L,approved:false})},
+    rapprove:()=>{const m=ui.month,r=S.roster.find(x=>x.id===m)||{leave:{}};const w=rosterCheck(m,r);if(w.length&&!b.dataset.c){b.dataset.c=1;b.textContent=`${w.length} days need attention — tap again to approve anyway`;return}put('roster',m,{...r,approved:true,appBy:me.id,appTs:nowISO()})},
+    runapp:()=>{const r=S.roster.find(x=>x.id===ui.month);put('roster',ui.month,{...r,approved:false})},
+    adv:()=>{modal(`<h2>Salary advance</h2><div class="g2"><label>Staff<select id="as">${staff().filter(s=>s.role!=='owner').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>Amount<input id="aa" inputmode="decimal"></label><label>Date<input id="ad" type="date" value="${todayK()}"></label><label>Note<input id="an"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ago">Save</button></div>`);$('#ago').onclick=()=>{const amt=num($('#aa').value);if(amt<=0)return;put('advances',uid(),{sid:$('#as').value,amt,date:$('#ad').value,note:$('#an').value,by:me.id,ts:nowISO()});closeModal();toast("Advance recorded — deducted from this month's salary")}},
+    savepay:()=>{const m=ui.month,rows={};payCalc(m).forEach(x=>rows[x.s.id]={basic:x.basic,unpaid:x.unpaid,ded:x.ded,adv:x.adv,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf});put('payroll',m,{rows,ts:nowISO(),by:me.id});toast('Payroll saved')},
+    slip:()=>slip(id),
+    additem:()=>{const nid='i'+uid();saveItems([{id:nid,name:'New item',cat:(groups()[0]||{}).id||'other',price:0,kind:'service',ta:30},...items()]);ui.iq='New item';render()},
+    delitem:()=>{if(b.dataset.c)saveItems(items().filter(i=>i.id!==id));else{b.dataset.c=1;b.textContent='Tap again'}},
+    recipe:()=>recipeModal(id),
+    addgrp:()=>saveSet({groups:[...groups(),{id:'g'+uid(),name:'New group',icon:'star'}]}),
+    addmat:()=>put('cfg','materials',{list:[...(S.cfg.materials||[]),{id:'m'+uid(),name:'New stock item',unit:'pcs',cost:null,min:null}]}),
+    addsup:()=>put('cfg','suppliers',{list:[{id:'s'+uid(),name:'New supplier'},...(S.cfg.suppliers||[])]}),
+    addrec:()=>saveSet({recurring:[...(set().recurring||[]),{name:'New monthly bill',cat:'Other',sup:'',day:10}]}),
+    delrec:()=>saveSet({recurring:(set().recurring||[]).filter((_,k)=>k!==+v)}),
+    addstaff:()=>put('cfg','staff',{list:[...(S.cfg.staff||[]),{id:'u'+uid(),name:'New staff',role:'counter',skills:['counter'],pin:String(Math.floor(1000+Math.random()*9000)),basic:0,active:true}]}),
+    mvco:()=>{const L=counterOrder();saveSet({counterOrder:moveIn(L,L.indexOf(id),+b.dataset.d)})},
+    newseries:()=>{const p=$('#np').value.trim();if(!p)return toast('Type the new prefix');if(S.orders.some(o=>o.series===p))return toast('That prefix was used before');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to start '+p+'0001';return}saveSet({prefix:p});toast('New series '+p+' started')}
+  };
+  if(A[a]){if(b.tagName!=='A')e.preventDefault();A[a]()}
+});
+function slip(sid){const s=staffById(sid),m=ui.month,x=payCalc(m).find(r=>r.s.id===sid);
+  const t=`${set().legal}\nPayslip — ${monL(m)}\n${s.name}\n\nBasic salary: ${rs(x.basic)}\nUnpaid days: ${x.unpaid} → − ${rs(x.ded)}\nSalary advances: − ${rs(x.adv)}\nEPF employee 8%: − ${rs(x.epf8)}\nNet pay: ${rs(x.net)}\n\nCompany EPF 12%: ${rs(x.epf12)} · ETF 3%: ${rs(x.etf)}`;
+  modal(`<h2>Payslip · ${esc(s.name)}</h2><pre class="msg">${esc(t)}</pre><div class="row end"><button class="btn" data-a="copy" data-t="${esc(t)}">Copy</button><button class="btn" data-a="close">Close</button></div>`)}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='search'){ui.search=t.value;drawPick();return}
+  if(t.id==='oq'){ui.oq=t.value;drawOrders();return}
+  if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
+  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();return}
+  const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
+    if(c==='due'){cart.due=t.value;cart.dueManual=true;return}
+    if(c.startsWith('frame.'))cart.frame[c.slice(6)]=t.value;else cart[c]=t.value;
+    if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
+    if(c==='paid'){const h=$('#balshow');if(h)h.innerHTML=balText()}
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target,c=t.dataset.c;
+  if(c){if(t.type==='checkbox')cart[c]=t.checked;else if(c.startsWith('frame.')){cart.frame[c.slice(6)]=t.value;if(!cart.dueManual)cart.due=''}else if(c==='assignee')cart.assignee=t.value;else if(c==='disc'){cart.disc=t.value;cart.apprId=null;cart.paid=null}else return;redrawBill();return}
+  if(t.dataset.free!=null){cart.lines[+t.dataset.free].free=t.checked;cart.paid=null;redrawBill();return}
+  if(t.dataset.hero!=null){const H=[...set().heroes];H[+t.dataset.hero]=t.value;saveSet({heroes:H.filter(Boolean)});setTimeout(drawPick,150);return}
+  if(t.dataset.lay){saveSet({layout:{...set().layout,[t.dataset.lay]:t.value}});setTimeout(render,150);return}
+  if(t.id==='ofil'){ui.ofil=t.value;drawOrders();return}
+  if(t.id==='mpick'){ui.month=t.value||mkey(new Date());render();return}
+  if(t.id==='cdate'||t.id==='adate'){ui.date=t.value&&t.value!==todayK()?t.value:null;render();return}
+  if(t.dataset.asg){const o=S.orders.find(x=>x.id===t.dataset.asg);upd(o,{assignee:t.value},o.status,'assigned to '+sname(t.value));return}
+  if(t.dataset.it){let f=t.dataset.f;if(f==='ta_')f='ta';const val=t.type==='checkbox'?t.checked:(['price'].includes(f)||(t.dataset.f==='ta_'))?num(t.value):f==='cost'?(t.value.trim()===''?null:num(t.value)):t.value;
+    saveItems(items().map(i=>i.id===t.dataset.it?{...i,[f]:val}:i));return}
+  if(t.dataset.gr){saveSet({groups:groups().map(g=>g.id===t.dataset.gr?{...g,[t.dataset.f]:t.value}:g)});return}
+  if(t.dataset.rc!=null){const k=+t.dataset.rc;saveSet({recurring:(set().recurring||[]).map((r,i)=>i===k?{...r,[t.dataset.f]:t.dataset.f==='day'?num(t.value):t.value}:r)});return}
+  if(t.dataset.mt){const f=t.dataset.f,val=['cost','min'].includes(f)?(t.value.trim()===''?null:num(t.value)):t.value;put('cfg','materials',{list:(S.cfg.materials||[]).map(m=>m.id===t.dataset.mt?{...m,[f]:val}:m)});return}
+  if(t.dataset.sp){const f=t.dataset.f,val=t.type==='checkbox'?t.checked:t.value;put('cfg','suppliers',{list:(S.cfg.suppliers||[]).map(s=>s.id===t.dataset.sp?{...s,[f]:val}:s)});return}
+  if(t.dataset.sf){const f=t.dataset.f;put('cfg','staff',{list:(S.cfg.staff||[]).map(s=>{if(s.id!==t.dataset.sf)return s;if(t.dataset.sk){const k=new Set(s.skills||[]);t.checked?k.add(t.dataset.sk):k.delete(t.dataset.sk);return{...s,skills:[...k]}}return{...s,[f]:t.type==='checkbox'?t.checked:f==='basic'?num(t.value):t.value}})});return}
+  if(t.dataset.unp){(ui.unp[ui.month]=ui.unp[ui.month]||{})[t.dataset.unp]=num(t.value);render();return}
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target.id;
+  if(f==='authf'){const {error}=await Store.sb.auth.signInWithPassword({email:$('#ae').value.trim(),password:$('#ap').value});if(error){toast('Sign-in failed: '+error.message);return}const {data}=await Store.sb.auth.getSession();Store.session=data.session;afterAuth();return}
+  if(f==='stf'){const g=k=>$('#s_'+k).value.trim(),lines=k=>$('#s_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean);
+    saveSet({studio:g('studio'),legal:g('legal'),address:g('address'),phones:g('phones'),whatsapp:g('whatsapp'),email:g('email'),ownerPhone:g('ownerPhone'),startTime:g('startTime')||'09:00',leaveLimit:num(g('leaveLimit'))||5,discount:{staff:num(g('dstaff')),accountant:num(g('dacc'))},expCats:lines('expCats'),
+      policies:{photo:$('#p_photo').value.trim(),frame:$('#p_frame').value.trim(),refund:$('#p_refund').value.trim()},policiesTa:{photo:$('#pt_photo').value.trim(),frame:$('#pt_frame').value.trim(),refund:$('#pt_refund').value.trim()}});toast('Saved')}
+});
+document.addEventListener('click',e=>{if(e.target.id==='ccgo'){const d=ui.date||todayK(),x=drawerOf(d);const id=(x.close&&x.close.id)||uid();put('cash',id,{type:'close',date:d,ts:nowISO(),counted:num($('#cc').value),expected:x.expected,by:me.id});toast('Day closed')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('on'))closeModal()});
+
+/* ================= boot ================= */
+function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
+  if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
+  for(const o of S.orders)if(o.app&&o.app.fields&&o.ts<cut)put('orders',o.id,{...o,app:{...o.app,fields:null,purged:true}});
+}
+let started=false;
+function afterAuth(){
+  if(started)return;started=true;
+  const since=d=>new Date(Date.now()-d*864e5).toISOString();
+  let firstCfg=true;
+  Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=d.id==='settings'?d:(d.list||[]);
+    if(firstCfg){firstCfg=false;ready=true;const id=ls.get('gloMe');if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail)me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id)me=staffById(id)||null}
+    else if(me)me=staffById(me.id)||null;schedule()});
+  const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
+  arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');
+  Store.realtime();flushQ();setTimeout(purgeOld,15000);
+  setTimeout(()=>{if(!ready){ready=true;render()}},8000);
+}
+(async()=>{
+  try{await Store.init()}catch(e){console.error(e)}
+  if(Store.mode==='supabase'&&!Store.session){ready=true;render();Store.sb.auth.onAuthStateChange((_e,s)=>{if(s&&!started){Store.session=s;ready=false;render();afterAuth()}});return}
+  afterAuth();
+})();
+const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h))ui.tab=h;
+render();
+}

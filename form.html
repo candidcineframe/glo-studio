@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLO Digital Studio — Application details</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Inter:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf7f0,#0b0b0b);--card:light-dark(#fff,#161616);--ink:light-dark(#151515,#f3efe6);--mut:light-dark(#6b6457,#a8a092);--line:light-dark(#e4dccb,#2d2a24);--gold:light-dark(#b8892d,#e2b857);--golds:light-dark(#f6ecd6,#2a2214);--red:light-dark(#c62828,#ff6b6b)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+header{background:#0b0b0b;padding:14px 18px;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:12px}header img{height:40px}
+main{max-width:560px;margin:0 auto;padding:20px 16px 60px}h1{font:800 22px Montserrat,sans-serif;margin:0 0 4px}.mut{color:var(--mut)}.ta{font-size:14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+label{display:block;font-weight:600;margin-top:14px}label .ta{display:block;font-weight:400}
+input,select,textarea{width:100%;min-height:48px;padding:10px 12px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+button{width:100%;min-height:54px;margin-top:20px;border:0;border-radius:12px;background:var(--gold);color:#111;font:800 17px Montserrat,sans-serif;cursor:pointer}
+button:disabled{opacity:.5}.ok{background:var(--golds);border-color:var(--gold);text-align:center}.err{color:var(--red);font-weight:600}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><img src="assets/glo-wordmark.png" alt="GLO Digital"></header>
+<main>
+  <h1 id="title">Application details</h1>
+  <p class="mut" id="ono"></p>
+  <p>Please type your details exactly as they should appear on the government application. Check the spelling before sending.<br><span class="ta">அரசாங்க விண்ணப்பத்தில் வர வேண்டியவாறே உங்கள் விவரங்களைத் தட்டச்சு செய்யவும். அனுப்பும் முன் எழுத்துப்பிழைகளைச் சரிபார்க்கவும்.</span></p>
+  <form id="f" class="card"></form>
+  <div id="done" class="card ok hide"><h1>Thank you ✓</h1><p>Your details reached the studio. You can close this page.<br><span class="ta">உங்கள் விவரங்கள் ஸ்டுடியோவுக்கு கிடைத்தன. இந்தப் பக்கத்தை மூடலாம்.</span></p></div>
+  <p class="mut" style="font-size:13px;margin-top:20px">Your details are used only to submit this application and are deleted from our system once it is done. · GLO Digital Studio, 118A Galle Road, Wellawatte, Colombo 06</p>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const P=new URLSearchParams(location.search),tok=P.get('t')||'',kind=P.get('k')==='passport'?'passport':'nic';
+const F={
+  nic:{title:'NIC – Online acknowledgement',ta:'அடையாள அட்டை – ஆன்லைன் ஒப்புகை',fields:[
+    ['appType','Application type','விண்ணப்ப வகை',['New','Renewal / Replacement']],
+    ['fullName','Full name','முழுப் பெயர்'],
+    ['currentId','Current ID number (renewal only)','தற்போதைய அடையாள அட்டை எண் (புதுப்பித்தலுக்கு மட்டும்)','opt'],
+    ['dob','Date of birth','பிறந்த திகதி','date'],
+    ['gender','Gender','பாலினம்',['Male','Female']],
+    ['address','Permanent address','நிரந்தர முகவரி','area'],
+    ['tel','Telephone number','தொலைபேசி எண்','tel']]},
+  passport:{title:'Passport – Online acknowledgement',ta:'கடவுச்சீட்டு – ஆன்லைன் ஒப்புகை',fields:[
+    ['nameInit','Name with initials','முதலெழுத்துகளுடன் பெயர்'],
+    ['dob','Date of birth','பிறந்த திகதி','date'],
+    ['tel','Telephone number','தொலைபேசி எண்','tel'],
+    ['child','Is the applicant a child?','விண்ணப்பதாரர் குழந்தையா?',['No','Yes']],
+    ['guardian','Parent / guardian name','பெற்றோர் / பாதுகாவலர் பெயர்','child'],
+    ['relation','Relationship to the child','குழந்தையுடனான உறவு','child']]}
+}[kind];
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('title').innerHTML=esc(F.title)+'<div class="ta">'+esc(F.ta)+'</div>';
+if(P.get('n'))document.getElementById('ono').textContent='Order '+P.get('n');
+const f=document.getElementById('f');
+f.innerHTML=F.fields.map(([k,l,t,o])=>{const lab=`${esc(l)}<span class="ta">${esc(t)}</span>`;
+  if(Array.isArray(o))return`<label data-k="${k}">${lab}<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
+  if(o==='area')return`<label data-k="${k}">${lab}<textarea name="${k}" rows="3" required maxlength="300"></textarea></label>`;
+  return`<label data-k="${k}"${o==='child'?' class="hide"':''}>${lab}<input name="${k}" ${o==='date'?'type="date"':o==='tel'?'type="tel" inputmode="tel"':''} ${o==='opt'||o==='child'?'':'required'} maxlength="120"></label>`}).join('')+
+  '<p id="msg" class="err"></p><button id="go">Send to studio · ஸ்டுடியோவுக்கு அனுப்பு</button>';
+const child=f.querySelector('[name=child]');
+if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});
+const C=window.GLO_CONFIG||{};
+if(!tok||!C.supabaseUrl){document.getElementById('msg').textContent='This link is not complete. Please ask the studio to send it again.';document.getElementById('go').disabled=true}
+f.onsubmit=async e=>{
+  e.preventDefault();const b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';
+  const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());
+  try{const sb=supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false}});
+    const {error}=await sb.from('forms').insert({token:tok,data});if(error)throw error;
+    f.classList.add('hide');document.getElementById('done').classList.remove('hide');}
+  catch(err){document.getElementById('msg').textContent='Could not send. This link may have expired or already been used — please contact the studio on WhatsApp 077 696 0118.';b.disabled=false;b.textContent='Try again'}
+};
+</script>
+</body>
+</html>
