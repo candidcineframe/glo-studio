@@ -33,6 +33,7 @@ function start(api){
   sub('cfg',L=>{for(const d of L){if(d.id==='settings')C.settings=d;if(d.id==='team')C.team=d.list||[]}C.loaded=true;subPay();G.schedule()});
   for(const c of ['jobs','drives'])sub(c,L=>{C[c]=L;G.schedule()});
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus'])sub(c,L=>{C[c]=L;G.schedule()})}
+  if(!G.restrictedSid())fetch('data/ccf-import-721-730.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{C.imp=d;G.schedule()}).catch(()=>{});
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
 }
 const paySubbed=new Set();
@@ -163,7 +164,8 @@ function vJobs(){
     photo:j=>j.status==='active'&&tracks(j).some(([n,Lx])=>n!=='Video'&&n!=='Event'&&nextOf(j,Lx)),video:j=>j.status==='active'&&j.video&&!done(j,'vdelivered'),late:j=>flags(j).some(f=>f[0]==='late'),imported:j=>j.imported&&j.status==='active',done:j=>j.status==='done'||allDone(j),all:()=>true}[ui.jf]||(()=>true);
   if(q)L=L.filter(j=>[j.no,j.title,j.client,j.phone,(j.events||[]).map(e=>e.venue+' '+e.name).join(' ')].join(' ').toLowerCase().includes(q));else L=L.filter(F);
   L.sort((a,b)=>ui.jf==='upcoming'||ui.jf==='week'?firstDate(a).localeCompare(firstDate(b)):(firstDate(b)||'').localeCompare(firstDate(a)||''));
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Jobs</h1><span class="sp"></span><input id="cq" type="search" placeholder="Job no., name, phone, venue" value="${esc(ui.q)}" style="flex:0 1 280px" aria-label="Search jobs">${mgr()?'<button class="btn pri" data-ca="newjob" data-v="event">New event job</button>':''}<button class="btn" data-ca="newjob" data-v="out">New album-only job</button></div>
+  const imp=mgr()&&C.imp&&C.jobs.length&&C.imp.jobs.some(x=>!C.jobs.some(j=>num(j.no)===num(x.no)));
+  return`${imp?`<div class="card" style="background:var(--golds);margin-bottom:12px"><div class="row"><b>Ready to import ${esc(C.imp.label)}</b><span class="sp"></span><button class="btn pri" data-ca="import">Import now</button></div><div class="sm mut">Adds the jobs with their prices and payments so far, the photo-only and video packages (PO Pack 01–03, VO Pack 04), and sets the next job number to ${num(C.imp.jobFloor)+1}. Jobs that already exist are skipped.</div></div>`:''}<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Jobs</h1><span class="sp"></span><input id="cq" type="search" placeholder="Job no., name, phone, venue" value="${esc(ui.q)}" style="flex:0 1 280px" aria-label="Search jobs">${mgr()?'<button class="btn pri" data-ca="newjob" data-v="event">New event job</button>':''}<button class="btn" data-ca="newjob" data-v="out">New album-only job</button></div>
   <div class="sub">${JF.map(f=>`<button class="tab${ui.jf===f[0]?' on':''}" data-ca="jf" data-v="${f[0]}">${f[1]}</button>`).join('')}</div>
   ${L.length?`<div class="jobs">${L.slice(0,150).map(card).join('')}</div>${L.length>150?'<p class="mut sm">Showing 150. Search to find others.</p>':''}`:'<div class="empty">No jobs here.</div>'}`;
 }
@@ -473,7 +475,9 @@ document.addEventListener('click',e=>{
     addpkg:()=>saveSet({packages:[...set().packages,{id:'p'+G.uid(),name:'New package',price:0,photo:true}]}),
     rmpkg:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}saveSet({packages:set().packages.filter((_,i)=>i!==+v)})},
     addtm:()=>put('cfg','team',{list:[...(C.team||[]),{id:'t'+G.uid(),name:'New person',role:'freelancer',active:true}]}),
-    seed:seed
+    seed:seed,
+    import:()=>{const d=C.imp;if(!d)return;let n=0;for(const x of d.jobs){if(C.jobs.some(j=>num(j.no)===num(x.no)))continue;put('jobs',x.id,x);const m=d.money.find(y=>y.id===x.id);if(m&&!money(x))put('money',x.id,m);n++}
+      const s=set(),P=[...s.packages];for(const p of d.packages||[])if(!P.some(q=>q.id===p.id))P.push(p);saveSet({packages:P,jobFloor:Math.max(num(s.jobFloor),num(d.jobFloor))});G.toast(n+' jobs imported')}
   };
   if(A[a]){e.preventDefault();A[a]()}
 });
