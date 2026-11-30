@@ -33,6 +33,7 @@ const fyLabel=y=>`${y}/${String(y+1).slice(2)} (1 Apr ${y} – 31 Mar ${y+1})`;
 /* ================= language ================= */
 let lang=ls.get('gloLang')||'en';
 const TA={'New bill':'புதிய பில்','Customer phone':'வாடிக்கையாளர் தொலைபேசி','No number':'எண் இல்லை','Total':'மொத்தம்','Cash':'பணம்','Card':'அட்டை','Transfer':'வங்கி மாற்றம்','Paying now (Rs.)':'இப்போது செலுத்துவது (Rs.)','Balance':'மீதி','Ready by':'தயாராகும் நேரம்','Assign to':'பொறுப்பாளர்','Order number':'ஆர்டர் எண்','Search items':'பொருட்களைத் தேடு','All groups':'அனைத்து பிரிவுகள்','Clear':'அழி','Bill':'பில் போடு','New bill ':'புதிய பில்','Tap items to start a bill.':'பில் தொடங்க பொருட்களைத் தொடவும்.','Details for the photographer':'புகைப்படக் கலைஞருக்கான விவரம்','Discount %':'தள்ளுபடி %','Free':'இலவசம்','Jobs':'வேலைகள்','Counter':'கவுண்டர்','Orders':'ஆர்டர்கள்','Team':'குழு','late':'தாமதம்','due soon':'விரைவில்','ready for pickup':'எடுக்கத் தயார்','Start':'தொடங்கு','Ready ✓':'தயார் ✓','Delivered ✓':'வழங்கப்பட்டது ✓','Delay…':'தாமதம்…','Details':'விவரம்','Clock in':'வருகை பதிவு','Lunch out':'மதிய உணவு','Back from lunch':'உணவு முடிந்து திரும்பினேன்','Clock out':'வெளியேறு','Switch user':'பயனரை மாற்று',"Who's using this computer?":'இந்தக் கணினியை யார் பயன்படுத்துகிறீர்கள்?','Tap your name and enter your PIN.':'உங்கள் பெயரைத் தொட்டு PIN ஐ உள்ளிடவும்.','Cash out':'பணம் வெளியே','Send bill on WhatsApp':'WhatsApp இல் பில் அனுப்பு','Copy text':'நகலெடு','Today':'இன்று','Favourites':'பிடித்தவை','Name (optional)':'பெயர் (விருப்பம்)','Email (optional)':'மின்னஞ்சல் (விருப்பம்)','Paid in full':'முழுமையாகச் செலுத்தப்பட்டது','Waiting':'காத்திருப்பு','To do':'செய்ய வேண்டியவை','Ready':'தயார்','Late':'தாமதம்','Due soon':'விரைவில்','All open':'அனைத்தும்','Only mine':'என்னுடையவை மட்டும்','Log wastage / redo':'வீணானது / மீண்டும் செய்தல்','Application details':'விண்ணப்ப விவரங்கள்','Fill at counter':'கவுண்டரில் நிரப்பு','Send form on WhatsApp':'படிவத்தை WhatsApp இல் அனுப்பு','Attendance':'வருகை','Roster':'பணி அட்டவணை'};
+Object.assign(TA,{'Short break':'சிறு இடைவேளை','Back from break':'இடைவேளை முடிந்தது','clocked in':'வருகை பதிவானது','Close day':'நாள் முடிவு','Opening cash in the drawer':'ஆரம்ப கைப்பணம்','Save':'சேமி','Outsourced / special item':'வெளி வேலை / சிறப்பு பொருள்','My PIN':'என் PIN','Change my PIN':'என் PIN ஐ மாற்று','Cash counted in the drawer':'எண்ணிய பணம்','Card machine settlement total':'அட்டை இயந்திர மொத்தம்','Save day close':'நாள் முடிவை சேமி'});
 const T=s=>lang==='ta'&&TA[s]||s;
 const iname=it=>lang==='ta'&&it.tn?it.tn:it.name;
 
@@ -45,8 +46,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[]};
-const ARR=['orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[]};
+const ARR=['orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
 let cart=newCart();
@@ -70,7 +71,7 @@ const Store={mode:'none',db:null,sb:null,session:null,
     if(CFG.supabaseUrl&&CFG.supabaseKey){
       await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
       this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'glo-auth',lock:async(_n,_t,fn)=>await fn()}});
-      this.mode='supabase';const {data}=await this.sb.auth.getSession();this.session=data.session;
+      this.mode='supabase';try{const {data}=await Promise.race([this.sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);this.session=data.session}catch(e){console.warn('getSession',e);this.session=null}
       this.sb.auth.onAuthStateChange((_e,s)=>{this.session=s});return;
     }
     const db=window.claude&&claude.use?await claude.use('db'):null;
@@ -167,9 +168,9 @@ function stripCounts(){const c={late:0,soon:0,ready:0,sel:0,app:0,appr:0,refund:
   c.appr=S.approvals.filter(a=>a.status==='pending').length;c.refund=S.refunds.filter(r=>r.status==='requested').length;return c}
 function onLeave(sid,day){const r=S.roster.find(x=>x.id===day.slice(0,7));return!!(r&&r.leave&&(r.leave[sid]||[]).includes(day))}
 function attState(sid,day=todayK()){const ev=S.att.filter(a=>a.sid===sid&&dkey(a.ts)===day).sort((a,b)=>a.ts.localeCompare(b.ts));const last=ev[ev.length-1];return{ev,last:last?.type||null,first:ev.find(e=>e.type==='in')}}
-const working=sid=>{const s=attState(sid).last;return s==='in'||s==='back'};
+const working=sid=>{const s=attState(sid).last;return s==='in'||s==='back'||s==='brkback'};
 /* one person bills at a time */
-const counterOrder=()=>{const o=set().counterOrder;return(o&&o.length?o:staff().filter(s=>(s.skills||[]).includes('counter')&&s.role!=='accountant').map(s=>s.id)).filter(id=>{const s=staffById(id);return s&&s.active!==false&&s.role!=='accountant'})};
+const counterOrder=()=>{const o=(set().counterOrder||[]).slice();for(const s of staff())if(((s.skills||[]).includes('counter')||s.role==='counter')&&s.role!=='accountant'&&s.role!=='owner'&&!o.includes(s.id))o.push(s.id);return o.filter(id=>{const s=staffById(id);return s&&s.active!==false&&s.role!=='accountant'})};
 const ownerHold=()=>{const l=S.live.find(x=>x.id==='counter');return!!(l&&l.ownerHold)};
 function counterPerson(){if(ownerHold())return'owner';for(const id of counterOrder())if(working(id))return id;return null}
 function billState(){
@@ -178,7 +179,7 @@ function billState(){
   const cp=counterPerson();
   if(me.role==='owner'){if(cp==='owner'||!cp)return{ok:true};return{ok:false,why:`${sname(cp)} has the counter now.`,takeover:true}}
   if(!counterOrder().includes(me.id))return{ok:false,why:'You are not set up to use the counter.'};
-  if(!working(me.id))return{ok:false,why:'Clock in first (Team → Attendance) to use the counter.',clock:true};
+  if(!working(me.id))return{ok:false,why:'You are on a break or not clocked in. Clock in or tap "Back" to use the counter.',clock:true};
   if(cp===me.id)return{ok:true};
   if(cp==='owner')return{ok:false,why:'The owner has taken over the counter.'};
   return{ok:false,why:`${sname(cp)} has the counter. It opens for you when they go for lunch or clock out.`};
@@ -239,7 +240,7 @@ function billText(o){
    `*${ta?'மொத்தம்':'Total'}: ${rs(o.total)}*`,...(o.pays||[]).map(p=>`${ta?'செலுத்தியது':'Paid'} (${p.method}): ${rs(p.amt)}`),...(b>0?[`*${ta?'மீதி':'Balance'}: ${rs(b)}*`]:[]),
    ...(o.due&&new Date(o.due)-new Date(o.ts)>3600000?['',`${ta?'தயாராகும் நேரம்':'Ready by'}: *${fmtDT(o.due)}*`]:[]),'',
    ta?'எடுக்க வரும்போது உங்கள் ஆர்டர் எண்ணைக் கூறவும். உங்கள் புகைப்படங்கள் இந்த உரையாடலில் அனுப்பப்படும்.':'Please quote your order number when collecting. Your images will be sent in this chat.'];
-  if(o.app&&o.app.via==='whatsapp'&&o.app.token&&Store.mode==='supabase')L.push('',ta?'விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்:':'Please fill in your application details here:',formLink(o));
+  if(o.app&&o.app.via==='whatsapp'&&o.app.token&&Store.mode==='supabase')L.push('','Please fill in your application details here:',formLink(o));
   const p=policyFor(o);if(p)L.push('',p);
   L.push('',[st.address,st.phones].filter(Boolean).join(' · '));
   return L.join('\n');
@@ -264,27 +265,29 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['counter','Counter',r=>r!=='studio'],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['counter','Counter',r=>r!=='studio'||(me&&counterOrder().includes(me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');
-  if(!ready){app.innerHTML='<main><p class="mut">Opening GLO Studio…</p></main>';return}
+  if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Taking longer than usual. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';setTimeout(()=>{const x=$('#slow');if(x)x.style.display=''},9000);return}
   if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
   if(restrictedSid){
-    if(!me){const m=window.CCF&&CCF.member(restrictedSid);if(m)me={...m,role:'ccf',co:'ccf'};else{app.innerHTML=`<main class="login"><img class="round" src="assets/ccf-logo.jpg" alt=""><p class="mut">${window.CCF&&CCF.loaded()?'This email is not linked to a Candid Cine Frame team member. Ask the owner.':'Opening Candid Cine Frame…'}</p><button class="lnk" data-a="signout">Sign out</button></main>`;return}}
+    if(!me){const m=window.CCF&&CCF.member(restrictedSid);if(m)me={...m,role:'ccf',co:'ccf'};else{app.innerHTML=`<main class="login"><img class="round" src="assets/ccf-logo.png" alt=""><p class="mut">${window.CCF&&CCF.loaded()?'This email is not linked to a Candid Cine Frame team member. Ask the owner.':'Opening Candid Cine Frame…'}</p><button class="lnk" data-a="signout">Sign out</button></main>`;return}}
   }
-  if(!restrictedSid&&Store.err&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>Can't reach the database</h1><p class="mut">Your data is safe. The software could not read from Supabase, so nothing is shown. Send this message to Claude:</p><pre class="msg" style="text-align:left;white-space:pre-wrap">${esc((Store.err.code||'')+' '+(Store.err.message||Store.err)+(Store.err.hint?' — '+Store.err.hint:''))}</pre><button class="btn pri" onclick="location.reload()">Try again</button></main>`;return}
-  if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Load the GLO DIGITAL price list, staff, suppliers and settings to start.</p><button class="btn pri big" data-a="seed">Load starter data</button></main>`;return}
+  if(!restrictedSid&&Store.err&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>Can't reach the database</h1><p class="mut">Your data is safe. The software could not read from Supabase, so nothing is shown. Send this message to Claude:</p><pre class="msg" style="text-align:left;white-space:pre-wrap">${esc((Store.err.code||'')+' '+(Store.err.message||Store.err)+(Store.err.hint?' — '+Store.err.hint:''))}</pre><button class="btn pri" onclick="location.reload()">Try again</button></main>`;return}
+  if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Load the GLO DIGITAL price list, staff, suppliers and settings to start.</p><button class="btn pri big" data-a="seed">Load starter data</button></main>`;return}
   if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
+  if(Store.mode==='supabase'&&devBlocked()){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>This device is blocked</h1><p class="mut">Ask the owner to unblock it in Settings → Devices.</p></main>';return}
   if(!me){app.innerHTML=vLogin();return}
+  setTimeout(deviceBeat,2000);smsInbox();
   const cosw=(me.role==='owner'||me.role==='accountant')?`<div class="lang cosw" role="group" aria-label="Company"><button data-a="co" data-v="gd" class="${coView!=='ccf'?'on':''}">GLO DIGITAL</button><button data-a="co" data-v="ccf" class="${coView==='ccf'?'on':''}">CANDID CINE FRAME</button></div>`:'';
-  const meBox=`<div class="me">${cosw}${inCCF()?'':`<div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div>`}<span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b><button class="lnk" data-a="logout">${restrictedSid?'Sign out':T('Switch user')}</button></div>`;
+  const meBox=`<div class="me">${cosw}${inCCF()?'':`<div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div>`}<span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b>${me.co!=='ccf'||!restrictedSid?`<button class="lnk" data-a="mypin">${T('My PIN')}</button>`:''}<button class="lnk" data-a="logout">${restrictedSid?'Sign out':T('Switch user')}</button></div>`;
   if(inCCF()&&window.CCF){
     const ct=CCF.tabs();if(!ct.find(t=>t[0]===CCF.ui.tab))CCF.ui.tab=ct[0][0];
-    app.innerHTML=`<header class="ccfh"><img class="logo ccf" src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
+    app.innerHTML=`<header class="ccfh"><img class="logo ccf" src="assets/ccf-logo.png" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
     <div class="strip" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header><img class="logo" src="assets/glo-wordmark.png" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
-  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}</a>`).join('')}</nav>
+  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
   ${meBox}</header>
   <div class="strip" id="strip">${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
@@ -299,13 +302,13 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 
 /* ================= sign in ================= */
 function vAuth(){
-  return`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>GLO Studio</h1><p class="mut">This computer isn't signed in yet.</p>
+  return`<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>GLO Studio</h1><p class="mut">This computer isn't signed in yet.</p>
   <form id="authf" class="card" style="text-align:left;max-width:420px;margin:0 auto"><label>Email<input id="ae" type="email" autocomplete="username" required></label><label style="margin-top:10px">Password<input id="ap" type="password" autocomplete="current-password" required></label>
   <p class="sm mut">Owner: use your own email — works on any device. Studio computers and the studio phone: the owner signs in once with the <b>studio account</b>; staff then use their PIN.</p><button class="btn pri big">Sign in</button></form></main>`;
 }
 function vLogin(){
   const R={owner:'Owner',accountant:'Accounts',counter:'Counter',studio:'Studio'};
-  return`<main class="login"><img class="round" src="assets/glo-round.jpg" alt=""><h1>${T("Who's using this computer?")}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
+  return`<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>${T("Who's using this computer?")}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
   <div class="grid">${staff().map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${R[s.role]||''}</small></button>`).join('')}${window.CCF?CCF.team().filter(t=>t.role!=='owner').map(t=>`<button class="ib who" data-a="pickc" data-id="${esc(t.id)}">${esc(t.name)}<small>Candid Cine Frame</small></button>`).join(''):''}</div>
   ${Store.mode==='supabase'?'<p style="margin-top:24px"><button class="lnk" data-a="signout">Sign this device out</button></p>':''}</main>`;
 }
@@ -362,13 +365,16 @@ function billPanel(){
   const lim=me.role==='owner'?100:num(set().discount.staff);const dpct=num(c.disc);
   const appr=c.apprId&&S.approvals.find(a=>a.id===c.apprId);
   const needAppr=dpct>lim&&!(appr&&appr.status==='approved'&&num(appr.pct)>=dpct);
-  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm" data-a="cashout">${T('Cash out')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
-  ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="in">${T('Clock in')}</button>`:''}</div>`:''}
+  const fl=drawerOf(todayK());
+  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
+  ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?(()=>{const l=attState(me.id).last,v=l==='lunch'?'back':l==='brk'?'brkback':'in';return` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="${v}">${T(CLK[v])}</button>`})():''}</div>`:''}
+  ${bs.ok&&!fl.C.some(c=>c.type==='float')&&!fl.close?`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="flt" inputmode="decimal" placeholder="e.g. 200" aria-label="Opening cash"><button class="btn sm pri" data-a="float">${T('Save')}</button></div></div>`:''}
   ${me.role==='owner'&&ownerHold()?'<div class="lock">You hold the counter. <button class="btn sm dark" data-a="handback">Hand counter back</button></div>':''}
   <div class="row" style="flex-wrap:nowrap"><input id="phone" data-c="phone" inputmode="tel" placeholder="${esc(T('Customer phone'))}" value="${esc(c.phone)}" ${c.walkin?'disabled':''} aria-label="Customer phone"><button class="btn sm ${c.walkin?'on':''}" data-a="walkin">${T('No number')}</button></div>
   <div class="hint" id="custhint">${custHint()}</div>
   <details ${c.name||c.email||c.noWa?'open':''}><summary>Name, email, no WhatsApp</summary><div class="g2" style="margin-top:6px"><input data-c="name" placeholder="${esc(T('Name (optional)'))}" value="${esc(c.name)}" aria-label="Name"><input data-c="email" type="email" placeholder="${esc(T('Email (optional)'))}" value="${esc(c.email)}" aria-label="Email"></div><label class="ck"><input type="checkbox" data-c="noWa" ${c.noWa?'checked':''}> Customer has no WhatsApp (send SMS instead)</label></details>
   <div>${c.lines.map((l,k)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="sm mut">${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="Price" value="${esc(l.price||'')}" style="min-height:36px;width:120px" aria-label="Price">`:l.free?`<b style="color:var(--grn)">${T('Free')}</b>`:rs(l.price)+' each'}${l.allowFree?` <label class="ck" style="display:inline-flex;min-height:0"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div></div><div class="q"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`).join('')||`<p class="mut" style="text-align:center;padding:24px 0">${T('Tap items to start a bill.')}</p>`}</div>
+  ${bs.ok?`<button class="btn sm" data-a="outitem" style="width:100%;margin:6px 0">+ ${T('Outsourced / special item')}</button>`:''}
   ${c.lines.length?`
   ${appType?`<div class="appbox"><b>${T('Application details')}</b> <span class="sm mut">${esc(APPF[appType].title)}</span><div class="row" style="margin-top:6px"><button class="btn sm ${c.app&&c.app.via==='counter'?'on':''}" data-a="appfill" data-v="${appType}">${T('Fill at counter')}${c.app&&c.app.fields?' ✓':''}</button>${Store.mode==='supabase'?`<button class="btn sm ${c.app&&c.app.via==='whatsapp'?'on':''}" data-a="appwa" data-v="${appType}">${T('Send form on WhatsApp')}</button>`:'<span class="sm mut">WhatsApp form works once on your own hosting.</span>'}<button class="btn sm ${c.app&&c.app.via==='later'?'on':''}" data-a="applater" data-v="${appType}">Later</button></div></div>`:''}
   <label>${T('Details for the photographer')}<input data-c="details" placeholder="e.g. UK visa, white background" value="${esc(c.details)}"></label>
@@ -415,7 +421,7 @@ function doBill(){
   const t=cartTotal(),paid=Math.max(0,Math.min(t,num(c.paid??t))),p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
-    lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:unitCost(it),use:recipeOf(it)}}),
+    lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
     sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
@@ -466,7 +472,7 @@ function appBlock(o){
   const fields=a.fields?F.fields.filter(([k])=>a.fields[k]).map(([k,l])=>`<span>${esc(l)}</span><b>${esc(a.fields[k])}</b><button class="lnk" data-a="copy" data-t="${esc(a.fields[k])}">copy</button>`).join(''):'';
   return`<div class="appbox"><b class="sm">${esc(F.title)}</b> <span class="pill ${a.result==='failed'?'p-cancelled':''}">${a.result==='failed'?'Failed — redo':a.status==='waiting'?'Waiting for customer form':a.status==='later'?'Details not taken':'Details ready'}</span>
   ${fields?`<div class="kv" style="margin-top:6px">${fields}</div>`:''}
-  <div class="row" style="margin-top:6px">${!a.fields?`<button class="btn sm" data-a="appedit" data-id="${esc(o.id)}">Fill details</button>`:`<button class="lnk" data-a="appedit" data-id="${esc(o.id)}">Edit</button>`}${a.via==='whatsapp'&&a.status==='waiting'&&o.phone?`<a class="btn sm" href="${esc(waLink(o.phone,(o.lang==='ta'?'விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்: ':'Please fill in your application details: ')+formLink(o)))}" target="_blank" rel="noopener">Resend form</a>`:''}<input data-ref="${esc(o.id)}" placeholder="Reference no." value="${esc(a.ref||'')}" style="flex:1;min-height:36px;font-size:14px" aria-label="Reference number"><button class="btn sm ok" data-a="appok" data-id="${esc(o.id)}">Success</button><button class="btn sm dang" data-a="appfail" data-id="${esc(o.id)}">Failed</button></div></div>`;
+  <div class="row" style="margin-top:6px">${!a.fields?`<button class="btn sm" data-a="appedit" data-id="${esc(o.id)}">Fill details</button>`:`<button class="lnk" data-a="appedit" data-id="${esc(o.id)}">Edit</button>`}${a.via==='whatsapp'&&a.status==='waiting'&&o.phone?`<a class="btn sm" href="${esc(waLink(o.phone,'Please fill in your application details: '+formLink(o)))}" target="_blank" rel="noopener">Resend form</a>`:''}<input data-ref="${esc(o.id)}" placeholder="Reference no." value="${esc(a.ref||'')}" style="flex:1;min-height:36px;font-size:14px" aria-label="Reference number"><button class="btn sm ok" data-a="appok" data-id="${esc(o.id)}">Success</button><button class="btn sm dang" data-a="appfail" data-id="${esc(o.id)}">Failed</button></div></div>`;
 }
 function jobCard(o){
   const u=urgency(o),left=o.due?(new Date(o.due)-Date.now())/60000:0;
@@ -610,9 +616,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['export','Reports & export']];
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -631,7 +637,8 @@ function mClose(){
   return`<div class="row" style="margin-bottom:12px"><input type="date" id="cdate" value="${d}" style="max-width:200px" aria-label="Date"><span class="sp"></span><button class="btn" data-a="cashmv" data-v="float">Opening cash</button><button class="btn" data-a="cashmv" data-v="deposit">Bank deposit</button><button class="btn" data-a="cashmv" data-v="owner_take">Owner took</button><button class="btn" data-a="cashmv" data-v="owner_return">Owner returned</button></div>
   <div class="tiles"><div class="tile hot"><span>Total takings</span><b>${rs(x.t.Cash+x.t.Card+x.t.Transfer)}</b></div><div class="tile"><span>Cash</span><b>${rs(x.t.Cash)}</b></div><div class="tile"><span>Card (to bank)</span><b>${rs(x.t.Card)}</b></div><div class="tile"><span>Transfer (to bank)</span><b>${rs(x.t.Transfer)}</b></div></div>
   <div class="two"><div class="card"><h3 style="margin-top:0">Cash drawer</h3><table><tbody><tr><td>Opening cash</td><td class="r">${rs(x.fl)}</td></tr><tr><td>+ Cash sales</td><td class="r">${rs(x.t.Cash)}</td></tr><tr><td>− Cash outs (${x.co.length})</td><td class="r">${rs(x.coOut)}</td></tr><tr><td>− Other expenses from drawer</td><td class="r">${rs(x.exDrawer)}</td></tr><tr><td>− Deposited to bank</td><td class="r">${rs(x.dep)}</td></tr><tr><td>− Taken by owner</td><td class="r">${rs(x.take)}</td></tr><tr><td>+ Returned by owner</td><td class="r">${rs(x.ret)}</td></tr><tr><td><b>Should be in drawer</b></td><td class="r"><b>${rs(x.expected)}</b></td></tr></tbody></table>
-  <div class="g3" style="margin-top:10px"><label>Counted cash<input id="cc" inputmode="decimal" value="${x.close?x.close.counted:''}"></label><button class="btn pri" id="ccgo">Save day close</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" data-a="dayclose" data-v="${d}">${x.close?'Edit day close':'Close the day'}</button><button class="btn" data-a="printday" data-v="${d}">Print / PDF</button></div>
+  ${x.close&&x.close.cardSettled!=null?`<p class="sm">Card machine settlement: ${rs(x.close.cardSettled)} (software ${rs(x.t.Card)})${Math.abs(num(x.close.cardSettled)-x.t.Card)>1?` · <b style="color:var(--red)">differs by ${rs(num(x.close.cardSettled)-x.t.Card)}</b>`:''}</p>`:''}
   ${x.close?`<p>Closed by ${esc(sname(x.close.by))}: counted ${rs(x.close.counted)} · <b style="color:${num(x.close.counted)-x.close.expected<0?'var(--red)':'var(--grn)'}">${num(x.close.counted)-x.close.expected>=0?'+':''}${rs(num(x.close.counted)-x.close.expected)}</b></p>`:''}
   ${set().ownerPhone?`<a class="btn ok" href="${esc(waLink(set().ownerPhone,rep))}" target="_blank" rel="noopener">Send day report to owner</a>`:'<p class="sm mut">Add the owner\'s phone in Settings to send the day report on WhatsApp.</p>'}</div>
   <div class="card"><h3 style="margin-top:0">Cash outs</h3>${x.co.map(c=>`<div class="row sm"><span>${fmtT(c.ts)} · ${rs(c.amt)} → ${esc(sname(c.to))} · ${esc(c.purpose)}</span><span class="sp"></span>${c.status==='open'?`<button class="btn sm" data-a="settle" data-id="${esc(c.id)}">Close</button>`:`<span class="mut">spent ${rs(c.spent)}</span>`}</div>`).join('')||'<p class="mut">None.</p>'}
@@ -723,6 +730,8 @@ function mBetween(){
   return`<p class="sm mut">When one company pays a bill that belongs to the other (for example GLO DIGITAL's HNB account paying a Candid Cine Frame commission), it's recorded here. No money moves — this is so you and your accountant can see who owes whom.</p>
   <div class="tiles">${Object.entries(owe).map(([k,v])=>{const [a,b]=k.split('>');return`<div class="tile hot"><span>${esc(COMPANIES[a])} owes ${esc(COMPANIES[b])}</span><b>${rs(v)}</b></div>`}).join('')||'<div class="tile"><span>Nothing recorded</span><b>Rs. 0</b></div>'}</div>
   <table class="stack"><thead><tr><th>Date</th><th>Bill</th><th>Belongs to</th><th>Paid by</th><th class="r">Amount</th></tr></thead><tbody>${X.map(e=>`<tr><td>${fmtD(e.date)}</td><td>${esc(supName(e.sup)||e.note||e.cat)}</td><td>${esc(COMPANIES[e.company])}</td><td>${esc(COMPANIES[e.paidBy])}</td><td class="r">${rs(e.amt)}</td></tr>`).join('')}</tbody></table>
+  ${(()=>{const B=window.CCF?CCF.between():[];if(!B.length)return'';const h=sum(B.filter(x=>x.kind==='gdHolds'),x=>x.amt),pd=sum(B.filter(x=>x.kind==='gdPaid'),x=>x.amt);
+    return`<h3>Candid Cine Frame money</h3><div class="tiles"><div class="tile hot"><span>GLO DIGITAL is holding CCF customer money</span><b>${rs(h)}</b></div><div class="tile"><span>GLO DIGITAL paid for CCF</span><b>${rs(pd)}</b></div><div class="tile"><span>Net: ${h>=pd?'GLO DIGITAL owes CCF':'CCF owes GLO DIGITAL'}</span><b>${rs(Math.abs(h-pd))}</b></div></div><table class="stack"><tbody>${B.map(x=>`<tr><td class="nw">${fmtD(x.date)}</td><td>${esc(x.desc)}</td><td>${x.kind==='gdHolds'?'held by GLO DIGITAL':'paid by GLO DIGITAL'}</td><td class="r">${rs(x.amt)}</td></tr>`).join('')}</tbody></table>`})()}
   <p class="sm mut">Rent and shared electricity / water charged to Candid Cine Frame: decide the amounts with your accountant, then enter them here as bills belonging to CCF, paid by GLO DIGITAL.</p>`;
 }
 function workdaysSince(ts){let d=new Date(ts),n=0;const now=new Date();while(d<now){d.setDate(d.getDate()+1);if(d<=now&&d.getDay()!==0&&d.getDay()!==6)n++}return n}
@@ -785,30 +794,37 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['pay','Payroll'],['late','Late jobs']]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['late','Late jobs']]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,pay:tPay,late:tLate})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:tPay,late:tLate})[ui.sub.team]()}`;
 }
-const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',out:'Gone home'};
+const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
+const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
 function tAtt(){
   const d=ui.date||todayK(),isToday=d===todayK(),st=set().startTime;
   const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
     const late=a.first&&fmtHM(a.first.ts)>addMin(st,10);const missing=!a.first&&!leave&&(!isToday||nowHM()>addMin(st,30));
     const lunchE=a.ev.filter(e=>e.type==='lunch'),backE=a.ev.filter(e=>e.type==='back');
     const lunchM=lunchE.reduce((m,e,i)=>m+((backE[i]?new Date(backE[i].ts):(isToday&&a.last==='lunch'?new Date():new Date(e.ts)))-new Date(e.ts))/60000,0);
-    const nx={null:['in',T('Clock in')],in:['lunch',T('Lunch out')],lunch:['back',T('Back from lunch')],back:['out',T('Clock out')],out:null}[a.last];
+    const brkM=breakMins(a.ev,isToday);
+    const W=[['lunch',T('Lunch out')],['brk',T('Short break')],['out',T('Clock out')]];
+    const nxs={null:[['in',T('Clock in')]],in:W,back:W,brkback:W,lunch:[['back',T('Back from lunch')]],brk:[['brkback',T('Back from break')]],out:[]}[a.last]||[];
     return`<div class="card"><div class="row"><b style="font-size:17px">${esc(s.name)}</b><span class="sp"></span>${leave?'<span class="pill">Leave (roster)</span>':`<span class="pill ${a.last==='in'||a.last==='back'?'p-ready':a.last==='lunch'?'p-supplier':''}">${AST[a.last]}</span>`}</div>
-    <div class="sm mut">${a.ev.map(e=>`${{in:'In',lunch:'Lunch',back:'Back',out:'Out'}[e.type]} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchE.length?' · lunch '+mins(lunchM):''}</div>
-    ${isToday&&nx?`<div class="row" style="margin-top:8px"><button class="btn ${nx[0]==='in'?'pri':''}" data-a="clock" data-id="${esc(s.id)}" data-v="${nx[0]}">${esc(nx[1])}</button></div>`:''}</div>`}).join('');
+    <div class="sm mut">${a.ev.map(e=>`${ATL[e.type]||e.type} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchE.length?' · lunch '+mins(lunchM):''}${brkM?' · breaks '+mins(brkM):''}</div>
+    ${isToday&&nxs.length?`<div class="row" style="margin-top:8px">${nxs.map(nx=>`<button class="btn ${nx[0]==='in'?'pri':''}" data-a="clock" data-id="${esc(s.id)}" data-v="${nx[0]}">${esc(nx[1])}</button>`).join('')}</div>`:''}</div>`}).join('');
   return`<div class="row" style="margin-bottom:12px"><input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date"><span class="mut sm">Start time ${esc(st)} · late after 10 minutes</span></div><div class="att">${cards}</div>`;
 }
 const fmtHM=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const nowHM=()=>fmtHM(new Date());
 const addMin=(hm,m)=>{const[h,mm]=hm.split(':').map(Number);const t=h*60+mm+m;return pad(Math.floor(t/60))+':'+pad(t%60)};
+const CLK={in:'Clock in',lunch:'Lunch out',back:'Back from lunch',brk:'Short break',brkback:'Back from break',out:'Clock out'};
 function clock(sid,type){
-  const go=()=>{put('att',uid(),{sid,type,ts:nowISO(),by:me.id});toast(sname(sid)+': '+{in:'clocked in',lunch:'lunch out',back:'back from lunch',out:'clocked out'}[type])};
-  if(sid===me.id||isMgr())go();else askPin(sid,sname(sid)+' — '+{in:T('Clock in'),lunch:T('Lunch out'),back:T('Back from lunch'),out:T('Clock out')}[type],go);
+  const go=()=>{put('att',uid(),{sid,type,ts:nowISO(),by:me.id});toast(sname(sid)+': '+T(CLK[type]))};
+  askPin(sid,sname(sid)+' — '+T(CLK[type]),go);
 }
+function autoClockIn(p){if(!p||p.role==='owner'||p.role==='accountant')return;const a=attState(p.id);if(!a.ev.length){put('att',uid(),{sid:p.id,type:'in',ts:nowISO(),by:p.id,auto:true});toast(p.name+': '+T('clocked in'))}}
+function breakMins(ev,isToday){let m=0,st=null;for(const e of ev){if(e.type==='brk')st=new Date(e.ts);if(e.type==='brkback'&&st){m+=(new Date(e.ts)-st)/60000;st=null}}if(st&&isToday)m+=(Date.now()-st)/60000;return m}
+function lateMins(sid,day){const a=attState(sid,day);if(!a.first)return 0;const[h,mm]=set().startTime.split(':').map(Number);const d=new Date(a.first.ts);const late=d.getHours()*60+d.getMinutes()-(h*60+mm);return late>10?late:0}
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const rStaff=()=>staff().filter(s=>s.role!=='owner');
 function rosterCheck(m,r){
@@ -834,14 +850,19 @@ function payCalc(m){
     const cur=mkey(new Date()),last=m>cur?0:m===cur?new Date().getDate()-1:daysIn(m);let absent=0;
     for(let i=1;i<=last;i++){const day=m+'-'+pad(i);if(!goLive||day<goLive)continue;if(!onLeave(s.id,day)&&!S.att.some(a=>a.sid===s.id&&a.type==='in'&&dkey(a.ts)===day))absent++}
     const ov=(ui.unp[m]||{})[s.id],unpaid=ov!=null?ov:sv?num(sv.unpaid):absent,adv=sum(S.advances.filter(a=>a.sid===s.id&&String(a.date).startsWith(m)),a=>a.amt);
-    const ded=Math.round(basic/daysIn(m)*unpaid),epf8=Math.round(basic*.08),epf12=Math.round(basic*.12),etf=Math.round(basic*.03),net=basic-ded-epf8-adv;
-    return{s,basic,present,absent,unpaid,adv,ded,epf8,epf12,etf,net}});
+    const F=S.fines.filter(f=>f.sid===s.id&&String(f.date).startsWith(m)),fines=sum(F,f=>f.amt);
+    let late=0;for(let i=1;i<=Math.max(last,m===cur?new Date().getDate():0);i++)late+=lateMins(s.id,m+'-'+pad(i));
+    const dayRate=basic/daysIn(m),sofar=m===cur?new Date().getDate():m<cur?daysIn(m):0;
+    const ded=Math.round(dayRate*unpaid),epf8=Math.round(basic*.08),epf12=Math.round(basic*.12),etf=Math.round(basic*.03),net=basic-ded-epf8-adv-fines;
+    const earned=Math.max(0,Math.round(dayRate*sofar)-ded-fines-adv);
+    return{s,basic,present,absent,unpaid,adv,ded,epf8,epf12,etf,net,fines,F,late,sofar,earned,dayRate}});
 }
 function tPay(){
   const m=ui.month,run=S.payroll.find(p=>p.id===m),rows=payCalc(m);
-  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span><button class="btn" data-a="adv">Record salary advance</button>${run?`<span class="pill p-ready">Saved ${fmtD(run.ts)}</span>`:''}<button class="btn pri" data-a="savepay">Save payroll</button></div>
-  <div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Basic</th><th class="r">Days in</th><th class="r">Absent*</th><th class="r">Unpaid days</th><th class="r">Deduction</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net pay</th><th class="r">EPF 12% + ETF 3% (company)</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.basic)}</td><td class="r">${x.present}</td><td class="r">${x.absent}</td><td style="width:90px"><input data-unp="${esc(x.s.id)}" inputmode="numeric" value="${x.unpaid}" aria-label="Unpaid days"></td><td class="r">${rs(x.ded)}</td><td class="r">${rs(x.adv)}</td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td><td class="r">${rs(x.epf12+x.etf)}</td><td><button class="lnk" data-a="slip" data-id="${esc(x.s.id)}">Payslip</button></td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.basic))}</td><td colspan="5"></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td><td class="r">${rs(sum(rows,x=>x.epf12+x.etf))}</td><td></td></tr></tfoot></table></div>
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span><button class="btn" data-a="adv">Record salary advance</button><button class="btn" data-a="fine">Add fine</button><button class="btn" data-a="printpay">Print / PDF</button>${run?`<span class="pill p-ready">Saved ${fmtD(run.ts)}</span>`:''}<button class="btn pri" data-a="savepay">Save payroll</button></div>
+  <div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Basic</th><th class="r">Days in</th><th class="r">Absent*</th><th class="r">Unpaid days</th><th class="r">Deduction</th><th class="r">Advances</th><th class="r">Late (min)</th><th class="r">Fines</th><th class="r">Earned so far</th><th class="r">EPF 8%</th><th class="r">Net pay</th><th class="r">EPF 12% + ETF 3% (company)</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.basic)}</td><td class="r">${x.present}</td><td class="r">${x.absent}</td><td style="width:90px"><input data-unp="${esc(x.s.id)}" inputmode="numeric" value="${x.unpaid}" aria-label="Unpaid days"></td><td class="r">${rs(x.ded)}</td><td class="r">${rs(x.adv)}</td><td class="r">${x.late||''}</td><td class="r">${x.fines?rs(x.fines):''}</td><td class="r"><b>${rs(x.earned)}</b><div class="sm mut">${x.sofar} day${x.sofar===1?'':'s'}</div></td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td><td class="r">${rs(x.epf12+x.etf)}</td><td><button class="lnk" data-a="slip" data-id="${esc(x.s.id)}">Payslip</button></td></tr>`).join('')}</tbody><tfoot><tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.basic))}</td><td colspan="7"></td><td class="r"><b>${rs(sum(rows,x=>x.earned))}</b></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td><td class="r">${rs(sum(rows,x=>x.epf12+x.etf))}</td><td></td></tr></tfoot></table></div>
   <p class="sm mut">*Absent = rostered to work but no clock-in (counted from the first day anyone clocked in). Change "Unpaid days" if an absence was approved. Basic salaries are set in Settings → Staff. Check EPF/ETF rules with your accountant.</p>
+  ${S.fines.filter(f=>String(f.date).startsWith(m)).length?`<h3>Fines this month</h3>${S.fines.filter(f=>String(f.date).startsWith(m)).map(f=>`<div class="row sm"><span>${fmtD(f.date)} · ${esc(sname(f.sid))} · ${rs(f.amt)} · ${esc(f.reason||'')}</span><button class="lnk" data-a="rmfine" data-id="${esc(f.id)}">Remove</button></div>`).join('')}`:''}
   ${S.advances.filter(a=>String(a.date).startsWith(m)).length?`<h3>Advances this month</h3>${S.advances.filter(a=>String(a.date).startsWith(m)).map(a=>`<div class="sm">${fmtD(a.date)} · ${esc(sname(a.sid))} · ${rs(a.amt)}${a.note?' · '+esc(a.note):''}</div>`).join('')}`:''}`;
 }
 function tLate(){
@@ -885,8 +906,8 @@ function vDash(){
 
 /* ================= settings ================= */
 function vSettings(){
-  const sb=ui.sub.settings,tabs=[['studio','Studio & policies'],['items','Price list'],['groups','Counter groups'],['mats','Stock items'],['sups','Suppliers'],['rec','Monthly bills'],['staff','Staff & counter'],['nums','Order numbers']];
-  return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums})[sb]()}`;
+  const sb=ui.sub.settings,tabs=[['studio','Studio & policies'],['items','Price list'],['groups','Counter groups'],['mats','Stock items'],['sups','Suppliers'],['rec','Monthly bills'],['staff','Staff & counter'],['nums','Order numbers'],...(isOwner()?[['dev','Devices']]:[])];
+  return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums,dev:sDev})[sb]()}`;
 }
 function sStudio(){const s=set();
   return`<form id="stf" class="card"><div class="g2"><label>Studio name (on bills)<input id="s_studio" value="${esc(s.studio)}"></label><label>Registered company name<input id="s_legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input id="s_address" value="${esc(s.address)}"></label><label>Phone numbers<input id="s_phones" value="${esc(s.phones)}"></label><label>WhatsApp number<input id="s_whatsapp" value="${esc(s.whatsapp)}"></label><label>Email<input id="s_email" value="${esc(s.email)}"></label><label>Owner's phone (day reports)<input id="s_ownerPhone" value="${esc(s.ownerPhone)}"></label><label>Work start time<input id="s_startTime" type="time" value="${esc(s.startTime)}"></label><label>Leave days per month<input id="s_leaveLimit" inputmode="numeric" value="${esc(s.leaveLimit)}"></label><label>Counter staff may give discount up to %<input id="s_dstaff" inputmode="decimal" value="${esc(s.discount.staff)}"></label><label>Anusha may approve up to %<input id="s_dacc" inputmode="decimal" value="${esc(s.discount.accountant)}"></label></div>
@@ -946,19 +967,35 @@ async function viewFile(ref,type){
 }
 
 /* ================= events ================= */
-const VIEWS={counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={chat:()=>window.CCF?CCF.chatView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
+  const na=e.target.closest('nav a[href^="#"]');if(na&&TABS.find(t=>'#'+t[0]===na.getAttribute('href'))){e.preventDefault();ui.tab=na.getAttribute('href').slice(1);history.replaceState(null,'','#'+ui.tab);render();return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
   const A={
     close:closeModal,
+    float:()=>{const a=num($('#flt').value);put('cash',uid(),{type:'float',amt:a,date:todayK(),ts:nowISO(),note:'Opening cash',by:me.id});toast('Opening cash saved');setTimeout(redrawBill,120)},
+    dayclose:()=>dayCloseModal(v),printday:()=>printDay(v||todayK()),
+    cardrcv:()=>{const c=S.cash.find(x=>x.id===id),fee=num(set().cardFee??2.4);modal(`<h2>Card money received · ${fmtD(c.date)}</h2><div class="g2"><label>Amount on the bank statement<input id="crA" inputmode="decimal" value="${Math.round(num(c.cardSettled)*(1-fee/100)*100)/100}"></label><label>Date<input id="crD" type="date" value="${nextWorkday(c.date)}"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="crgo">Save</button></div>`);$('#crgo').onclick=()=>{put('cash',c.id,{...c,bankRcv:num($('#crA').value),bankDate:$('#crD').value});closeModal()}},
+    outitem:outItemModal,mypin:myPinModal,
+    fine:()=>{modal(`<h2>Add fine</h2><div class="g2"><label>Staff<select id="fs">${staff().filter(s=>s.role!=='owner').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>Date<input id="fd" type="date" value="${todayK()}"></label><label>Amount (Rs.)<input id="fa" inputmode="decimal"></label><label>Reason<input id="fr"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="fgo">Save</button></div>`);$('#fgo').onclick=()=>{const a=num($('#fa').value);if(a<=0)return;put('fines',uid(),{sid:$('#fs').value,date:$('#fd').value,amt:a,reason:$('#fr').value.trim(),by:me.id,ts:nowISO()});closeModal();toast('Fine added')}},
+    rmfine:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}del('fines',id)},
+    printpay:()=>{const m=ui.month,rows=payCalc(m);printDoc('Salaries '+m,`<h2>Salaries — ${esc(monL(m))}</h2><table><thead><tr><th>Staff</th><th class="r">Basic</th><th class="r">Days in</th><th class="r">Unpaid</th><th class="r">Late min</th><th class="r">Fines</th><th class="r">Advances</th><th class="r">Earned so far</th><th class="r">EPF 8%</th><th class="r">Net</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.basic)}</td><td class="r">${x.present}</td><td class="r">${x.unpaid}</td><td class="r">${x.late}</td><td class="r">${rs(x.fines)}</td><td class="r">${rs(x.adv)}</td><td class="r">${rs(x.earned)}</td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td></tr>`).join('')}</tbody></table>`)},
+    wmode:()=>{ui.wmode=v;render()},workprint:()=>{const w=ui._work;if(w)printDoc(w.title,`<h2>${esc(w.title)}</h2>${w.html}`)},workshare:()=>{const w=ui._work;if(w)shareText(w.txt.replace(/\*/g,''))},
+    devblock:()=>{const d=S.devices.find(x=>x.id===id);put('devices',id,{...d,blocked:!d.blocked})},
+    bankadd:()=>{const t=$('#bsms').value.split(/\n\s*\n|\n(?=\S)/).map(parseSms).filter(Boolean);const n=addBank(t,'sms');$('#bsms').value='';toast(n+' added')},
+    bankign:()=>{const x=S.bank.find(y=>y.id===id);put('bank',id,{...x,status:'ignored',by2:me.id})},
+    bankok:()=>{const x=S.bank.find(y=>y.id===id),cat=document.querySelector(`[data-bcat="${CSS.escape(id)}"]`).value,ref=document.querySelector(`[data-bsel="${CSS.escape(id)}"]`)?.value||'',note=document.querySelector(`[data-bnote="${CSS.escape(id)}"]`).value.trim();if(!cat)return toast('Choose what it is');let refLabel='';
+      if(cat==='gdorder'&&ref){const o=S.orders.find(y=>y.id===ref);upd(o,{pays:[...(o.pays||[]),{ts:x.date+'T12:00:00.000Z',amt:num(x.amt),method:'Transfer',by:me.id,bank:id}]},o.status,'bank payment');refLabel=o.no}
+      if(cat==='ccfjob'&&ref){refLabel=CCF.addBankPay(ref,x,id)}
+      put('bank',id,{...x,status:'done',cat,ref,refLabel,note,by2:me.id,ts2:nowISO()});toast('Saved')},
     seed:async()=>{if(Store.err||(S.cfg.staff||[]).length){toast('Starter data not loaded — the database already has data or cannot be reached');return}b.disabled=true;b.textContent='Loading…';try{const d=await (await fetch('data/seed.json',{cache:'no-store'})).json();for(const[k,v]of Object.entries(d)){const[c,i]=k.split('/');await put(c,i,v)}toast('Starter data loaded');setTimeout(()=>{for(const k in Store.subs)Store.subs[k].load&&Store.subs[k].load()},500)}catch(x){toast('Could not load: '+x.message);b.disabled=false}},
     lang:()=>{lang=v;ls.set('gloLang',v);render()},
-    pick:()=>askPin(id,null,()=>{me=staffById(id);ls.set('gloMe',id);ui.tab=me.role==='studio'?'jobs':me.role==='accountant'?'dash':'counter';render()}),
-    pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);const go=()=>{if(String($('#pin').value)===String(m.pin||'')){closeModal();me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id);render()}else{toast('Wrong PIN');$('#pin').value=''}};$('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50)},
+    pick:()=>askPin(id,null,()=>{me=staffById(id);ls.set('gloMe',id+'|'+todayK());autoClockIn(me);ui.tab=me.role==='studio'?'jobs':me.role==='accountant'?'dash':'counter';render()}),
+    pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);const go=()=>{if(String($('#pin').value)===String(m.pin||'')){closeModal();me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';if(CCF.presence)CCF.presence('in');render()}else{toast('Wrong PIN');$('#pin').value=''}};$('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50)},
     co:()=>{coView=v;ls.set('gloCo',v);render()},
-    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(Store.mode==='supabase'&&Store.session&&Store.session.user.email===CFG.ownerEmail){Store.sb.auth.signOut();me=null;render();return}me=null;ls.set('gloMe',null);render()},
+    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');me=null;ls.set('gloMe',null);render()},
     signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
     cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
     arrange:()=>{ui.arr=!ui.arr;render()},
@@ -1009,7 +1046,7 @@ document.addEventListener('click',e=>{
     rapprove:()=>{const m=ui.month,r=S.roster.find(x=>x.id===m)||{leave:{}};const w=rosterCheck(m,r);if(w.length&&!b.dataset.c){b.dataset.c=1;b.textContent=`${w.length} days need attention — tap again to approve anyway`;return}put('roster',m,{...r,approved:true,appBy:me.id,appTs:nowISO()})},
     runapp:()=>{const r=S.roster.find(x=>x.id===ui.month);put('roster',ui.month,{...r,approved:false})},
     adv:()=>{modal(`<h2>Salary advance</h2><div class="g2"><label>Staff<select id="as">${staff().filter(s=>s.role!=='owner').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>Amount<input id="aa" inputmode="decimal"></label><label>Date<input id="ad" type="date" value="${todayK()}"></label><label>Note<input id="an"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ago">Save</button></div>`);$('#ago').onclick=()=>{const amt=num($('#aa').value);if(amt<=0)return;put('advances',uid(),{sid:$('#as').value,amt,date:$('#ad').value,note:$('#an').value,by:me.id,ts:nowISO()});closeModal();toast("Advance recorded — deducted from this month's salary")}},
-    savepay:()=>{const m=ui.month,rows={};payCalc(m).forEach(x=>rows[x.s.id]={basic:x.basic,unpaid:x.unpaid,ded:x.ded,adv:x.adv,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf});put('payroll',m,{rows,ts:nowISO(),by:me.id});toast('Payroll saved')},
+    savepay:()=>{const m=ui.month,rows={};payCalc(m).forEach(x=>rows[x.s.id]={basic:x.basic,unpaid:x.unpaid,ded:x.ded,adv:x.adv,fines:x.fines,late:x.late,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf});put('payroll',m,{rows,ts:nowISO(),by:me.id});toast('Payroll saved')},
     slip:()=>slip(id),
     additem:()=>{const nid='i'+uid();saveItems([{id:nid,name:'New item',cat:(groups()[0]||{}).id||'other',price:0,kind:'service',ta:30},...items()]);ui.iq='New item';render()},
     delitem:()=>{if(b.dataset.c)saveItems(items().filter(i=>i.id!==id));else{b.dataset.c=1;b.textContent='Tap again'}},
@@ -1026,6 +1063,8 @@ document.addEventListener('click',e=>{
   if(A[a]){if(b.tagName!=='A')e.preventDefault();A[a]()}
 });
 function slip(sid){const s=staffById(sid),m=ui.month,x=payCalc(m).find(r=>r.s.id===sid);
+  if(true){const row=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
+    printDoc(`Payslip ${s.name} ${monL(m)}`,`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(s.name)}</b></p><table>${row('Basic salary',rs(x.basic))}${row('Days worked (clock-ins)',x.present)}${row('Unpaid days',x.unpaid+' → − '+rs(x.ded))}${row('Late minutes this month',x.late)}${x.F.map(f=>row('Fine '+fmtD(f.date)+(f.reason?' – '+esc(f.reason):''),'− '+rs(f.amt))).join('')}${row('Salary advances','− '+rs(x.adv))}${row('EPF employee 8%','− '+rs(x.epf8))}${row('NET PAY',rs(x.net),1)}</table><p class="sm">Company contributions: EPF 12% ${rs(x.epf12)} · ETF 3% ${rs(x.etf)}</p><p class="sm" style="margin-top:40px">Received by: ______________________ &nbsp; Date: ____________</p>`);return}
   const t=`${set().legal}\nPayslip — ${monL(m)}\n${s.name}\n\nBasic salary: ${rs(x.basic)}\nUnpaid days: ${x.unpaid} → − ${rs(x.ded)}\nSalary advances: − ${rs(x.adv)}\nEPF employee 8%: − ${rs(x.epf8)}\nNet pay: ${rs(x.net)}\n\nCompany EPF 12%: ${rs(x.epf12)} · ETF 3%: ${rs(x.etf)}`;
   modal(`<h2>Payslip · ${esc(s.name)}</h2><pre class="msg">${esc(t)}</pre><div class="row end"><button class="btn" data-a="copy" data-t="${esc(t)}">Copy</button><button class="btn" data-a="close">Close</button></div>`)}
 document.addEventListener('input',e=>{
@@ -1048,6 +1087,10 @@ document.addEventListener('change',e=>{
   if(t.dataset.hero!=null){const H=[...set().heroes];H[+t.dataset.hero]=t.value;saveSet({heroes:H.filter(Boolean)});setTimeout(drawPick,150);return}
   if(t.dataset.lay){saveSet({layout:{...set().layout,[t.dataset.lay]:t.value}});setTimeout(render,150);return}
   if(t.id==='ofil'){ui.ofil=t.value;drawOrders();return}
+  if(t.id==='cfee'){saveSet({cardFee:num(t.value)});return}
+  if(t.id==='bfile'&&t.files[0]){bankFile(t.files[0]);t.value='';return}
+  if(t.dataset.bcat){const x=S.bank.find(y=>y.id===t.dataset.bcat);const sp=document.querySelector(`[data-bref="${CSS.escape(t.dataset.bcat)}"]`);if(sp)sp.innerHTML=bankRefSel(x,{cat:t.value});return}
+  if(t.dataset.dev){const d=S.devices.find(x=>x.id===t.dataset.dev);put('devices',d.id,{...d,name:t.value.trim()});return}
   if(t.id==='mpick'){ui.month=t.value||mkey(new Date());render();return}
   if(t.id==='cdate'||t.id==='adate'){ui.date=t.value&&t.value!==todayK()?t.value:null;render();return}
   if(t.dataset.asg){const o=S.orders.find(x=>x.id===t.dataset.asg);upd(o,{assignee:t.value},o.status,'assigned to '+sname(t.value));return}
@@ -1064,7 +1107,7 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.id;
   if(f==='authf'){const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Signing in…';
     try{const r=await Promise.race([Store.sb.auth.signInWithPassword({email:$('#ae').value.trim(),password:$('#ap').value}),new Promise((_,no)=>setTimeout(()=>no(new Error('No answer from the server — check the internet and try again')),20000))]);
-      if(r.error)throw r.error;Store.session=r.data.session;ready=false;render();afterAuth();}
+      if(r.error)throw r.error;Store.session=r.data.session;ls.set('gloMe',null);ls.set('gloNoAuto',null);ready=false;render();afterAuth();}
     catch(er){toast('Sign-in failed: '+er.message);btn.disabled=false;btn.textContent='Sign in'}return}
   if(f==='stf'){const g=k=>$('#s_'+k).value.trim(),lines=k=>$('#s_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean);
     saveSet({studio:g('studio'),legal:g('legal'),address:g('address'),phones:g('phones'),whatsapp:g('whatsapp'),email:g('email'),ownerPhone:g('ownerPhone'),startTime:g('startTime')||'09:00',leaveLimit:num(g('leaveLimit'))||5,discount:{staff:num(g('dstaff')),accountant:num(g('dacc'))},expCats:lines('expCats'),
@@ -1073,8 +1116,120 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('click',e=>{if(e.target.id==='ccgo'){const d=ui.date||todayK(),x=drawerOf(d);const id=(x.close&&x.close.id)||uid();put('cash',id,{type:'close',date:d,ts:nowISO(),counted:num($('#cc').value),expected:x.expected,by:me.id});toast('Day closed')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('on'))closeModal()});
 
+
+/* ================= v3 additions ================= */
+function printDoc(title,inner,logo){
+  const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print or save as PDF');return}
+  const base=location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4;margin:14mm}body{font:11pt/1.5 Inter,Helvetica,Arial,sans-serif;color:#111;margin:0}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #b8892d;padding-bottom:8px;margin-bottom:12px}.top img{height:56px}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:9pt;text-transform:uppercase;color:#555}.r{text-align:right}.sm{font-size:9pt;color:#555}h2{margin:6px 0}h3{margin:16px 0 4px}.bar{position:fixed;bottom:8px;right:8px}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="print()">Print / Save PDF</button> ${navigator.share?'<button id="sh">Share</button>':''}</div><div class="top"><img src="${base}assets/${logo||'glo-wordmark.png'}" alt=""><div class="sm" style="text-align:right">${(logo&&logo.startsWith('ccf')&&window.CCF?CCF.info():[set().legal,set().address,set().phones]).map(esc).join('<br>')}</div></div>${inner}<p class="sm" style="margin-top:24px">Printed ${new Date().toLocaleString('en-GB')}</p><script>window.onload=()=>setTimeout(()=>print(),400);const b=document.getElementById('sh');if(b)b.onclick=()=>navigator.share({title:document.title,text:document.body.innerText.slice(0,3000)}).catch(()=>{})<\/script></body></html>`);w.document.close();
+}
+function shareText(t){if(navigator.share)navigator.share({text:t}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(t);toast('Copied')}}
+/* day close */
+function dayCloseModal(d){
+  d=d||todayK();const x=drawerOf(d),c=x.close||{};
+  modal(`<h2>${T('Close day')} · ${fmtDY(d)}</h2><table><tbody><tr><td>Opening cash</td><td class="r">${rs(x.fl)}</td></tr><tr><td>+ Cash sales</td><td class="r">${rs(x.t.Cash)}</td></tr><tr><td>− Cash outs</td><td class="r">${rs(x.coOut)}</td></tr><tr><td>− Expenses from drawer</td><td class="r">${rs(x.exDrawer)}</td></tr><tr><td>− Deposited / taken by owner</td><td class="r">${rs(x.dep+x.take-x.ret)}</td></tr><tr><td><b>Cash that should be in the drawer</b></td><td class="r"><b>${rs(x.expected)}</b></td></tr><tr><td>Card sales in the software</td><td class="r">${rs(x.t.Card)}</td></tr></tbody></table>
+  <div class="g2"><label>${T('Cash counted in the drawer')}<input id="dcc" inputmode="decimal" value="${esc(c.counted??'')}"></label><label>${T('Card machine settlement total')}<input id="dcs" inputmode="decimal" value="${esc(c.cardSettled??(x.t.Card||''))}"></label><label style="grid-column:1/-1">Note<input id="dcn" value="${esc(c.note||'')}"></label></div>
+  ${x.co.some(o=>o.status==='open')?`<p class="sm" style="color:var(--amb)">${x.co.filter(o=>o.status==='open').length} cash out still open — close it first if the change came back.</p>`:''}
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="dcgo">${T('Save day close')}</button></div>`);
+  $('#dcgo').onclick=()=>{if($('#dcc').value.trim()==='')return toast('Enter the cash you counted');const id=(x.close&&x.close.id)||uid();
+    put('cash',id,{...(x.close||{}),type:'close',date:d,ts:nowISO(),counted:num($('#dcc').value),expected:x.expected,cardSettled:num($('#dcs').value),cardSystem:x.t.Card,note:$('#dcn').value.trim(),by:me.id});
+    const diff=num($('#dcc').value)-x.expected,rep=dayReport(d);
+    modal(`<h2>Day closed</h2><p>Cash ${diff===0?'matches':diff>0?'over by '+rs(diff):'<b style="color:var(--red)">short by '+rs(-diff)+'</b>'}.</p><div class="row">${set().ownerPhone?`<a class="btn ok" href="${esc(waLink(set().ownerPhone,rep))}" target="_blank" rel="noopener">Send day report to owner</a>`:''}<button class="btn" data-a="printday" data-v="${d}">Print / PDF</button><button class="btn" data-a="close">Done</button></div>`)};
+}
+function printDay(d){const x=drawerOf(d),os=S.orders.filter(o=>dkey(o.ts)===d&&o.status!=='cancelled');
+  printDoc('Day report '+d,`<h2>Day report — ${fmtDY(d)}</h2><table><tbody><tr><td>Bills</td><td class="r">${os.length}</td></tr><tr><td>Sales</td><td class="r">${rs(sum(os,o=>o.total))}</td></tr><tr><td>Cash received</td><td class="r">${rs(x.t.Cash)}</td></tr><tr><td>Card received</td><td class="r">${rs(x.t.Card)}</td></tr><tr><td>Bank transfer received</td><td class="r">${rs(x.t.Transfer)}</td></tr><tr><td>Opening cash</td><td class="r">${rs(x.fl)}</td></tr><tr><td>Cash outs</td><td class="r">${rs(x.coOut)}</td></tr><tr><td>Expenses from drawer</td><td class="r">${rs(x.exDrawer)}</td></tr><tr><td>Deposited / owner took</td><td class="r">${rs(x.dep)} / ${rs(x.take)}</td></tr><tr><td><b>Drawer should be</b></td><td class="r"><b>${rs(x.expected)}</b></td></tr>${x.close?`<tr><td>Counted</td><td class="r">${rs(x.close.counted)} (${num(x.close.counted)-x.expected>=0?'+':''}${rs(num(x.close.counted)-x.expected)})</td></tr><tr><td>Card machine settlement</td><td class="r">${rs(x.close.cardSettled)}</td></tr>`:''}</tbody></table>
+  <h3>Bills</h3><table><thead><tr><th>No.</th><th>Time</th><th>Items</th><th>By</th><th class="r">Total</th></tr></thead><tbody>${os.map(o=>`<tr><td>${esc(o.no)}</td><td>${fmtT(o.ts)}</td><td>${esc(o.lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join(', '))}</td><td>${esc(sname(o.by))}</td><td class="r">${rs(o.total)}</td></tr>`).join('')}</tbody></table>`)}
+/* card settlements */
+const nextWorkday=d=>{const x=new Date(d+'T00:00');do{x.setDate(x.getDate()+1)}while(x.getDay()===0||x.getDay()===6);return dkey(x)};
+function mCard(){
+  const fee=num(set().cardFee??2.4),L=S.cash.filter(c=>c.type==='close'&&num(c.cardSettled)>0).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const pend=L.filter(c=>!c.bankRcv);
+  return`<div class="row" style="margin-bottom:12px"><label style="max-width:220px">Bank fee on card payments (%)<input id="cfee" inputmode="decimal" value="${fee}"></label><span class="sp"></span><div class="tile hot" style="min-width:240px"><span>Card money still to reach the bank</span><b>${rs(sum(pend,c=>num(c.cardSettled)*(1-fee/100)))}</b></div></div>
+  <table class="stack"><thead><tr><th>Day</th><th class="r">Settled</th><th class="r">Fee (est.)</th><th class="r">Expected in bank</th><th>Expected on</th><th>Received</th><th></th></tr></thead><tbody>${L.map(c=>{const exp=num(c.cardSettled)*(1-fee/100),late=!c.bankRcv&&nextWorkday(c.date)<todayK();return`<tr${late?' class="warn"':''}><td class="nw">${fmtD(c.date)}</td><td class="r">${rs(c.cardSettled)}</td><td class="r">${rs(num(c.cardSettled)-exp)}</td><td class="r">${rs(exp)}</td><td class="nw">${fmtD(nextWorkday(c.date))}</td><td>${c.bankRcv?`${rs(c.bankRcv)} on ${fmtD(c.bankDate)} <span class="sm mut">(fee ${(100-num(c.bankRcv)/num(c.cardSettled)*100).toFixed(2)}%)</span>`:late?'<b style="color:var(--red)">not yet</b>':'—'}</td><td class="r">${c.bankRcv?'':`<button class="btn sm" data-a="cardrcv" data-id="${esc(c.id)}">Received</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">No card settlements recorded yet. Enter the card machine total when closing the day.</td></tr>'}</tbody></table>
+  <p class="sm mut">Card money normally reaches the bank the next working day, less the bank's fee. Tick "Received" with the amount on the bank statement; the real fee is worked out for you.</p>`;
+}
+/* bank inbox */
+const BKACC=()=>set().bankAccounts||[{last4:'3109',co:'ccf',name:'GLO STUDIO (CCF) HNB'},{last4:'9212',co:'gd',name:'GLO DIGITAL HNB'}];
+function parseSms(t){
+  t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return null;
+  const am=t.match(/(?:LKR|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i)||t.match(/([\d]{1,3}(?:,\d{3})+(?:\.\d{2})?)/);if(!am)return null;
+  const amt=num(am[1]);const dir=/credit|credited|deposit|received|\bCR\b|transfer in|CEFT.*to your/i.test(t)&&!/debited|withdraw|purchase|\bDR\b/i.test(t)?'in':/debit|debited|withdraw|purchase|\bDR\b|paid|payment of/i.test(t)?'out':'in';
+  const dm=t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);let date=todayK();if(dm){let y=+dm[3];if(y<100)y+=2000;date=y+'-'+pad(dm[2])+'-'+pad(dm[1])}
+  const acc=BKACC().find(a=>t.includes(a.last4));
+  return{amt,dir,date,desc:t.slice(0,240),co:acc?acc.co:'',raw:t};
+}
+function addBank(list,src){let n=0;for(const e of list){if(!e||!e.amt)continue;const key=(e.date+'|'+e.amt+'|'+String(e.desc).slice(0,40)).toLowerCase();if(S.bank.some(b=>b.key===key))continue;put('bank',uid(),{...e,key,src,status:'new',ts:nowISO(),by:me?me.id:''});n++}return n}
+async function bankFile(f){
+  if(/\.pdf$/i.test(f.name)){toast('PDF statements cannot be read reliably — please download the Excel/CSV version from HNB TxB');return}
+  try{if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch(e){toast('Could not load the Excel tool');return}
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true});
+  const hi=rows.findIndex(r=>r&&r.some(c=>/debit/i.test(String(c)))&&r.some(c=>/credit/i.test(String(c))));if(hi<0){toast('Could not find Debit / Credit columns');return}
+  const H=rows[hi].map(c=>String(c||'').toLowerCase()),ix=k=>H.findIndex(h=>h.includes(k));
+  const iD=ix('value date')>=0?ix('value date'):ix('date'),iDb=ix('debit'),iCr=ix('credit'),iDs=[ix('detail'),ix('description'),ix('particular'),ix('narration'),ix('remark')].find(i=>i>=0);
+  const acc=BKACC().find(a=>JSON.stringify(rows.slice(0,hi)).includes(a.last4));
+  const out=[];for(const r of rows.slice(hi+1)){if(!r)continue;const cr=num(r[iCr]),db=num(r[iDb]);if(!cr&&!db)continue;let d=r[iD];if(d instanceof Date)d=dkey(d);else{const m=String(d||'').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);d=m?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):todayK()}
+    out.push({amt:cr||db,dir:cr?'in':'out',date:d,desc:String(iDs>=0?r[iDs]:'').trim(),co:acc?acc.co:''})}
+  toast(addBank(out,'statement')+' new lines added');
+}
+const BCAT=[['gdorder','GLO DIGITAL customer (order)'],['ccfjob','Candid Cine Frame customer (job)'],['between','Moved between the companies'],['owner','Owner put in / took out'],['loan','Loan, card bill or bank charge'],['expense','Expense / supplier'],['other','Other']];
+function bankGuess(b){
+  if(/loan|interest|sto pay|alert charge|charges|recovery/i.test(b.desc))return{cat:'loan'};
+  if(b.dir==='in'){const w=String(b.desc).toUpperCase().split(/[^A-Z]+/).filter(x=>x.length>3);
+    const j=window.CCF&&CCF.findJobForBank?CCF.findJobForBank(w,b.amt):null;if(j)return{cat:'ccfjob',ref:j};
+    const o=S.orders.find(o=>oBal(o)>0&&(num(oBal(o))===num(b.amt)||w.some(x=>String(o.name).toUpperCase().includes(x))));if(o)return{cat:'gdorder',ref:o.id}}
+  return{};
+}
+function mBank(){
+  const L=S.bank.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),N=L.filter(b=>b.status==='new');
+  return`<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement as Excel/CSV.</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
+  <details class="sm"><summary>iPhone: send bank SMS here automatically</summary><ol><li>Open the <b>Shortcuts</b> app → Automation → + → Message.</li><li>Sender: HNB (choose the bank's SMS sender) → Run Immediately.</li><li>Add action <b>URL</b>: <code>${esc(location.href.replace(/#.*$/,''))}#sms=</code> then insert <b>Message Content</b> (URL-encoded).</li><li>Add action <b>Open URLs</b>.</li></ol>Each new bank SMS then opens GLO Studio and lands in this list.</details></div>
+  <div class="card"><h3 style="margin-top:0">Questions for you (${N.length})</h3>${N.slice(0,30).map(b=>{const g=bankGuess(b);return`<div class="appbox" style="margin-bottom:8px"><b>${b.dir==='in'?'+':'−'} ${rs(b.amt)}</b> · ${fmtD(b.date)} ${b.co?'· '+esc((BKACC().find(a=>a.co===b.co)||{}).name||b.co):''}<div class="sm">${esc(b.desc)}</div>
+  <div class="row" style="margin-top:6px"><select data-bcat="${esc(b.id)}" aria-label="What is this">${'<option value="">What is this?</option>'+BCAT.map(c=>`<option value="${c[0]}"${g.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select><span data-bref="${esc(b.id)}">${bankRefSel(b,g)}</span><input data-bnote="${esc(b.id)}" placeholder="Note" style="flex:1;min-height:36px"><button class="btn sm ok" data-a="bankok" data-id="${esc(b.id)}">Save</button><button class="lnk" data-a="bankign" data-id="${esc(b.id)}">Ignore</button></div></div>`}).join('')||'<p class="mut">Nothing to answer. 👍</p>'}</div></div>
+  <h3>Recent bank lines</h3><table class="stack"><thead><tr><th>Date</th><th>Details</th><th class="r">In</th><th class="r">Out</th><th>Answer</th></tr></thead><tbody>${L.slice(0,120).map(b=>`<tr><td class="nw">${fmtD(b.date)}</td><td class="sm">${esc(b.desc)}</td><td class="r">${b.dir==='in'?rs(b.amt):''}</td><td class="r">${b.dir==='out'?rs(b.amt):''}</td><td class="sm">${b.status==='new'?'<b>?</b>':b.status==='ignored'?'ignored':esc((BCAT.find(c=>c[0]===b.cat)||[])[1]||'')+(b.refLabel?' · '+esc(b.refLabel):'')+(b.note?' · '+esc(b.note):'')}</td></tr>`).join('')}</tbody></table>`;
+}
+function bankRefSel(b,g){
+  const cat=g.cat;if(cat==='gdorder')return`<select data-bsel="${esc(b.id)}" aria-label="Order"><option value="">Order…</option>${S.orders.filter(o=>oBal(o)>0).map(o=>`<option value="${esc(o.id)}"${g.ref===o.id?' selected':''}>${esc(o.no)} · ${esc(o.name||o.phone)} · bal ${rs(oBal(o))}</option>`).join('')}</select>`;
+  if(cat==='ccfjob'&&window.CCF)return`<select data-bsel="${esc(b.id)}" aria-label="Job"><option value="">Job…</option>${CCF.jobOptions(g.ref)}</select>`;return'';
+}
+/* work by staff */
+function tWork(){
+  const mode=ui.wmode||'day',d=ui.date||todayK(),m=ui.month;const inR=ts=>mode==='day'?dkey(ts)===d:mkey(ts)===m;
+  const St=staff().filter(s=>s.role!=='owner');
+  const rows=St.map(s=>{const bills=S.orders.filter(o=>o.by===s.id&&inR(o.ts)&&o.status!=='cancelled');const done=S.orders.filter(o=>o.assignee===s.id&&o.readyTs&&inR(o.readyTs));
+    const K={};for(const o of done)for(const l of o.lines){K[l.kind]=(K[l.kind]||0)+num(l.qty)}
+    const w=S.moves.filter(x=>x.type==='waste'&&x.who===s.id&&inR(x.ts));
+    const days=mode==='day'?[d]:[...new Set(S.att.filter(a=>a.sid===s.id&&mkey(a.ts)===m).map(a=>dkey(a.ts)))];
+    let late=0,brk=0;for(const dd of days){late+=lateMins(s.id,dd);brk+=breakMins(attState(s.id,dd).ev,dd===todayK())}
+    const a=mode==='day'?attState(s.id,d):null;
+    return{s,bills,done,K,w,late,brk,a,days:days.length}});
+  const KN={photo:'passport/visa photos',print:'prints',frame:'frames',design:'design jobs',sitting:'sittings',service:'counter services',outsourced:'outsourced'};
+  const txt=`*${set().studio} — work ${mode==='day'?fmtDY(d):monL(m)}*\n`+rows.map(r=>`${r.s.name}: ${r.bills.length} bills ${rs(sum(r.bills,o=>o.total))} · ${r.done.length} jobs done${Object.keys(r.K).length?' ('+Object.entries(r.K).map(([k,v])=>v+' '+(KN[k]||k)).join(', ')+')':''}${r.w.length?' · waste '+r.w.length:''}${r.late?' · late '+r.late+' min':''}`).join('\n');
+  const html=`<table class="stack"><thead><tr><th>Staff</th>${mode==='day'?'<th>Attendance</th>':'<th class="r">Days</th>'}<th class="r">Bills</th><th>Jobs finished</th><th class="r">Wastage</th><th class="r">Late</th><th class="r">Breaks</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.s.name)}</b></td>${mode==='day'?`<td class="sm">${r.a.ev.map(e=>(ATL[e.type]||e.type)+' '+fmtT(e.ts)).join(' · ')||'—'}</td>`:`<td class="r">${r.days}</td>`}<td class="r">${r.bills.length}<div class="sm mut">${rs(sum(r.bills,o=>o.total))}</div></td><td class="sm">${r.done.length} job${r.done.length===1?'':'s'}${Object.keys(r.K).length?'<br>'+Object.entries(r.K).map(([k,v])=>v+' '+(KN[k]||k)).join(', '):''}${mode==='day'&&r.done.length?'<br><span class="mut">'+r.done.map(o=>esc(o.no)).join(', ')+'</span>':''}</td><td class="r">${r.w.length||''}</td><td class="r">${r.late?r.late+' min':''}</td><td class="r">${r.brk?mins(r.brk):''}</td></tr>`).join('')}</tbody></table>`;
+  ui._work={html,txt,title:'Work by staff '+(mode==='day'?d:m)};
+  return`<div class="row" style="margin-bottom:12px"><div class="lang"><button data-a="wmode" data-v="day" class="${mode==='day'?'on':''}">Day</button><button data-a="wmode" data-v="month" class="${mode==='month'?'on':''}">Month</button></div>${mode==='day'?`<input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date">`:monthPick()}<span class="sp"></span><button class="btn" data-a="workprint">Print / PDF</button>${set().ownerPhone?`<a class="btn ok" href="${esc(waLink(set().ownerPhone,txt))}" target="_blank" rel="noopener">WhatsApp summary</a>`:''}<button class="btn" data-a="workshare">Share</button></div>${html}<p class="sm mut">Jobs finished = orders marked Ready by the person they were assigned to. Bills = bills that person made at the counter.</p>`;
+}
+/* devices */
+const devId=(()=>{let d=ls.get('gloDev');if(!d){d='dv'+uid();ls.set('gloDev',d)}return d})();
+function devName(){const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Device')+' · '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser')}
+let devBeat=0;function deviceBeat(){if(Store.mode!=='supabase'||restrictedSid||!me||!S.cfg.staff.length)return;if(Date.now()-devBeat<5*60000)return;devBeat=Date.now();const d=S.devices.find(x=>x.id===devId)||{};put('devices',devId,{...d,name:d.name||devName(),ua:navigator.userAgent.slice(0,160),last:nowISO(),user:me.name,account:Store.session?Store.session.user.email:''})}
+const devBlocked=()=>{const d=S.devices.find(x=>x.id===devId);return!!(d&&d.blocked)&&!(Store.session&&Store.session.user.email===CFG.ownerEmail)};
+function sDev(){const L=S.devices.slice().sort((a,b)=>String(b.last).localeCompare(String(a.last)));
+  return`<p class="sm mut">Every computer, tablet and phone that opens GLO Studio. Rename them so you recognise them. A blocked device can't use the app even if someone knows the password.</p><table class="stack"><thead><tr><th>Device</th><th>Last used</th><th>Who</th><th>Account</th><th></th></tr></thead><tbody>${L.map(d=>`<tr${d.blocked?' class="warn"':''}><td><input data-dev="${esc(d.id)}" value="${esc(d.name||'')}" aria-label="Device name">${d.id===devId?'<div class="sm mut">this device</div>':''}</td><td class="nw">${fmtDT(d.last)}</td><td>${esc(d.user||'')}</td><td class="sm">${esc(d.account||'')}</td><td class="r">${d.id===devId?'':`<button class="btn sm ${d.blocked?'':'dang'}" data-a="devblock" data-id="${esc(d.id)}">${d.blocked?'Unblock':'Block'}</button>`}</td></tr>`).join('')}</tbody></table>`}
+/* outsourced item + my PIN */
+function outItemModal(){
+  modal(`<h2>${T('Outsourced / special item')}</h2><p class="sm mut">For work sent outside (odd sizes, special prints, canvas…). Only these items can have their own price.</p><div class="g2"><label style="grid-column:1/-1">What is it<input id="oin" placeholder="e.g. Canvas print 30×40"></label><label>Supplier<select id="ois">${supOpts()}</select></label><label>Quantity<input id="oiq" inputmode="numeric" value="1"></label><label>Supplier cost each (Rs.)<input id="oic" inputmode="decimal"></label><label>Price to customer each (Rs.)<input id="oip" inputmode="decimal"></label><label>Ready in (days)<input id="oid" inputmode="numeric" value="3"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="oigo">Add to bill</button></div>`);
+  $('#oigo').onclick=()=>{const n=$('#oin').value.trim(),p=num($('#oip').value);if(!n||p<=0)return toast('Enter what it is and the price');ui.done=null;
+    cart.lines.push({iid:'_out',name:n,price:p,qty:Math.max(1,num($('#oiq').value)),kind:'outsourced',cost:$('#oic').value.trim()===''?null:num($('#oic').value),sup:$('#ois').value||null});
+    const dd=num($('#oid').value);if(dd>0&&!cart.dueManual){cart.due=toLocalInput(addDays(new Date(),dd,17));cart.dueManual=true}closeModal();redrawBill()};
+}
+function myPinModal(){
+  modal(`<h2>${T('Change my PIN')}</h2><div class="g2"><label>Current PIN<input id="p0" type="password" inputmode="numeric" maxlength="8"></label><span></span><label>New PIN (4–8 numbers)<input id="p1" type="password" inputmode="numeric" maxlength="8"></label><label>New PIN again<input id="p2" type="password" inputmode="numeric" maxlength="8"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo">Change PIN</button></div>`);
+  $('#pgo').onclick=()=>{const a=$('#p0').value,b=$('#p1').value,c=$('#p2').value;if(String(a)!==String(me.pin||''))return toast('Current PIN is wrong');if(!/^\d{4,8}$/.test(b))return toast('Use 4 to 8 numbers');if(b!==c)return toast('The new PINs do not match');
+    if(me.co==='ccf'){CCF.setPin(me.id,b)}else put('cfg','staff',{list:(S.cfg.staff||[]).map(x=>x.id===me.id?{...x,pin:b}:x)});me={...me,pin:b};closeModal();toast('PIN changed')};
+}
+
 /* ================= shared with ccf.js ================= */
-const API={Store,writeRaw,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
+const API={Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
@@ -1089,10 +1244,10 @@ async function afterAuth(){
   const since=d=>new Date(Date.now()-d*864e5).toISOString();
   let firstCfg=true;
   Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=d.id==='settings'?d:(d.list||[]);
-    if(firstCfg){firstCfg=false;ready=true;const id=ls.get('gloMe');if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail)me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
+    if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');
+  arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
@@ -1101,6 +1256,9 @@ async function afterAuth(){
   if(Store.mode==='supabase'&&!Store.session){ready=true;render();Store.sb.auth.onAuthStateChange((_e,s)=>{if(s&&!started){Store.session=s;ready=false;render();afterAuth()}});return}
   afterAuth();
 })();
+function smsInbox(){const h=location.hash;if(h.startsWith('#sms=')){try{const t=decodeURIComponent(h.slice(5));const q=JSON.parse(ls.get('gloSms')||'[]');q.push(t);ls.set('gloSms',JSON.stringify(q))}catch(e){}history.replaceState(null,'',location.pathname)}
+  if(me&&(me.role==='owner'||me.role==='accountant')&&S.cfg.staff.length){const q=JSON.parse(ls.get('gloSms')||'[]');if(q.length){ls.set('gloSms','[]');const n=addBank(q.map(parseSms).filter(Boolean),'sms');if(n)toast(n+' bank message'+(n>1?'s':'')+' added — Money → Bank')}}}
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sms='))smsInbox()});
 const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h))ui.tab=h;
 render();
 }

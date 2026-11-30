@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GLO Digital Studio — Application details</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Inter:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Inter:wght@400;600&family=display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#faf7f0,#0b0b0b);--card:light-dark(#fff,#161616);--ink:light-dark(#151515,#f3efe6);--mut:light-dark(#6b6457,#a8a092);--line:light-dark(#e4dccb,#2d2a24);--gold:light-dark(#b8892d,#e2b857);--golds:light-dark(#f6ecd6,#2a2214);--red:light-dark(#c62828,#ff6b6b)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif}
@@ -25,9 +25,9 @@ button:disabled{opacity:.5}.ok{background:var(--golds);border-color:var(--gold);
 <main>
   <h1 id="title">Application details</h1>
   <p class="mut" id="ono"></p>
-  <p>Please type your details exactly as they should appear on the government application. Check the spelling before sending.<br><span class="ta">அரசாங்க விண்ணப்பத்தில் வர வேண்டியவாறே உங்கள் விவரங்களைத் தட்டச்சு செய்யவும். அனுப்பும் முன் எழுத்துப்பிழைகளைச் சரிபார்க்கவும்.</span></p>
+  <p>Please type your details exactly as they should appear on the government application. Check the spelling before sending.</p>
   <form id="f" class="card"></form>
-  <div id="done" class="card ok hide"><h1>Thank you ✓</h1><p>Your details reached the studio. You can close this page.<br><span class="ta">உங்கள் விவரங்கள் ஸ்டுடியோவுக்கு கிடைத்தன. இந்தப் பக்கத்தை மூடலாம்.</span></p></div>
+  <div id="done" class="card ok hide"><h1>Thank you ✓</h1><p>Your details reached the studio. You can close this page.</p></div>
   <p class="mut" style="font-size:13px;margin-top:20px">Your details are used only to submit this application and are deleted from our system once it is done. · GLO Digital Studio, 118A Galle Road, Wellawatte, Colombo 06</p>
 </main>
 <script src="config.js"></script>
@@ -52,14 +52,14 @@ const F={
     ['relation','Relationship to the child','குழந்தையுடனான உறவு','child']]}
 }[kind];
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.getElementById('title').innerHTML=esc(F.title)+'<div class="ta">'+esc(F.ta)+'</div>';
+document.getElementById('title').textContent=F.title;
 if(P.get('n'))document.getElementById('ono').textContent='Order '+P.get('n');
 const f=document.getElementById('f');
-f.innerHTML=F.fields.map(([k,l,t,o])=>{const lab=`${esc(l)}<span class="ta">${esc(t)}</span>`;
+f.innerHTML=F.fields.map(([k,l,t,o])=>{const lab=esc(l);
   if(Array.isArray(o))return`<label data-k="${k}">${lab}<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
   if(o==='area')return`<label data-k="${k}">${lab}<textarea name="${k}" rows="3" required maxlength="300"></textarea></label>`;
   return`<label data-k="${k}"${o==='child'?' class="hide"':''}>${lab}<input name="${k}" ${o==='date'?'type="date"':o==='tel'?'type="tel" inputmode="tel"':''} ${o==='opt'||o==='child'?'':'required'} maxlength="120"></label>`}).join('')+
-  '<p id="msg" class="err"></p><button id="go">Send to studio · ஸ்டுடியோவுக்கு அனுப்பு</button>';
+  '<p id="msg" class="err"></p><button id="go">Send to studio</button>';
 const child=f.querySelector('[name=child]');
 if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});
 const C=window.GLO_CONFIG||{};

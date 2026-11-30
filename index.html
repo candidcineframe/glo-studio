@@ -58,7 +58,7 @@ label{display:block;font-size:13px;color:var(--mut)}label>input,label>select,lab
 .hero.gov{background:linear-gradient(160deg,#143a7a,#0b2552);color:#fff}.hero.gov small{color:#f3d58a}
 .hero.gov img{position:absolute;right:10px;top:10px;height:44px;width:auto;background:#fff;border-radius:8px;padding:3px}
 .hero.gov>span{padding-right:96px}
-@media(max-width:1200px){.hero.gov img{height:32px;top:auto;bottom:10px}.hero.gov>span{padding-right:0}}
+@media(max-width:1500px){.hero.gov img{height:30px;top:auto;bottom:10px}.hero.gov>span{padding-right:0}}
 .hero .en{display:block;font:500 12px Inter,sans-serif;opacity:.8}
 .favs{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}.favs .ib{flex:0 0 150px;background:var(--golds)}
 .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px}
@@ -115,7 +115,7 @@ tr.warn td{background:var(--ambb)}
 .files{display:flex;gap:6px;flex-wrap:wrap}.files button{font-size:12px}
 /* login */
 .login{max-width:760px;margin:5vh auto;text-align:center}.login .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.login .round{width:110px;height:110px;border-radius:50%;display:block;margin:0 auto 10px}
+.login .round{height:120px;width:auto;max-width:240px;object-fit:contain;border-radius:0;display:block;margin:0 auto 12px}
 .who{min-height:96px;font-size:17px;align-items:center;justify-content:center;text-align:center}
 .who small{color:var(--mut);font:500 12px Inter,sans-serif}
 /* modal & toast */
@@ -130,11 +130,25 @@ pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 .scroll{overflow-x:auto}
 .cosw button{font-size:11px;letter-spacing:.04em;white-space:nowrap}
-header .logo.ccf{height:44px;background:#fff;border-radius:8px;padding:2px 6px}
+header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header .logo.ccf,.login img.round[src*=ccf]{filter:invert(1) hue-rotate(180deg)}}
 .stps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.stps span{width:58px;flex:none}.stps i{flex:1;height:7px;border-radius:4px;background:var(--line)}.stps i.d{background:var(--grn)}.stps i.n{background:var(--gold)}
 .wf{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.wf>b{display:block;margin-bottom:4px}.wf .row{min-height:34px}
 #sheet h3{margin:16px 0 6px}#sheet>.x+.row,#sheet>.x+h2{padding-right:44px}
 @media(max-width:700px){.cosw button{font-size:10px;padding:4px 6px}}
+.hhero{display:flex;flex-wrap:wrap;align-items:center;gap:18px;background:linear-gradient(135deg,#0b0b0b,#2a2214);color:#f3efe6;border-radius:18px;padding:18px 22px;margin-bottom:14px}
+.hhero img{height:78px;width:auto;filter:invert(1) hue-rotate(180deg)}.hhero h1{margin:0;color:#f3efe6}.hhero .mut{color:#cbbf9f}
+.hbtns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:108px;min-height:86px;border-radius:14px;border:1px solid #e2b85766;background:#ffffff10;color:inherit;font:600 14px Montserrat,sans-serif;cursor:pointer}.hb span{font-size:26px}.hb:hover{background:#e2b85733}
+#sheet .hb{color:var(--ink);background:var(--bg);border-color:var(--line)}
+.notice{background:var(--golds);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:3px 0}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}.hgrid h3{margin-top:0}
+.hev{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hd{width:46px;text-align:center;border-radius:10px;background:var(--golds);padding:4px 0;line-height:1.1}.hd b{display:block;font-size:20px}.hd span{font-size:11px;text-transform:uppercase}
+.wx{font-size:13px;white-space:nowrap;color:var(--mut)}
+.tb{padding:8px 0;border-bottom:1px solid var(--line)}.tb .now{margin-top:2px}
+.chatw{display:grid;grid-template-columns:240px 1fr;gap:14px}.chatw aside{display:flex;flex-direction:column;gap:4px}.chi{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit}.chi.on{border-color:var(--gold);background:var(--golds)}
+.badge{background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
+.chatbox{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;margin-bottom:8px}.chatbox.big{max-height:58vh;min-height:300px}
+.msgb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;max-width:80%}.msgb.mine{align-self:flex-end;background:var(--golds);border-color:var(--gold)}
+@media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow:auto}.chi{white-space:nowrap}.hbtns{margin-left:0}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>

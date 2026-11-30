@@ -105,3 +105,8 @@ Use the **GLO DIGITAL / CANDID CINE FRAME** switch at the top. Only you and Anus
 To add another home login later, create the user, then run:
 `insert into public.restricted_users (email, staff_id) values ('name@candidcineframe.com','prakash');`
 Use the person's id from the starter data: `harishanth` or `prakash`.
+
+## Version 3 (30 Nov 2026)
+Upload every file again: `index.html`, `app.js`, `ccf.js`, `form.html`, `manifest.json`, `sw.js`, the `assets` folder (it has the new logo and icons) and the `data` folder.
+Then run **setup-v3.sql** once in the Supabase SQL Editor. This lets Raju and Prakash use team chat and records when they sign in.
+After uploading, remove and re-add the home-screen icon on phones and tablets so they pick up the new version.
