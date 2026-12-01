@@ -26,7 +26,7 @@ function apply(coll,id,data){
   const a=C[coll];if(!a)return;const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
 }
-function put(coll,id,data){const d=data===null?null:JSON.parse(JSON.stringify(data));if(d)delete d.id;apply(coll,id,d);G.schedule();G.writeRaw(B+coll+'/'+id,d)}
+function put(coll,id,data){const d=data===null?null:JSON.parse(JSON.stringify(data));if(d)delete d.id;const pv=(coll.startsWith('pay/')?C.pay[coll.slice(4)]:C[coll]);const was=Array.isArray(pv)?pv.find(x=>x.id===id):null;const prev=was?JSON.parse(JSON.stringify(was)):null;apply(coll,id,d);if(window.LOGW)LOGW.put('ccf',coll,id,prev,d);G.schedule();G.writeRaw(B+coll+'/'+id,d)}
 function sub(coll,cb){G.Store.subscribe(B+coll,null,cb)}
 function start(api){
   G=api;if(started)return;started=true;

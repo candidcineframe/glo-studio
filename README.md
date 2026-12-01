@@ -130,3 +130,10 @@ Clients pick photos, check album pages and review the film on one private link. 
 **Space:** the free Supabase plan has 1 GB for files and a 50 MB limit per file. About 600 previews take roughly 250–350 MB, so press **Remove photo previews** once a selection is done (the picked list stays). For full-length films, use a YouTube unlisted link, or move to the Supabase Pro plan (100 GB) and raise the upload limit under Storage settings.
 
 **Own address (optional):** GitHub Pages gives one custom address per repository. The link works as `…/gallery.html?g=…` on your app address. For `gallery.candidcineframe.com`, make a second repository with `gallery.html` (renamed `index.html`), `config.js` and the `assets` folder, then set that address in **Gallery settings → Gallery web address**.
+
+## Version 4 (1 Dec 2026)
+Upload: `index.html`, `app.js`, `ccf.js`, `studio-tools.js`, `gallery.html`, `gallery-admin.js`. Then run **setup-v4.sql** once in Supabase.
+- **Activity log** (owner only): Settings → Activity log. Who did what, errors included. Kept 30 days, then removed by itself.
+- **Monthly summary**: Money → Reports & export → Print monthly summary (day by day, order numbers, money received, totals).
+- **Monthly archive & clean-up** (owner): same page. Step 1 downloads the month to a file for Google Drive; step 2 removes only finished work from that month. Bring it back with Restore from file.
+- **Gallery**: film can be a Google Drive link (share it as "Anyone with the link"); clients type the time with each note. Album pages no longer reload after each note.

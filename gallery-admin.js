@@ -66,7 +66,7 @@ async function create(jid){
   const data={sheets:+j.albumSheets||null,perSheet:+s.galPerSheet||8,sheetPrice:+s.extraSheet||0,msg:`Welcome! Tap ♥ on the photos you'd like in your album.`,watermark:true,open:{photos:true,album:true,video:true},counts:{}};
   const row={id,job_id:jid,title,client:j.client||'',data,state:{}};
   const {error}=await sb().from('gallery').insert(row);if(error)return G.toast('Could not create: '+error.message);
-  list.unshift({...row,created_at:new Date().toISOString()});cache[id]={items:[],picks:new Set(),notes:[],loaded:Date.now()};openG(id);
+  list.unshift({...row,created_at:new Date().toISOString()});window.LOGW&&LOGW.add('created gallery',title,'ccf');cache[id]={items:[],picks:new Set(),notes:[],loaded:Date.now()};openG(id);
 }
 
 /* ---------------- manager window ---------------- */
@@ -97,7 +97,7 @@ function draw(){
 
   <h3>Film review</h3>
   <div class="row sm">${V.length?V.map(v=>`<span class="chip c-gry">🎬 ${esc(v.name)}${v.bytes?' · '+mb(v.bytes):''}</span>`).join(' '):'No film yet. Export a 720p preview from Final Cut (start of the project = 0:00).'}<span class="sp"></span>${s.video&&s.video.sent?`<span class="chip ${s.video.notes?'c-amb':'c-grn'}">${s.video.notes?s.video.notes+' notes sent':'Approved'}</span>`:''}</div>
-  ${s.video&&s.video.sent?'':`<div class="row"><label class="btn sm" style="cursor:pointer">Upload film file<input type="file" accept="video/*" data-gf="video" hidden></label><input id="gyt" placeholder="…or paste a YouTube (unlisted) or video link" style="flex:1 1 240px"><button class="btn sm" data-ga="vlink">Add link</button></div>`}
+  ${s.video&&s.video.sent?'':`<div class="row"><label class="btn sm" style="cursor:pointer">Upload film file<input type="file" accept="video/*" data-gf="video" hidden></label><input id="gyt" placeholder="…or paste a Google Drive link (shared: anyone with the link)" style="flex:1 1 240px"><button class="btn sm" data-ga="vlink">Add link</button></div>`}
   ${V.length?filmNotes(V,c,vr):''}
   ${V.length?`<div class="row">${c.notes.some(n=>V.some(v=>+v.id===+n.item_id))?'<label class="btn sm pri" style="cursor:pointer">Add notes to Final Cut project…<input type="file" accept=".fcpxml,.xml" data-gf="fcpxml" hidden></label><button class="btn sm" data-ga="vtxt">Download notes</button>':''}${s.video&&s.video.sent&&mgr?`<button class="btn sm" data-ga="round" data-v="video">Allow another round</button>`:''}<button class="btn sm" data-ga="wipe" data-v="video">Remove film</button></div>`:''}
 
@@ -162,6 +162,7 @@ async function addImages(kind,files){
     up.done++;if(up.done%3===0||up.done===up.total)draw()}};
   await Promise.all([work(),work(),work()]);
   up.busy=false;c.items.sort((a,b)=>(a.sort-b.sort)||nat(a.name,b.name));await counts();draw();
+  window.LOGW&&LOGW.add('uploaded to gallery',`${g.title} · ${up.total-errs.length} ${kind==='photo'?'photos':'album pages'}${errs.length?' · '+errs.length+' failed: '+errs.slice(0,3).join('; '):''}`,'ccf');
   G.toast(errs.length?`${up.total-errs.length} uploaded, ${errs.length} failed`:`${up.total} uploaded`);if(errs.length)console.warn(errs);
   if(errs.length&&/size|exceed|quota|limit/i.test(errs.join(' ')))G.toast('Storage is full or a file is too big. Remove old galleries or upgrade the Supabase plan.');
 }
@@ -190,13 +191,13 @@ async function wipe(kind){
     const {error}=await sb().from('gallery_item').update({path:null,thumb:null,bytes:0}).eq('gallery_id',open).eq('kind','photo');if(error)return G.toast(error.message);
     L.forEach(i=>{i.path=null;i.thumb=null;i.bytes=0});const g=list.find(x=>x.id===open);await saveG(open,{data:{...(g.data||{}),photosRemoved:new Date().toISOString()}});
   }else{const {error}=await sb().from('gallery_item').delete().eq('gallery_id',open).eq('kind',kind);if(error)return G.toast(error.message);c.items=c.items.filter(i=>i.kind!==kind);c.notes=c.notes.filter(n=>c.items.some(i=>+i.id===+n.item_id))}
-  await counts();G.toast('Removed');draw();
+  window.LOGW&&LOGW.add('removed from gallery',(list.find(x=>x.id===open)||{}).title+' · '+kind,'ccf');await counts();G.toast('Removed');draw();
 }
 async function del(){
   const id=open,c=cache[id]||{items:[]};const paths=c.items.flatMap(i=>[i.path,i.thumb]).filter(Boolean);
   for(let k=0;k<paths.length;k+=100)await sb().storage.from('gallery').remove(paths.slice(k,k+100));
   const {error}=await sb().from('gallery').delete().eq('id',id);if(error)return G.toast(error.message);
-  list.splice(list.findIndex(x=>x.id===id),1);delete cache[id];open=null;G.closeModal();G.toast('Gallery deleted');G.schedule();
+  window.LOGW&&LOGW.add('deleted gallery',(list.find(x=>x.id===id)||{}).title,'ccf');list.splice(list.findIndex(x=>x.id===id),1);delete cache[id];open=null;G.closeModal();G.toast('Gallery deleted');G.schedule();
 }
 
 /* ---------------- picks out, notes out ---------------- */

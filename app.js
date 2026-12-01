@@ -129,7 +129,8 @@ function applyLocal(coll,id,data){
 }
 async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
-  applyLocal(coll,id,clean);schedule();
+  const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
+  applyLocal(coll,id,clean);schedule();if(window.LOGW)LOGW.put(CO,coll,id,was,clean);
   const path=BASE+coll+'/'+id;
   try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
 }
@@ -746,7 +747,7 @@ function mExport(){
   <div class="g2"><label>Month<input type="month" id="exm" value="${ui.month}"></label><button class="btn pri" data-a="xls" data-v="month" style="align-self:end">Download month</button></div>
   <div class="g2" style="margin-top:10px"><label>Accounting year<select id="exy">${fys.map(y=>`<option value="${y}">${esc(fyLabel(y))}</option>`).join('')}</select></label><button class="btn pri" data-a="xls" data-v="year" style="align-self:end">Download year</button></div></div>
   <div class="card"><h3 style="margin-top:0">Full backup</h3><p class="sm mut">Downloads everything in the software as one file. Keep a copy on a hard disk and in Google Drive or iCloud every week.</p><button class="btn dark" data-a="backup">Download full backup</button>
-  ${isOwner()?`<h3>Restore</h3><p class="sm mut">Owner only. Choose a backup file to load it back.</p><input type="file" id="rfile" accept="application/json"><button class="btn" data-a="restore" style="margin-top:8px">Restore from file</button>`:''}</div></div>`;
+  ${isOwner()?`<h3>Restore</h3><p class="sm mut">Owner only. Choose a backup file to load it back.</p><input type="file" id="rfile" accept="application/json"><button class="btn" data-a="restore" style="margin-top:8px">Restore from file</button>`:''}</div>${window.LOGW?LOGW.exportCards():''}</div>`;
 }
 async function saveFile(name,data,mime){
   if(Store.mode==='claude'){const dl=await claude.use('downloads');if(dl){try{await dl.save({filename:name,data:data instanceof Blob?data:new Blob([data],{type:mime})});return}catch(e){toast('Download was not allowed');return}}}
@@ -906,8 +907,8 @@ function vDash(){
 
 /* ================= settings ================= */
 function vSettings(){
-  const sb=ui.sub.settings,tabs=[['studio','Studio & policies'],['items','Price list'],['groups','Counter groups'],['mats','Stock items'],['sups','Suppliers'],['rec','Monthly bills'],['staff','Staff & counter'],['nums','Order numbers'],...(isOwner()?[['dev','Devices']]:[])];
-  return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums,dev:sDev})[sb]()}`;
+  const sb=ui.sub.settings,tabs=[['studio','Studio & policies'],['items','Price list'],['groups','Counter groups'],['mats','Stock items'],['sups','Suppliers'],['rec','Monthly bills'],['staff','Staff & counter'],['nums','Order numbers'],...(isOwner()?[['dev','Devices'],['log','Activity log']]:[])];
+  return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums,dev:sDev,log:()=>window.LOGW?LOGW.view():''})[sb]()}`;
 }
 function sStudio(){const s=set();
   return`<form id="stf" class="card"><div class="g2"><label>Studio name (on bills)<input id="s_studio" value="${esc(s.studio)}"></label><label>Registered company name<input id="s_legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input id="s_address" value="${esc(s.address)}"></label><label>Phone numbers<input id="s_phones" value="${esc(s.phones)}"></label><label>WhatsApp number<input id="s_whatsapp" value="${esc(s.whatsapp)}"></label><label>Email<input id="s_email" value="${esc(s.email)}"></label><label>Owner's phone (day reports)<input id="s_ownerPhone" value="${esc(s.ownerPhone)}"></label><label>Work start time<input id="s_startTime" type="time" value="${esc(s.startTime)}"></label><label>Leave days per month<input id="s_leaveLimit" inputmode="numeric" value="${esc(s.leaveLimit)}"></label><label>Counter staff may give discount up to %<input id="s_dstaff" inputmode="decimal" value="${esc(s.discount.staff)}"></label><label>Anusha may approve up to %<input id="s_dacc" inputmode="decimal" value="${esc(s.discount.accountant)}"></label></div>
@@ -1230,6 +1231,7 @@ function myPinModal(){
 
 /* ================= shared with ccf.js ================= */
 const API={Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
+window.GLOAPP={...API,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
