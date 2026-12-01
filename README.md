@@ -110,3 +110,23 @@ Use the person's id from the starter data: `harishanth` or `prakash`.
 Upload every file again: `index.html`, `app.js`, `ccf.js`, `form.html`, `manifest.json`, `sw.js`, the `assets` folder (it has the new logo and icons) and the `data` folder.
 Then run **setup-v3.sql** once in the Supabase SQL Editor. This lets Raju and Prakash use team chat and records when they sign in.
 After uploading, remove and re-add the home-screen icon on phones and tablets so they pick up the new version.
+
+## Client gallery (1 Dec 2026)
+Clients pick photos, check album pages and review the film on one private link. No sign-in for the client.
+
+**First time:**
+1. Upload these files to GitHub: `gallery.html`, `gallery-admin.js`, `index.html`, `ccf.js` and `assets/ccf-logo-white.png`.
+2. In Supabase, open **SQL Editor → New query**, paste the whole of **setup-gallery.sql** and click **Run**. (It also creates the `gallery` storage bucket.)
+3. Reload the software. Candid Cine Frame now has a **Galleries** tab, and every job has a **Client gallery** section.
+
+**Each job:**
+1. Open the job → **Create gallery**.
+2. **Photos:** drag the edited-photos folder onto the box (sub-folders such as *01 Getting ready*, *02 Ceremony* become sections). The computer makes 2000 px previews with a light CCF logo; originals stay on your drives.
+3. Press **Send photo link** — it ticks *Sent for selection* and opens WhatsApp with the link.
+4. When the client presses *Send my selection*, the job ticks **Customer selected** by itself. Press **Download picked list** for Raju (or *Copy for Lightroom search*: paste into Library → Text → Filename → Contains).
+5. **Album:** export each designed sheet as a JPG (01, 02, 03…) and drop them in. The client taps on a page to mark a correction. After fixing, remove the old pages, add the new ones and press **Start round 2**.
+6. **Film:** export a 720p preview from the very start of the Final Cut project and upload it (or paste a YouTube *unlisted* link). The client adds notes at exact moments. Then use **Add notes to Final Cut project…** with *File → Export XML* of that project: you get a copy of the project with red to-do markers. Import it with *File → Import → XML*.
+
+**Space:** the free Supabase plan has 1 GB for files and a 50 MB limit per file. About 600 previews take roughly 250–350 MB, so press **Remove photo previews** once a selection is done (the picked list stays). For full-length films, use a YouTube unlisted link, or move to the Supabase Pro plan (100 GB) and raise the upload limit under Storage settings.
+
+**Own address (optional):** GitHub Pages gives one custom address per repository. The link works as `…/gallery.html?g=…` on your app address. For `gallery.candidcineframe.com`, make a second repository with `gallery.html` (renamed `index.html`), `config.js` and the `assets` folder, then set that address in **Gallery settings → Gallery web address**.

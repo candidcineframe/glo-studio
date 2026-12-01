@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your gallery · Candid Cine Frame</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b0a09">
+<link rel="icon" type="image/png" href="assets/icon-192.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE   a private screening room for the couple: calm, elegant, effortless on a phone
+   PICTURE black like a cinema, the CCF mark in white, gold for every action, maroon for "sent"
+   TYPE    Cormorant Garamond for names, Montserrat for buttons, Inter for reading */
+:root{--bg:#0b0a09;--bg2:#151310;--bg3:#1f1c17;--ink:#f4efe5;--mut:#a7a093;--line:#2c2820;--gold:#e2b857;--gold2:#f3d58a;--gold3:#b8892d;--mar:#7a1424;--mar2:#9e2234;--ok:#5fd394;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit}
+.btn{min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 14px Montserrat,sans-serif;letter-spacing:.02em;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.pri{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--gold3));color:#14110b;border:0}
+.btn.ghost{background:none}.btn.sm{min-height:38px;padding:0 14px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.heart:focus-visible,.chip:focus-visible,.tile img:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+header{padding:28px 16px 6px;text-align:center}
+header img{height:58px;width:auto}
+h1{font:500 clamp(30px,7vw,46px)/1.1 'Cormorant Garamond',serif;margin:14px 0 4px;letter-spacing:.01em}
+.hello{max-width:620px;margin:6px auto 0;color:var(--mut);font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:6px;padding:10px 12px;background:rgb(11 10 9/.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tab{border:0;background:none;padding:8px 16px;border-radius:999px;font:600 14px Montserrat,sans-serif;color:var(--mut);cursor:pointer;min-height:40px}
+.tab.on{background:var(--ink);color:var(--bg)}
+.tab b{font-weight:700;color:var(--gold);margin-left:4px}.tab.on b{color:var(--mar)}
+main{max-width:1500px;margin:0 auto;padding:14px 10px 150px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;font:500 13px Inter,sans-serif;color:var(--mut);cursor:pointer;min-height:36px}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}}
+.tile{position:relative;aspect-ratio:1;background:var(--bg2);overflow:hidden;border-radius:3px}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:transform .25s}
+.tile.on{box-shadow:inset 0 0 0 3px var(--gold)}.tile.on img{transform:scale(.94);border-radius:2px}
+.heart{position:absolute;right:2px;bottom:2px;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.heart svg{width:26px;height:26px;filter:drop-shadow(0 1px 2px rgb(0 0 0/.7))}
+.heart path{fill:rgb(0 0 0/.15);stroke:#fff;stroke-width:1.8}
+.on>.heart path,.heart.on path{fill:var(--gold);stroke:var(--gold)}
+.sec-h{font:500 22px 'Cormorant Garamond',serif;margin:18px 4px 8px;color:var(--gold2)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgb(21 19 16/.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .n{font:600 20px Montserrat,sans-serif;display:flex;align-items:center;gap:8px}.bar .n svg{width:22px;height:22px}.bar .n path{fill:var(--gold)}
+.bar .est{flex:1 1 220px;font-size:13px;color:var(--mut);line-height:1.35}.bar .est b{color:var(--ink)}.bar .est .x{color:var(--gold2)}
+.sent{background:linear-gradient(90deg,var(--mar),#4d0c17);border-radius:14px;padding:14px 16px;margin:4px 0 14px;display:flex;gap:12px;align-items:center}
+.sent svg{flex:none;width:28px;height:28px}.sent b{font:600 15px Montserrat,sans-serif}
+.info{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 14px;font-size:14px;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:60px 16px}
+/* lightbox */
+#lb{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column;touch-action:none}
+#lb.on{display:flex}
+#lb .top{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));color:var(--mut);font-size:13px}
+#lb .top .sp{flex:1}
+#lb .x,#lb .nav{border:0;background:rgb(255 255 255/.08);border-radius:999px;width:44px;height:44px;cursor:pointer;color:#fff;font-size:22px;display:grid;place-items:center}
+#lb .stage{flex:1;position:relative;overflow:hidden}
+#lb .stage img{position:absolute;left:50%;top:50%;max-width:100%;max-height:100%;transform-origin:0 0;user-select:none;-webkit-user-drag:none;will-change:transform}
+#lb .nav{position:absolute;top:50%;margin-top:-22px;z-index:2}#lb .prev{left:10px}#lb .next{right:10px}
+@media(hover:none){#lb .nav{display:none}}
+#lb .foot{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#lb .foot .heart{position:static;width:64px;height:64px;border-radius:999px;background:rgb(255 255 255/.08)}
+#lb .foot .heart svg{width:34px;height:34px}
+#lb .hint{font-size:12px;color:var(--mut)}
+/* album */
+.page{background:var(--bg2);border-radius:16px;padding:10px;margin-bottom:18px}
+.page .ph{position:relative;cursor:crosshair;line-height:0;border-radius:8px;overflow:hidden}
+.page .ph.lock{cursor:default}
+.page .ph img{width:100%;height:auto;display:block}
+.pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--gold);color:#14110b;font:700 13px Montserrat,sans-serif;display:grid;place-items:center;box-shadow:0 0 0 3px rgb(0 0 0/.45),0 2px 8px rgb(0 0 0/.5);line-height:1}
+.pin.old{background:#6b6559;color:#eee}.pin.new{background:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgb(226 184 87/.35)}}
+.page h3{font:600 14px Montserrat,sans-serif;margin:10px 4px 6px;display:flex;gap:8px;align-items:center}
+.nl{list-style:none;margin:0;padding:0 4px}
+.nl li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.nl li .k{flex:none;min-width:30px;height:24px;border-radius:999px;background:var(--gold);color:#14110b;font:700 12px Montserrat,sans-serif;display:grid;place-items:center;padding:0 6px}
+.nl li.old{color:var(--mut)}.nl li.old .k{background:#4a453c;color:#ddd}
+.nl li .t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.nl li button.rm{border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px;text-decoration:underline;padding:2px 4px}
+.nl li .k.tc{background:none;border:1px solid var(--gold);color:var(--gold);cursor:pointer;min-width:58px}
+.form{background:var(--bg3);border-radius:12px;padding:10px;margin:10px 4px 4px}
+textarea{width:100%;min-height:84px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px Inter,sans-serif;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}.sp{flex:1}
+/* film */
+.film{max-width:1000px;margin:0 auto}
+.player{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.player video,.player iframe,.player>div{width:100%;height:100%;display:block;border:0}
+.addbar{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+/* dialog + toast */
+#dlg{position:fixed;inset:0;z-index:70;background:rgb(0 0 0/.7);display:none;align-items:center;justify-content:center;padding:16px}
+#dlg.on{display:flex}#dlg .box{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:440px;width:100%}
+#dlg h2{font:500 26px 'Cormorant Garamond',serif;margin:0 0 8px}#dlg p{color:var(--mut);margin:0 0 16px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font:600 13px Montserrat,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px 10px 0}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:r 1s linear infinite;margin:80px auto}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app"><div class="spin" role="status" aria-label="Opening your gallery"></div></div>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="top"><span id="lbc"></span><span class="sp"></span><span class="hint" id="lbh">Double-tap to zoom</span><button class="x" data-a="lbclose" aria-label="Close">×</button></div>
+  <div class="stage" id="lbs"><button class="nav prev" data-a="lbprev" aria-label="Previous photo">‹</button><img id="lbi" alt=""><button class="nav next" data-a="lbnext" aria-label="Next photo">›</button></div>
+  <div class="foot"><button class="heart" id="lbheart" data-a="lbheart" aria-label="Add to my album"></button></div>
+</div>
+<div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgb"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script>
+(()=>{
+const CFG=window.GLO_CONFIG||{};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.6-4.6-9.4-9.3C1.4 8 3.4 4.6 6.9 4.4c2.1-.1 3.9 1.2 5.1 3 1.2-1.8 3-3.1 5.1-3 3.5.2 5.5 3.6 4.3 6.9-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#f3d58a" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
+const gid=new URLSearchParams(location.search).get('g')||location.hash.slice(1);
+let sb=null,D=null,picks=new Set(),notes=[],busy=false;
+const ui={tab:null,sec:'all',vid:null,draft:null};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+function fileUrl(p){return p?CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/'+p.split('/').map(encodeURIComponent).join('/'):''}
+const fmtD=iso=>{try{return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}};
+const tc=t=>{t=Math.max(0,Math.floor(+t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const rs=n=>'Rs. '+Math.round(+n||0).toLocaleString('en-LK');
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
+
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function boot(){
+  if(!gid||gid.length<20)return fail('This link is not complete. Please open the full link we sent you on WhatsApp.');
+  try{
+    if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+    sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    await reload();
+  }catch(e){console.error(e);fail('We could not open your gallery. Please check your internet and try again.',true)}
+}
+async function reload(){
+  const {data,error}=await sb.rpc('gallery_open',{p_g:gid});
+  if(error)throw error;
+  if(!data)return fail('This gallery is closed or the link has changed. Please contact Candid Cine Frame.');
+  D=data;D.items.sort((a,b)=>(a.kind===b.kind?0:a.kind<b.kind?-1:1));
+  picks=new Set((D.picks||[]).map(Number));notes=D.notes||[];
+  if(!ui.tab){const t=tabsList();const s=D.g.state||{};ui.tab=(D.g.data.tab&&t.includes(D.g.data.tab))?D.g.data.tab:t.find(k=>!(s[k==='photos'?'photos':k]||{}).sent)||t[0]}
+  document.title=(D.g.title||'Your gallery')+' · Candid Cine Frame';
+  render();
+}
+function fail(msg,retry){$('#app').innerHTML=`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"></header><div class="empty"><p>${esc(msg)}</p>${retry?'<button class="btn pri" onclick="location.reload()">Try again</button>':''}</div>`}
+
+const items=k=>D.items.filter(i=>i.kind===k);
+function photos(){const L=items('photo'),first=new Map();for(const p of L){const k=p.section||'',v=+p.sort||0;if(!first.has(k)||v<first.get(k))first.set(k,v)}
+  return L.slice().sort((a,b)=>(first.get(a.section||'')-first.get(b.section||''))||nat(a.section||'',b.section||'')||(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name))}
+const pages=()=>items('album').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name));
+const films=()=>items('video').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name));
+const S=()=>D.g.state||{};
+const set=()=>D.g.data||{};
+function tabsList(){const t=[],o=set().open||{};if(photos().length&&o.photos!==false)t.push('photos');if(pages().length&&o.album!==false)t.push('album');if(films().length&&o.video!==false)t.push('video');return t}
+const photosLocked=()=>!!(S().photos||{}).sent;
+const albumRound=()=>+((S().album||{}).round||1);
+const albumLocked=()=>!!(S().album||{}).sent;
+const videoRound=()=>+((S().video||{}).round||1);
+const videoLocked=()=>!!(S().video||{}).sent;
+
+/* ---------------- render ---------------- */
+function render(){
+  const T=tabsList(),s=set();
+  if(!T.length){$('#app').innerHTML=head()+'<div class="empty">Your photos are being prepared. We will message you as soon as they are ready.</div>';return}
+  if(!T.includes(ui.tab))ui.tab=T[0];
+  const lbl={photos:['Photos',picks.size||''],album:['Album',''],video:['Film','']};
+  $('#app').innerHTML=head()+(T.length>1?`<nav class="tabs" aria-label="Sections">${T.map(k=>`<button class="tab${k===ui.tab?' on':''}" data-a="tab" data-v="${k}" aria-current="${k===ui.tab}">${lbl[k][0]}${lbl[k][1]?`<b>${lbl[k][1]}</b>`:''}</button>`).join('')}</nav>`:'')+
+    `<main id="main">${({photos:vPhotos,album:vAlbum,video:vVideo})[ui.tab]()}</main><footer>Candid Cine Frame · ${esc(s.phone||'+94 77 300 0873')}<br>Previews are lower resolution with a light watermark. You receive the full-quality files on delivery.</footer>`;
+  if(ui.tab==='video')mountPlayer();
+}
+function head(){const s=set();return`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"><h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p class="hello">${esc(s.msg)}</p>`:''}</header>`}
+
+/* ---------------- photos ---------------- */
+function estimate(){
+  const s=set(),n=picks.size,sheets=+s.sheets||0,per=+s.perSheet||0;
+  if(!sheets||!per)return n?`<b>${n}</b> photo${n>1?'s':''} picked for your album`:'Tap the heart on the photos you want in your album';
+  const inc=sheets*per;
+  if(n<=inc)return`Your album has <b>${sheets} sheets</b> · about <b>${inc}</b> photos fit.${n?` You can add about <b>${inc-n}</b> more.`:''}`;
+  const x=Math.ceil((n-inc)/per),price=+s.sheetPrice||0;
+  return`Your album has <b>${sheets} sheets</b> (about ${inc} photos). <span class="x">About <b>${x} extra sheet${x>1?'s':''}</b>${price?` ≈ <b>${rs(x*price)}</b>`:''}</span>. Our designer confirms the final count.`;
+}
+function vPhotos(){
+  const L=photos(),secs=[...new Set(L.map(p=>p.section||''))].filter(Boolean),lock=photosLocked(),st=S().photos||{};
+  let V=L;if(ui.sec==='picked')V=L.filter(p=>picks.has(+p.id));else if(ui.sec!=='all')V=L.filter(p=>(p.section||'')===ui.sec);
+  ui.view=V;
+  const chips=`<div class="chips" role="group" aria-label="Show"><button class="chip${ui.sec==='all'?' on':''}" data-a="sec" data-v="all">All ${L.length}</button>${secs.map(s=>`<button class="chip${ui.sec===s?' on':''}" data-a="sec" data-v="${esc(s)}">${esc(s)}</button>`).join('')}<button class="chip${ui.sec==='picked'?' on':''}" data-a="sec" data-v="picked">♥ My picks ${picks.size}</button></div>`;
+  const banner=lock?`<div class="sent">${CHECK}<div><b>Selection sent · ${st.count||picks.size} photos</b><div class="sm">Received on ${fmtD(st.sent)}. Thank you! Our team is starting on your album.</div></div></div>`
+    :`<div class="info">Tap <b style="color:var(--gold)">♥</b> on every photo you'd like in your album. Tap a photo to see it large and zoom in. Your picks are saved as you go, so you can come back any time. When you're happy, press <b>Send my selection</b>.</div>`;
+  let grid='';
+  if(!V.length)grid=`<div class="empty">${ui.sec==='picked'?'No photos picked yet.':'No photos here.'}</div>`;
+  else if(ui.sec==='all'&&secs.length){let cur=null;grid=V.map((p,i)=>{const h=(p.section||'')!==cur?(cur=p.section||'',`${i?'</div>':''}<h2 class="sec-h">${esc(cur||'More')}</h2><div class="grid">`):'';return h+tile(p,i)}).join('')+'</div>'}
+  else grid=`<div class="grid">${V.map(tile).join('')}</div>`;
+  return chips+banner+grid+`<div class="bar"><div class="in"><span class="n">${HEART}<span id="pn">${picks.size}</span></span><span class="est" id="est">${estimate()}</span>${lock?'':`<button class="btn pri" data-a="sendphotos"${picks.size?'':' disabled'}>Send my selection</button>`}</div></div>`;
+}
+function tile(p,i){const on=picks.has(+p.id);return`<div class="tile${on?' on':''}" data-id="${p.id}"><img src="${esc(fileUrl(p.thumb||p.path))}" alt="${esc(p.name)}" loading="lazy" decoding="async" draggable="false" data-a="open" data-i="${i}" tabindex="0"><button class="heart" data-a="heart" data-id="${p.id}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} my album: ${esc(p.name)}"${photosLocked()?' disabled':''}>${HEART}</button></div>`}
+async function heart(id){
+  id=+id;if(photosLocked())return toast('Your selection has already been sent');
+  const on=!picks.has(id);on?picks.add(id):picks.delete(id);paintPick(id);
+  const {data,error}=await sb.rpc('gallery_pick_set',{p_g:gid,p_item:id,p_on:on});
+  if(error){on?picks.delete(id):picks.add(id);paintPick(id);toast('Not saved. Check your internet and try again.');return}
+  if(typeof data==='number'&&data!==picks.size){await reload()}
+}
+function paintPick(id){
+  const on=picks.has(id);
+  document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{t.classList.toggle('on',on);const b=t.querySelector('.heart');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Remove from':'Add to')+' my album')});
+  const n=$('#pn');if(n)n.textContent=picks.size;const e=$('#est');if(e)e.innerHTML=estimate();
+  const sbtn=document.querySelector('[data-a=sendphotos]');if(sbtn)sbtn.disabled=!picks.size;
+  const tb=document.querySelector('.tab[data-v=photos]');if(tb)tb.innerHTML='Photos'+(picks.size?`<b>${picks.size}</b>`:'');
+  if(LB.open&&LB.list[LB.i]&&+LB.list[LB.i].id===id)lbPaint();
+}
+function sendPhotos(){
+  const n=picks.size,s=set();
+  dialog(`<h2>Send ${n} photo${n>1?'s':''}?</h2><p>Once you send, your selection is final and our designer starts on your album.${s.sheets&&s.perSheet&&n>s.sheets*s.perSheet?' Extra sheets are confirmed by the designer and added to your balance.':''}</p><div class="row end"><button class="btn ghost" data-a="dlgclose">Keep picking</button><button class="btn pri" data-a="dosend" data-v="photos">Send selection</button></div>`);
+}
+
+/* ---------------- lightbox (swipe, double-tap zoom, pinch) ---------------- */
+const LB={open:false,list:[],i:0,z:1,x:0,y:0,base:{w:0,h:0}};
+function lbOpen(i){LB.list=ui.view||photos();LB.i=+i;LB.open=true;$('#lb').classList.add('on');document.body.style.overflow='hidden';lbShow();history.pushState({lb:1},'')}
+function lbClose(fromPop){if(!LB.open)return;LB.open=false;$('#lb').classList.remove('on');document.body.style.overflow='';if(!fromPop&&history.state&&history.state.lb)history.back()}
+function lbShow(){
+  const p=LB.list[LB.i];if(!p)return lbClose();const img=$('#lbi');img.style.visibility='hidden';
+  img.onload=()=>{lbFit();img.style.visibility=''};img.src=fileUrl(p.path);img.alt=p.name;
+  [LB.i-1,LB.i+1].forEach(k=>{const q=LB.list[k];if(q){const im=new Image();im.src=fileUrl(q.path)}});
+  lbPaint();
+}
+function lbPaint(){const p=LB.list[LB.i];if(!p)return;const on=picks.has(+p.id);$('#lbc').textContent=`${LB.i+1} / ${LB.list.length} · ${p.name}`;const h=$('#lbheart');h.innerHTML=HEART;h.classList.toggle('on',on);h.setAttribute('aria-pressed',on);h.setAttribute('aria-label',on?'Remove from my album':'Add to my album');h.disabled=photosLocked();h.style.display=photosLocked()&&!on?'none':''}
+function lbFit(){const st=$('#lbs').getBoundingClientRect(),img=$('#lbi');const k=Math.min(st.width/img.naturalWidth,st.height/img.naturalHeight,1);LB.base={w:img.naturalWidth*k,h:img.naturalHeight*k};img.style.width=LB.base.w+'px';img.style.height=LB.base.h+'px';img.style.maxWidth='none';img.style.maxHeight='none';LB.z=1;LB.x=(st.width-LB.base.w)/2;LB.y=(st.height-LB.base.h)/2;lbApply(false)}
+function lbApply(anim){const img=$('#lbi');img.style.transition=anim?'transform .2s':'none';img.style.left='0';img.style.top='0';img.style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.z})`}
+function lbClamp(){const st=$('#lbs').getBoundingClientRect(),w=LB.base.w*LB.z,h=LB.base.h*LB.z;LB.x=w<=st.width?(st.width-w)/2:Math.min(0,Math.max(st.width-w,LB.x));LB.y=h<=st.height?(st.height-h)/2:Math.min(0,Math.max(st.height-h,LB.y))}
+function lbZoomAt(z,cx,cy,anim){const st=$('#lbs').getBoundingClientRect();cx-=st.left;cy-=st.top;z=Math.max(1,Math.min(5,z));LB.x=cx-(cx-LB.x)*z/LB.z;LB.y=cy-(cy-LB.y)*z/LB.z;LB.z=z;lbClamp();lbApply(anim);$('#lbh').textContent=LB.z>1.01?'Drag to look around · double-tap to zoom out':'Double-tap to zoom'}
+function lbStep(d){const n=LB.i+d;if(n<0||n>=LB.list.length)return;LB.i=n;lbShow()}
+(()=>{const st=$('#lbs'),P=new Map();let start=null,pinch=null,lastTap=0,moved=false;
+  st.addEventListener('pointerdown',e=>{if(e.target.closest('.nav'))return;st.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+    if(P.size===1)start={x:e.clientX,y:e.clientY,ox:LB.x,oy:LB.y,t:Date.now()};
+    if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:LB.z}}});
+  st.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size===2&&pinch){const [a,b]=[...P.values()];lbZoomAt(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2);moved=true;return}
+    if(P.size===1&&start){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;
+      if(LB.z>1.01){LB.x=start.ox+dx;LB.y=start.oy+dy;lbClamp();lbApply(false)}else{$('#lbi').style.transform=`translate(${LB.x+dx}px,${LB.y}px)`}}});
+  const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size<2)pinch=null;if(P.size)return;
+    if(start&&LB.z<=1.01){const dx=e.clientX-start.x;if(moved&&Math.abs(dx)>60)lbStep(dx<0?1:-1);else lbApply(true)}
+    if(!moved&&start){const now=Date.now();if(now-lastTap<300){lbZoomAt(LB.z>1.01?1:2.5,e.clientX,e.clientY,true);lastTap=0}else lastTap=now}
+    start=null};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  st.addEventListener('wheel',e=>{e.preventDefault();lbZoomAt(LB.z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+  addEventListener('resize',()=>{if(LB.open)lbFit()});
+  addEventListener('popstate',()=>lbClose(true));
+  addEventListener('keydown',e=>{if(!LB.open)return;if(e.key==='Escape')lbClose();if(e.key==='ArrowRight')lbStep(1);if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='h'||e.key===' '){e.preventDefault();const p=LB.list[LB.i];if(p)heart(p.id)}});
+})();
+
+/* ---------------- album ---------------- */
+function vAlbum(){
+  const P=pages(),r=albumRound(),lock=albumLocked(),a=S().album||{};
+  const mine=notes.filter(n=>P.some(p=>+p.id===+n.item)&&+n.round===r&&n.author==='client');
+  let banner;
+  if(a.ok)banner=`<div class="sent">${CHECK}<div><b>Album confirmed</b><div class="sm">Thank you! Confirmed on ${fmtD(a.ok)}. Your album now goes for printing.</div></div></div>`;
+  else if(lock)banner=`<div class="sent">${CHECK}<div><b>Corrections sent · ${a.notes||mine.length}</b><div class="sm">Received on ${fmtD(a.sent)}. We'll message you when the updated pages are ready.</div></div></div>`;
+  else banner=`<div class="info">${r>1?`<b>Updated pages (round ${r}).</b> `:''}Check every page carefully. <b>Tap anywhere on a page</b> to mark something to change, and write what you'd like. When you're done, press <b>Send corrections</b>. If everything is perfect, press <b>Confirm album</b>.</div>`;
+  const body=P.map((p,i)=>{
+    const N=notes.filter(n=>+n.item===+p.id).sort((x,y)=>x.id-y.id);let k=0;
+    const num=new Map(N.map(n=>[n.id,(+n.round===r?++k:'✓')]));
+    const pins=N.filter(n=>n.x!=null).map(n=>`<span class="pin${+n.round!==r?' old':''}" style="left:${+n.x}%;top:${+n.y}%" aria-hidden="true">${num.get(n.id)}</span>`).join('')+(ui.draft&&ui.draft.item===+p.id&&ui.draft.x!=null?`<span class="pin new" style="left:${ui.draft.x}%;top:${ui.draft.y}%" aria-hidden="true">+</span>`:'');
+    const list=N.length?`<ol class="nl">${N.map(n=>`<li class="${+n.round!==r?'old':''}"><span class="k">${num.get(n.id)}</span><span class="t">${esc(n.body)}${n.author!=='client'?' <span class="mut sm">— Candid Cine Frame</span>':''}${+n.round!==r?` <span class="mut sm">(round ${n.round}${n.done?', done':''})</span>`:''}</span>${!lock&&+n.round===r&&n.author==='client'?`<button class="rm" data-a="rmnote" data-id="${n.id}">Remove</button>`:''}</li>`).join('')}</ol>`:'';
+    const form=ui.draft&&ui.draft.item===+p.id?noteForm(ui.draft.x!=null?'What should we change at this spot?':'What should we change on this page?'):'';
+    return`<section class="page" aria-label="Page ${i+1}"><h3>Page ${i+1}<span class="mut sm" style="font-weight:400">${esc(p.name.replace(/\.[a-z0-9]+$/i,''))}</span><span class="sp"></span>${lock?'':`<button class="btn sm ghost" data-a="pagenote" data-id="${p.id}">+ Note for this page</button>`}</h3>
+      <div class="ph${lock?' lock':''}" data-a="${lock?'':'pageclick'}" data-id="${p.id}"><img src="${esc(fileUrl(p.path))}" alt="Album page ${i+1}" loading="lazy" draggable="false">${pins}</div>${form}${list}</section>`}).join('');
+  return banner+body+(lock?'':`<div class="bar"><div class="in"><span class="est"><b>${mine.length}</b> correction${mine.length===1?'':'s'} marked</span><button class="btn" data-a="sendalbum" data-v="changes"${mine.length?'':' disabled'}>Send corrections</button><button class="btn pri" data-a="sendalbum" data-v="ok">Confirm album</button></div></div>`);
+}
+function noteForm(ph){return`<div class="form"><textarea id="nt" placeholder="${esc(ph)}" maxlength="1000" aria-label="${esc(ph)}"></textarea><div class="row end" style="margin-top:8px"><button class="btn sm ghost" data-a="cancelnote">Cancel</button><button class="btn sm pri" data-a="savenote">Save note</button></div></div>`}
+function focusNote(){setTimeout(()=>{const t=$('#nt');if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:'smooth'})}},30)}
+async function saveNote(){
+  const t=$('#nt'),body=(t&&t.value||'').trim();if(!body)return toast('Please write your note first');if(busy)return;busy=true;
+  const d=ui.draft;const {data,error}=await sb.rpc('gallery_note_add',{p_g:gid,p_item:d.item,p_t:d.t==null?null:Math.round(d.t*10)/10,p_x:d.x==null?null:Math.round(d.x*10)/10,p_y:d.y==null?null:Math.round(d.y*10)/10,p_body:body});
+  busy=false;if(error){toast(/sent/.test(error.message)?'Already sent. Please message us for more changes.':'Not saved. Check your internet and try again.');return}
+  notes.push({id:+data,item:d.item,t:d.t,x:d.x,y:d.y,body,author:'client',round:ui.tab==='album'?albumRound():videoRound()});ui.draft=null;refresh();toast('Note saved')}
+async function rmNote(id){const {data,error}=await sb.rpc('gallery_note_del',{p_g:gid,p_note:+id});if(error||!data)return toast('Could not remove the note');notes=notes.filter(n=>+n.id!==+id);refresh()}
+
+/* ---------------- film ---------------- */
+let PL=null;
+function vVideo(){
+  const F=films();if(!ui.vid||!F.some(f=>+f.id===+ui.vid))ui.vid=+F[0].id;const f=F.find(x=>+x.id===+ui.vid);
+  return`<div class="film"><div id="vban">${vBanner()}</div>${F.length>1?`<div class="chips">${F.map(x=>`<button class="chip${+x.id===+f.id?' on':''}" data-a="vid" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
+    <div class="player" id="player"></div><div id="vparts">${vParts()}</div></div><div id="vbar">${vBar()}</div>`;
+}
+const myFilmNotes=()=>notes.filter(n=>films().some(x=>+x.id===+n.item)&&+n.round===videoRound()&&n.author==='client');
+function vBanner(){const v=S().video||{},mine=myFilmNotes();return videoLocked()?`<div class="sent">${CHECK}<div><b>${v.notes===0?'Film approved':'Notes sent · '+(v.notes!=null?v.notes:mine.length)}</b><div class="sm">Received on ${fmtD(v.sent)}. ${v.notes===0?'Thank you! We will finish your film as it is.':'We will make these changes and send you the final film.'}</div></div></div>`
+    :`<div class="info">Watch your film. To ask for a change, <b>pause at the moment</b> and press <b>Add a note here</b>. One round of changes is included, so add all your notes, then press <b>Send my notes</b>.</div>`}
+function vParts(){
+  const r=videoRound(),lock=videoLocked();
+  const N=notes.filter(n=>+n.item===+ui.vid).sort((a,b)=>(+a.t||0)-(+b.t||0));
+  return`${lock?'':`<div class="addbar"><button class="btn pri" data-a="vnote">+ Add a note here · <span id="vt">${PL?tc(PL.time()):'0:00'}</span></button><span class="sm mut">The film pauses while you write.</span></div>`}
+    ${ui.draft&&ui.draft.t!=null?`<div class="form"><div class="sm" style="margin-bottom:6px">Note at <b style="color:var(--gold)">${tc(ui.draft.t)}</b></div><textarea id="nt" placeholder="What should we change at this moment?" maxlength="1000" aria-label="Your note"></textarea><div class="row end" style="margin-top:8px"><button class="btn sm ghost" data-a="cancelnote">Cancel</button><button class="btn sm pri" data-a="savenote">Save note</button></div></div>`:''}
+    ${N.length?`<ol class="nl" style="margin-top:12px">${N.map(n=>`<li class="${+n.round!==r?'old':''}"><button class="k tc" data-a="seek" data-v="${+n.t||0}" aria-label="Play from ${tc(n.t)}">${tc(n.t)}</button><span class="t">${esc(n.body)}${n.author!=='client'?' <span class="mut sm">— Candid Cine Frame</span>':''}${+n.round!==r?` <span class="mut sm">(round ${n.round})</span>`:''}</span>${!lock&&+n.round===r&&n.author==='client'?`<button class="rm" data-a="rmnote" data-id="${n.id}">Remove</button>`:''}</li>`).join('')}</ol>`:''}`;
+}
+function vBar(){if(videoLocked())return'';const n=myFilmNotes().length;return`<div class="bar"><div class="in"><span class="est"><b>${n}</b> note${n===1?'':'s'} for changes</span><button class="btn pri" data-a="sendvideo">${n?'Send my notes':'Approve film – no changes'}</button></div></div>`}
+function refresh(){if(ui.tab==='video'&&$('#vparts')){$('#vparts').innerHTML=vParts();$('#vbar').innerHTML=vBar();$('#vban').innerHTML=vBanner();return}render()}
+function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);return m?m[1]:null}
+function mountPlayer(){
+  const f=films().find(x=>+x.id===+ui.vid),box=$('#player');if(!f||!box)return;const key=f.id+'|'+(f.path||f.url);
+  if(PL&&PL.key===key&&PL.el){box.appendChild(PL.el);return startTick()}
+  const yt=ytId(f.url);
+  if(yt){const d=document.createElement('div');d.id='yt'+f.id;box.appendChild(d);PL={key,el:d,time:()=>0,seek:()=>{},pause:()=>{}};
+    const make=()=>{const p=new YT.Player(d.id,{videoId:yt,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>{PL.el=p.getIframe();PL.time=()=>p.getCurrentTime()||0;PL.seek=t=>{p.seekTo(t,true);p.playVideo()};PL.pause=()=>p.pauseVideo()}}})};
+    if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;loadScript('https://www.youtube.com/iframe_api')}}
+  else{const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('controlslist','nodownload');v.oncontextmenu=e=>e.preventDefault();v.src=f.path?fileUrl(f.path):f.url;box.appendChild(v);
+    PL={key,el:v,time:()=>v.currentTime||0,seek:t=>{v.currentTime=t;v.play().catch(()=>{})},pause:()=>v.pause()}}
+  startTick();
+}
+function startTick(){clearInterval(startTick.i);startTick.i=setInterval(()=>{const e=$('#vt');if(e&&PL)e.textContent=tc(PL.time())},300)}
+
+/* ---------------- send + dialogs ---------------- */
+function dialog(h){$('#dlgb').innerHTML=h;$('#dlg').classList.add('on');setTimeout(()=>{const b=$('#dlgb .pri');if(b)b.focus()},30)}
+function closeDlg(){$('#dlg').classList.remove('on')}
+async function doSend(what){
+  if(busy)return;busy=true;const b=document.querySelector('[data-a=dosend]');if(b){b.disabled=true;b.textContent='Sending…'}
+  const {data,error}=await sb.rpc('gallery_send',{p_g:gid,p_what:what});busy=false;closeDlg();
+  if(error){toast('Not sent. Check your internet and try again.');return}
+  D.g.state=data;ui.draft=null;render();scrollTo({top:0,behavior:'smooth'});toast('Sent. Thank you!');
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
+  if(a==='dlg'&&e.target!==b)return;
+  const A={
+    tab:()=>{ui.tab=v;ui.draft=null;render();scrollTo({top:0})},
+    sec:()=>{ui.sec=v;render()},
+    heart:()=>heart(id),open:()=>lbOpen(b.dataset.i),
+    lbclose:()=>lbClose(),lbprev:()=>lbStep(-1),lbnext:()=>lbStep(1),lbheart:()=>{const p=LB.list[LB.i];if(p)heart(p.id)},
+    sendphotos:sendPhotos,dosend:()=>doSend(v),dlgclose:closeDlg,
+    pageclick:()=>{const r=b.getBoundingClientRect();if(e.target.closest('.pin'))return;ui.draft={item:+id,x:Math.round((e.clientX-r.left)/r.width*1000)/10,y:Math.round((e.clientY-r.top)/r.height*1000)/10};render();focusNote()},
+    pagenote:()=>{ui.draft={item:+id,x:null,y:null};render();focusNote()},
+    cancelnote:()=>{ui.draft=null;refresh()},savenote:saveNote,rmnote:()=>rmNote(id),
+    sendalbum:()=>{const ok=v==='ok';const n=notes.filter(x=>pages().some(p=>+p.id===+x.item)&&+x.round===albumRound()&&x.author==='client').length;
+      dialog(ok?`<h2>Confirm your album?</h2><p>${n?`You have ${n} correction${n>1?'s':''} marked. Confirming means the album goes to print as it is${n?' — press "Send corrections" instead if you want those changes':''}.`:'Your album will go for printing exactly as shown.'}</p><div class="row end"><button class="btn ghost" data-a="dlgclose">Go back</button><button class="btn pri" data-a="dosend" data-v="album_ok">Confirm album</button></div>`
+        :`<h2>Send ${n} correction${n>1?'s':''}?</h2><p>Make sure you've checked every page. We'll update the design and send you the new pages.</p><div class="row end"><button class="btn ghost" data-a="dlgclose">Keep checking</button><button class="btn pri" data-a="dosend" data-v="album_changes">Send corrections</button></div>`)},
+    vid:()=>{ui.vid=+v;PL=null;render()},
+    vnote:()=>{if(!PL)return;PL.pause();ui.draft={item:+ui.vid,t:PL.time(),x:null,y:null};refresh();focusNote()},
+    seek:()=>{if(PL)PL.seek(+v);$('#player').scrollIntoView({block:'center',behavior:'smooth'})},
+    sendvideo:()=>{const n=myFilmNotes().length;
+      dialog(n?`<h2>Send ${n} note${n>1?'s':''}?</h2><p>This is your one round of changes, so please make sure everything is included.</p><div class="row end"><button class="btn ghost" data-a="dlgclose">Keep watching</button><button class="btn pri" data-a="dosend" data-v="video">Send my notes</button></div>`
+        :`<h2>Approve your film?</h2><p>You haven't added any notes. Approving means we'll finish your film exactly as it is.</p><div class="row end"><button class="btn ghost" data-a="dlgclose">Go back</button><button class="btn pri" data-a="dosend" data-v="video">Approve film</button></div>`)}
+  };
+  if(A[a]){e.preventDefault();A[a]()}
+});
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.tile img'))lbOpen(e.target.dataset.i);if(e.key==='Escape')closeDlg()});
+document.addEventListener('contextmenu',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
+window.GALLERY_TEST={reload};
+boot();
+})();
+</script>
+</body></html>

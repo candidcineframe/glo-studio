@@ -14,7 +14,7 @@ const DEF={name:'CANDID CINE FRAME',legal:'GLO STUDIO (Pvt) Ltd',tag:'Photograph
   packages:[],notes:'',invoiceFloor:221,invoiceBank:''};
 const set=()=>{const s=C.settings||{};return{...DEF,...s,advance:{...DEF.advance,...(s.advance||{})},rates:{...DEF.rates,...(s.rates||{})},packages:s.packages||[]}};
 const team=()=>(C.team||[]).filter(t=>t.active!==false);
-const tname=id=>{if(!id)return'';const t=(C.team||[]).find(x=>x.id===id);return t?t.name:id};
+const tname=id=>{if(!id)return'';if(id==='client')return'Client (gallery)';const t=(C.team||[]).find(x=>x.id===id);return t?t.name:id};
 const me=()=>G.me();
 const mgr=()=>{const m=me();return m&&(m.role==='owner'||m.role==='accountant')};
 const restricted=()=>{const m=me();return!!(m&&m.co==='ccf')&&!mgr()};
@@ -36,6 +36,7 @@ function start(api){
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   if(!G.restrictedSid())for(const f of ['ccf-import-721-730.json','ccf-import-2026-11-30.json','ccf-import-wd35.json'])fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){d.file=f;C.imports.push(d);G.schedule()}}).catch(()=>{});
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
+  if(window.GAL)GAL.start(G,galApi);
 }
 const paySubbed=new Set();
 function subPay(){
@@ -142,7 +143,7 @@ function tabs(){
   const n=unread();
   const L=[['home','Home'],['jobs','Jobs'],['cal','Calendar']];
   if(mgr())L.push(['quotes','Quotations'],['money','Payments']);
-  L.push(['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
+  L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
   if(mgr())L.push(['team','Team'],['set','Settings']);
   return L;
 }
@@ -150,7 +151,7 @@ function view(){
   if(!C.loaded)return'<p class="mut">Loading Candid Cine Frame…</p>';
   if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
   if(!tabs().find(t=>t[0]===ui.tab.replace(/^aus$/,'money')))ui.tab='home';if(ui.tab==='aus'){ui.tab='money';ui.ptab='sup'}
-  return({home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet})[ui.tab]();
+  return({gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet})[ui.tab]();
 }
 function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
@@ -195,6 +196,7 @@ function jobModal(id){
   ${j.kind!=='out'?`<h3>Events &amp; crew</h3>${(j.events||[]).map(e=>`<div class="card" style="margin-bottom:8px"><div class="row"><b>${G.fmtDY(e.date)} · ${esc(e.name||'')}</b><span class="sm mut">${esc(e.time||'')} ${e.venue?'· '+esc(e.venue):''}</span><span class="sp"></span>${calLink(j,e)}</div><div class="sm">${(e.crew||[]).map(c=>`${esc(tname(c.who)||c.name)} <span class="mut">(${esc(c.role||'')}${mgr()||c.who===(me()&&me().id)?' · '+crewPayLabel(c):''})</span>`).join(', ')||'<span style="color:var(--amb)">No crew assigned yet</span>'}</div></div>`).join('')}`:''}
   <h3>Workflow</h3>${tracks(j).map(([n,Lx])=>`<div class="wf"><b>${esc(n)}</b>${Lx.map(k=>{const st=(j.steps||{})[k];return`<div class="row sm${st?'':' mut'}"><span style="width:22px">${st?'✓':'○'}</span><span style="flex:1">${esc(STEPS[k].l)}${st?` — ${esc(tname(st.by))}, ${G.fmtD(G.dkey(st.ts))}${stepInfo(k,st)}`:''}</span>${st?(mgr()?`<button class="lnk" data-ca="undo" data-id="${esc(j.id)}" data-k="${k}">Undo</button>`:''):`<button class="btn sm" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">Tick</button>`}</div>`}).join('')}</div>`).join('')}
   ${j.kind!=='out'||(j.drives||[]).length?`<h3>Drives</h3>${(j.drives||[]).map((d,i)=>`<div class="row sm"><span>${d.kind==='selection'?'⭐':'💾'} <b>${esc(driveName(d.drive))}</b>${d.kind==='selection'?' <span class="sm mut">(photo selection only — not a backup)</span>':''}${d.folder?' · '+esc(d.folder):''}${d.photoGB?' · photos '+d.photoGB+' GB':''}${d.videoGB?' · video '+d.videoGB+' GB':''}${d.gb&&!d.photoGB&&!d.videoGB?' · '+d.gb+' GB':''}</span><span class="sp"></span><button class="lnk" data-ca="rmdrive" data-id="${esc(j.id)}" data-v="${i}">Remove</button></div>`).join('')||'<p class="sm" style="color:var(--amb)">Not on any drive yet.</p>'}<button class="btn sm" data-ca="adddrive" data-id="${esc(j.id)}">+ Add drive copy</button>`:''}
+  ${window.GAL?GAL.jobBlock(j):''}
   <h3>Customer messages</h3><label class="ck"><input type="checkbox" data-ch="hold" data-id="${esc(j.id)}" ${j.hold?'checked':''}> <b>Hold all messages</b> for this job (nothing is sent until you release it)</label>
   ${(j.msgq||[]).length?`<div class="card">${j.msgq.length} message${j.msgq.length>1?'s':''} on hold. <button class="btn sm pri" data-ca="release" data-id="${esc(j.id)}">Send held messages</button></div>`:''}
   ${mgr()&&m?`<h3>Money</h3><div class="sm">Package ${rs(m.total)}${(m.extras||[]).length?' + extras '+rs(G.sum(m.extras,x=>x.amt)):''}${extraSheets(j)?` + ${extraSheets(j)} extra sheets × ${rs(s.extraSheet)}`:''} = <b>${rs(moneyTotal(j,m))}</b> · paid ${rs(moneyPaid(m))} · <b style="color:var(--gold)">balance ${rs(moneyTotal(j,m)-moneyPaid(m))}</b></div>${paysList(j,m)}<button class="btn sm" data-ca="pay" data-id="${esc(j.id)}">Add payment</button>`:''}
@@ -700,6 +702,16 @@ async function seed(e){
     for(const x of d.aus)put('aus',x.id,x);
     G.toast('Candid Cine Frame data loaded');}catch(x){G.toast('Could not load: '+x.message)}
 }
+
+/* ---------- client gallery (gallery-admin.js) ---------- */
+function tickStep(id,k,extra){
+  const j=C.jobs.find(x=>x.id===id);if(!j)return G.toast('This gallery is not linked to a job');const mid=me()?me().id:'';
+  if(done(j,k)){const text=msgFor(j,k,{...j.steps[k],...(extra||{})});if(text&&j.phone)sendMsg(j,k,text);return}
+  const st={ts:G.nowISO(),by:mid,...(extra||{})};
+  const nj={...j,steps:{...(j.steps||{}),[k]:st},log:[...(j.log||[]),{ts:st.ts,by:mid,s:k}]};if(allDoneAfter(nj))nj.status='done';
+  put('jobs',j.id,nj);const text=msgFor(nj,k,st);if(text&&nj.phone)setTimeout(()=>sendMsg(C.jobs.find(x=>x.id===id)||nj,k,text),150);else G.toast('Saved');
+}
+const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tick:tickStep,saveSet:ch=>saveSet(ch),stepDone:(id,k)=>{const j=C.jobs.find(x=>x.id===id);return!!(j&&done(j,k))}};
 
 /* ---------- public ---------- */
 return{info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,

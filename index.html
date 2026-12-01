@@ -149,12 +149,18 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .chatbox{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;margin-bottom:8px}.chatbox.big{max-height:58vh;min-height:300px}
 .msgb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;max-width:80%}.msgb.mine{align-self:flex-end;background:var(--golds);border-color:var(--gold)}
 @media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow:auto}.chi{white-space:nowrap}.hbtns{margin-left:0}}
+.gdrop{border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}.gdrop.on{border-color:var(--gold);background:var(--golds)}
+.gthumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gthumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.gpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.gpage{border:1px solid var(--line);border-radius:12px;padding:8px}
+.gpimg{position:relative;line-height:0;margin-bottom:6px}.gpimg img{width:100%;border-radius:8px}
+.gpin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--gold);color:#111;font:700 11px/22px Montserrat,sans-serif;text-align:center;box-shadow:0 0 0 2px rgb(0 0 0/.4)}.gpin.old{background:#8a8577;color:#fff}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<script src="gallery-admin.js"></script>
 <script src="ccf.js"></script>
 <script src="app.js"></script>
 </body></html>
