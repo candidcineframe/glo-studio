@@ -154,6 +154,10 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .gpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.gpage{border:1px solid var(--line);border-radius:12px;padding:8px}
 .gpimg{position:relative;line-height:0;margin-bottom:6px}.gpimg img{width:100%;border-radius:8px}
 .gpin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--gold);color:#111;font:700 11px/22px Montserrat,sans-serif;text-align:center;box-shadow:0 0 0 2px rgb(0 0 0/.4)}.gpin.old{background:#8a8577;color:#fff}
+#chatpop{position:fixed;inset:0;z-index:300;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.cp-box{background:var(--card,#fff);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 60px rgb(0 0 0/.4)}
+.cp-box h2{margin:0 0 10px}.cp-list{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.cp-m{background:var(--golds);border-radius:12px;padding:10px 12px}
+.msgb .seen{margin-top:4px;opacity:.8}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -164,4 +168,5 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="ccf.js"></script>
 <script src="app.js"></script>
 <script src="studio-tools.js"></script>
+<script src="pay-tools.js"></script>
 </body></html>

@@ -137,3 +137,11 @@ Upload: `index.html`, `app.js`, `ccf.js`, `studio-tools.js`, `gallery.html`, `ga
 - **Monthly summary**: Money → Reports & export → Print monthly summary (day by day, order numbers, money received, totals).
 - **Monthly archive & clean-up** (owner): same page. Step 1 downloads the month to a file for Google Drive; step 2 removes only finished work from that month. Bring it back with Restore from file.
 - **Gallery**: film can be a Google Drive link (share it as "Anyone with the link"); clients type the time with each note. Album pages no longer reload after each note.
+
+## Version 5 – Part 1 (1 Dec 2026)
+Upload: `index.html`, `app.js`, `ccf.js`, `pay-tools.js`. No database step.
+- **Salary** (Team → Salary): new rules (basic + daily incentive, leave, late fines with free days, half days, days off worked, mistakes, cap at the incentive with warning). All rules and each person's pay/hours are under **Salary rules** (owner only). Tick "OK" on a day to approve a leave, early finish or late arrival.
+- **Upload attendance (Excel)** (owner): reads Anusha's sheet (name, then Date / In / Out), shows a check screen, then saves.
+- **Wastage → Charge to staff** (owner and Anusha): the cost goes on that person's salary.
+- **Cheques** (Money → Cheques): register, HNB cheque printing (178 × 90 mm), test print, position fine-tuning, matching to bank lines.
+- **Chat pop-ups**: every new message pops up with a sound until "Seen"; your own messages show who has seen them.

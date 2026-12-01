@@ -3,7 +3,7 @@
 window.CCF=(()=>{
 let G=null;               // helpers from app.js
 const B='co/ccf/';
-const C={settings:null,team:[],quotes:[],jobs:[],money:[],drives:[],aus:[],pay:{},exp:[],chat:[],presence:[],todo:[],notice:[],imports:[],loaded:false};
+const C={reads:[],settings:null,team:[],quotes:[],jobs:[],money:[],drives:[],aus:[],pay:{},exp:[],chat:[],presence:[],todo:[],notice:[],imports:[],loaded:false};
 const ui={tab:'home',more:false,srch:false,ch:'all',ptab:'cust',pdate:null,jf:'active',q:'',dq:'',month:null,who:null};
 let started=false;
 
@@ -31,7 +31,7 @@ function sub(coll,cb){G.Store.subscribe(B+coll,null,cb)}
 function start(api){
   G=api;if(started)return;started=true;
   sub('cfg',L=>{for(const d of L){if(d.id==='settings')C.settings=d;if(d.id==='team')C.team=d.list||[]}C.loaded=true;subPay();G.schedule()});
-  for(const c of ['jobs','drives','chat','presence'])sub(c,L=>{C[c]=L;if(c==='chat'){chatNotify();liveChat()}G.schedule()});
+  for(const c of ['jobs','drives','chat','presence','reads'])sub(c,L=>{C[c]=L;if(c==='chat'){chatNotify();liveChat()}if(c==='chat'||c==='reads')popCheck();G.schedule()});
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   if(!G.restrictedSid())for(const f of ['ccf-import-721-730.json','ccf-import-2026-11-30.json','ccf-import-wd35.json'])fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){d.file=f;C.imports.push(d);G.schedule()}}).catch(()=>{});
@@ -570,8 +570,24 @@ const myCid=()=>{const m=me();return!m?'':m.role==='owner'?'vasanth':m.id};
 function people(){const P=new Map();for(const s of (G.gloStaff()||[]))if(s.active!==false)P.set(s.role==='owner'?'vasanth':s.id,{id:s.role==='owner'?'vasanth':s.id,name:s.name,co:'GLO DIGITAL'});for(const t of team())if(t.role!=='freelancer')P.set(t.id,{id:t.id,name:t.role==='owner'?(P.get(t.id)||t).name:t.name,co:P.has(t.id)?'Both':'Candid Cine Frame'});return[...P.values()]}
 const dmCh=(a,b)=>'dm~'+[a,b].sort().join('~');
 const visible=ch=>{const id=myCid();return ch==='all'||ch.startsWith('job~')||(ch.startsWith('dm~')&&ch.split('~').includes(id))};
-const lastRead=()=>{try{return JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){return{}}};
-function markRead(ch){const L=lastRead();L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}}
+const lastRead=()=>{let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}const id=myCid(),r=(C.reads||[]).find(x=>x.id===id);if(r)for(const k in r.ch||{}){const kk=id+'|'+k;if(!L[kk]||L[kk]<r.ch[k])L[kk]=r.ch[k]}return L};
+const sharedRead=(pid,ch)=>{const r=(C.reads||[]).find(x=>x.id===pid);return r&&r.ch&&r.ch[ch]||''};
+let readT={};function pushRead(ch){const id=myCid();if(!id)return;const latest=C.chat.filter(x=>x.ch===ch).reduce((a,x)=>x.ts>a?x.ts:a,'');if(!latest||sharedRead(id,ch)>=latest)return;
+  clearTimeout(readT[ch]);readT[ch]=setTimeout(()=>{const r=(C.reads||[]).find(x=>x.id===id)||{};put('reads',id,{ch:{...(r.ch||{}),[ch]:G.nowISO()}})},800)}
+/* pop-up: every new message stays on screen until "Seen" */
+function popList(){const id=myCid();if(!id)return[];const L=lastRead();return C.chat.filter(x=>x.from!==id&&visible(x.ch)&&x.ts>(L[id+'|'+x.ch]||'')&&!(ui.tab==='chat'&&ui.ch===x.ch&&!document.hidden)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
+function beep(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=beep.c||(beep.c=new A());[0,.18].forEach((t,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=i?1046:784;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch(e){}}
+let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),el=$q('#chatpop');
+  if(!L.length){if(el)el.remove();popShown='';return}
+  const key=L[L.length-1].ts;const isNew=key!==popShown;popShown=key;
+  const lab=ch=>ch==='all'?'Whole team':ch.startsWith('dm~')?'To you':ch.startsWith('job~')?jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:'Job'}):'';
+  const h=`<div class="cp-box" role="alertdialog" aria-modal="true" aria-labelledby="cpt"><h2 id="cpt">💬 ${L.length} new message${L.length>1?'s':''}</h2><div class="cp-list">${L.slice(-6).map(x=>`<div class="cp-m"><div class="sm"><b>${esc(pname(x.from))}</b> · ${esc(lab(x.ch))} · <span class="mut">${G.fmtDT(x.ts)}</span></div><div>${esc(x.text).replace(/\n/g,'<br>')}</div></div>`).join('')}${L.length>6?`<p class="sm mut">and ${L.length-6} earlier</p>`:''}</div>
+    <div class="row end"><button class="btn" data-ca="popopen" data-v="${esc(L[L.length-1].ch)}">Open chat</button><button class="btn pri" data-ca="popseen">Seen</button></div></div>`;
+  if(el)el.innerHTML=h;else{const d=document.createElement('div');d.id='chatpop';d.innerHTML=h;document.body.appendChild(d)}
+  if(isNew)beep();}
+function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
+setInterval(()=>{if(G&&me())popCheck()},20000);
+function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
 function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.chat.filter(x=>x.ch===ch&&x.from!==myCid()&&x.ts>since).length}
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
 let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch));seenTs=mx;
@@ -579,7 +595,9 @@ let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:
   if(nw.length&&!document.hidden&&ui.tab!=='chat')G.toast('💬 '+pname(nw[nw.length-1].from)+': '+nw[nw.length-1].text.slice(0,60))}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
 function chatList(ch){const L=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(-200);markRead(ch);
-  return L.map(x=>`<div class="msgb${x.from===myCid()?' mine':''}"><div class="sm"><b>${esc(pname(x.from))}</b> <span class="mut">${G.fmtDT(x.ts)}</span></div>${esc(x.text).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="sm mut">No messages yet.</p>'}
+  const id=myCid(),to=ch=>ch==='all'||ch.startsWith('job~')?people().map(p=>p.id):ch.split('~').slice(1);
+  return L.map((x,i)=>{let seen='';if(x.from===id&&i>=L.length-30){const R=to(x.ch).filter(p=>p!==id),yes=R.filter(p=>sharedRead(p,x.ch)>=x.ts),no=R.filter(p=>!yes.includes(p));seen=`<div class="sm seen">${yes.length?'✓✓ Seen by '+yes.map(p=>esc(pname(p))).join(', '):'✓ Sent'}${no.length&&yes.length?' · <span class="mut">not yet: '+no.map(p=>esc(pname(p))).join(', ')+'</span>':no.length?' · <span class="mut">not seen yet</span>':''}</div>`}
+    return`<div class="msgb${x.from===id?' mine':''}"><div class="sm"><b>${esc(pname(x.from))}</b> <span class="mut">${G.fmtDT(x.ts)}</span></div>${esc(x.text).replace(/\n/g,'<br>')}${seen}</div>`}).join('')||'<p class="sm mut">No messages yet.</p>'}
 function sendChat(ch,inp){if(!inp||!inp.value.trim())return;const id=ch+'~'+G.uid();put('chat',id,{ch,from:myCid(),text:inp.value.trim().slice(0,2000),ts:G.nowISO()});inp.value='';markRead(ch);liveChat()}
 function liveChat(){const b=$q('#cbox');if(b){b.innerHTML=chatList(ui.ch);b.scrollTop=b.scrollHeight}const jb=$q('#jchat');if(jb&&ui.open){jb.innerHTML=chatList('job~'+ui.open);jb.scrollTop=jb.scrollHeight}}
 function vChat(){const id=myCid();if(!visible(ui.ch))ui.ch='all';
@@ -660,6 +678,7 @@ document.addEventListener('click',e=>{
     invoice:()=>invoiceFor(id),invnew:()=>invoicePick(),
     ausprint:()=>ausPrint(),
     chsel:()=>{ui.ch=v;markRead(v);G.render()},
+    popseen:()=>popSeen(),popopen:()=>{ui.ch=v;const e=$q('#chatpop');if(e)e.remove();if(location.hash!=='#chat')location.hash='chat';else G.render();setTimeout(popSeen,600)},
     csend:()=>sendChat(ui.ch,$q('#cmsg')),jsend:()=>{sendChat('job~'+id,$q('#jmsg'));setTimeout(()=>{const x=$q('#jchat');if(x)x.innerHTML=chatList('job~'+id)},150)},
     notify:()=>{if('Notification' in window)Notification.requestPermission().then(p=>G.toast(p==='granted'?'Notifications on while the app is open':'Notifications were not allowed'))},
     endday:()=>endDayModal(),

@@ -46,8 +46,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[]};
-const ARR=['orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],cheques:[]};
+const ARR=['orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','cheques'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
 let cart=newCart();
@@ -574,7 +574,7 @@ function vStock(){
     <p class="sm mut">Stock = last count + purchases − items billed − wastage.</p>`}
   else if(sb==='waste'){const L=S.moves.filter(m=>m.type==='waste'&&mkey(m.ts)===ui.month).sort((a,b)=>b.ts.localeCompare(a.ts));
     body=`${monthPick()}<div class="row" style="margin:10px 0"><button class="btn pri" data-a="waste">Log wastage</button><span class="mut">${L.length} entries · ${rs(sum(L,w=>num(w.qty)*matCost(w.mat)))} lost</span></div>
-    <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">Qty</th><th>Reason</th><th>Who</th><th>Order</th></tr></thead><tbody>${L.map(w=>`<tr><td class="nw">${fmtDT(w.ts)}</td><td>${esc(matName(w.mat))}</td><td class="r">${w.qty}</td><td>${esc(w.reason)}${w.fault==='studio'?' · <b>our mistake</b>':''}</td><td>${esc(sname(w.who))}</td><td>${esc(w.no||'')}</td></tr>`).join('')}</tbody></table>`}
+    <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">Qty</th><th>Reason</th><th>Who</th><th>Order</th>${isMgr()?'<th>Salary</th>':''}</tr></thead><tbody>${L.map(w=>`<tr><td class="nw">${fmtDT(w.ts)}</td><td>${esc(matName(w.mat))}</td><td class="r">${w.qty}</td><td>${esc(w.reason)}${w.fault==='studio'?' · <b>our mistake</b>':''}</td><td>${esc(sname(w.who))}</td><td>${esc(w.no||'')}</td>${isMgr()?`<td>${window.PAY?PAY.chargeCell(w):''}</td>`:''}</tr>`).join('')}</tbody></table>`}
   else{const L=S.moves.filter(m=>m.type==='count').sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,300);
     body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="count">New stock count</button></div><table class="stack"><thead><tr><th>Date</th><th>Item</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Gap</th><th>By</th></tr></thead><tbody>${L.map(c=>`<tr${num(c.gap)<0?' class="warn"':''}><td class="nw">${fmtD(c.ts)}</td><td>${esc(matName(c.mat))}</td><td class="r">${Math.round(num(c.expected)*10)/10}</td><td class="r">${c.qty}</td><td class="r"><b>${num(c.gap)>0?'+':''}${Math.round(num(c.gap)*10)/10}</b></td><td>${esc(sname(c.by))}</td></tr>`).join('')}</tbody></table><p class="sm mut">A negative gap means stock was used without a bill or a wastage record.</p>`}
   return`<h1>Stock</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="stock" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
@@ -617,9 +617,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['export','Reports & export']];
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['cheques','Cheques']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -797,7 +797,7 @@ function assetModal(id){
 function vTeam(){
   const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['late','Late jobs']]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:tPay,late:tLate})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),late:tLate})[ui.sub.team]()}`;
 }
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
@@ -1231,7 +1231,7 @@ function myPinModal(){
 
 /* ================= shared with ccf.js ================= */
 const API={Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
-window.GLOAPP={...API,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$};
+window.GLOAPP={...API,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
@@ -1249,7 +1249,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);
+  arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('cheques',400);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
