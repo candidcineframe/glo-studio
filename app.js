@@ -617,9 +617,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['cheques','Cheques']]:[]),['export','Reports & export']];
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -795,9 +795,9 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['late','Late jobs']]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Late jobs']]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),late:tLate})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate})[ui.sub.team]()}`;
 }
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
@@ -1157,7 +1157,7 @@ function parseSms(t){
   const amt=num(am[1]);const dir=/credit|credited|deposit|received|\bCR\b|transfer in|CEFT.*to your/i.test(t)&&!/debited|withdraw|purchase|\bDR\b/i.test(t)?'in':/debit|debited|withdraw|purchase|\bDR\b|paid|payment of/i.test(t)?'out':'in';
   const dm=t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);let date=todayK();if(dm){let y=+dm[3];if(y<100)y+=2000;date=y+'-'+pad(dm[2])+'-'+pad(dm[1])}
   const acc=BKACC().find(a=>t.includes(a.last4));
-  return{amt,dir,date,desc:t.slice(0,240),co:acc?acc.co:'',raw:t};
+  return{amt,dir,date,desc:t.slice(0,240),co:acc?acc.co:'',acct:acc?acc.last4:'',raw:t};
 }
 function addBank(list,src){let n=0;for(const e of list){if(!e||!e.amt)continue;const key=(e.date+'|'+e.amt+'|'+String(e.desc).slice(0,40)).toLowerCase();if(S.bank.some(b=>b.key===key))continue;put('bank',uid(),{...e,key,src,status:'new',ts:nowISO(),by:me?me.id:''});n++}return n}
 async function bankFile(f){
@@ -1169,7 +1169,7 @@ async function bankFile(f){
   const iD=ix('value date')>=0?ix('value date'):ix('date'),iDb=ix('debit'),iCr=ix('credit'),iDs=[ix('detail'),ix('description'),ix('particular'),ix('narration'),ix('remark')].find(i=>i>=0);
   const acc=BKACC().find(a=>JSON.stringify(rows.slice(0,hi)).includes(a.last4));
   const out=[];for(const r of rows.slice(hi+1)){if(!r)continue;const cr=num(r[iCr]),db=num(r[iDb]);if(!cr&&!db)continue;let d=r[iD];if(d instanceof Date)d=dkey(d);else{const m=String(d||'').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);d=m?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):todayK()}
-    out.push({amt:cr||db,dir:cr?'in':'out',date:d,desc:String(iDs>=0?r[iDs]:'').trim(),co:acc?acc.co:''})}
+    out.push({amt:cr||db,dir:cr?'in':'out',date:d,desc:String(iDs>=0?r[iDs]:'').trim(),co:acc?acc.co:'',acct:acc?acc.last4:''})}
   toast(addBank(out,'statement')+' new lines added');
 }
 const BCAT=[['gdorder','GLO DIGITAL customer (order)'],['ccfjob','Candid Cine Frame customer (job)'],['between','Moved between the companies'],['owner','Owner put in / took out'],['loan','Loan, card bill or bank charge'],['expense','Expense / supplier'],['other','Other']];

@@ -145,3 +145,8 @@ Upload: `index.html`, `app.js`, `ccf.js`, `pay-tools.js`. No database step.
 - **Wastage → Charge to staff** (owner and Anusha): the cost goes on that person's salary.
 - **Cheques** (Money → Cheques): register, HNB cheque printing (178 × 90 mm), test print, position fine-tuning, matching to bank lines.
 - **Chat pop-ups**: every new message pops up with a sound until "Seen"; your own messages show who has seen them.
+
+## Version 5 – Part 2 (1 Dec 2026)
+Upload: `index.html`, `app.js`, `pay-tools.js`, `hr-tools.js`. No database step.
+- **Team → Staff files** (owner & accounts): each person's details (NIC, address, joined date, EPF number, bank…), letters on the letterhead (appointment, confirmation, warning, staff rules & culture), **EPF / ETF** monthly sheets for Form C and Form R4 with a "write cheque" button, and editable letter wording (owner).
+- **Money → Statements**: a statement for each bank account with running balance, search and dates. Add BOC / Commercial or more accounts under **Accounts**.
