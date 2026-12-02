@@ -4,6 +4,7 @@ window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
 const VERSION='v7.1 · 2 Dec 2026';
 const NEWS=[
+  {en:'Passport/NIC for many people on one bill: send ONE form link. Each person fills it in turn (Person 1 of 3, 2 of 3…). Each person gets their own reference number. Use + / − to change the number of people.',ta:'ஒரே bill-இல் பலருக்கு Passport/NIC: ஒரே form link அனுப்பவும். ஒவ்வொருவரும் மாறி மாறி நிரப்பலாம் (Person 1 of 3…). ஒவ்வொருவருக்கும் தனி reference எண். ஆட்கள் எண்ணிக்கையை + / − மூலம் மாற்றலாம்.'},
   {en:'Counter: tap 🧰 Counter tools for cash out, spends and supplier bills, stock in, adding a supplier, and adding items or changing prices. It saves straight away and the owner gets a message.',ta:'Counter: 🧰 Counter tools அழுத்தவும் — Cash out, செலவு / supplier bill, stock in, புதிய supplier, புதிய item சேர்த்தல், விலை மாற்றம். உடனே சேமிக்கப்படும்; owner-க்கு message போகும்.'},
   {en:'Chat: tap the 💬 button (bottom right). The chat opens on the side and stays open while you work. Tick ⚠️ Important for a message that must be seen.',ta:'Chat: கீழே வலதுபுறம் 💬 அழுத்தவும். வேலை செய்யும்போதே பக்கத்தில் திறந்திருக்கும். அவசரச் செய்திக்கு ⚠️ Important டிக் செய்யவும்.'},
   {en:'Chat: send a photo or screenshot with 📷, or paste it (Command/Ctrl + V).',ta:'Chat: 📷 மூலம் புகைப்படம்/ஸ்கிரீன்ஷாட் அனுப்பலாம், அல்லது ஒட்டலாம் (Command/Ctrl + V).'},

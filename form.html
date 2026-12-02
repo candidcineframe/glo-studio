@@ -27,7 +27,7 @@ button:disabled{opacity:.5}.ok{background:var(--golds);border-color:var(--gold);
   <p class="mut" id="ono"></p>
   <p>Please type your details exactly as they should appear on the government application. Check the spelling before sending.</p>
   <form id="f" class="card"></form>
-  <div id="done" class="card ok hide"><h1>Thank you ✓</h1><p>Your details reached the studio. You can close this page.</p></div>
+  <div id="done" class="card ok hide"><h1>Thank you ✓</h1><p id="dmsg">Your details reached the studio. You can close this page.</p><button id="again" class="hide" type="button">Fill for the next person</button></div>
   <p class="mut" style="font-size:13px;margin-top:20px">Your details are used only to submit this application and are deleted from our system once it is done. · GLO Digital Studio, 118A Galle Road, Wellawatte, Colombo 06</p>
 </main>
 <script src="config.js"></script>
@@ -64,12 +64,16 @@ const child=f.querySelector('[name=child]');
 if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});
 const C=window.GLO_CONFIG||{};
 if(!tok||!C.supabaseUrl){document.getElementById('msg').textContent='This link is not complete. Please ask the studio to send it again.';document.getElementById('go').disabled=true}
+const ppl=Math.max(1,Math.min(20,parseInt(P.get('p')||'1')||1));let sent=0;
+const pTag=()=>{if(ppl>1)document.getElementById('ono').textContent=(P.get('n')?'Bill '+P.get('n')+' · ':'')+`${ppl} people — fill this form once for each person · Person ${sent+1} of ${ppl}`};pTag();
+document.getElementById('again').onclick=()=>{f.reset();if(child)child.onchange();const b=document.getElementById('go');b.disabled=false;b.textContent='Send to studio';document.getElementById('msg').textContent='';f.classList.remove('hide');document.getElementById('done').classList.add('hide');pTag();scrollTo(0,0)};
 f.onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';
   const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());
   try{const sb=supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false}});
     const {error}=await sb.from('forms').insert({token:tok,data});if(error)throw error;
-    f.classList.add('hide');document.getElementById('done').classList.remove('hide');}
+    sent++;f.classList.add('hide');document.getElementById('done').classList.remove('hide');
+    if(ppl>1){document.getElementById('dmsg').textContent=sent>=ppl?`All ${ppl} people sent. Thank you! You can close this page.`:`Person ${sent} of ${ppl} sent. Now fill it for the next person.`;document.getElementById('again').classList.toggle('hide',sent>=ppl)}}
   catch(err){document.getElementById('msg').textContent='Could not send. This link may have expired or already been used — please contact the studio on WhatsApp 077 696 0118.';b.disabled=false;b.textContent='Try again'}
 };
 </script>
