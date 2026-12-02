@@ -12,6 +12,8 @@ const DEF={name:'CANDID CINE FRAME',legal:'GLO STUDIO (Pvt) Ltd',tag:'Photograph
   advance:{type:'fixed',amt:50000,pct:50},extraSheet:1000,balanceDays:14,videoDays:60,albumDays:60,selectionRemind:14,
   rates:{full:15000,half:7500,p30:7500,p100:10000,sheet:400,sheetMini:300,editSilver:5000,editGold:10000,selection:5000},
   packages:[],notes:'',invoiceFloor:221,invoiceBank:''};
+const ALBUMS=[['Album 12×28 + binding (15 sheets)',52500],['Album box (12×28)',5000],['Album extra page 12×28',2500],['Album 10×24 + binding (15 sheets)',48000],['Album box (10×24)',5000],['Album extra page 10×24',2200],['Album 8×20 + binding (15 sheets)',40000],['Album box (8×20)',5000],['Album extra page 8×20',1800],['Mini album 5×12 + binding (15 sheets)',15000],['Mini album extra page 5×12',1000],['Book album + binding (20 sheets)',50000],['Book album extra page',2000]];
+const albumList=()=>set().albumPrices||ALBUMS;
 const set=()=>{const s=C.settings||{};return{...DEF,...s,advance:{...DEF.advance,...(s.advance||{})},rates:{...DEF.rates,...(s.rates||{})},packages:s.packages||[]}};
 const team=()=>(C.team||[]).filter(t=>t.active!==false);
 const tname=id=>{if(!id)return'';if(id==='client')return'Client (gallery)';const t=(C.team||[]).find(x=>x.id===id);return t?t.name:id};
@@ -71,10 +73,11 @@ function invEdit(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;if(!canInv()
   const draw=()=>{$q('#ivl').innerHTML=L.map((x,i)=>`<tr><td><input data-il="${i}" data-f="desc" value="${esc(x.desc)}" placeholder="Description"${x.pkg?' style="font-weight:700"':''}></td><td><input data-il="${i}" data-f="qty" inputmode="decimal" value="${esc(x.qty)}" style="width:64px"></td><td><input data-il="${i}" data-f="rate" inputmode="decimal" value="${esc(x.rate)}" style="width:110px" placeholder="0"></td><td><input data-il="${i}" data-f="disc" inputmode="decimal" value="${esc(x.disc)}" style="width:96px" placeholder="0"></td><td class="r nw" id="ilt${i}">${rs(lineT(x))}</td><td>${x.pkg?'':`<button class="btn sm" data-ca="ildel" data-v="${i}" aria-label="Remove line">×</button>`}</td></tr>`).join('');tot()};
   G.modal(`<h2>Invoice · ${esc(jobLabel(j))}</h2><p class="sm mut">Change anything for this client: description, quantity, rate, discount. Add or remove lines. Your saved packages stay the same.</p>
   <div style="overflow:auto"><table class="ivt"><thead><tr><th>Description</th><th>Qty</th><th>Rate (Rs.)</th><th>Discount (Rs.)</th><th class="r">Amount</th><th></th></tr></thead><tbody id="ivl"></tbody></table></div>
-  <div class="row" style="flex-wrap:wrap;margin:8px 0">${PRE.map((x,i)=>`<button class="btn sm" data-ca="iladd" data-v="${i}">+ ${esc(x[0])}</button>`).join('')}</div>
+  <div class="row" style="flex-wrap:wrap;margin:8px 0">${PRE.map((x,i)=>`<button class="btn sm" data-ca="iladd" data-v="${i}">+ ${esc(x[0])}</button>`).join('')}<select id="ilalb" style="max-width:260px" aria-label="Add album"><option value="">+ Album / box / extra page…</option>${albumList().map((x,i)=>`<option value="${i}">${esc(x[0])} · ${rs(x[1])}</option>`).join('')}</select></div>
   <div class="g2"><label>Discount on the whole invoice (Rs.)<input id="ivd" inputmode="decimal" value="${esc(num(m0.disc)||'')}" placeholder="0"></label><label>Note on the invoice<input id="ivn" value="${esc(m0.invNote||'')}" placeholder="e.g. Special price for the family"></label></div>
   <div class="hint" id="ivt"></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ivgo">Save invoice</button></div>`);
   draw();const sh=$q('#sheet');
+  $q('#ilalb').onchange=e=>{const x=albumList()[+e.target.value];e.target.value='';if(!x)return;L.push({desc:x[0],qty:1,rate:x[1],disc:''});draw()};
   sh.oninput=e=>{const t=e.target;if(t.dataset.il!=null){L[+t.dataset.il][t.dataset.f]=t.value;tot()}if(t.id==='ivd')tot()};
   sh.onclick=e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=b.dataset.ca;if(a!=='iladd'&&a!=='ildel')return;e.stopPropagation();if(a==='iladd'){const x=PRE[+b.dataset.v];L.push({desc:x[0]==='Other item'?'':x[0],qty:1,rate:x[1]||'',disc:''})}else L.splice(+b.dataset.v,1);draw();const ins=document.querySelectorAll('#ivl input[data-f="desc"]');if(a==='iladd'&&ins.length)ins[ins.length-1].focus()};
   $q('#ivgo').onclick=()=>{const m=money(j)||m0,pk=L[0];const ex=L.slice(1).filter(x=>String(x.desc).trim()||num(x.rate)).map(x=>({desc:String(x.desc).trim()||'Extra',qty:num(x.qty)||1,rate:num(x.rate),disc:num(x.disc),amt:lineT({...x,qty:num(x.qty)||1})}));
@@ -357,13 +360,14 @@ function quoteForm(id){
   <label>Package<select id="qk"><option value="">Custom</option>${P.map(p=>`<option value="${esc(p.id)}"${q.pkg===p.id?' selected':''}>${esc(p.name)} · ${rs(p.price)}</option>`).join('')}</select></label><label>Package price (Rs.)<input id="qp" inputmode="decimal" value="${esc(q.price??'')}"></label></div>
   <label>What's included for this client <span class="sm mut">(one per line — change or add freely; your saved package stays the same)</span><textarea id="qin" rows="5">${esc(q.incl??((pkgById(q.pkg)||{}).includes||''))}</textarea></label>
   <h3>Events</h3><div id="qe"></div><button class="btn sm" data-ca="qadde">+ Event</button>
-  <h3>Extras</h3><div id="qi"></div><button class="btn sm" data-ca="qaddi">+ Extra</button>
+  <h3>Extras</h3><div id="qi"></div><div class="row"><button class="btn sm" data-ca="qaddi">+ Extra</button><select id="qalb" style="max-width:260px" aria-label="Add album"><option value="">+ Album / box / extra page…</option>${albumList().map((x,i)=>`<option value="${i}">${esc(x[0])} · ${rs(x[1])}</option>`).join('')}</select></div>
   <div class="g3" style="margin-top:10px"><label>Discount (Rs.)<input id="qd" inputmode="decimal" value="${esc(q.disc||'')}"></label><label>Advance<select id="qat"><option value="fixed"${(q.advance||{}).type!=='pct'?' selected':''}>Fixed amount</option><option value="pct"${(q.advance||{}).type==='pct'?' selected':''}>Percentage</option></select></label><label>Advance Rs. / %<input id="qav" inputmode="decimal" value="${esc((q.advance||{}).type==='pct'?q.advance.pct:(q.advance||{}).amt)}"></label></div>
   <label>Notes on the quotation<textarea id="qn">${esc(q.notes||'')}</textarea></label><div class="hint" id="qtot"></div>
   <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="qgo">Save quotation</button></div>`);
   draw();
   const sh=$q('#sheet');
   $q('#qk').onchange=()=>{const p=pkgById($q('#qk').value);if(p){$q('#qp').value=p.price;$q('#qin').value=p.includes||''}tot()};
+  $q('#qalb').onchange=e=>{const x=albumList()[+e.target.value];e.target.value='';if(!x)return;I.push({name:x[0],qty:1,rate:x[1],amt:x[1]});draw();tot()};
   $q('#qat').onchange=()=>{$q('#qav').value=$q('#qat').value==='pct'?set().advance.pct:set().advance.amt;tot()};
   sh.oninput=e=>{const t=e.target;if(t.dataset.qe!=null)E[+t.dataset.qe][t.dataset.f]=t.value;if(t.dataset.qi!=null){const x=I[+t.dataset.qi];x[t.dataset.f]=t.dataset.f==='name'?t.value:t.value;if(x.qty==null)x.qty=1;if(x.rate==null)x.rate=x.amt;x.amt=num(x.qty)*num(x.rate);const sp=t.parentNode.querySelector('span.sm');if(sp)sp.textContent=rs(x.amt)}tot()};
   sh.onclick=e=>{const b=e.target.closest('[data-ca]');if(!b||!['qadde','qaddi','qrmi'].includes(b.dataset.ca))return;e.stopPropagation();if(b.dataset.ca==='qadde')E.push({date:'',name:'',venue:''});if(b.dataset.ca==='qaddi')I.push({name:'',amt:''});if(b.dataset.ca==='qrmi')I.splice(+b.dataset.v,1);draw()};
