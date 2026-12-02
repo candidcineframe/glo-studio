@@ -480,10 +480,11 @@ function vJobs(){
   L=L.filter(fil).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const chips=[['todo','To do'],['waiting','Waiting'],['ready','Ready'],['late','Late'],['soon','Due soon'],['apps','Applications'],['all','All open']];
   const oc=S.cashouts.filter(c=>c.status==='open');
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${T('Jobs')}</h1><span class="sp"></span><label class="ck"><input type="checkbox" data-a="mine" ${ui.jmine?'checked':''}> ${T('Only mine')}</label><button class="btn sm" data-a="waste">${T('Log wastage / redo')}</button>${(()=>{const sc=mySckSect();const n=sc?sckDue(sc).length:0;return n?`<button class="btn sm pri" data-a="sckopen" data-v="${sc}">📦 ${T('Stock check')} (${n})</button>`:''})()}</div>
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${T('Jobs')}</h1><span class="sp"></span><label class="ck"><input type="checkbox" data-a="mine" ${ui.jmine?'checked':''}> ${T('Only mine')}</label><button class="btn sm" data-a="waste">${T('Log wastage / redo')}</button>${(()=>{const sc=mySckSect();const n=sc?sckDue(sc).length:0;return n?`<button class="btn sm pri" data-a="sckopen" data-v="${sc}">📦 ${T('Stock check')} (${n})</button>`:''})()}${['frame','photo','design'].includes(mySect)?`<button class="btn sm" data-a="fcol">🖼 ${T('Frames collected')}</button>`:''}</div>
   <div class="jleg sm"><span><i style="background:light-dark(#9db3c4,#5f7686)"></i>${T('Not started')}</span><span><i style="background:light-dark(#f2c200,#d9b300)"></i>${T('In progress')}</span><span><i style="background:var(--amb)"></i>${T('Due soon / waiting')}</span><span><i style="background:var(--red)"></i>${T('Late')}</span><span><i style="background:var(--grn)"></i>${T('Ready / done')}</span></div>
   ${oc.length?`<div class="card" style="margin-bottom:12px;background:var(--ambb)"><b>Open cash outs</b>${oc.map(c=>`<div class="row sm"><span>${fmtDT(c.ts)} · ${rs(c.amt)} → ${esc(sname(c.to))} · ${esc(c.purpose)}</span><span class="sp"></span><button class="btn sm" data-a="settle" data-id="${esc(c.id)}">Close</button></div>`).join('')}</div>`:''}
   ${schips}<div class="sub">${chips.map(c=>`<button class="tab${f===c[0]?' on':''}" data-a="jf" data-v="${c[0]}">${esc(T(c[1]))}</button>`).join('')}</div>
+  ${ui.hsel&&ui.hsel.size?`<div class="appbox" style="margin-bottom:10px"><b>${ui.hsel.size} ${T('ready orders selected')}</b> <button class="btn sm ok" data-a="hmany">${T('Hand over together')}</button> <button class="lnk" data-a="hclr">${T('Clear')}</button></div>`:''}
   ${L.length?`<div class="jobs">${L.map(jobCard).join('')}</div>`:'<div class="empty">Nothing here right now.</div>'}`;
 }
 function appBlock(o){
@@ -514,6 +515,7 @@ function jobCard(o){
   if(s==='selection')A.push(['selected','Customer selected']);
   if(['new','progress','approval','supplier'].includes(s))A.push(['ready',T('Mark as ready')]);
   if(s==='ready')A.push(['deliver',T('Hand over to customer')]);
+  if(s==='new'&&o.assignee===me.id&&!o.accepted){const k=A.findIndex(x=>x[0]==='progress');if(k>=0)A.splice(k,1);A.unshift(['oacc','✓ '+T('Accept')])}
   return`<article class="job s-${s} ${u}"><div class="top"><b>${esc(o.no)}</b><span class="pill p-${s}">${SLBL[s]}</span></div>
   <div class="due">${dueTxt}</div>
   <div>${o.lines.map(l=>`${esc(l.name)}${l.qty>1?' ×'+l.qty:''}`).join(', ')}</div>
@@ -522,7 +524,7 @@ function jobCard(o){
   ${appBlock(o)}
   <div class="sm mut">${o.walkin?'Walk-in':esc(o.name||o.phone)}${oBal(o)>0?` · <b style="color:var(--gold)">${T('Balance')} ${rs(oBal(o))}</b>`:''}</div>
   <div class="row"><select data-asg="${esc(o.id)}" aria-label="Assigned to" style="flex:1;min-height:36px;font-size:14px">${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant').map(x=>`<option value="${esc(x.id)}"${o.assignee===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
-  <div class="row">${A.map(a=>`<button class="btn sm ${a[0]==='progress'?'jb-start':a[0]==='ready'||a[0]==='deliver'?'jb-next':''}" data-a="st" data-id="${esc(o.id)}" data-s="${a[0]}">${esc(a[1])}</button>`).join('')}${s!=='ready'&&s!=='selection'?`<button class="btn sm" data-a="delay" data-id="${esc(o.id)}">${T('Delay…')}</button>`:''}<button class="lnk" data-a="order" data-id="${esc(o.id)}">${T('Details')}</button></div></article>`;
+  <div class="row">${s==='ready'?`<label class="ck sm"><input type="checkbox" data-a="hsel" data-id="${esc(o.id)}" ${(ui.hsel||new Set()).has(o.id)?'checked':''}> ${T('select')}</label>`:''}${A.map(a=>a[0]==='oacc'?`<button class="btn sm pri" data-a="oacc" data-id="${esc(o.id)}">${esc(a[1])}</button>`:`<button class="btn sm ${a[0]==='progress'?'jb-start':a[0]==='ready'||a[0]==='deliver'?'jb-next':''}" data-a="st" data-id="${esc(o.id)}" data-s="${a[0]}">${esc(a[1])}</button>`).join('')}${s!=='ready'&&s!=='selection'?`<button class="btn sm" data-a="delay" data-id="${esc(o.id)}">${T('Delay…')}</button>`:''}<button class="lnk" data-a="order" data-id="${esc(o.id)}">${T('Details')}</button></div></article>`;
 }
 function upd(o,ch,logS,note){const n={...o,...ch,log:[...(o.log||[]),{ts:nowISO(),s:logS||ch.status||o.status,by:me.id,note:note||''}]};put('orders',o.id,n);return n}
 function setStatus(id,s){
@@ -632,8 +634,8 @@ function count1202(){
 /* ---- counter tools + owner notifications ---- */
 function tellOwner(t){if(!me||isOwner()||!window.CCF||!CCF.notifyOwner)return;CCF.notifyOwner('🔔 '+me.name+': '+t)}
 function watchPut(coll,was,d){if(was||!d||!me||isOwner())return;
-  if(coll==='expenses'&&!d.cashout)tellOwner(`added a bill/expense · ${supName(d.sup)||d.cat||''} · ${rs(d.amt)}${d.status==='paid'?' paid from '+(d.from||''):' (credit)'}${d.note?' · '+d.note:''}`);
-  if(coll==='moves'&&d.type==='buy')tellOwner(`stock in · ${matName(d.mat)} × ${d.qty}${d.cost?' @ '+rs(d.cost):''}${supName(d.sup)?' from '+supName(d.sup):''}`);
+  if(coll==='expenses'&&!d.cashout)tellOwner(`added a bill/expense${d.ai?' (AI paste)':''} · ${supName(d.sup)||d.cat||''} · ${rs(d.amt)}${d.status==='paid'?' paid from '+(d.from||''):' (credit)'}${d.note?' · '+d.note:''}`);
+  if(coll==='moves'&&d.type==='buy'&&!d.collect&&!d.bill)tellOwner(`stock in · ${matName(d.mat)} × ${d.qty}${d.cost?' @ '+rs(d.cost):''}${supName(d.sup)?' from '+supName(d.sup):''}`);
   if(coll==='cashouts')tellOwner(`cash out ${rs(d.amt)} to ${sname(d.to)} · ${d.purpose||''}`)}
 function counterTools(){
   modal(`<h2>🧰 ${T('Counter tools')}</h2><div class="ctg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
@@ -643,7 +645,9 @@ function counterTools(){
   <button class="btn big" data-a="ctitems">🏷 ${T('Items & prices')}</button>
   <button class="btn big" data-a="ctsup">🏪 ${T('Add supplier')}</button>
   <button class="btn big" data-a="sckopen" data-v="counter">📦 ${T('Stock check')}</button>
-  <button class="btn big" data-a="ctccf">📸 Candid Cine Frame</button></div>
+  <button class="btn big" data-a="ctccf">📸 Candid Cine Frame</button>
+  <button class="btn big" data-a="fcol">🖼 ${T('Frames collected')}</button>
+  <button class="btn big" data-a="billpaste">📋 ${T('Supplier bill from AI')}</button></div>
   <p class="sm mut">${T('Everything here saves straight away. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`)}
 function itemsModal(q){q=q||'';const G=groups(),qq=q.toLowerCase(),L=items().filter(i=>!i.hidden&&(!qq||(i.name+' '+(i.tn||'')).toLowerCase().includes(qq))).slice(0,60);
   modal(`<h2>🏷 ${T('Items & prices')}</h2><input id="imq" type="search" placeholder="${T('Find item')}" value="${esc(q)}" aria-label="Find item">
@@ -708,14 +712,87 @@ setInterval(sckRemind,5*60e3);setTimeout(sckRemind,90e3);
 /* ---- Candid Cine Frame bookings & payments at the GLO counter ---- */
 function ccfCounter(q){if(!window.CCF||!CCF.counterJobs)return toast('Candid Cine Frame is not loaded');q=q||'';const L=CCF.counterJobs(q).slice(0,25);
   modal(`<h2>📸 Candid Cine Frame</h2><p class="sm mut">${T('When the Candid Cine Frame team is out, take the booking or payment here. The customer gets a Candid Cine Frame receipt. Cash stays in this drawer and shows separately on the day report.')}</p>
-  <div class="row"><button class="btn pri" data-a="ccfnew">+ ${T('New booking')}</button><input id="ccq" type="search" placeholder="${T('Find booking: name, phone, job no.')}" value="${esc(q)}" style="flex:1"></div>
+  <div class="row"><button class="btn pri" data-a="ccfnew">+ ${T('New booking')}</button><button class="btn" data-a="ccfai">📋 ${T('Paste from AI')}</button><input id="ccq" type="search" placeholder="${T('Find booking: name, phone, job no.')}" value="${esc(q)}" style="flex:1"></div>
   <div style="max-height:50vh;overflow:auto;margin-top:8px">${L.map(x=>`<div class="row sm" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(x.label)}</b> · ${esc(x.date||'')} · ${esc(x.phone||'')}<br><span class="mut">Total ${rs(x.total)} · paid ${rs(x.paid)} · <b>balance ${rs(x.bal)}</b></span></span><button class="btn sm ok" data-a="ccfpay" data-id="${esc(x.id)}">${T('Take payment')}</button></div>`).join('')||`<p class="mut">${T('No booking found')}</p>`}</div>
   <div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`);
   let tm;$('#ccq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{ccfCounter(e.target.value);const x=$('#ccq');x.focus();x.setSelectionRange(x.value.length,x.value.length)},350)}}
+
+/* ---- supplier bills from AI paste + frames collected + bill vs collected ---- */
+const billAiPrompt=()=>`You help GLO DIGITAL photo studio (Colombo) enter supplier bills into their software.
+Read the bill photo I give you and reply with ONLY one JSON object, no other text:
+{
+  "supplier": "shop name on the bill",
+  "date": "YYYY-MM-DD",
+  "invoiceNo": "",
+  "total": 0,
+  "paid": true or false (true only if the bill says cash / paid),
+  "lines": [{"item":"what it is, e.g. Glass frame 8x12 / Photo paper 4x6 100pcs / Epson 057 ink Black","size":"8x12","qty":0,"rate":0,"amount":0}]
+}
+Copy numbers exactly as written, without commas or "Rs". For paper packs, qty = number of packs and say the pack size in "item". Never invent lines.`;
+function billAiCopy(){const t=billAiPrompt();try{navigator.clipboard.writeText(t);toast('Instructions copied. Paste them into ChatGPT or Claude with the bill photo.')}catch(e){modal(`<h2>Copy these instructions</h2><textarea rows="14" style="width:100%">${esc(t)}</textarea><div class="row end"><button class="btn" data-a="close">Close</button></div>`)}}
+const aiJSON=txt=>{txt=String(txt||'').replace(/```(json)?/gi,'');const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(txt.slice(a,b+1))}catch(e){try{return JSON.parse(txt.slice(a,b+1).replace(/,\s*([}\]])/g,'$1').replace(/[“”]/g,'"'))}catch(e2){return null}}};
+const supFind=n=>{n=String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!n)return null;return(S.cfg.suppliers||[]).find(s=>{const k=String(s.name).toLowerCase().replace(/[^a-z0-9]/g,'');return k&&(k===n||n.includes(k)||k.includes(n))})};
+const matGuess=l=>{const M=S.cfg.materials||[];const t=nmKey((l.item||'')+' '+(l.size||''));let best=null,score=0;for(const m of M){const k=nmKey(m.name);const sz=(m.name.match(/(\d+)\s*[×x]\s*(\d+)/)||[]);const szk=sz.length?nmKey(sz[0]):'';let sc=0;if(t.includes(k))sc=10;else{if(szk&&t.includes(szk))sc+=4;for(const w of ['glass','duro','fancy','light','plastic','wood','paper','ink','envelope','album','a4','black','cyan','magenta','yellow'])if(k.includes(w)&&t.includes(w))sc+=3}if(sc>score){score=sc;best=m}}return score>=7?best:null};
+function billPaste(){modal(`<h2>📋 Supplier bill from AI</h2><p class="sm mut">1. Tap <b>🤖 Copy instructions for AI</b>, paste them into ChatGPT / Claude and add the bill photo.<br>2. Copy the AI answer and paste it here.</p>
+  <div class="row"><button class="btn" data-a="billaicopy">🤖 Copy instructions for AI</button></div><textarea id="bpx" rows="9" style="width:100%;margin-top:8px" placeholder='{"supplier":"Samanala", ...}'></textarea>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="bpgo">Check the bill</button></div>`);
+  $('#bpgo').onclick=()=>{const d=aiJSON($('#bpx').value);if(!d||!Array.isArray(d.lines))return toast('Could not read that. Paste the AI answer (the part with { … }).');billReview(d)}}
+function billReview(d){const sup=supFind(d.supplier),M=S.cfg.materials||[],mk=mkey(d.date||todayK());
+  const L=d.lines.map(l=>{const m=matGuess(l);const qty=num(l.qty)||1,rate=num(l.rate)||(num(l.amount)/qty)||0;const col=m&&sup&&S.moves.some(x=>x.type==='buy'&&x.collect&&x.mat===m.id&&x.sup===sup.id&&mkey(x.ts)===mk);return{...l,qty,rate,mat:m?m.id:'',stock:!!m&&!col,col}});
+  const sum0=sum(L,l=>l.qty*l.rate),cats=set().expCats,cat=cats.find(c=>/frame/i.test(c)&&L.some(l=>/frame/i.test(l.item)))||cats.find(c=>/paper|ink/i.test(c)&&L.some(l=>/paper|ink/i.test(l.item)))||cats[0];
+  modal(`<h2>Check the bill</h2><div class="g2"><label>Supplier<select id="brs">${sup?'':`<option value="__new">+ New: ${esc(d.supplier||'')}</option>`}${(S.cfg.suppliers||[]).map(s=>`<option value="${esc(s.id)}"${sup&&sup.id===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label><label>Date<input id="brd" type="date" value="${esc(d.date||todayK())}"></label><label>Bill no.<input id="bri" value="${esc(d.invoiceNo||'')}"></label><label>Category<select id="brc">${cats.map(c=>`<option${c===cat?' selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+  <div style="max-height:40vh;overflow:auto;margin-top:8px"><table><thead><tr><th>Line on the bill</th><th class="r">Qty</th><th class="r">Rate</th><th>Stock item</th><th>Add to stock</th></tr></thead><tbody>${L.map((l,i)=>`<tr><td>${esc(l.item||'')}${l.size?' '+esc(l.size):''}</td><td class="r"><input data-bq="${i}" value="${l.qty}" style="width:60px" inputmode="decimal"></td><td class="r"><input data-br="${i}" value="${l.rate}" style="width:80px" inputmode="decimal"></td><td><select data-bm="${i}"><option value="">— not stock —</option>${M.map(m=>`<option value="${esc(m.id)}"${l.mat===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select></td><td><input type="checkbox" data-bs="${i}" ${l.stock?'checked':''}>${l.col?' <span class="sm mut">already added when collected</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sm" id="brt"></p><div class="g2"><label>Status<select id="brst"><option value="unpaid"${d.paid?'':' selected'}>Not paid yet (credit)</option><option value="paid"${d.paid?' selected':''}>Paid now</option></select></label><label>Paid from<select id="brp"><option>Cash drawer</option><option>Bank</option><option>Owner</option></select></label><label style="grid-column:1/-1">Photo of the bill (keep a clean image)<input id="brf" type="file" accept="image/*,application/pdf"></label></div>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="brgo">Save bill</button></div>`);
+  const tot=()=>{const t=L.reduce((a,l,i)=>a+num($(`[data-bq="${i}"]`).value)*num($(`[data-br="${i}"]`).value),0);$('#brt').innerHTML=`Lines total <b>${rs(t)}</b>${num(d.total)&&Math.abs(num(d.total)-t)>1?` · bill says <b style="color:var(--red)">${rs(d.total)}</b>, please check`:''}`};tot();
+  $('#sheet').oninput=tot;
+  $('#brgo').onclick=async()=>{let sid=$('#brs').value;if(sid==='__new'){sid='s'+uid();put('cfg','suppliers',{list:[...(S.cfg.suppliers||[]),{id:sid,name:d.supplier||'New supplier',frame:/frame/i.test(d.supplier||'')}]})}
+    let files=[];const f=$('#brf').files[0];if(f){$('#brgo').disabled=true;$('#brgo').textContent='Saving…';try{files=[await Store.upload(f)]}catch(e){toast(e.message);$('#brgo').disabled=false;$('#brgo').textContent='Save bill';return}}
+    const lines=L.map((l,i)=>({item:(l.item||'')+(l.size&&!String(l.item||'').includes(l.size)?' '+l.size:''),qty:num($(`[data-bq="${i}"]`).value),rate:num($(`[data-br="${i}"]`).value),mat:$(`[data-bm="${i}"]`).value||null,stock:$(`[data-bs="${i}"]`).checked}));
+    const amt=sum(lines,l=>l.qty*l.rate),paid=$('#brst').value==='paid',eid=uid(),date=$('#brd').value||todayK();
+    put('expenses',eid,{company:CO,paidBy:CO,date,ts:nowISO(),sup:sid,invNo:$('#bri').value.trim(),cat:$('#brc').value,amt,status:paid?'paid':'unpaid',from:paid?$('#brp').value:'',note:'From AI paste',files,lines,by:me.id,ai:true});
+    let n=0;for(const l of lines)if(l.stock&&l.mat&&l.qty>0){put('moves',uid(),{type:'buy',mat:l.mat,qty:l.qty,cost:l.rate,sup:sid,bill:eid,by:me.id,ts:nowISO()});n++}
+    const costs={};for(const l of lines)if(l.mat&&l.rate)costs[l.mat]=l.rate;if(Object.keys(costs).length)put('cfg','materials',{list:(S.cfg.materials||[]).map(m=>costs[m.id]?{...m,cost:costs[m.id]}:m)});
+    closeModal();toast(`Bill saved · ${rs(amt)}${n?` · ${n} stock lines added`:''}`)}}
+function framesCollected(){const sups=(S.cfg.suppliers||[]).filter(s=>s.frame).concat((S.cfg.suppliers||[]).filter(s=>!s.frame));const M=(S.cfg.materials||[]).filter(m=>/frame/i.test(m.name));let R=[{mat:'',text:'',qty:1,stock:true}];
+  const draw=()=>{$('#fcl').innerHTML=R.map((r,i)=>`<div class="row" style="flex-wrap:wrap;margin-bottom:6px"><select data-fm="${i}" style="flex:2 1 180px"><option value="">Other (type)</option>${M.map(m=>`<option value="${esc(m.id)}"${r.mat===m.id?' selected':''}>${esc(m.name)}</option>`).join('')}</select>${r.mat?'':`<input data-ft="${i}" value="${esc(r.text)}" placeholder="e.g. 16×24 frame for order GD-0150" style="flex:2 1 160px">`}<input data-fq="${i}" value="${r.qty}" inputmode="numeric" style="width:60px" aria-label="Quantity"><label class="ck"><input type="checkbox" data-fs="${i}" ${r.stock?'checked':''}> for shelf</label><button class="btn sm" data-fx="${i}" aria-label="Remove">×</button></div>`).join('')};
+  modal(`<h2>🖼 ${T('Frames collected')}</h2><p class="sm mut">${T('Record frames you brought from the supplier today. No bill needed. At month end the app compares this with the supplier bill.')}</p><label>${T('Supplier')}<select id="fcs">${sups.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><div id="fcl" style="margin-top:8px"></div><button class="btn sm" id="fcadd">+ ${T('Add line')}</button><label>${T('Note')}<input id="fcn" placeholder="e.g. 4 frames for customer orders"></label><div class="row end"><button class="btn" data-a="close">${T('Cancel')}</button><button class="btn pri" id="fcgo">${T('Save')}</button></div>`);draw();
+  $('#fcl').onchange=$('#fcl').oninput=e=>{const t=e.target;if(t.dataset.fm!=null){R[+t.dataset.fm].mat=t.value;draw()}if(t.dataset.ft!=null)R[+t.dataset.ft].text=t.value;if(t.dataset.fq!=null)R[+t.dataset.fq].qty=num(t.value);if(t.dataset.fs!=null)R[+t.dataset.fs].stock=t.checked};
+  $('#fcl').onclick=e=>{const x=e.target.dataset.fx;if(x!=null){R.splice(+x,1);if(!R.length)R.push({mat:'',text:'',qty:1,stock:true});draw()}};
+  $('#fcadd').onclick=()=>{R.push({mat:'',text:'',qty:1,stock:true});draw()};
+  $('#fcgo').onclick=()=>{const sup=$('#fcs').value,L=R.filter(r=>(r.mat||r.text)&&r.qty>0);if(!L.length)return toast(T('Add at least one frame'));const ts=nowISO(),cid=uid();
+    put('moves',cid,{type:'collect',sup,lines:L.map(r=>({mat:r.mat||null,text:r.mat?matName(r.mat):r.text,qty:r.qty,stock:!!(r.mat&&r.stock)})),note:$('#fcn').value.trim(),by:me.id,ts});
+    for(const r of L)if(r.mat&&r.stock)put('moves',uid(),{type:'buy',mat:r.mat,qty:r.qty,cost:matCost(r.mat)||null,sup,collect:cid,by:me.id,ts});
+    tellOwner(`🖼 collected ${sum(L,r=>r.qty)} frame(s) from ${supName(sup)}: ${L.map(r=>(r.mat?matName(r.mat):r.text)+' ×'+r.qty).join(', ')}`);closeModal();toast(T('Saved'))}}
+const sizeKey=t=>{const m=String(t||'').match(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/);return m?[+m[1],+m[2]].sort((a,b)=>a-b).join('×'):String(t||'').trim().toLowerCase()};
+function supCheck(){const m=ui.month;const C=S.moves.filter(x=>x.type==='collect'&&mkey(x.ts)===m),B=S.expenses.filter(e=>String(e.date).startsWith(m)&&e.sup);const sups=[...new Set([...C.map(c=>c.sup),...B.filter(b=>(b.lines||[]).length).map(b=>b.sup)])];
+  const block=sid=>{const got={},bill={};for(const c of C.filter(c=>c.sup===sid))for(const l of c.lines){const k=sizeKey(l.text);got[k]=(got[k]||0)+num(l.qty)}
+    const bl=B.filter(b=>b.sup===sid);for(const b of bl)for(const l of b.lines||[]){const k=sizeKey(l.item);bill[k]=(bill[k]||0)+num(l.qty)}
+    const keys=[...new Set([...Object.keys(got),...Object.keys(bill)])].sort();const billAmt=sum(bl,b=>b.amt),noLines=bl.filter(b=>!(b.lines||[]).length).length;
+    return`<div class="card" style="margin-bottom:10px"><h3 style="margin-top:0">${esc(supName(sid)||'Supplier')}</h3><p class="sm">Bills this month: <b>${rs(billAmt)}</b>${noLines?` · ${noLines} bill(s) without item lines (enter them with 📋 Paste bill to compare)`:''}</p><table><thead><tr><th>Size / item</th><th class="r">Collected (staff)</th><th class="r">On the bill</th><th class="r">Difference</th></tr></thead><tbody>${keys.map(k=>{const d=num(bill[k])-num(got[k]);return`<tr${d?' class="warn"':''}><td>${esc(k)}</td><td class="r">${got[k]||0}</td><td class="r">${bill[k]||0}</td><td class="r"><b>${d>0?'+':''}${d}</b>${d>0?' billed but not collected':d<0?' collected but not billed':''}</td></tr>`}).join('')||'<tr><td colspan="4" class="mut">Nothing yet</td></tr>'}</tbody></table></div>`};
+  return`<div class="row" style="margin-bottom:10px">${monthPick()}<span class="sp"></span><button class="btn" data-a="fcol">🖼 Frames collected</button><button class="btn pri" data-a="billpaste">📋 Paste bill from AI</button></div><p class="sm mut">Compares what staff recorded as collected with what the supplier billed. A red line means the numbers differ.</p>${sups.map(block).join('')||'<div class="empty">No collections or itemised bills this month.</div>'}
+  <h3>Collections this month</h3><table class="stack"><tbody>${C.sort((a,b)=>b.ts.localeCompare(a.ts)).map(c=>`<tr><td class="nw">${fmtDT(c.ts)}</td><td>${esc(supName(c.sup))}</td><td>${esc(c.lines.map(l=>l.text+' ×'+l.qty).join(', '))}${c.note?' · '+esc(c.note):''}</td><td>${esc(sname(c.by))}</td></tr>`).join('')||'<tr><td class="mut">None</td></tr>'}</tbody></table>`}
+
+/* ---- new-order pop-up with one beep + Accept; hand over several orders ---- */
+function beepOnce(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=beepOnce.c||(beepOnce.c=new A()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.35,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.45);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.5)}catch(e){}}
+const myNewOrders=()=>!me||isOwner()||inCCF()?[]:S.orders.filter(o=>o.status==='new'&&o.assignee===me.id&&!o.accepted);
+function newOrderPop(){try{const L=myNewOrders();if(!L.length)return;if($('#modal').classList.contains('on')&&!$('#nopop'))return;if(editing()&&!$('#nopop'))return;
+  const heard=new Set(String(ls.get('gloBeep|'+me.id)||'').split(',').filter(Boolean)),fresh=L.filter(o=>!heard.has(o.id));
+  if(!fresh.length&&$('#nopop'))return;if(!fresh.length)return;
+  if(fresh.length){beepOnce();ls.set('gloBeep|'+me.id,[...heard,...fresh.map(o=>o.id)].slice(-200).join(','))}
+  modal(`<div id="nopop"><h2>🔔 ${L.length} ${T(L.length>1?'new orders for you':'new order for you')}</h2>${L.slice(0,6).map(o=>`<div class="card" style="margin-bottom:8px"><div class="row"><b>${esc(o.no)}</b><span class="sp"></span><span class="sm">${T('Due')} ${fmtDT(o.due)}</span></div><div>${esc(o.lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join(', '))}</div>${o.details?`<div class="sm"><b>${T('Note')}:</b> ${esc(o.details)}</div>`:''}<div class="row end" style="margin-top:6px"><button class="btn pri" data-a="oacc" data-id="${esc(o.id)}">✓ ${T('Accept')}</button></div></div>`).join('')}<div class="row end"><button class="btn" data-a="close">${T('Later')}</button></div></div>`)}catch(e){}}
+setInterval(newOrderPop,20e3);setTimeout(newOrderPop,4e3);
+function handOverMany(ids){const O=ids.map(id=>S.orders.find(o=>o.id===id)).filter(o=>o&&o.status==='ready');if(!O.length)return toast('Select ready orders first');const tb=sum(O,o=>oBal(o));
+  modal(`<h2>${T('Hand over')} ${O.length} ${T('orders')}</h2><table><tbody>${O.map(o=>`<tr><td>${esc(o.no)} · ${esc(o.lines.map(l=>l.name).join(', '))}</td><td class="r">${oBal(o)>0?T('balance')+' '+rs(oBal(o)):'✓ '+T('paid')}</td></tr>`).join('')}<tr><td><b>${T('Total balance')}</b></td><td class="r"><b>${rs(tb)}</b></td></tr></tbody></table>
+  ${tb>0?`<p class="sm mut">${T('Only when the customer is here and the money is in your hand.')}</p><div class="g2"><label>${T('Amount received now')}<input id="hma" inputmode="decimal" placeholder="${T('type the amount')}"></label><label>${T('Method')}<select id="hmm"><option value="">— ${T('choose')} —</option><option>Cash</option><option>Card</option><option>Transfer</option></select></label></div>`:''}
+  <div class="row end"><button class="btn" data-a="close">${T('Cancel')}</button><button class="btn ok" id="hmgo">${T('Hand over all')}</button></div>`);
+  $('#hmgo').onclick=()=>{let amt=0,meth='';if(tb>0){if($('#hma').value.trim()==='')return toast(T('Type the amount received (0 if none)'));amt=num($('#hma').value);meth=$('#hmm').value;if(amt>0&&!meth)return toast(T('Choose cash, card or transfer'));if(amt>tb)return toast(T('More than the balance'));if(amt<tb&&!confirm(`${rs(tb-amt)} will still be due. Hand over anyway?`))return}
+    let left=amt;for(const o of O){const b=oBal(o),p=Math.min(b,left);left-=p;upd(o,{status:'delivered',deliveredTs:nowISO(),pays:[...(o.pays||[]),...(p>0?[newPay(p,meth)]:[])]},'delivered',O.length>1?'handed over together with '+O.filter(x=>x!==o).map(x=>x.no).join(', '):'')}
+    ui.hsel=new Set();closeModal();render();toast(`${O.length} ${T('orders handed over')}${amt>0&&needsCounterOk()?' · '+T('payment waits for the counter to approve'):''}`)}}
 /* ================= stock ================= */
 function vStock(){
   const sb=ui.sub.stock,M=S.cfg.materials||[];
-  const tabs=[['levels','Stock levels'],['waste','Wastage'],['counts','Counts']];
+  const tabs=[['levels','Stock levels'],['waste','Wastage'],['counts','Counts'],...(isMgr()?[['supcheck','Supplier check']]:[])];
   let body='';
   if(!M.length)body=`<div class="empty"><p>No stock items yet. Create them from your price list: one paper item per print size, one frame item per glass and Duro frame size, A4 paper, ink, lamination pouches and envelopes, with recipes so selling an item uses its stock.</p><button class="btn pri" data-a="mkstock">Create stock items from price list</button></div>`;
   else if(sb==='levels'){const rows=M.map(m=>({m,q:stockOf(m.id)}));
@@ -725,6 +802,7 @@ function vStock(){
   else if(sb==='waste'){const L=S.moves.filter(m=>m.type==='waste'&&mkey(m.ts)===ui.month).sort((a,b)=>b.ts.localeCompare(a.ts));
     body=`${monthPick()}<div class="row" style="margin:10px 0"><button class="btn pri" data-a="waste">Log wastage</button><span class="mut">${L.length} entries · ${rs(sum(L,w=>num(w.qty)*matCost(w.mat)))} lost</span></div>
     <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">Qty</th><th>Reason</th><th>Who</th><th>Order</th>${isMgr()?'<th>Salary</th>':''}</tr></thead><tbody>${L.map(w=>`<tr><td class="nw">${fmtDT(w.ts)}</td><td>${esc(matName(w.mat))}</td><td class="r">${w.qty}</td><td>${esc(w.reason)}${w.fault==='studio'?' · <b>our mistake</b>':''}</td><td>${esc(sname(w.who))}</td><td>${esc(w.no||'')}</td>${isMgr()?`<td>${window.PAY?PAY.chargeCell(w):''}</td>`:''}</tr>`).join('')}</tbody></table>`}
+  else if(sb==='supcheck')body=supCheck();
   else{const L=S.moves.filter(m=>m.type==='count').sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,300);
     body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="count">New stock count</button></div><table class="stack"><thead><tr><th>Date</th><th>Item</th><th class="r">Expected</th><th class="r">Counted</th><th class="r">Gap</th><th>By</th></tr></thead><tbody>${L.map(c=>`<tr${num(c.gap)<0?' class="warn"':''}><td class="nw">${fmtD(c.ts)}</td><td>${esc(matName(c.mat))}</td><td class="r">${Math.round(num(c.expected)*10)/10}</td><td class="r">${c.qty}</td><td class="r"><b>${num(c.gap)>0?'+':''}${Math.round(num(c.gap)*10)/10}</b></td><td>${esc(sname(c.by))}</td></tr>`).join('')}</tbody></table><p class="sm mut">A negative gap means stock was used without a bill or a wastage record.</p>`}
   return`<h1>Stock</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="stock" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
@@ -840,7 +918,7 @@ function mBills(){
   const bc={};L.forEach(e=>bc[e.cat]=(bc[e.cat]||0)+num(e.amt));const mx=Math.max(1,...Object.values(bc));
   const rec=set().recurring||[],day=new Date().getDate(),cur=mkey(new Date());
   const missing=ui.month===cur?rec.filter(r=>day>=num(r.day)&&!S.expenses.some(e=>String(e.date).startsWith(cur)&&e.cat===r.cat&&(!r.sup||e.sup===r.sup))):[];
-  return`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newbill2">New bill / expense</button>${monthPick()}<span class="sp"></span><b>${rs(sum(L,e=>e.amt))}</b></div>
+  return`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newbill2">New bill / expense</button><button class="btn" data-a="billpaste">📋 Paste bill from AI</button>${monthPick()}<span class="sp"></span><b>${rs(sum(L,e=>e.amt))}</b></div>
   ${missing.length?`<div class="card" style="background:var(--ambb);margin-bottom:12px"><b>Monthly bills not entered yet:</b> ${missing.map(r=>esc(r.name)).join(', ')}</div>`:''}
   ${L.length?`<div class="card" style="margin-bottom:12px">${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none">${esc(c)}</span><div style="flex:1"><div class="bar" style="width:${v/mx*100}%"></div></div><span class="r" style="width:110px">${rs(v)}</span></div>`).join('')}</div>
   <table class="stack"><thead><tr><th>Date</th><th>Supplier / note</th><th>Category</th><th>Company</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td class="nw">${fmtD(e.date)}</td><td>${esc(supName(e.sup)||'')}${e.invNo?' · #'+esc(e.invNo):''}${e.note?`<div class="sm mut">${esc(e.note)}</div>`:''} ${fileBtns(e.files)}</td><td>${esc(e.cat)}</td><td class="sm">${e.company!==CO?esc(COMPANIES[e.company]):''}${e.paidBy&&e.paidBy!==e.company?`<div class="mut">paid by ${esc(COMPANIES[e.paidBy])}</div>`:''}</td><td>${e.status==='unpaid'?`<span class="pill p-unpaid">Unpaid${e.due?' · due '+fmtD(e.due):''}</span>`:`<span class="pill p-paid">Paid</span> <span class="sm mut">${esc(e.from||'')}</span>`}</td><td class="r">${rs(e.amt)}</td><td class="r"><button class="lnk" data-a="editbill" data-id="${esc(e.id)}">Edit</button>${isMgr()&&!e.payId?`<button class="lnk" data-a="delexp" data-id="${esc(e.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No bills or expenses this month.</div>'}`;
@@ -1124,8 +1202,8 @@ function sNums(){const s=set(),n=nextSeq();
   ${isOwner()?`<div class="g3"><label>New series prefix<input id="np" placeholder="e.g. GD27-"></label><button class="btn dang" data-a="newseries">Start new series</button></div>`:'<p class="mut">Only the owner can start a new series.</p>'}</div>`}
 
 /* ================= modal ================= */
-function modal(h){modalLive=false;const sh=$('#sheet');sh.oninput=sh.onchange=sh.onclick=null;sh.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
-function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';modalLive=false;if(pending){pending=false;render()}}
+function modal(h){modalLive=false;const sh=$('#sheet');sh.oninput=sh.onchange=sh.onclick=null;delete sh.dataset.dr;sh.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';delete $('#sheet').dataset.dr;modalLive=false;if(pending){pending=false;render()}}
 async function viewFile(ref,type){
   try{const u=await Store.fileUrl(ref);if(!u)return toast('File not found');
     if(/^image\//.test(type))modal(`<img class="view" src="${esc(u)}" alt="Attached bill"><div class="row end"><button class="btn" data-a="close">Close</button></div>`);
@@ -1213,7 +1291,9 @@ document.addEventListener('click',e=>{
     waste:wasteModal,buy:buyModal,count:countModal,cnt1202:count1202,sckopen:()=>{closeModal();stockCheckModal(v||'all')},
     cntok:()=>{const x=S.moves.find(m=>m.id===id);if(!x)return;put('moves',id,{...x,type:'count',status:'accepted',accBy:me.id,accTs:nowISO()});toast('Accepted · stock corrected')},
     cntno:()=>{const x=S.moves.find(m=>m.id===id);if(!x)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('moves',id,{...x,status:'rejected',accBy:me.id,accTs:nowISO()});toast('Rejected — ask for a recount')},
-    ctccf:()=>ccfCounter(),ccfnew:()=>{closeModal();CCF.newBooking()},ccfpay:()=>{closeModal();CCF.payJob(id)},cst1202:cost1202,mkstock:makeStock,
+    ctccf:()=>ccfCounter(),fcol:()=>{closeModal();framesCollected()},
+    oacc:()=>{const o=S.orders.find(x=>x.id===id);if(!o)return;upd(o,{status:o.status==='new'?'progress':o.status,accepted:{by:me.id,ts:nowISO()}},'progress','accepted');const left=myNewOrders().filter(x=>x.id!==id);if($('#nopop')){if(left.length){closeModal();setTimeout(newOrderPop,50)}else closeModal()}render();toast(o.no+' '+T('accepted'))},
+    hsel:()=>{ui.hsel=ui.hsel||new Set();if(ui.hsel.has(id))ui.hsel.delete(id);else ui.hsel.add(id);render()},hmany:()=>handOverMany([...(ui.hsel||[])]),hclr:()=>{ui.hsel=new Set();render()},billpaste:()=>{closeModal();billPaste()},billaicopy:()=>billAiCopy(),ccfai:()=>{closeModal();CCF.aiPaste()},ccfnew:()=>{closeModal();CCF.newBooking()},ccfpay:()=>{closeModal();CCF.payJob(id)},cst1202:cost1202,mkstock:makeStock,
     sub:()=>{ui.sub[b.dataset.g]=v;render()},
     goto:()=>{ui.tab=v;if(b.dataset.g)ui.sub[v]=b.dataset.g;location.hash=v;render()},
     cashmv:()=>cashMv(v),
