@@ -8,6 +8,7 @@ const NEWS=[
   {en:'Counter: the first login of the day asks for the opening cash.',ta:'கவுண்டர்: காலையில் முதல் உள்நுழைவில் தொடக்கப் பணம் கேட்கும்.'},
   {en:"New “Today” tab: your tasks for today. Tick each one when done.",ta:'புதிய “இன்று” பகுதி: இன்றைய உங்கள் வேலைகள். முடிந்ததும் டிக் செய்யவும்.'},
   {en:'Candid Cine Frame: after ticking a step, the job stays open. The link box is optional.',ta:'Candid Cine Frame: ஒரு படியை டிக் செய்த பின் வேலை திறந்தே இருக்கும். லிங்க் பெட்டி கட்டாயமில்லை.'},
+  {en:'Candid Cine Frame team: lunch, short break and clock out are on Home (🕘), with your PIN.',ta:'Candid Cine Frame குழு: மதிய உணவு, இடைவேளை, Clock out — Home-ல் 🕘 பெட்டியில், PIN உடன்.'},
   {en:'Help: press ? Help at the top and type your question in English, Tamil or Tanglish.',ta:'உதவி: மேலே உள்ள ? உதவி அழுத்தி, கேள்வியை ஆங்கிலம், தமிழ் அல்லது Tanglish-ல் எழுதவும்.'}
 ];
 /* k = search words (English, Tanglish, Tamil). s = who it is for (all / counter / photo / design / frame / accounts / owner / ccf) */
@@ -69,6 +70,9 @@ const TOPICS=[
  {id:'switch',s:'all',t:['Leaving the computer','கணினியை விட்டுச் செல்லும்போது'],k:'switch user logout log out leave computer another person sign out veliya poren logout panna வெளியேறு',
   en:['Press Switch user at the top.','The next person taps their section and name.','Never use another person\'s PIN.'],
   ta:['மேலே Switch user அழுத்தவும்.','அடுத்தவர் தன் பிரிவையும் பெயரையும் தொடுவார்.','வேறொருவரின் PIN பயன்படுத்த வேண்டாம்.']},
+ {id:'ccfclock',s:'ccf',t:['CCF: lunch, break, going home','CCF: மதிய உணவு, இடைவேளை, வீடு செல்வது'],k:'ccf clock in clock out lunch break short break go home attendance late prakash raju harishanth saapadu break poren veedu poren வருகை மதிய உணவு',
+  en:['Log in: you are clocked in by yourself.','On Home, use the 🕘 box: Lunch out, Short break or Clock out.','Type your PIN and press OK.','When you are back, press Back from lunch or Back from break.'],
+  ta:['உள்நுழைந்ததும் வருகை தானாகப் பதிவாகும்.','Home-ல் 🕘 பெட்டியில் Lunch out, Short break அல்லது Clock out அழுத்தவும்.','PIN எழுதி OK அழுத்தவும்.','திரும்பியதும் Back from lunch / Back from break அழுத்தவும்.']},
  {id:'ccfstep',s:'ccf',t:['CCF: tick a job step','CCF: வேலைப் படியை டிக் செய்வது'],k:'ccf candid job step tick workflow backup selected edited design preview delivered album video tick panna step ccf வேலை படி',
   en:['Open the job (Jobs → tap the job).','Under Workflow, press Tick next to the step.','Fill the box if needed. The link box is optional.','Press Save. You stay in the job for the next step.'],
   ta:['வேலையைத் திறக்கவும் (Jobs → வேலையைத் தொடவும்).','Workflow-ல் அந்தப் படிக்கு அருகில் Tick அழுத்தவும்.','தேவைப்பட்டால் நிரப்பவும். லிங்க் கட்டாயமில்லை.','Save அழுத்தவும். அடுத்த படிக்கு வேலை திறந்தே இருக்கும்.']},
