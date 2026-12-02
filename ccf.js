@@ -132,10 +132,11 @@ function msgFor(j,k,x){
   return T[k]?T[k]+`\n\n${s.name} · ${s.phone}`:'';
 }
 function balanceText(j){if(restricted())return'';const m=money(j);if(!m)return'';const b=moneyTotal(j,m)-moneyPaid(m);return b>0?`\nBalance to pay: *${rs(b)}*`:''}
-function sendMsg(j,k,text){
+function sendMsg(j,k,text,back){
   if(!text||!j.phone)return;
   if(j.hold){put('jobs',j.id,{...j,msgq:[...(j.msgq||[]),{ts:G.nowISO(),step:k,text}]});G.toast('Message kept on hold');return}
-  G.modal(`<h2>Tell the customer</h2><pre class="msg">${esc(text)}</pre><div class="row"><a class="btn ok" href="${esc(G.waLink(j.phone,text))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn" data-ca="copy" data-t="${esc(text)}">Copy text</button><button class="btn" data-a="close">Not now</button></div>`);
+  G.modal(`<h2>Tell the customer</h2><pre class="msg">${esc(text)}</pre><div class="row"><a class="btn ok" href="${esc(G.waLink(j.phone,text))}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="btn" data-ca="copy" data-t="${esc(text)}">Copy text</button>${back?`<button class="btn pri" data-ca="job" data-id="${esc(j.id)}">← Back to job</button>`:'<button class="btn" data-a="close">Not now</button>'}</div>`);
+  if(back){const a=document.querySelector('#sheet a.btn.ok');if(a)a.addEventListener('click',()=>setTimeout(()=>jobModal(j.id),400))}
 }
 
 /* ---------- views ---------- */
@@ -225,7 +226,7 @@ function stepModal(id,k){
   const j=C.jobs.find(x=>x.id===id);if(!j)return;const r=set().rates,mid=me()?me().id:'';
   const f=[];
   if(k==='backup'||k==='backup2'){const ev=(j.events||[])[0]||{};f.push(`<label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+(ev.name||'')+' '+(j.title||'').replace(/^.*?–\s*/,''))}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label>`)}
-  if(['notified','preview','vpreview','vdelivered','pdeliver'].includes(k))f.push(`<label style="grid-column:1/-1">Link for the customer (Google Drive, gallery…)<input id="sl" placeholder="https://"></label>`);
+  if(['notified','preview','vpreview','vdelivered','pdeliver'].includes(k))f.push(`<label style="grid-column:1/-1">Link for the customer (optional — leave empty if not needed)<input id="sl" placeholder="https://"></label>`);
   if(k==='selected')f.push(`<label>Photos selected (optional)<input id="sc" inputmode="numeric"></label><label>Selection done by<select id="sb">${teamOpts(mid,true)}</select></label><label>Selection pay (Rs.)<input id="sa" inputmode="decimal" value="${j.kind==='out'?0:r.selection}"></label>`);
   if(k==='edited')f.push(`<label>Edited by<select id="sb">${teamOpts(mid)}</select></label><label>Editing level<select id="sx"><option>Silver</option><option>Gold</option></select></label><label>Editing pay (Rs.)<input id="sa" inputmode="decimal" value="${r.editSilver}"></label>`);
   if(k==='design')f.push(`<label>Designed by<select id="sb">${teamOpts(mid)}</select></label><label>Number of sheets<input id="ss" inputmode="numeric" value="${esc(j.albumSheets||'')}"></label><label>Album size<select id="sm"><option value="">Normal (12×28, 10×26…)</option><option value="mini">Mini (8×6 etc.)</option></select></label><label>Design pay (Rs.)<input id="sa" inputmode="decimal"></label>${j.albumSheets?`<p class="sm mut" style="grid-column:1/-1">Package includes ${j.albumSheets} sheets. Extra sheets are added to the customer's balance at ${rs(set().extraSheet)} each.</p>`:''}`);
@@ -243,7 +244,7 @@ function stepModal(id,k){
     if(k==='backup'||k==='backup2'){st.drive=v('#sd');nj.drives=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,ts:st.ts}]}
     if(allDoneAfter(nj))nj.status='done';
     put('jobs',j.id,nj);G.closeModal();
-    const text=msgFor(nj,k,st);if(text&&nj.phone)setTimeout(()=>sendMsg(C.jobs.find(x=>x.id===j.id)||nj,k,text),150);else G.toast('Saved');
+    const text=msgFor(nj,k,st);if(text&&nj.phone&&!nj.hold)setTimeout(()=>sendMsg(C.jobs.find(x=>x.id===j.id)||nj,k,text,true),150);else{if(text&&nj.phone)sendMsg(nj,k,text);G.toast(STEPS[k].l+' ✓');setTimeout(()=>jobModal(j.id),120)}
   };
 }
 const allDoneAfter=j=>tracks(j).every(([,L])=>L.every(k=>j.steps&&j.steps[k]));
@@ -307,7 +308,7 @@ function advanceOf(q){const a=q.advance||set().advance;return a.type==='pct'?Mat
 function vQuotes(){
   const L=C.quotes.slice().sort((a,b)=>num(b.seq)-num(a.seq));
   return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn pri" data-ca="newquote">New quotation</button></div>
-  ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Lost'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Lost</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
+  ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Lost'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Lost</button>`:''}`:''}${mgr()?` <button class="lnk" style="color:var(--red)" data-ca="qdel" data-id="${esc(q.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
 }
 function quoteForm(id){
   const q=id?C.quotes.find(x=>x.id===id):{events:[{date:'',name:'',venue:'',time:''}],items:[],advance:{...set().advance},disc:0,valid:14};
@@ -518,6 +519,7 @@ function vHome(){
   return`<section class="hhero"><img src="assets/ccf-logo.png" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
   <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>
   ${notices.length||mgr()?`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`:''}
+  ${window.PLAN?PLAN.ccfBlock(m,tasksFor(m.id).map(x=>({text:STEPS[x.k].l+' · '+jobLabel(x.j),id:x.j.id}))):''}
   <div class="hgrid">
   <div class="card"><h3>Next 2 weeks</h3>${ev.map(({j,e})=>`<div class="hev"><div class="hd"><b>${new Date(e.date+'T00:00').getDate()}</b><span>${new Date(e.date+'T00:00').toLocaleDateString('en-GB',{month:'short'})}</span></div><div style="flex:1"><b>${esc(e.name||'')}</b> · ${esc(j.title||j.client||'')}<div class="sm mut">${esc(e.venue||'')} ${e.time?'· '+esc(e.time):''} · crew: ${(e.crew||[]).map(c=>esc(tname(c.who)||c.name)).join(', ')||'<b style="color:var(--amb)">none yet</b>'}</div></div>${wxFor(e.date)}</div>`).join('')||'<p class="mut">No events in the next 2 weeks.</p>'}</div>
   <div class="card"><h3>Team board</h3>${ppl.map(p=>{const T=tasksFor(p.id);return`<div class="tb"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><span class="sm mut">${T.length} task${T.length===1?'':'s'}</span></div>${T.length?`<div class="now">▶ ${esc(STEPS[T[0].k].l)} · <button class="lnk" data-ca="job" data-id="${esc(T[0].j.id)}">${esc(jobLabel(T[0].j))}</button>${T[0].due!=='9999'?' <span class="sm mut">due '+G.fmtD(T[0].due)+'</span>':''}</div>${T.slice(1,3).map(x=>`<div class="sm mut">Next: ${esc(STEPS[x.k].l)} · ${esc(jobLabel(x.j))}</div>`).join('')}`:'<div class="sm mut">Nothing assigned. Set "Who does what" on a job.</div>'}</div>`}).join('')}</div>
@@ -649,6 +651,7 @@ document.addEventListener('click',e=>{
     tab:()=>{ui.tab=v;G.render()},
     jf:()=>{ui.tab='jobs';ui.jf=v;ui.q='';G.render()},
     job:()=>jobModal(id),step:()=>stepModal(id,b.dataset.k),
+    qdel:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=q.status==='booked'?'Delete? (job '+(q.jobNo||'')+' stays)':'Tap again to delete';return}put('quotes',id,null);G.toast('Quotation '+q.no+' deleted')},
     undo:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const st={...j.steps};delete st[b.dataset.k];put('jobs',id,{...j,steps:st,status:'active'});setTimeout(()=>jobModal(id),100)},
     newjob:()=>{if(v)return jobForm(null,v);G.modal(`<h2>New job</h2><div class="row"><button class="btn pri big" data-ca="newjob" data-v="event">Event (wedding, ceremony, birthday…)</button><button class="btn big" data-ca="newjob" data-v="out">Album only (outside photos)</button></div>`)},editjob:()=>jobForm(id),
     jstatus:()=>{const j=C.jobs.find(x=>x.id===id);if(v==='cancelled'&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to cancel';return}put('jobs',id,{...j,status:v});G.closeModal()},

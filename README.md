@@ -150,3 +150,13 @@ Upload: `index.html`, `app.js`, `ccf.js`, `pay-tools.js`. No database step.
 Upload: `index.html`, `app.js`, `pay-tools.js`, `hr-tools.js`. No database step.
 - **Team → Staff files** (owner & accounts): each person's details (NIC, address, joined date, EPF number, bank…), letters on the letterhead (appointment, confirmation, warning, staff rules & culture), **EPF / ETF** monthly sheets for Form C and Form R4 with a "write cheque" button, and editable letter wording (owner).
 - **Money → Statements**: a statement for each bank account with running balance, search and dates. Add BOC / Commercial or more accounts under **Accounts**.
+
+## Version 6 (2 Dec 2026)
+Upload: `index.html`, `app.js`, `ccf.js`, `plan.js`, `help.js`. Then run **setup-v6.sql** once in Supabase.
+- **Login by section**: staff tap Counter, Photographer, Designer, Frame section, Accounts, Candid Cine Frame or Owner, then their name. **Role** (Settings → Staff & counter) is each person's main section; the ticks add sections they can switch to (button next to their name).
+- **Opening cash**: the first counter login of the day asks for it. It can only be saved once a day (saving again replaces it). Owner/Anusha can remove a wrong cash line with ✕ under Money → Cash.
+- **Jobs** have Photo / Design / Frames buttons; each section opens on its own work.
+- **Today** tab (and 📋 button): each person's tasks from the morning email check + their pending work in the software. Tick when done.
+- **Automatic plan**: every morning at 5:43 Claude reads Gmail and writes a "GLO PLAN" event in the **GLO Plan** Google calendar. From 6:30 to 11 am Supabase reads that calendar every 30 minutes. Paste the calendar's *Secret address in iCal format* in Settings → Today's plan. You can also type the plan by hand there.
+- **Candid Cine Frame**: after ticking a step the job stays open; link box optional; quotations can be deleted (owner/Anusha).
+- **Help** (❓ at the top, also on the login screen): search in English, Tamil or Tanglish; short numbered steps; handbook to print or save as PDF; what's new.

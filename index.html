@@ -158,16 +158,30 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .cp-box{background:var(--card,#fff);color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 60px rgb(0 0 0/.4)}
 .cp-box h2{margin:0 0 10px}.cp-list{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.cp-m{background:var(--golds);border-radius:12px;padding:10px 12px}
 .msgb .seen{margin-top:4px;opacity:.8}
+.grid.sects{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.ib.sect{min-height:120px;align-items:center;justify-content:center;text-align:center;font-size:17px;gap:8px}
+.ib.sect .si{font-size:38px;line-height:1}.ib.sect .sil{height:40px;width:auto;max-width:130px;object-fit:contain}
+.ib.sect.own{background:transparent;border-style:dashed;color:var(--mut)}.ib.sect.on{outline:2px solid var(--gold)}
+.sectb{font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--golds,#f5ecd6);color:var(--ink);white-space:nowrap}
+.ssub .tab small{opacity:.7;font-weight:600}
+.pli{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.pli input{margin-top:3px;width:20px;height:20px;flex:0 0 auto}
+.pli.done>span{text-decoration:line-through;color:var(--mut)}.pltag{font-size:12px;font-weight:700;background:var(--golds);color:var(--gold);padding:1px 7px;border-radius:999px}
+.plw{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.plw.late{color:var(--red)}
+.plg{margin-bottom:10px}.plg>b{display:block;font-size:13px;color:var(--gold);margin:8px 0 2px}.plccf{margin:12px 0}
+.helpb{font-weight:700}.hlp{border-bottom:1px solid var(--line)}.hlpq{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:10px 2px;text-align:left;font:inherit;color:inherit;cursor:pointer;font-size:16px}
+.hlps{margin:0 0 8px;padding-left:24px;font-size:16px;line-height:1.6}.hlps li{margin:3px 0}.hnew{margin-top:12px;font-size:14px}.hnew summary{cursor:pointer;font-weight:700}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=20261201b"></script>
+<script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
-<script src="gallery-admin.js?v=20261201b"></script>
-<script src="ccf.js?v=20261201b"></script>
-<script src="app.js?v=20261201b"></script>
-<script src="studio-tools.js?v=20261201b"></script>
-<script src="pay-tools.js?v=20261201b"></script>
-<script src="hr-tools.js?v=20261201b"></script>
+<script src="gallery-admin.js?v=20261202a"></script>
+<script src="ccf.js?v=20261202a"></script>
+<script src="app.js?v=20261202a"></script>
+<script src="studio-tools.js?v=20261202a"></script>
+<script src="pay-tools.js?v=20261202a"></script>
+<script src="hr-tools.js?v=20261202a"></script>
+<script src="plan.js?v=20261202a"></script>
+<script src="help.js?v=20261202a"></script>
 </body></html>
