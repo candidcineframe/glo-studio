@@ -2,8 +2,10 @@
    Update TOPICS and NEWS whenever the software changes. Loaded after app.js. */
 window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
-const VERSION='v7.2 · 2 Dec 2026';
+const VERSION='v7.3 · 2 Dec 2026';
 const NEWS=[
+  {en:'Weekly stock check: when it is quiet, the app asks you to count your section. Tap ✓ if the number is right, or type the real number. Different numbers go to the owner to accept. Anusha does a full check at month end.',ta:'வாராந்திர stock சரிபார்ப்பு: வேலை இல்லாத நேரத்தில் app உங்கள் பிரிவை எண்ணச் சொல்லும். எண் சரி என்றால் ✓ அழுத்தவும், இல்லையெனில் உண்மையான எண்ணை type செய்யவும். வேறுபட்ட எண்கள் owner ஒப்புதலுக்குப் போகும். மாத இறுதியில் Anusha முழு சரிபார்ப்பு செய்வார்.'},
+  {en:'Candid Cine Frame at the counter: 🧰 Counter tools → 📸 Candid Cine Frame. Take a payment on a booking or make a new booking with a package. Give the customer the Candid Cine Frame receipt.',ta:'Counter-இல் Candid Cine Frame: 🧰 Counter tools → 📸 Candid Cine Frame. Booking-க்கு பணம் வாங்கலாம் அல்லது package உடன் புதிய booking செய்யலாம். வாடிக்கையாளருக்கு Candid Cine Frame receipt கொடுக்கவும்.'},
   {en:'Job colours: light blue = not started, yellow = in progress, orange = due soon or waiting, red = late, green = ready/done. Green only when the work is finished.',ta:'வேலை நிறங்கள்: வெளிர் நீலம் = தொடங்கவில்லை, மஞ்சள் = நடைபெறுகிறது, ஆரஞ்சு = விரைவில்/காத்திருப்பு, சிவப்பு = தாமதம், பச்சை = தயார்/முடிந்தது.'},
   {en:'Money taken by anyone who is not on the counter waits for the counter person. Counter: tap ✓ Received only when the money or card slip is in your hand, or ✗ Not received.',ta:'Counter-இல் இல்லாதவர் பணம் வாங்கினால், அது counter நபரின் ஒப்புதலுக்காக காத்திருக்கும். பணம்/card slip கையில் இருந்தால் மட்டும் ✓ Received அழுத்தவும், இல்லையெனில் ✗ Not received.'},
   {en:'Mistakes and warnings are written down with the date and time and printed on the pay slip.',ta:'தவறுகளும் எச்சரிக்கைகளும் தேதி, நேரத்துடன் பதிவு செய்யப்பட்டு சம்பளச் சீட்டில் அச்சிடப்படும்.'},
