@@ -1,0 +1,76 @@
+{
+ "label": "Wedding – Prem & Dharanya (6 Dec, job 731)",
+ "jobFloor": 731,
+ "packages": [
+  {
+   "id": "plat2425",
+   "name": "Platinum (2024–25 price)",
+   "price": 500000,
+   "photo": true,
+   "video": true,
+   "sheets": 35,
+   "frames": 2,
+   "includes": "1 traditional + 2 candid-style photographers, plus groom coverage\n1 documentary + 1 candid-style videographer\n4K 10-bit Log · gimbal · drone · slider or crane\n70-page album (250 photos) + two 12×18 frames\n9 hours · three teams · two USBs\nDelivery: first preview within 4 weeks"
+  }
+ ],
+ "jobs": [
+  {
+   "id": "j731dp",
+   "no": 731,
+   "kind": "event",
+   "title": "Wedding – Dharanya & Prem",
+   "client": "Mrs. Shanmugapriya (Priya) Karthigesu",
+   "phone": "0777808089",
+   "email": "",
+   "pkg": "plat2425",
+   "incl": "1 traditional + 2 candid-style photographers, plus groom coverage\n1 documentary + 1 candid-style videographer\n4K 10-bit Log · gimbal · drone · slider or crane\n70-page album (250 photos) + two 12×18 frames\n9 hours · three teams · two USBs\nDelivery: first preview within 4 weeks",
+   "photo": true,
+   "video": true,
+   "album": true,
+   "albumSheets": 35,
+   "frames": 2,
+   "events": [
+    {
+     "id": "ev731w",
+     "date": "2026-12-06",
+     "name": "Wedding (Muhurtham)",
+     "venue": "Maanikka Vinayagar Kovil, Kalaiarangam Wedding Hall, Lorenz Road, Bambalapitiya, Colombo 4",
+     "time": "9.30–11.30 am (early start)",
+     "crew": [],
+     "incl": "Full Platinum coverage: photo + video + drone"
+    }
+   ],
+   "drives": [],
+   "steps": {},
+   "status": "active",
+   "ts": "2026-12-02T06:30:00.000Z",
+   "by": "vasanth",
+   "notes": "Bride: Dr. Dharanya Karthigesu. Groom: Dr. Prem Luckshman Durairajah (Dukke), Elegance Aesthetic Clinic.\nBride's mother (client): Mrs. Shanmugapriya (Priya) Karthigesu, SKM / Sri Karthik Group, No. 05 Deanston Place, Colombo 03. Bride's sisters: Sharuniya and Sri Sujanya.\nGroom's mother: Mrs. Vijaya Durairajah, 'Lakshmana Bhavan', No. 126, 16th Lane, College Street, Colombo 13 · 0774177648.\nMuhurtham 9.30–11.30 am · Karthigai 20, Swathi nakshatram, Thiruyodasi.\nMehendi & Sangeet were 30 Nov at Panorama Deck, ITC Ratnadipa (not in this job).\nOld 2024–25 Platinum price kept for this family. Add the crew.\nLocations (from Priya on WhatsApp): Bride's home 5 Deanston Place, Colombo 3 · Event: Manikka Pillaiyar Kalaiarangam, Colombo.\nWhatsApp group: \"Dharanya weds Prem (Dec 6th 2026)\" — Priya (admin) 077 780 8089 · Dharanya (bride) 077 195 8996 · Sujjanya (sister) 076 760 6109."
+  }
+ ],
+ "money": [
+  {
+   "id": "j731dp",
+   "total": 500000,
+   "extras": [],
+   "pays": [
+    {
+     "ts": "2026-07-24T08:49:00.000Z",
+     "amt": 50000,
+     "method": "Bank transfer",
+     "into": "ccf",
+     "note": "Advance – fund transfer to HNB GLO STUDIO (…3109), 24 Jul",
+     "by": "vasanth"
+    },
+    {
+     "ts": "2026-12-02T04:54:00.000Z",
+     "amt": 450000,
+     "method": "Bank deposit (cash)",
+     "into": "ccf",
+     "note": "Balance – cash deposit HNB GLO STUDIO (…3109), Txn DC23639, 2 Dec 10:24",
+     "by": "vasanth"
+    }
+   ]
+  }
+ ]
+}

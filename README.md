@@ -160,3 +160,12 @@ Upload: `index.html`, `app.js`, `ccf.js`, `plan.js`, `help.js`. Then run **setup
 - **Automatic plan**: every morning at 5:43 Claude reads Gmail and writes a "GLO PLAN" event in the **GLO Plan** Google calendar. From 6:30 to 11 am Supabase reads that calendar every 30 minutes. Paste the calendar's *Secret address in iCal format* in Settings → Today's plan. You can also type the plan by hand there.
 - **Candid Cine Frame**: after ticking a step the job stays open; link box optional; quotations can be deleted (owner/Anusha).
 - **Help** (❓ at the top, also on the login screen): search in English, Tamil or Tanglish; short numbered steps; handbook to print or save as PDF; what's new.
+
+## Version 7 (2 Dec 2026)
+Upload everything (drag all files and folders). Run **setup-v6b.sql** once in Supabase if you haven't (home logins can save "Seen").
+- **Chat**: 💬 button bottom-right opens a side panel that stays open while you use the app. New messages show as a small card with Seen; messages ticked **⚠️ Important** pop up in the middle until Seen. Job chats pop up only for that job's team (crew, who-does-what, people who ticked steps or wrote in it) plus owner and Anusha. 📷 photos and pasted screenshots.
+- **CCF team clock**: lunch, short break, back and clock out with PIN on Home; Team page shows late minutes after 9:10 and break times.
+- **Invoices like QuickBooks**: ✎ Edit invoice lines — package line plus any lines with quantity × rate, per-line discount, whole-invoice discount, note. Only the owner, plus people ticked in CCF Settings → "Who can change prices & invoices". Quotation extras also have quantity × rate.
+- **Booking details**: main contact + other contacts with roles, WhatsApp group, venue Maps link and other places per event, "Included for this event", invitation/reference photos, advance proof; payment proof on every payment.
+- **Jobs**: Delete job (owner, no payments), upcoming jobs show no tick buttons, crew rows fixed, "What's included for this client".
+- **Job 731** (Dharanya & Prem, 6 Dec) ready under Jobs → Import now (delete the test 731 first).

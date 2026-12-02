@@ -2,8 +2,12 @@
    Update TOPICS and NEWS whenever the software changes. Loaded after app.js. */
 window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
-const VERSION='v6 · 2 Dec 2026';
+const VERSION='v7 · 2 Dec 2026';
 const NEWS=[
+  {en:'Chat: tap the 💬 button (bottom right). The chat opens on the side and stays open while you work. Tick ⚠️ Important for a message that must be seen.',ta:'Chat: கீழே வலதுபுறம் 💬 அழுத்தவும். வேலை செய்யும்போதே பக்கத்தில் திறந்திருக்கும். அவசரச் செய்திக்கு ⚠️ Important டிக் செய்யவும்.'},
+  {en:'Chat: send a photo or screenshot with 📷, or paste it (Command/Ctrl + V).',ta:'Chat: 📷 மூலம் புகைப்படம்/ஸ்கிரீன்ஷாட் அனுப்பலாம், அல்லது ஒட்டலாம் (Command/Ctrl + V).'},
+  {en:'Job chats pop up only for the people on that job.',ta:'வேலை அரட்டை அந்த வேலையில் உள்ளவர்களுக்கு மட்டும் வரும்.'},
+  {en:'Candid Cine Frame jobs: contacts, WhatsApp group, map links, invitation photos and payment proof.',ta:'Candid Cine Frame வேலைகள்: தொடர்புகள், WhatsApp குழு, வரைபட இணைப்புகள், அழைப்பிதழ் படங்கள், பணச் சான்று.'},
   {en:'Login: tap your section first (Counter, Photographer, Designer, Frame, Accounts), then your name.',ta:'உள்நுழைவு: முதலில் உங்கள் பிரிவைத் தொடவும் (கவுண்டர், புகைப்படம், டிசைன், பிரேம், கணக்கு), பிறகு உங்கள் பெயர்.'},
   {en:'Counter: the first login of the day asks for the opening cash.',ta:'கவுண்டர்: காலையில் முதல் உள்நுழைவில் தொடக்கப் பணம் கேட்கும்.'},
   {en:"New “Today” tab: your tasks for today. Tick each one when done.",ta:'புதிய “இன்று” பகுதி: இன்றைய உங்கள் வேலைகள். முடிந்ததும் டிக் செய்யவும்.'},
@@ -73,6 +77,15 @@ const TOPICS=[
  {id:'ccfclock',s:'ccf',t:['CCF: lunch, break, going home','CCF: மதிய உணவு, இடைவேளை, வீடு செல்வது'],k:'ccf clock in clock out lunch break short break go home attendance late prakash raju harishanth saapadu break poren veedu poren வருகை மதிய உணவு',
   en:['Log in: you are clocked in by yourself.','On Home, use the 🕘 box: Lunch out, Short break or Clock out.','Type your PIN and press OK.','When you are back, press Back from lunch or Back from break.'],
   ta:['உள்நுழைந்ததும் வருகை தானாகப் பதிவாகும்.','Home-ல் 🕘 பெட்டியில் Lunch out, Short break அல்லது Clock out அழுத்தவும்.','PIN எழுதி OK அழுத்தவும்.','திரும்பியதும் Back from lunch / Back from break அழுத்தவும்.']},
+ {id:'chatfloat',s:'all',t:['Chat while you work','வேலை செய்யும்போதே அரட்டை'],k:'chat floating side panel bubble message important photo screenshot paste chat open seen chat eppadi message anuppu screenshot anuppu அரட்டை செய்தி',
+  en:['Tap the 💬 button at the bottom right.','Choose Whole team, a person or a job at the top.','Type and press Enter. Tick ⚠️ Important if it must be seen.','📷 sends a photo. You can also paste a screenshot.','Tap × to close. Your screen stays where it was.'],
+  ta:['கீழே வலதுபுறம் 💬 அழுத்தவும்.','மேலே Whole team, ஒருவர் அல்லது ஒரு வேலையைத் தேர்வு செய்யவும்.','எழுதி Enter அழுத்தவும். அவசியமானால் ⚠️ Important டிக் செய்யவும்.','📷 மூலம் படம் அனுப்பலாம். ஸ்கிரீன்ஷாட்டை ஒட்டலாம்.','மூட × அழுத்தவும்.']},
+ {id:'invoice',s:'owner accounts ccf',t:['CCF: change invoice lines and prices','CCF: இன்வாய்ஸ் வரிகள், விலை மாற்றம்'],k:'invoice edit price change discount extra hour transport quantity rate line item quickbooks bill change price maathu discount kudukka இன்வாய்ஸ் விலை தள்ளுபடி',
+  en:['Open the job and press ✎ Edit invoice lines.','Change the description, quantity, rate or discount on any line.','Press + Extra hour, + Transport… to add a line, or × to remove one.','Add a discount for the whole invoice if needed, then Save invoice.','Only the owner, or people he ticks in Settings, can do this.'],
+  ta:['வேலையைத் திறந்து ✎ Edit invoice lines அழுத்தவும்.','எந்த வரியிலும் விவரம், எண்ணிக்கை, விலை, தள்ளுபடி மாற்றலாம்.','+ Extra hour, + Transport… மூலம் சேர்க்கலாம், × மூலம் நீக்கலாம்.','தேவைப்பட்டால் மொத்த தள்ளுபடி, பிறகு Save invoice.','உரிமையாளர் அல்லது அவர் அனுமதித்தவர் மட்டும்.']},
+ {id:'booking',s:'ccf owner accounts',t:['CCF: book a job with all details','CCF: முழு விவரங்களுடன் பதிவு'],k:'book booking new job contacts whatsapp group map location bride home invitation advance proof slip booking panna பதிவு தொடர்பு வரைபடம்',
+  en:['New job (or Advance paid → job on a quotation).','Main contact, then + Contact for bride, sister… with phone numbers.','WhatsApp group name or link.','For each event: venue, Google Maps link, + Place for the bride\'s home.','Advance amount with the slip photo or PDF, and invitation photos. Create job.'],
+  ta:['New job (அல்லது quotation-ல் Advance paid → job).','முக்கிய தொடர்பு, பிறகு + Contact மூலம் மணமகள், சகோதரி… தொலைபேசியுடன்.','WhatsApp குழுவின் பெயர் அல்லது லிங்க்.','ஒவ்வொரு நிகழ்வுக்கும்: இடம், Google Maps லிங்க், + Place (மணமகள் வீடு).','முன்பணம், சான்று படம்/PDF, அழைப்பிதழ் படங்கள். Create job.']},
  {id:'ccfstep',s:'ccf',t:['CCF: tick a job step','CCF: வேலைப் படியை டிக் செய்வது'],k:'ccf candid job step tick workflow backup selected edited design preview delivered album video tick panna step ccf வேலை படி',
   en:['Open the job (Jobs → tap the job).','Under Workflow, press Tick next to the step.','Fill the box if needed. The link box is optional.','Press Save. You stay in the job for the next step.'],
   ta:['வேலையைத் திறக்கவும் (Jobs → வேலையைத் தொடவும்).','Workflow-ல் அந்தப் படிக்கு அருகில் Tick அழுத்தவும்.','தேவைப்பட்டால் நிரப்பவும். லிங்க் கட்டாயமில்லை.','Save அழுத்தவும். அடுத்த படிக்கு வேலை திறந்தே இருக்கும்.']},
