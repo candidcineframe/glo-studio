@@ -681,7 +681,7 @@ document.addEventListener('click',e=>{
     invoice:()=>invoiceFor(id),invnew:()=>invoicePick(),
     ausprint:()=>ausPrint(),
     chsel:()=>{ui.ch=v;markRead(v);G.render()},
-    popseen:()=>popSeen(),popopen:()=>{ui.ch=v;const e=$q('#chatpop');if(e)e.remove();if(location.hash!=='#chat')location.hash='chat';else G.render();setTimeout(popSeen,600)},
+    popseen:()=>popSeen(),popopen:()=>{ui.ch=v;ui.tab='chat';const e=$q('#chatpop');if(e)e.remove();if(window.GLOAPP&&GLOAPP.goTab)GLOAPP.goTab('chat');else G.render();setTimeout(popSeen,600)},
     csend:()=>sendChat(ui.ch,$q('#cmsg')),jsend:()=>{sendChat('job~'+id,$q('#jmsg'));setTimeout(()=>{const x=$q('#jchat');if(x)x.innerHTML=chatList('job~'+id)},150)},
     notify:()=>{if('Notification' in window)Notification.requestPermission().then(p=>G.toast(p==='granted'?'Notifications on while the app is open':'Notifications were not allowed'))},
     endday:()=>endDayModal(),
