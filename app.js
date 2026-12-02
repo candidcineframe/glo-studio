@@ -618,10 +618,10 @@ function watchPut(coll,was,d){if(was||!d||!me||isOwner())return;
   if(coll==='moves'&&d.type==='buy')tellOwner(`stock in · ${matName(d.mat)} × ${d.qty}${d.cost?' @ '+rs(d.cost):''}${supName(d.sup)?' from '+supName(d.sup):''}`);
   if(coll==='cashouts')tellOwner(`cash out ${rs(d.amt)} to ${sname(d.to)} · ${d.purpose||''}`)}
 function counterTools(){
-  modal(`<h2>🧰 ${T('Counter tools')}</h2><div class="g2">
+  modal(`<h2>🧰 ${T('Counter tools')}</h2><div class="ctg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
   <button class="btn big" data-a="cashout">💵 ${T('Cash out')}</button>
-  <button class="btn big" data-a="ctbill">💸 ${T('Spend / supplier bill')}</button>
-  <button class="btn big" data-a="ctbuy">📦 ${T('Stock in (frames, paper…)')}</button>
+  <button class="btn big" data-a="ctbill">💸 ${T('Spend / bill')}</button>
+  <button class="btn big" data-a="ctbuy">📦 ${T('Stock in')}</button>
   <button class="btn big" data-a="ctitems">🏷 ${T('Items & prices')}</button>
   <button class="btn big" data-a="ctsup">🏪 ${T('Add supplier')}</button></div>
   <p class="sm mut">${T('Everything here saves straight away. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`)}
