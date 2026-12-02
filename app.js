@@ -131,7 +131,7 @@ function applyLocal(coll,id,data){
 async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
-  applyLocal(coll,id,clean);schedule();if(window.LOGW)LOGW.put(CO,coll,id,was,clean);
+  applyLocal(coll,id,clean);schedule();if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
   const path=BASE+coll+'/'+id;
   try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
 }
@@ -373,7 +373,7 @@ function billPanel(){
   const appr=c.apprId&&S.approvals.find(a=>a.id===c.apprId);
   const needAppr=dpct>lim&&!(appr&&appr.status==='approved'&&num(appr.pct)>=dpct);
   const fl=drawerOf(todayK());
-  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
+  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm pri" data-a="ctools">🧰 ${T('Counter tools')}</button><button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
   ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?(()=>{const l=attState(me.id).last,v=l==='lunch'?'back':l==='brk'?'brkback':'in';return` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="${v}">${T(CLK[v])}</button>`})():''}</div>`:''}
   ${bs.ok&&!fl.C.some(c=>c.type==='float')&&!fl.close?`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="flt" inputmode="decimal" placeholder="e.g. 200" aria-label="Opening cash"><button class="btn sm pri" data-a="float">${T('Save')}</button></div></div>`:''}
   ${me.role==='owner'&&ownerHold()?'<div class="lock">You hold the counter. <button class="btn sm dark" data-a="handback">Hand counter back</button></div>':''}
@@ -570,6 +570,60 @@ function approvalsModal(){
   modalLive=true;
 }
 
+
+/* ---- staff count 2 Dec 2026 (from paper sheets) ---- */
+const CNT1202=[
+['Glass frames (Samanala + Yadhu)','Glass frame','pcs',[['4×6',6],['5×7',7],['6×8',5],['8×10',17],['8×12',9],['10×12',8],['10×15',13],['12×12',1],['12×15',12],['12×16',6],['12×18',2],['24×30',1]]],
+['Fancy Museum frames','Fancy Museum frame','pcs',[['4×6',1],['6×8',4],['8×10',1],['10×15',2],['12×15',1],['12×18',2]]],
+['Duro frames','Duro frame','pcs',[['4×6',1],['5×7',1],['6×8',4],['8×12',2],['10×15',2],['12×16',1]]],
+['Light frames','Light frame','pcs',[['4×6',1],['5×7',1],['6×8',1]]],
+['Plastic frames','Plastic frame','pcs',[['4×6',12],['5×7',3],['6×8',2]]],
+['Plastic collage / design','',  'pcs',[['Plastic collage frame',7],['Plastic design frame 4×6',2]]],
+['Wood frames','Wood frame','pcs',[['4×6',1]]],
+['Albums','Album','pcs',[['60 page',2],['100 page',3],['120 page',1],['300 page',1]]],
+['Envelopes','Envelope','pcs',[['3R',50],['big',60],['long',600],['4R small',600]]],
+['Photo paper (Diginap)','Photo paper','sheets',[['4×6',820],['5×7',300],['6×8',274],['8×10',60],['8×12',189],['10×15',192],['12×15',91],['12×16',30],['12×18',89],['A4',39]]],
+['Ink (Epson 057)','Ink','bottles',[['Black',3],['Cyan (C)',3],['Magenta (M)',3],['Yellow',1],['Light cyan (LC)',1],['Light magenta (LM)',2]]]];
+const nmKey=n=>String(n).toLowerCase().replace(/×/g,'x').replace(/(\d+)\s*x\s*(\d+)/g,(_,a,b)=>Math.min(a,b)+'x'+Math.max(a,b)).replace(/[^a-z0-9]/g,'');
+function count1202(){
+  const M=S.cfg.materials||[],find=n=>M.find(m=>nmKey(m.name)===nmKey(n));let k=0;
+  const rows=CNT1202.map(([g,pre,unit,L])=>`<tr><td colspan="4" style="background:var(--bg2,#f3eee4)"><b>${esc(g)}</b></td></tr>`+L.map(([sz,q])=>{const name=pre?pre+' '+sz:sz,m=find(name),i=k++;return`<tr><td>${esc(name)}${m?'':' <span class="pill" style="background:#fde7c2">new</span>'}</td><td class="r">${m?Math.round(stockOf(m.id)*10)/10:'—'}</td><td style="width:100px"><input data-c12="${i}" data-n="${esc(name)}" data-u="${unit}" value="${q}" inputmode="decimal" aria-label="Counted"></td></tr>`}).join('')).join('');
+  modal(`<h2>Load staff count · 2 Dec</h2><p class="sm mut">Numbers from the paper count sheets. Check them, fix any number, then Save. Items marked <b>new</b> are created. Clear a box to skip that item.</p><div style="max-height:58vh;overflow:auto"><table><thead><tr><th>Item</th><th class="r">In app now</th><th>Counted</th></tr></thead><tbody>${rows}</tbody></table></div><p class="sm mut">Not loaded: damaged / customer frames on the "Customer" sheet (kept aside, not for sale).</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="c12go">Save count</button></div>`);
+  $('#c12go').onclick=()=>{const list=[...(S.cfg.materials||[])];let made=0,n=0,neg=0;const ts=nowISO();
+    document.querySelectorAll('[data-c12]').forEach(i=>{if(i.value.trim()==='')return;const name=i.dataset.n;let m=list.find(x=>nmKey(x.name)===nmKey(name));
+      if(!m){m={id:'m'+uid(),name,unit:i.dataset.u,cost:null,min:null};list.push(m);made++}
+      const exp=S.cfg.materials&&S.cfg.materials.some(x=>x.id===m.id)?stockOf(m.id):0,q=num(i.value);put('moves',uid(),{type:'count',mat:m.id,qty:q,expected:exp,gap:q-exp,by:me.id,ts,note:'Staff count sheets 2 Dec'});n++;if(q<exp)neg++});
+    if(made)put('cfg','materials',{list});saveSet({cnt1202:ts});closeModal();toast(`${n} items counted${made?` · ${made} new items`:''}${neg?` · ${neg} short`:''}`)};
+}
+
+/* ---- counter tools + owner notifications ---- */
+function tellOwner(t){if(!me||isOwner()||!window.CCF||!CCF.notifyOwner)return;CCF.notifyOwner('🔔 '+me.name+': '+t)}
+function watchPut(coll,was,d){if(was||!d||!me||isOwner())return;
+  if(coll==='expenses'&&!d.cashout)tellOwner(`added a bill/expense · ${supName(d.sup)||d.cat||''} · ${rs(d.amt)}${d.status==='paid'?' paid from '+(d.from||''):' (credit)'}${d.note?' · '+d.note:''}`);
+  if(coll==='moves'&&d.type==='buy')tellOwner(`stock in · ${matName(d.mat)} × ${d.qty}${d.cost?' @ '+rs(d.cost):''}${supName(d.sup)?' from '+supName(d.sup):''}`);
+  if(coll==='cashouts')tellOwner(`cash out ${rs(d.amt)} to ${sname(d.to)} · ${d.purpose||''}`)}
+function counterTools(){
+  modal(`<h2>🧰 ${T('Counter tools')}</h2><div class="g2">
+  <button class="btn big" data-a="cashout">💵 ${T('Cash out')}</button>
+  <button class="btn big" data-a="ctbill">💸 ${T('Spend / supplier bill')}</button>
+  <button class="btn big" data-a="ctbuy">📦 ${T('Stock in (frames, paper…)')}</button>
+  <button class="btn big" data-a="ctitems">🏷 ${T('Items & prices')}</button>
+  <button class="btn big" data-a="ctsup">🏪 ${T('Add supplier')}</button></div>
+  <p class="sm mut">${T('Everything here saves straight away. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`)}
+function itemsModal(q){q=q||'';const G=groups(),qq=q.toLowerCase(),L=items().filter(i=>!i.hidden&&(!qq||(i.name+' '+(i.tn||'')).toLowerCase().includes(qq))).slice(0,60);
+  modal(`<h2>🏷 ${T('Items & prices')}</h2><input id="imq" type="search" placeholder="${T('Find item')}" value="${esc(q)}" aria-label="Find item">
+  <div style="max-height:46vh;overflow:auto;margin-top:8px"><table><thead><tr><th>${T('Item')}</th><th class="r">${T('Price')} (Rs.)</th></tr></thead><tbody>${L.map(i=>`<tr><td><input data-im="${esc(i.id)}" data-f="name" value="${esc(i.name)}" aria-label="Name"></td><td style="width:110px"><input data-im="${esc(i.id)}" data-f="price" inputmode="decimal" value="${esc(i.price)}" aria-label="Price"></td></tr>`).join('')||`<tr><td colspan="2" class="mut">${T('No item found')}</td></tr>`}</tbody></table></div>
+  <div class="card" style="margin-top:10px"><b>+ ${T('New item')}</b><div class="g2"><label>${T('Name')}<input id="inn" value="${esc(L.length?'':q)}" placeholder="e.g. Mug print (outsourced)"></label><label>${T('Price')} (Rs.)<input id="inp" inputmode="decimal"></label><label>${T('Counter group')}<select id="ing">${G.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label><label>${T('Type')}<select id="ink">${KINDS.map(k=>`<option value="${k[0]}"${k[0]==='service'?' selected':''}>${k[1]}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="inv"> ${T('Price changes each time (enter at counter)')}</label></div><div class="row end"><button class="btn pri" id="ingo">${T('Add item')}</button></div></div>
+  <p class="sm mut">${T('Changes save when you leave a box. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`);
+  let tm;$('#imq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{itemsModal(e.target.value);const x=$('#imq');x.focus();x.setSelectionRange(x.value.length,x.value.length)},350)};
+  document.querySelectorAll('[data-im]').forEach(inp=>inp.onchange=()=>{const it=items().find(i=>i.id===inp.dataset.im);if(!it)return;const f=inp.dataset.f,v=f==='price'?num(inp.value):inp.value.trim();if(!v&&f==='name')return toast(T('Enter a name'));if(it[f]===v)return;
+    saveItems(items().map(i=>i.id===it.id?{...i,[f]:v}:i));tellOwner(f==='price'?`changed price · ${it.name} · ${rs(it.price)} → ${rs(v)}`:`renamed item · ${it.name} → ${v}`);toast(T('Saved'))});
+  $('#ingo').onclick=()=>{const name=$('#inn').value.trim(),price=num($('#inp').value),variable=$('#inv').checked;if(!name)return toast(T('Enter a name'));if(!price&&!variable)return toast(T('Enter the price'));
+    if(items().some(i=>i.name.toLowerCase()===name.toLowerCase()))return toast(T('This item already exists'));
+    saveItems([{id:'i'+uid(),name,cat:$('#ing').value||'other',price,kind:$('#ink').value,ta:30,variable,by:me.id,added:nowISO()},...items()]);tellOwner(`added new item · ${name} · ${variable?'price at counter':rs(price)}`);toast(T('Item added'));itemsModal(name)}}
+function addSupModal(){modal(`<h2>🏪 ${T('Add supplier')}</h2><div class="g2"><label>${T('Name')}<input id="sun"></label><label>${T('Phone')}<input id="sup" inputmode="tel"></label><label class="ck"><input type="checkbox" id="suf"> ${T('Frame supplier')}</label></div><div class="row end"><button class="btn" data-a="close">${T('Cancel')}</button><button class="btn pri" id="sugo">${T('Save')}</button></div>`);
+  $('#sugo').onclick=()=>{const name=$('#sun').value.trim();if(!name)return toast(T('Enter a name'));if((S.cfg.suppliers||[]).some(x=>x.name.toLowerCase()===name.toLowerCase()))return toast(T('Already there'));
+    put('cfg','suppliers',{list:[...(S.cfg.suppliers||[]),{id:'s'+uid(),name,phone:$('#sup').value.trim(),frame:$('#suf').checked}]});tellOwner('added supplier · '+name);closeModal();toast(T('Saved'))}}
 /* ================= stock ================= */
 function vStock(){
   const sb=ui.sub.stock,M=S.cfg.materials||[];
@@ -577,7 +631,7 @@ function vStock(){
   let body='';
   if(!M.length)body=`<div class="empty"><p>No stock items yet. Create them from your price list: one paper item per print size, one frame item per glass and Duro frame size, A4 paper, ink, lamination pouches and envelopes, with recipes so selling an item uses its stock.</p><button class="btn pri" data-a="mkstock">Create stock items from price list</button></div>`;
   else if(sb==='levels'){const rows=M.map(m=>({m,q:stockOf(m.id)}));
-    body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="buy">Record purchase</button><button class="btn" data-a="waste">Log wastage</button><button class="btn" data-a="count">Stock count</button><span class="sp"></span><button class="btn" data-a="stockprint" data-v="list">🖨 Print stock list</button><button class="btn" data-a="stockprint" data-v="sheet">🖨 Print count sheet</button></div>
+    body=`<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="buy">Record purchase</button><button class="btn" data-a="waste">Log wastage</button><button class="btn" data-a="count">Stock count</button>${set().cnt1202?'':'<button class="btn pri" data-a="cnt1202">📋 Load staff count (2 Dec)</button>'}<span class="sp"></span><button class="btn" data-a="stockprint" data-v="list">🖨 Print stock list</button><button class="btn" data-a="stockprint" data-v="sheet">🖨 Print count sheet</button></div>
     <table class="stack"><thead><tr><th>Item</th><th class="r">In stock</th><th class="r">Min</th><th class="r">Cost / unit</th><th class="r">Value</th></tr></thead><tbody>${rows.map(({m,q})=>`<tr${m.min&&q<=num(m.min)?' class="warn"':''}><td>${esc(m.name)}</td><td class="r"><b>${Math.round(q*10)/10}</b> ${esc(m.unit||'')}</td><td class="r">${m.min||''}</td><td class="r">${m.cost?rs(m.cost):'<span class="mut">not set</span>'}</td><td class="r">${m.cost?rs(q*num(m.cost)):''}</td></tr>`).join('')}</tbody></table>
     <p class="sm mut">Stock = last count + purchases − items billed − wastage.</p>`}
   else if(sb==='waste'){const L=S.moves.filter(m=>m.type==='waste'&&mkey(m.ts)===ui.month).sort((a,b)=>b.ts.localeCompare(a.ts));
@@ -964,9 +1018,9 @@ function roleVal(s){return s.role==='studio'?'studio:'+mainSect(s):s.role}
 function sectTab(x){return x==='counter'?'counter':x==='accounts'?'dash':x==='owner'?'counter':'jobs'}
 function enterSect(x){if(!me)return;mySect=x;ls.set('gloMe',me.id+'|'+todayK()+'|'+x);ui.tab=sectTab(x);ui.jsect=['photo','design','frame'].includes(x)?x:'all'}
 function sectSwitch(){const L=staffSects(me);modal(`<h2>${T('Change section')}</h2><div class="grid sects">${L.map(k=>`<button class="ib sect${k===mySect?' on':''}" data-a="gosect" data-v="${k}"><span class="si">${SECTS[k][1]}</span>${esc(T(SECTS[k][0]))}</button>`).join('')}</div>`)}
-function openCashAsk(){if(!me||mySect!=='counter'||inCCF())return;const d=todayK(),fl=drawerOf(d);if(fl.close||fl.C.some(c=>c.type==='float'))return;if($('#modal').classList.contains('on'))return;
+function openCashAsk(){if(!me||mySect!=='counter'||inCCF())return;const d=todayK(),fl=drawerOf(d);if(fl.close||fl.C.some(c=>c.type==='float')||ls.get('gloFloat')===d)return;if($('#modal').classList.contains('on'))return;
   modal(`<h2>☀️ ${T('Good morning')}, ${esc(me.name)}</h2><p>${T('Count the cash in the drawer and enter it before the first bill.')}</p><label>${T('Opening cash in the drawer')} (Rs.)<input id="ocash" inputmode="decimal" autocomplete="off" placeholder="e.g. 2000"></label><div class="row end"><button class="btn" data-a="close">${T('Later')}</button><button class="btn pri" id="ocok">${T('Save')}</button></div>`);
-  const go=()=>{const v=$('#ocash').value.trim();if(v===''||isNaN(num(v))||num(v)<0){toast(T('Enter the amount'));return}$('#ocok').disabled=true;put('cash','float~'+d,{type:'float',amt:num(v),date:d,ts:nowISO(),note:'Opening cash',by:me.id});closeModal();toast(T('Opening cash saved'));render()};
+  const go=()=>{const v=$('#ocash').value.trim();if(v===''||isNaN(num(v))||num(v)<0){toast(T('Enter the amount'));return}$('#ocok').disabled=true;const f2=drawerOf(d);if(f2.C.some(c=>c.type==='float')){ls.set('gloFloat',d);closeModal();toast(T('Opening cash already entered today'));return}ls.set('gloFloat',d);put('cash','float~'+d,{type:'float',amt:num(v),date:d,ts:nowISO(),note:'Opening cash',by:me.id});closeModal();toast(T('Opening cash saved'));render()};
   $('#ocok').onclick=go;$('#ocash').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#ocash')?.focus(),50)}
 function jobSect(o){const k=(o.lines||[]).map(l=>l.kind);return o.frame||k.includes('frame')?'frame':k.includes('design')?'design':'photo'}
 function sStaff(){const L=S.cfg.staff||[];const own=isOwner();const co=counterOrder();
@@ -1053,14 +1107,14 @@ document.addEventListener('click',e=>{
     approvals:approvalsModal,
     approk:()=>{const x=S.approvals.find(y=>y.id===id);put('approvals',id,{...x,status:'approved',by2:me.id,ts2:nowISO()});setTimeout(approvalsModal,150)},
     apprno:()=>{const x=S.approvals.find(y=>y.id===id);put('approvals',id,{...x,status:'rejected',by2:me.id,ts2:nowISO()});setTimeout(approvalsModal,150)},
-    cashout:cashoutModal,settle:()=>settleModal(id),
+    cashout:cashoutModal,ctools:counterTools,ctbill:()=>billForm(),ctbuy:buyModal,ctitems:()=>itemsModal(ui.iq||''),ctsup:addSupModal,settle:()=>settleModal(id),
     copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);toast('Copied')}catch(x){toast('Copy not allowed here — select the text instead')}},
     jf:()=>{ui.tab='jobs';ui.jfil=v;location.hash='jobs';render()},
     mine:()=>{ui.jmine=!ui.jmine;render()},
     st:()=>setStatus(id,b.dataset.s),
     delay:()=>delayModal(id),order:()=>orderModal(id),
     pay:()=>payModal(id),refund:()=>refundModal(id),cancel:()=>cancelModal(id),
-    waste:wasteModal,buy:buyModal,count:countModal,mkstock:makeStock,
+    waste:wasteModal,buy:buyModal,count:countModal,cnt1202:count1202,mkstock:makeStock,
     sub:()=>{ui.sub[b.dataset.g]=v;render()},
     goto:()=>{ui.tab=v;if(b.dataset.g)ui.sub[v]=b.dataset.g;location.hash=v;render()},
     cashmv:()=>cashMv(v),

@@ -830,7 +830,8 @@ function tickStep(id,k,extra){
 const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tick:tickStep,saveSet:ch=>saveSet(ch),stepDone:(id,k)=>{const j=C.jobs.find(x=>x.id===id);return!!(j&&done(j,k))}};
 
 /* ---------- public ---------- */
-return{clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
+function notifyOwner(text){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true})}
+return{notifyOwner,clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
   member:id=>(C.team||[]).find(t=>t.id===id),

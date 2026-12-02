@@ -2,8 +2,9 @@
    Update TOPICS and NEWS whenever the software changes. Loaded after app.js. */
 window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
-const VERSION='v7 · 2 Dec 2026';
+const VERSION='v7.1 · 2 Dec 2026';
 const NEWS=[
+  {en:'Counter: tap 🧰 Counter tools for cash out, spends and supplier bills, stock in, adding a supplier, and adding items or changing prices. It saves straight away and the owner gets a message.',ta:'Counter: 🧰 Counter tools அழுத்தவும் — Cash out, செலவு / supplier bill, stock in, புதிய supplier, புதிய item சேர்த்தல், விலை மாற்றம். உடனே சேமிக்கப்படும்; owner-க்கு message போகும்.'},
   {en:'Chat: tap the 💬 button (bottom right). The chat opens on the side and stays open while you work. Tick ⚠️ Important for a message that must be seen.',ta:'Chat: கீழே வலதுபுறம் 💬 அழுத்தவும். வேலை செய்யும்போதே பக்கத்தில் திறந்திருக்கும். அவசரச் செய்திக்கு ⚠️ Important டிக் செய்யவும்.'},
   {en:'Chat: send a photo or screenshot with 📷, or paste it (Command/Ctrl + V).',ta:'Chat: 📷 மூலம் புகைப்படம்/ஸ்கிரீன்ஷாட் அனுப்பலாம், அல்லது ஒட்டலாம் (Command/Ctrl + V).'},
   {en:'Job chats pop up only for the people on that job.',ta:'வேலை அரட்டை அந்த வேலையில் உள்ளவர்களுக்கு மட்டும் வரும்.'},
