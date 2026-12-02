@@ -89,6 +89,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--gold);font-weight:700;
 /* jobs */
 .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .job{border-radius:14px;padding:14px;background:var(--card);border-left:6px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.job.s-new{border-color:light-dark(#9db3c4,#5f7686);background:light-dark(#f3f6f8,#161c21)}.job.s-progress{border-color:light-dark(#f2c200,#d9b300);background:light-dark(#fffbe8,#24210f)}.job.ready{background:light-dark(#eef9f2,#11251a)}
 .job.late{border-color:var(--red);background:var(--redb)}.job.soon{border-color:var(--amb);background:var(--ambb)}.job.ready{border-color:var(--grn)}.job.wait{border-color:var(--mut)}
 .job .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.job .top b{font:800 20px Montserrat,sans-serif}
 .due{font-weight:700;font-size:13px}.late .due{color:var(--red)}.soon .due{color:var(--amb)}
@@ -99,7 +100,7 @@ td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}td.
 tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
 td input,td select{min-height:38px;font-size:14px;padding:0 8px}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--card2)}
-.p-new,.p-progress{background:var(--golds);color:var(--gold)}.p-ready,.p-paid{background:var(--grnb);color:var(--grn)}.p-delivered{color:var(--mut)}.p-cancelled,.p-unpaid{color:var(--red)}.p-approval,.p-selection,.p-supplier{background:var(--ambb);color:var(--amb)}
+.p-new{background:light-dark(#e8eef3,#1c252d);color:light-dark(#4f6b80,#a9bfd0)}.p-progress{background:light-dark(#fff6c2,#3a3410);color:light-dark(#8a6a00,#f5d342)}.p-ready,.p-paid{background:var(--grnb);color:var(--grn)}.p-delivered{color:var(--mut)}.p-cancelled,.p-unpaid{color:var(--red)}.p-approval,.p-selection,.p-supplier{background:var(--ambb);color:var(--amb)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-bottom:16px}
 .tile{background:var(--card);border-radius:14px;padding:14px}.tile span{display:block;font-size:13px;color:var(--mut)}.tile b{font:800 clamp(20px,2.6vw,26px) Montserrat,sans-serif;white-space:nowrap}
 .tile.hot{background:var(--golds)}.tile.hot b{color:var(--gold)}.tile.bad{background:var(--redb)}.tile.bad b{color:var(--red)}
@@ -179,6 +180,8 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .cthumb{height:42px;width:auto;border-radius:6px;vertical-align:middle;cursor:zoom-in;border:1px solid var(--line);margin:2px}.cts{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0}.ctc a{font-weight:600}
 .ivt{width:100%;border-collapse:collapse}.ivt th{font-size:12px;text-align:left;padding:4px}.ivt td{padding:3px 4px}.ivt input{width:100%;min-width:60px}.ivt td:first-child{min-width:200px}
 .ctg .btn{white-space:normal;line-height:1.2;min-height:64px;font-size:16px;padding:8px 10px}
+.jb-start{background:light-dark(#e8eef3,#1c252d);border-color:light-dark(#9db3c4,#5f7686);color:light-dark(#3f5a6e,#bcd0de);font-weight:700}.jb-next{border-color:var(--ink);font-weight:700}
+.jleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;color:var(--mut)}.jleg span{display:inline-flex;align-items:center;gap:6px}.jleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -186,11 +189,11 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="gallery-admin.js?v=20261202a"></script>
-<script src="ccf.js?v=20261202j"></script>
-<script src="app.js?v=20261202p"></script>
+<script src="ccf.js?v=20261202k"></script>
+<script src="app.js?v=20261202t"></script>
 <script src="studio-tools.js?v=20261202a"></script>
-<script src="pay-tools.js?v=20261202a"></script>
+<script src="pay-tools.js?v=20261202b"></script>
 <script src="hr-tools.js?v=20261202a"></script>
 <script src="plan.js?v=20261202a"></script>
-<script src="help.js?v=20261202i"></script>
+<script src="help.js?v=20261202j"></script>
 </body></html>

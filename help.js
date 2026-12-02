@@ -2,8 +2,11 @@
    Update TOPICS and NEWS whenever the software changes. Loaded after app.js. */
 window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
-const VERSION='v7.1 · 2 Dec 2026';
+const VERSION='v7.2 · 2 Dec 2026';
 const NEWS=[
+  {en:'Job colours: light blue = not started, yellow = in progress, orange = due soon or waiting, red = late, green = ready/done. Green only when the work is finished.',ta:'வேலை நிறங்கள்: வெளிர் நீலம் = தொடங்கவில்லை, மஞ்சள் = நடைபெறுகிறது, ஆரஞ்சு = விரைவில்/காத்திருப்பு, சிவப்பு = தாமதம், பச்சை = தயார்/முடிந்தது.'},
+  {en:'Money taken by anyone who is not on the counter waits for the counter person. Counter: tap ✓ Received only when the money or card slip is in your hand, or ✗ Not received.',ta:'Counter-இல் இல்லாதவர் பணம் வாங்கினால், அது counter நபரின் ஒப்புதலுக்காக காத்திருக்கும். பணம்/card slip கையில் இருந்தால் மட்டும் ✓ Received அழுத்தவும், இல்லையெனில் ✗ Not received.'},
+  {en:'Mistakes and warnings are written down with the date and time and printed on the pay slip.',ta:'தவறுகளும் எச்சரிக்கைகளும் தேதி, நேரத்துடன் பதிவு செய்யப்பட்டு சம்பளச் சீட்டில் அச்சிடப்படும்.'},
   {en:'Passport/NIC for many people on one bill: send ONE form link. Each person fills it in turn (Person 1 of 3, 2 of 3…). Each person gets their own reference number. Use + / − to change the number of people.',ta:'ஒரே bill-இல் பலருக்கு Passport/NIC: ஒரே form link அனுப்பவும். ஒவ்வொருவரும் மாறி மாறி நிரப்பலாம் (Person 1 of 3…). ஒவ்வொருவருக்கும் தனி reference எண். ஆட்கள் எண்ணிக்கையை + / − மூலம் மாற்றலாம்.'},
   {en:'Counter: tap 🧰 Counter tools for cash out, spends and supplier bills, stock in, adding a supplier, and adding items or changing prices. It saves straight away and the owner gets a message.',ta:'Counter: 🧰 Counter tools அழுத்தவும் — Cash out, செலவு / supplier bill, stock in, புதிய supplier, புதிய item சேர்த்தல், விலை மாற்றம். உடனே சேமிக்கப்படும்; owner-க்கு message போகும்.'},
   {en:'Chat: tap the 💬 button (bottom right). The chat opens on the side and stays open while you work. Tick ⚠️ Important for a message that must be seen.',ta:'Chat: கீழே வலதுபுறம் 💬 அழுத்தவும். வேலை செய்யும்போதே பக்கத்தில் திறந்திருக்கும். அவசரச் செய்திக்கு ⚠️ Important டிக் செய்யவும்.'},
