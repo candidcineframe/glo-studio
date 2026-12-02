@@ -182,7 +182,7 @@ function card(j){
   <div class="sm mut">${(j.events||[]).map(e=>`${G.fmtD(e.date)} ${esc(e.name||'')}${e.venue?' · '+esc(e.venue):''}`).join('<br>')||'—'}</div>
   ${tr.map(([n,Lx])=>`<div class="stps" title="${esc(n)}"><span>${esc(n)}</span>${Lx.map(k=>`<i class="${done(j,k)?'d':nextOf(j,Lx)===k?'n':''}" title="${esc(STEPS[k].l)}"></i>`).join('')}</div>`).join('')}
   ${fl.length?`<div class="sm">${fl.map(f=>`<span class="pill ${f[0]==='late'?'p-cancelled':f[0]==='soon'?'p-supplier':''}">${esc(f[1])}</span>`).join(' ')}</div>`:''}
-  <div class="row">${tr.map(([,Lx])=>nextOf(j,Lx)).filter(Boolean).slice(0,2).map(k=>`<button class="btn sm ok" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">${esc(STEPS[k].l)} ✓</button>`).join('')}<button class="lnk" data-ca="job" data-id="${esc(j.id)}">Open</button></div></article>`;
+  <div class="row">${(stage(j)==='Upcoming'?[]:tr.map(([,Lx])=>nextOf(j,Lx)).filter(Boolean).slice(0,2)).map(k=>`<button class="btn sm ok" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">${esc(STEPS[k].l)} ✓</button>`).join('')}<button class="lnk" data-ca="job" data-id="${esc(j.id)}">Open</button></div></article>`;
 }
 
 /* ---------- job detail ---------- */
@@ -204,7 +204,7 @@ function jobModal(id){
   <label style="margin-top:12px">Notes<textarea data-ch="notes" data-id="${esc(j.id)}">${esc(j.notes||'')}</textarea></label>
   <h3>Team messages for this job</h3><div class="chatbox" id="jchat">${chatList('job~'+j.id)}</div><div class="row" style="flex-wrap:nowrap"><input id="jmsg" placeholder="Write to the team about this job…" style="flex:1"><button class="btn pri" data-ca="jsend" data-id="${esc(j.id)}">Send</button></div>
   ${mgr()?`<div class="row"><button class="btn" data-ca="invoice" data-id="${esc(j.id)}">Invoice PDF</button></div>`:''}
-  <div class="row end">${mgr()&&j.status==='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="done">Mark completed</button><button class="btn dang" data-ca="jstatus" data-id="${esc(j.id)}" data-v="cancelled">Cancel job</button>`:''}${mgr()&&j.status!=='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="active">Re-open</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
+  <div class="row end">${mgr()&&j.status==='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="done">Mark completed</button><button class="btn dang" data-ca="jstatus" data-id="${esc(j.id)}" data-v="cancelled">Cancel job</button>${G.me()&&G.me().role==='owner'&&!((money(j)||{}).pays||[]).length?`<button class="btn dang" data-ca="jdel" data-id="${esc(j.id)}" title="For test or wrong jobs. The number becomes free again.">Delete job</button>`:''}`:''}${mgr()&&j.status!=='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="active">Re-open</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
   G.setModalLive(true);ui.open=id;
 }
 function stepInfo(k,st){const b=[];if(st.drive)b.push(driveName(st.drive));if(st.sheets)b.push(st.sheets+' sheets');if(st.level)b.push(st.level);if(st.count)b.push(st.count+' photos');if(st.ref)b.push('ref '+st.ref);if(st.link)b.push(`<a href="${esc(st.link)}" target="_blank" rel="noopener">link</a>`);if(st.amt&&(mgr()||(me()&&st.by===me().id)))b.push(rs(st.amt));return b.length?' · '+b.map(x=>x.startsWith('<a')?x:esc(x)).join(' · '):''}
@@ -671,6 +671,7 @@ document.addEventListener('click',e=>{
     qdel:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=q.status==='booked'?'Delete? (job '+(q.jobNo||'')+' stays)':'Tap again to delete';return}put('quotes',id,null);G.toast('Quotation '+q.no+' deleted')},
     undo:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const st={...j.steps};delete st[b.dataset.k];put('jobs',id,{...j,steps:st,status:'active'});setTimeout(()=>jobModal(id),100)},
     newjob:()=>{if(v)return jobForm(null,v);G.modal(`<h2>New job</h2><div class="row"><button class="btn pri big" data-ca="newjob" data-v="event">Event (wedding, ceremony, birthday…)</button><button class="btn big" data-ca="newjob" data-v="out">Album only (outside photos)</button></div>`)},editjob:()=>jobForm(id),
+    jdel:()=>{const j=C.jobs.find(x=>x.id===id);if(!j)return;if(((money(j)||{}).pays||[]).length){G.toast('This job has payments — cancel it instead');return}if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete '+(j.no||'');return}put('jobs',id,null);if(money(j))put('money',id,null);G.closeModal();G.toast('Job '+(j.no||'')+' deleted');G.render()},
     jstatus:()=>{const j=C.jobs.find(x=>x.id===id);if(v==='cancelled'&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to cancel';return}put('jobs',id,{...j,status:v});G.closeModal()},
     adddrive:()=>addDriveModal(id),
     rmdrive:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const dr=(j.drives||[]).filter((_,i)=>i!==+v);put('jobs',id,{...j,drives:dr});setTimeout(()=>jobModal(id),100)},
