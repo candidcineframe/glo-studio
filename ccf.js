@@ -777,8 +777,10 @@ function sendChat(ch,inp){if(!inp||!inp.value.trim())return;const ie=$q('#'+inp.
 /* floating chat: bubble + side panel that stays open while you use the app */
 const fui={open:false,ch:'all',key:''};
 function jobUnread(){const chs=new Set(C.chat.map(x=>x.ch).filter(c=>c.startsWith('job~')&&forMe(c)));let n=0;for(const c of chs)n+=unreadIn(c);return n}
+/* finished / cancelled jobs drop out of the chat list unless there is an unread message (still open from the job itself) */
+const liveJobCh=ch=>{const j=C.jobs.find(x=>'job~'+x.id===ch);if(!j||!['done','cancelled'].includes(j.status))return true;return unreadIn(ch)>0};
 function fchans(){const id=myCid(),L=[['all','📢 Whole team']];for(const p of people())if(p.id!==id)L.push([dmCh(id,p.id),'👤 '+p.name]);
-  const J=[];for(const x of C.chat.slice().sort((a,b)=>String(b.ts).localeCompare(String(a.ts))))if(x.ch.startsWith('job~')&&forMe(x.ch)&&!J.includes(x.ch))J.push(x.ch);for(const ch of J.slice(0,15))L.push([ch,chLabel(ch)]);
+  const J=[];for(const x of C.chat.slice().sort((a,b)=>String(b.ts).localeCompare(String(a.ts))))if(x.ch.startsWith('job~')&&forMe(x.ch)&&!J.includes(x.ch)&&liveJobCh(x.ch))J.push(x.ch);for(const ch of J.slice(0,15))L.push([ch,chLabel(ch)]);
   if(!L.some(x=>x[0]===fui.ch))L.push([fui.ch,chLabel(fui.ch)]);return L}
 function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=!!(G&&me()&&C.chat)&&!$q('#cbox');
   document.body.classList.toggle('fpopen',show&&fui.open);
@@ -796,7 +798,7 @@ function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=
 setInterval(()=>{try{floatChat();const id=G&&me()?myCid():'';if(id!==fui.me){fui.me=id;if(id)popCheck()}}catch(e){}},2500);
 function liveChat(){setTimeout(()=>{try{floatChat()}catch(e){}},0);const b=$q('#cbox');if(b){b.innerHTML=chatList(ui.ch);b.scrollTop=b.scrollHeight}const jb=$q('#jchat');if(jb&&ui.open){jb.innerHTML=chatList('job~'+ui.open);jb.scrollTop=jb.scrollHeight}}
 function vChat(){const id=myCid();if(!visible(ui.ch))ui.ch='all';
-  const P=people().filter(p=>p.id!==id),jobs=[...new Set(C.chat.filter(x=>x.ch.startsWith('job~')).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).map(x=>x.ch))].slice(0,12);
+  const P=people().filter(p=>p.id!==id),jobs=[...new Set(C.chat.filter(x=>x.ch.startsWith('job~')&&liveJobCh(x.ch)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).map(x=>x.ch))].slice(0,12);
   const label=ch=>ch==='all'?'📢 Whole team':ch.startsWith('dm~')?'👤 '+pname(ch.split('~').slice(1).find(x=>x!==id)):'📁 '+jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:'Job'});
   const item=ch=>{const n=unreadIn(ch);return`<button class="chi${ui.ch===ch?' on':''}" data-ca="chsel" data-v="${esc(ch)}">${esc(label(ch))}${n?` <span class="badge">${n}</span>`:''}</button>`};
   return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Team chat</h1><span class="sp"></span>${'Notification' in window&&Notification.permission!=='granted'?'<button class="btn sm" data-ca="notify">Turn on alerts</button>':''}</div>
