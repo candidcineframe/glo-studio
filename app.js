@@ -506,6 +506,11 @@ function appSet(o,k,ch,logNote){const a={...o.app,more:(o.app.more||[]).map(x=>(
   a.result=P.every(x=>x.result==='success')?'success':P.some(x=>x.result==='failed')?'failed':P.some(x=>x.result==='success')?'part':'pending';
   if(a.result==='success'){a.purged=true;a.doneTs=nowISO();a.doneBy=me.id;a.fields=null;a.more.forEach(x=>x.fields=null)}
   if(logNote)upd(o,{app:a},o.status,logNote);else put('orders',o.id,{...o,app:a})}
+
+/* ---------- how long each job really takes (start → ready). Frames count from when the frame arrived. ---------- */
+function jobStart(o){const L=(o.log||[]).filter(l=>l.s==='progress');let t=(o.accepted&&o.accepted.ts)||(L[0]&&L[0].ts)||null;if(t&&o.extBack&&o.extBack>t)t=o.extBack;return t}
+function jobMins(o){const a=jobStart(o),b=o.readyTs;if(!a||!b)return null;const m=(new Date(b)-new Date(a))/60000;return m>=0&&m<14*1440?m:null}
+const jobKind=o=>o.lines.some(l=>l.kind==='frame')?'Frame':o.lines.some(l=>l.kind==='design')?'Design':o.lines.some(l=>l.kind==='print')?'Print':'Photo';
 function jobCard(o){
   const u=urgency(o),left=o.due?(new Date(o.due)-Date.now())/60000:0;
   const dueTxt=o.status==='selection'?'Waiting for customer to select':o.status==='ready'?'Ready since '+fmtT(o.readyTs):u==='late'?'LATE by '+mins(-left):'Due '+fmtDT(o.due)+(left<240?' · in '+mins(left):'');
@@ -519,7 +524,7 @@ function jobCard(o){
   if(s==='ready')A.push(['deliver',T('Hand over to customer')]);
   if(s==='new'&&o.assignee===me.id&&!o.accepted){const k=A.findIndex(x=>x[0]==='progress');if(k>=0)A.splice(k,1);A.unshift(['oacc','✓ '+T('Accept')])}
   return`<article class="job s-${s} ${u}"><div class="top"><b>${esc(o.no)}</b><span class="pill p-${s}">${SLBL[s]}</span></div>
-  <div class="due">${dueTxt}</div>
+  <div class="due">${dueTxt}${s==='progress'&&jobStart(o)?` · <span class="sm">⏱ ${T('working')} ${mins((Date.now()-new Date(jobStart(o)))/60000)}</span>`:''}</div>
   <div>${o.lines.map(l=>`${esc(l.name)}${l.qty>1?' ×'+l.qty:''}`).join(', ')}</div>
   ${o.details?`<div class="sm"><b>Note:</b> ${esc(o.details)}</div>`:''}
   ${o.frame?`<div class="sm">🖼 ${esc(o.frame.type)} frame${frameSpec(o.frame)?' · '+esc(frameSpec(o.frame)):''}${o.frame.supplier?' · '+esc(supName(o.frame.supplier)):o.frame.src==='stock'?' · own stock':''}</div>`:''}
@@ -1176,7 +1181,7 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Late jobs']]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late']]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
   return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate})[ui.sub.team]()}`;
 }
@@ -1252,8 +1257,11 @@ function tLate(){
   const ready=S.orders.filter(o=>o.late&&o.readyTs&&mkey(o.readyTs)===m);
   const dl=S.orders.flatMap(o=>(o.delays||[]).map(d=>({...d,no:o.no}))).filter(d=>mkey(d.ts)===m);
   const doneBy=sid=>S.orders.filter(o=>o.readyTs&&mkey(o.readyTs)===m&&o.assignee===sid).length,helpBy=sid=>S.orders.filter(o=>o.readyTs&&mkey(o.readyTs)===m&&(o.helpers||[]).includes(sid)).length;
+  const timed=S.orders.filter(o=>o.readyTs&&mkey(o.readyTs)===m&&jobMins(o)!=null),avgOf=L=>L.length?mins(sum(L,o=>jobMins(o))/L.length):'—';
+  const KT=['Photo','Print','Design','Frame'].map(k=>[k,timed.filter(o=>jobKind(o)===k)]).filter(x=>x[1].length);
   return`<div class="row" style="margin-bottom:12px">${monthPick()}</div>
-  <table class="stack"><thead><tr><th>Staff</th><th class="r">Jobs done</th><th class="r">Helped on</th><th class="r">Finished late</th><th class="r">Staff delays</th><th class="r">On time</th></tr></thead><tbody>${St.map(s=>{const n=doneBy(s.id),l=ready.filter(o=>o.late.by===s.id).length,sd=dl.filter(d=>d.who===s.id&&d.fault==='staff').length;return`<tr><td>${esc(s.name)}</td><td class="r">${n}</td><td class="r">${helpBy(s.id)||''}</td><td class="r">${l?`<b style="color:var(--red)">${l}</b>`:0}</td><td class="r">${sd}</td><td class="r">${n?Math.round((n-l)/n*100)+'%':'—'}</td></tr>`}).join('')}</tbody></table>
+  <table class="stack"><thead><tr><th>Staff</th><th class="r">Jobs done</th><th class="r">Avg. time per job</th><th class="r">Helped on</th><th class="r">Finished late</th><th class="r">Staff delays</th><th class="r">On time</th></tr></thead><tbody>${St.map(s=>{const n=doneBy(s.id),l=ready.filter(o=>o.late.by===s.id).length,sd=dl.filter(d=>d.who===s.id&&d.fault==='staff').length;return`<tr><td>${esc(s.name)}</td><td class="r">${n}</td><td class="r">${avgOf(timed.filter(o=>o.assignee===s.id))}</td><td class="r">${helpBy(s.id)||''}</td><td class="r">${l?`<b style="color:var(--red)">${l}</b>`:0}</td><td class="r">${sd}</td><td class="r">${n?Math.round((n-l)/n*100)+'%':'—'}</td></tr>`}).join('')}</tbody></table>
+  ${KT.length?`<h3>⏱ How long jobs take (start → ready)</h3><table class="stack"><thead><tr><th>Job type</th><th class="r">Jobs</th><th class="r">Average</th><th class="r">Fastest</th><th class="r">Slowest</th>${St.map(x=>`<th class="r">${esc(x.name.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>${KT.map(([k,L])=>{const v=L.map(jobMins);return`<tr><td>${k}</td><td class="r">${L.length}</td><td class="r"><b>${avgOf(L)}</b></td><td class="r">${mins(Math.min(...v))}</td><td class="r">${mins(Math.max(...v))}</td>${St.map(x=>`<td class="r">${avgOf(L.filter(o=>o.assignee===x.id))}</td>`).join('')}</tr>`}).join('')}</tbody></table><p class="sm mut">Counted from Accept / Start work to Mark as ready. Frames count from when the frame arrived, so supplier time isn't counted.</p>`:''}
   <p class="sm mut">Supplier delays this month: ${dl.filter(d=>d.fault==='supplier').length} (not counted against staff). Customer delays: ${dl.filter(d=>d.fault==='customer').length}.</p>
   ${ready.length?`<h3>Late jobs</h3>${ready.map(o=>`<div class="sm">${esc(o.no)} · ${esc(sname(o.late.by))} · late ${mins(o.late.mins)} · ${esc(o.lines.map(l=>l.name).join(', '))}</div>`).join('')}`:''}`;
 }
@@ -1509,7 +1517,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.dev){const d=S.devices.find(x=>x.id===t.dataset.dev);put('devices',d.id,{...d,name:t.value.trim()});return}
   if(t.id==='mpick'){ui.month=t.value||mkey(new Date());render();return}
   if(t.id==='cdate'||t.id==='adate'){ui.date=t.value&&t.value!==todayK()?t.value:null;render();return}
-  if(t.dataset.help){const o=S.orders.find(x=>x.id===t.dataset.help);if(!o||!t.value)return;upd(o,{helpers:[...new Set([...(o.helpers||[]),t.value])]},o.status,'helped by '+sname(t.value));return}
+  if(t.dataset.help){const o=S.orders.find(x=>x.id===t.dataset.help);if(!o||!t.value)return;{const busy=S.orders.filter(x=>x.id!==o.id&&x.status==='progress'&&(x.assignee===t.value||(x.helpers||[]).includes(t.value)));if(busy.length&&!confirm(`${sname(t.value)} is already busy on ${busy.map(x=>x.no).join(', ')}. One person can do one job at a time. Add anyway?`)){t.value='';return}}upd(o,{helpers:[...new Set([...(o.helpers||[]),t.value])]},o.status,'helped by '+sname(t.value));return}
   if(t.dataset.asg){const o=S.orders.find(x=>x.id===t.dataset.asg);upd(o,{assignee:t.value},o.status,'assigned to '+sname(t.value));return}
   if(t.dataset.it){let f=t.dataset.f;if(f==='ta_')f='ta';const val=t.type==='checkbox'?t.checked:(['price'].includes(f)||(t.dataset.f==='ta_'))?num(t.value):f==='cost'?(t.value.trim()===''?null:num(t.value)):t.value;
     saveItems(items().map(i=>i.id===t.dataset.it?{...i,[f]:val}:i));return}
