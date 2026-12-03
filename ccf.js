@@ -19,6 +19,8 @@ const team=()=>(C.team||[]).filter(t=>t.active!==false);
 const tname=id=>{if(!id)return'';if(id==='client')return'Client (gallery)';const t=(C.team||[]).find(x=>x.id===id);return t?t.name:id};
 const me=()=>G.me();
 const mgr=()=>{const m=me();return m&&(m.role==='owner'||m.role==='accountant')};
+const canChk=()=>{const m=me();return !!m&&(mgr()||['prakash','harishanth','vasanth'].includes(m.id))};
+const toChk=j=>Object.values(j.steps||{}).filter(s=>s&&s.chk).length;
 const ctr=()=>!mgr()&&!!(window.GLOAPP&&GLOAPP.isCounterNow&&GLOAPP.isCounterNow());const bk=()=>mgr()||ctr();
 const ctrInto=m=>m==='Cash'?'gdcash':m==='Card'?'gd':'ccf';
 const restricted=()=>{const m=me();return!!(m&&m.co==='ccf')&&!mgr()};
@@ -119,8 +121,8 @@ function allDone(j){return tracks(j).every(([,L])=>L.every(k=>done(j,k)))}
 function videoDue(j){const d=lastDate(j);return j.video&&d?addD(d,set().videoDays):''}
 function albumDue(j){const s=(j.steps||{}).selected;return j.album&&s?addD(G.dkey(s.ts),set().albumDays):''}
 function flags(j){
-  const f=[];if(j.status!=='active')return f;const t=today();
-  if(j.imported){const w=[];const n0=(j.steps||{}).notified;if(n0&&!done(j,'selected'))w.push(['wait','Waiting selection since '+G.fmtDY(G.dkey(n0.ts))]);const p0=(j.steps||{}).preview;if(p0&&!done(j,'confirmed'))w.push(['wait','Waiting confirmation since '+G.fmtDY(G.dkey(p0.ts))]);if(!w.length)w.push(['soon','Imported – check steps']);return w}
+  const f=[];if(j.status!=='active')return f;const t=today();if(toChk(j))f.push(['soon','⚠ '+toChk(j)+' to confirm']);
+  if(j.imported){const w=[...f];const n0=(j.steps||{}).notified;if(n0&&!done(j,'selected'))w.push(['wait','Waiting selection since '+G.fmtDY(G.dkey(n0.ts))]);const p0=(j.steps||{}).preview;if(p0&&!done(j,'confirmed'))w.push(['wait','Waiting confirmation since '+G.fmtDY(G.dkey(p0.ts))]);if(!w.length)w.push(['soon','Imported – check steps']);return w}
   const vd=videoDue(j);if(vd&&!done(j,'vdelivered')&&vd<t)f.push(['late','Video late']);
   const ad=albumDue(j);if(ad&&!done(j,'albumDone')&&ad<t)f.push(['late','Album late']);
   if(j.kind!=='out'&&lastDate(j)&&lastDate(j)<t&&!done(j,'backup'))f.push(['late','No backup']);
@@ -187,12 +189,12 @@ function strip(){
   return`<button class="chip c-red" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week">● ${soon} event${soon===1?'':'s'} this week</button><button class="chip c-gry" data-ca="jf" data-v="waiting">${wait} waiting on customer</button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy">${one} with only 1 backup</button>`:''}`;
 }
 const JF4=['active','week','waiting','late'];
-const JF=[['active','Active'],['upcoming','Upcoming'],['week','This week'],['backup','Needs backup'],['onecopy','1 backup only'],['waiting','Waiting on customer'],['photo','Photos & albums'],['video','Video'],['late','Late'],['imported','Old / imported'],['done','Completed'],['all','All']];
+const JF=[['active','Active'],['upcoming','Upcoming'],['week','This week'],['backup','Needs backup'],['onecopy','1 backup only'],['waiting','Waiting on customer'],['photo','Photos & albums'],['video','Video'],['late','Late'],['imported','Old / imported'],['tochk','⚠ To confirm'],['done','Completed'],['all','All']];
 function vJobs(){
   const t=today(),wk=addD(t,7),q=ui.q.trim().toLowerCase();
   let L=C.jobs.slice();
   const F={active:j=>j.status==='active'&&!allDone(j),upcoming:j=>j.status==='active'&&firstDate(j)>=t,week:j=>j.status==='active'&&evDates(j).some(d=>d>=t&&d<=wk),backup:j=>j.status==='active'&&j.kind!=='out'&&lastDate(j)&&lastDate(j)<=t&&!done(j,'backup'),onecopy:j=>j.status==='active'&&done(j,'backup')&&!done(j,'backup2'),waiting:j=>flags(j).some(f=>f[0]==='wait'),
-    photo:j=>j.status==='active'&&tracks(j).some(([n,Lx])=>n!=='Video'&&n!=='Event'&&nextOf(j,Lx)),video:j=>j.status==='active'&&j.video&&!done(j,'vdelivered'),late:j=>flags(j).some(f=>f[0]==='late'),imported:j=>j.imported&&j.status==='active',done:j=>j.status==='done'||allDone(j),all:()=>true}[ui.jf]||(()=>true);
+    photo:j=>j.status==='active'&&tracks(j).some(([n,Lx])=>n!=='Video'&&n!=='Event'&&nextOf(j,Lx)),video:j=>j.status==='active'&&j.video&&!done(j,'vdelivered'),late:j=>flags(j).some(f=>f[0]==='late'),imported:j=>j.imported&&j.status==='active',tochk:j=>toChk(j)>0,done:j=>j.status==='done'||allDone(j),all:()=>true}[ui.jf]||(()=>true);
   if(q)L=L.filter(j=>[j.no,j.title,j.client,j.phone,(j.events||[]).map(e=>e.venue+' '+e.name).join(' ')].join(' ').toLowerCase().includes(q));else L=L.filter(F);
   L.sort((a,b)=>ui.jf==='upcoming'||ui.jf==='week'?firstDate(a).localeCompare(firstDate(b)):(firstDate(b)||'').localeCompare(firstDate(a)||''));
   const imp=pendingImports();
@@ -206,7 +208,7 @@ function card(j){
   return`<article class="job ${u}"><div class="top"><b>${esc(j.no||'')}${j.kind==='out'?' · Album only':''}</b><span class="pill">${esc(stage(j))}</span></div>
   <div style="font-weight:700">${esc(j.title||j.client||'')}</div>
   <div class="sm mut">${(j.events||[]).map(e=>`${G.fmtD(e.date)} ${esc(e.name||'')}${e.venue?' · '+esc(e.venue):''}`).join('<br>')||'—'}</div>
-  ${tr.map(([n,Lx])=>`<div class="stps" title="${esc(n)}"><span>${esc(n)}</span>${Lx.map(k=>`<i class="${done(j,k)?'d':nextOf(j,Lx)===k?'n':''}" title="${esc(STEPS[k].l)}"></i>`).join('')}</div>`).join('')}
+  ${tr.map(([n,Lx])=>`<div class="stps" title="${esc(n)}"><span>${esc(n)}</span>${Lx.map(k=>`<i class="${(j.steps||{})[k]&&j.steps[k].chk?'c':done(j,k)?'d':nextOf(j,Lx)===k?'n':''}" title="${esc(STEPS[k].l)}"></i>`).join('')}</div>`).join('')}
   ${fl.length?`<div class="sm">${fl.map(f=>`<span class="pill ${f[0]==='late'?'p-cancelled':f[0]==='soon'?'p-supplier':''}">${esc(f[1])}</span>`).join(' ')}</div>`:''}
   <div class="row">${(stage(j)==='Upcoming'?[]:tr.map(([,Lx])=>nextOf(j,Lx)).filter(Boolean).slice(0,2)).map(k=>`<button class="btn sm jb-next" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">Mark: ${esc(STEPS[k].l)}</button>`).join('')}<button class="lnk" data-ca="job" data-id="${esc(j.id)}">Open</button></div></article>`;
 }
@@ -223,7 +225,8 @@ function jobModal(id){
   ${j.notes?`<div class="sm" style="white-space:pre-line"><b>Notes:</b> ${esc(j.notes)}</div>`:''}
   ${j.kind!=='out'?`<div class="sm" style="margin-top:6px"><b>Invitation &amp; photos:</b> ${(j.files||[]).map((f,k)=>fileBtn(f,'📄 '+esc(f.name||'File '+(k+1)))).join(' ')} <label class="lnk" style="cursor:pointer">+ Add<input type="file" id="jfadd" data-id="${esc(j.id)}" accept="image/*,application/pdf" multiple hidden></label></div>`:''}
   ${j.kind!=='out'?`<h3>Events &amp; crew</h3>${(j.events||[]).map(e=>`<div class="card" style="margin-bottom:8px"><div class="row"><b>${G.fmtDY(e.date)} · ${esc(e.name||'')}</b><span class="sm mut">${esc(e.time||'')} ${e.venue?'· '+esc(e.venue):''}</span>${e.map?` <a class="sm" href="${esc(e.map)}" target="_blank" rel="noopener">📍 Map</a>`:''}<span class="sp"></span>${calLink(j,e)}</div>${(e.places||[]).length?`<div class="sm">${e.places.map(pl=>`📍 <b>${esc(pl.label||'Place')}</b>: ${/^https?:\/\//.test(pl.map||'')?`<a href="${esc(pl.map)}" target="_blank" rel="noopener">Open map</a>`:esc(pl.map||'')}`).join('<br>')}</div>`:''}${e.incl?`<div class="sm mut">Included: ${esc(e.incl).replace(/\n+/g,' · ')}</div>`:''}<div class="sm">${(e.crew||[]).map(c=>`${esc(tname(c.who)||c.name)} <span class="mut">(${esc(c.role||'')}${mgr()||c.who===(me()&&me().id)?' · '+crewPayLabel(c):''})</span>`).join(', ')||'<span style="color:var(--amb)">No crew assigned yet</span>'}</div></div>`).join('')}`:''}
-  <h3>Workflow</h3>${tracks(j).map(([n,Lx])=>`<div class="wf"><b>${esc(n)}</b>${Lx.map(k=>{const st=(j.steps||{})[k];return`<div class="row sm${st?'':' mut'}"><span style="width:22px">${st?'✓':'○'}</span><span style="flex:1">${esc(STEPS[k].l)}${st?` — ${esc(tname(st.by))}, ${G.fmtD(G.dkey(st.ts))}${stepInfo(k,st)}`:''}</span>${st?(mgr()?`<button class="lnk" data-ca="undo" data-id="${esc(j.id)}" data-k="${k}">Undo</button>`:''):`<button class="btn sm" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">Tick</button>`}</div>`}).join('')}</div>`).join('')}
+  ${toChk(j)?`<div style="background:#FFF1D6;border:1px solid #E67E22;border-radius:10px;padding:8px 10px;margin:8px 0">⚠ <b>${toChk(j)} step(s) came from the old Workflow Tracker</b> (orange). Owner, Prakash or Harishanth: please check and confirm.${canChk()?` <button class="btn sm" style="background:#E67E22;color:#fff;border-color:#E67E22" data-ca="chkall" data-id="${esc(j.id)}">Confirm all</button>`:''}${j.trackerNote?`<div class="sm mut" style="margin-top:4px">${esc(j.trackerNote)}</div>`:''}</div>`:''}
+  <h3>Workflow</h3>${tracks(j).map(([n,Lx])=>`<div class="wf"><b>${esc(n)}</b>${Lx.map(k=>{const st=(j.steps||{})[k];return`<div class="row sm${st?'':' mut'}"${st&&st.chk?' style="background:#FFF1D6;border-left:4px solid #E67E22;padding-left:6px;border-radius:6px"':''}><span style="width:22px">${st?(st.chk?'⚠':'✓'):'○'}</span><span style="flex:1">${esc(STEPS[k].l)}${st&&st.chk?` <b style="color:#B85C00">— from old tracker, please confirm</b>`:st?` — ${esc(tname(st.by))}, ${G.fmtD(G.dkey(st.ts))}${stepInfo(k,st)}`:''}</span>${st&&st.chk&&canChk()?`<button class="btn sm" style="background:#E67E22;color:#fff;border-color:#E67E22" data-ca="chkok" data-id="${esc(j.id)}" data-k="${k}">Confirm</button> `:''}${st?(mgr()||st.chk&&canChk()?`<button class="lnk" data-ca="undo" data-id="${esc(j.id)}" data-k="${k}">Undo</button>`:''):`<button class="btn sm" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">Tick</button>`}</div>`}).join('')}</div>`).join('')}
   ${j.kind!=='out'||(j.drives||[]).length?`<h3>Drives</h3>${(j.drives||[]).map((d,i)=>`<div class="row sm"><span>${d.kind==='selection'?'⭐':'💾'} <b>${esc(driveName(d.drive))}</b>${d.kind==='selection'?' <span class="sm mut">(photo selection only — not a backup)</span>':''}${d.folder?' · '+esc(d.folder):''}${d.photoGB?' · photos '+d.photoGB+' GB':''}${d.videoGB?' · video '+d.videoGB+' GB':''}${d.gb&&!d.photoGB&&!d.videoGB?' · '+d.gb+' GB':''}</span><span class="sp"></span><button class="lnk" data-ca="rmdrive" data-id="${esc(j.id)}" data-v="${i}">Remove</button></div>`).join('')||'<p class="sm" style="color:var(--amb)">Not on any drive yet.</p>'}<button class="btn sm" data-ca="adddrive" data-id="${esc(j.id)}">+ Add drive copy</button>`:''}
   ${window.GAL?GAL.jobBlock(j):''}
   <h3>Customer messages</h3><label class="ck"><input type="checkbox" data-ch="hold" data-id="${esc(j.id)}" ${j.hold?'checked':''}> <b>Hold all messages</b> for this job (nothing is sent until you release it)</label>
@@ -877,6 +880,8 @@ document.addEventListener('click',e=>{
     jf:()=>{ui.tab='jobs';ui.jf=v;ui.q='';G.render()},
     job:()=>jobModal(id),step:()=>stepModal(id,b.dataset.k),
     qdel:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=q.status==='booked'?'Delete? (job '+(q.jobNo||'')+' stays)':'Tap again to delete';return}put('quotes',id,null);G.toast('Quotation '+q.no+' deleted')},
+    chkall:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm all';return}const st={};for(const[k,v]of Object.entries(j.steps||{})){const o={...v};if(o.chk){delete o.chk;o.cby=me().id;o.cts=G.nowISO()}st[k]=o}put('jobs',id,{...j,steps:st});G.toast('All confirmed');setTimeout(()=>jobModal(id),100)},
+    chkok:()=>{const j=C.jobs.find(x=>x.id===id);const k=b.dataset.k;const st={...j.steps};if(!st[k])return;const o={...st[k]};delete o.chk;o.cby=me().id;o.cts=G.nowISO();st[k]=o;put('jobs',id,{...j,steps:st});G.toast('Confirmed');setTimeout(()=>jobModal(id),100)},
     undo:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const st={...j.steps};delete st[b.dataset.k];put('jobs',id,{...j,steps:st,status:'active'});setTimeout(()=>jobModal(id),100)},
     newjob:()=>{if(v)return jobForm(null,v);G.modal(`<h2>New job</h2><div class="row"><button class="btn pri big" data-ca="newjob" data-v="event">Event (wedding, ceremony, birthday…)</button><button class="btn big" data-ca="newjob" data-v="out">Album only (outside photos)</button></div>`)},editjob:()=>jobForm(id),
     invedit:()=>invEdit(id),invperm:()=>{const L=new Set(set().invEditors||[]);if(b.checked)L.add(b.dataset.v);else L.delete(b.dataset.v);saveSet({invEditors:[...L]});G.toast(b.checked?'Allowed':'Removed')},
