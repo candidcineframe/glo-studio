@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dec 6 · Crew sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a freelancer's call sheet — only what he needs, readable in one glance on a phone.
+   IDEA: the printed call sheet a crew member keeps in his pocket.
+   PICTURE: the timeline itself, large hanging times, his coverage marked.
+   COLOUR and TYPE: CCF black, maroon and gold on warm ivory; Marcellus heads, Inter body.
+   LAYOUT: one column, 640px max, sticky-free, big tap targets. */
+:root{color-scheme:light dark;--bg:light-dark(#FBF7EE,#121110);--card:light-dark(#fff,#1E1B18);--ink:light-dark(#161412,#F3EEE4);--mute:light-dark(#655C54,#B8AEA2);--line:light-dark(#EADFCB,#322C27);--soft:light-dark(#F3ECDD,#26221E);--maroon:#7A1F2B;--gold:#E2B84A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 48px}
+header{background:#161412;color:#F3EEE4;padding:20px 16px 22px}
+header .in{max-width:640px;margin:0 auto}
+.brand{font-family:Marcellus,serif;font-size:15px;letter-spacing:.5px;color:#D9D2C5}.brand b{color:var(--gold);font-weight:400}
+h1{font-family:Marcellus,serif;font-weight:400;font-size:clamp(28px,7vw,40px);line-height:1.08;margin:10px 0 6px;color:#fff}
+.date{color:var(--gold);font-weight:700}
+.role{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--gold);color:#161412}
+.chip.m{background:var(--maroon);color:#fff}.chip.d{background:#3A3330;color:#fff}
+.call{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;background:var(--maroon);color:#fff;border-radius:16px;padding:16px 18px;margin:18px 0 0}
+.call .t{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.call small{display:block;color:#F6D9A0;font-weight:700;font-size:12px;letter-spacing:.5px}
+h2{font-family:Marcellus,serif;font-weight:400;font-size:24px;margin:28px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.place{display:flex;gap:12px;align-items:flex-start}
+.place .grow{flex:1}.place b{display:block}.sub{font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--gold);color:#161412;font-weight:700;text-decoration:none;white-space:nowrap}
+.btn.g{background:#1f7a44;color:#fff}
+.rules{display:grid;gap:8px}.rule{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--maroon);border-radius:12px;padding:12px 14px}
+.rule b{display:block}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:58px}
+.tl li{position:relative;padding:8px 0 12px 16px}
+.tl .tm{position:absolute;left:-74px;top:8px;width:60px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl li::before{content:'';position:absolute;left:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--mute)}
+.tl li.v::before{background:var(--maroon);border-color:var(--maroon)}
+.tl li.key::before{background:var(--gold);border-color:var(--maroon);width:16px;height:16px;left:-9px;top:12px}
+.tl li.off{opacity:.55}
+.tl .what{font-weight:600}.tl .key .what{font-size:18px;color:var(--maroon)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-top:4px}
+.tag.v{background:var(--maroon);color:#fff}.tag.n{background:var(--soft);color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin-top:2px}
+.ppl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.ppl:last-child{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+footer{font-size:13px;color:var(--mute);margin-top:28px;text-align:center}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <div class="brand"><b>CCF</b> · Candid Cine Frame · Crew sheet</div>
+ <h1>Dharanya &amp; Prem wedding</h1>
+ <div class="date">Sunday, 6 December 2026</div>
+ <div class="role"><span class="chip">Nishanthan</span><span class="chip m">Videographer</span><span class="chip d">Groom team · with Prakash</span></div>
+</div></header>
+<main class="wrap">
+ <div class="call"><div class="t">5:30<span style="font-size:20px"> AM</span></div><div><small>BE READY AT</small><b>Groom's home</b><br><span style="font-size:14px;opacity:.9">Camera on, batteries full, cards empty</span></div></div>
+
+ <h2>Where</h2>
+ <div class="card place"><span class="grow"><b>1 · Groom's home — be there 5:30 AM</b><span class="sub">Lakshmana Bhavan, No. 126, 16th Lane, College Street, Colombo 13</span></span><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Lakshmana+Bhavan+126+16th+Lane+College+Street+Colombo+13" target="_blank" rel="noopener">Map</a></div>
+ <div class="card place"><span class="grow"><b>2 · Wedding hall — 9:30 AM groom arrives</b><span class="sub">Maanikka Vinayagar Kovil Kalaiarangam, Lorenz Road, Bambalapitiya, Colombo 04 · about 7 km</span></span><a class="btn" href="https://maps.app.goo.gl/xNa1iyacojZJRGB17" target="_blank" rel="noopener">Map</a></div>
+
+ <h2>Remember</h2>
+ <div class="rules">
+  <div class="rule"><span><b>Thali tying ~11:00 AM — must be before 11:30</b><span class="sub">Key moment. Be in position early.</span></span></div>
+  <div class="rule"><span><b>10:42 saree change = fresh battery + empty card</b><span class="sub">Thali tying comes right after.</span></span></div>
+  <div class="rule"><span><b>Aseervatham (guest blessings): one videographer only</b><span class="sub">Separate HD video, fixed camera. Vasanth will confirm who takes it.</span></span></div>
+  <div class="rule"><span><b>Group photos: video shoots candids only</b><span class="sub">No video at lunch and food.</span></span></div>
+  <div class="rule"><span><b>Breaks: never at the same time as the other videographer</b><span class="sub">Tell Vasanth on the headset before you go for food or the bathroom.</span></span></div>
+  <div class="rule"><span><b>Kanyadhanam: the two uncles with the mother</b><span class="sub">The bride's family is the mother and sisters only — be gentle with family shots.</span></span></div>
+ </div>
+
+ <h2>Plan for the day</h2>
+ <ul class="tl">
+  <li class="v"><span class="tm">5:30</span><div class="what">Reach groom's home · set up</div><span class="tag v">Crew call</span></li>
+  <li class="v"><span class="tm">5:45</span><div class="what">Groom getting ready — College Street</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">6:30</span><div class="what">Puja room prayers &amp; family blessings</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">7:15</span><div class="what">Leave in the decorated car</div><span class="tag v">Video</span></li>
+  <li class="off"><span class="tm">9:00</span><div class="what">Bride already in the hall</div><span class="tag n">Not covered</span></li>
+  <li class="v"><span class="tm">9:30</span><div class="what">Groom arrival — Tolan, feet washing, ring, garland, arati</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">9:40</span><div class="what">Manavarai — Ganapathi puja, coconut</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">9:48</span><div class="what">Pandakal planting</div><span class="tag v">Video</span><div class="note">5–6 ladies — water, milk, flowers</div></li>
+  <li class="v"><span class="tm">9:55</span><div class="what">Arati with kumbam &amp; lamp · Navadhanyam (groom)</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:02</span><div class="what">Kappu on the groom</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:07</span><div class="what">Bride's entry with the Tholi</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:10</span><div class="what">Navadhanyam &amp; Kappu (bride)</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:18</span><div class="what">Parents greet · Kanyadhanam</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:35</span><div class="what">Aseervatham — thali plate round the guests</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">10:42</span><div class="what">Saree change — thali &amp; metti details, Nadaswaram, guests</div><span class="tag v">Video</span><div class="note">Change battery + card now</div></li>
+  <li class="v"><span class="tm">10:58</span><div class="what">Bride's second entry with garland</div><span class="tag v">Video</span></li>
+  <li class="v key"><span class="tm">11:00</span><div class="what">THALI TYING</div><span class="tag v">Video</span><div class="note">Groom seated on the right · must be before 11:30</div></li>
+  <li class="v"><span class="tm">11:05</span><div class="what">Kumkum · garland exchange · gifts</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">11:12</span><div class="what">Komatha puja · paal-pazham</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">11:20</span><div class="what">Walk · metti · pori ×3 · ring game</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">11:35</span><div class="what">Blessings from parents · final arati</div><span class="tag v">Video</span></li>
+  <li class="v"><span class="tm">11:50</span><div class="what">Guest blessings (Aseervatham video)</div><span class="tag v">One videographer</span><div class="note">Fixed camera, separate HD</div></li>
+  <li class="off"><span class="tm">12:30</span><div class="what">Group photos</div><span class="tag n">Candids only</span></li>
+  <li class="off"><span class="tm">13:00</span><div class="what">Family photos</div><span class="tag n">Photo only</span></li>
+  <li class="off"><span class="tm">13:30</span><div class="what">Lunch</div><span class="tag n">No video</span></li>
+  <li class="v"><span class="tm">14:00</span><div class="what">Couple shoot (15 min)</div><span class="tag v">Video</span></li>
+ </ul>
+ <p class="sub">Times may move a little on the day — follow Vasanth on the headset.</p>
+
+ <h2>People</h2>
+ <div class="card">
+  <div class="ppl"><span><b>Prakash</b><br><span class="sub">Photographer · your team</span></span><a class="btn g" href="https://wa.me/94772648244" target="_blank" rel="noopener">077 264 8244</a></div>
+  <div class="ppl"><span><b>Vasanth</b><br><span class="sub">Lead · on the headset all day</span></span></div>
+ </div>
+
+ <footer><b style="color:var(--ink)">CCF</b> · Candid Cine Frame · Please don't share this page.</footer>
+</main>
+</body>
+</html>
