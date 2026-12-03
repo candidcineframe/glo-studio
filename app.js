@@ -942,9 +942,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(!p.pending&&dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -1068,6 +1068,58 @@ function mRefunds(){
   const L=S.refunds.slice().sort((a,b)=>b.ts.localeCompare(a.ts));
   return L.length?`<table class="stack"><thead><tr><th>Requested</th><th>Order</th><th>Reason</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${L.map(r=>{const over=r.status==='approved'&&workdaysSince(r.appTs)>=2;return`<tr${over?' class="warn"':''}><td class="nw">${fmtDT(r.ts)} · ${esc(sname(r.reqBy))}</td><td>${esc(r.no)}</td><td>${esc(r.reason)}${r.note?' · '+esc(r.note):''}</td><td class="r">${rs(r.amt)}</td><td>${r.status==='paid'?'Paid '+fmtD(r.paidTs)+(r.ref?' · '+esc(r.ref):''):r.status==='approved'?`Approved by ${esc(sname(r.appBy))}${over?' · <b>pay today (3-day promise)</b>':''}`:r.status==='rejected'?'Rejected':'<b>Waiting approval</b>'}</td><td class="r">${r.status==='requested'?`<button class="btn sm ok" data-a="rapp" data-id="${esc(r.id)}">Approve</button> <button class="btn sm" data-a="rrej" data-id="${esc(r.id)}">Reject</button>`:r.status==='approved'?`<button class="btn sm pri" data-a="rpaid" data-id="${esc(r.id)}">Mark paid</button>`:''}</td></tr>`}).join('')}</tbody></table><p class="sm mut">Approved refunds are paid by bank transfer within 3 working days.</p>`:'<div class="empty">No refunds.</div>';
 }
+
+/* ================= monthly profit & loss (owner / Anusha) =================
+   Sales − refunds − supplier purchases − running costs − salaries (payroll) − EPF 12% & ETF 3% − card fees = profit.
+   Everything is read from what is already in the app; the ⚠ list says what is still missing, so the figure can be trusted. */
+const PL_BUY=['Frames & framing','Printing & lab','Paper & ink'],PL_PAY=['Salaries','EPF / ETF'],PL_OUT=['Renovation & equipment'];
+const PL_REC=[['Accountant fees','Accountant fees',/accountant|luxman|counthits/i,25],['Bank charges','Bank charges',null,28],['Taxes','Taxes',null,28],['Yadhu Frame bill','Frames & framing',/yadhu/i,28],['Maaya Studio bill','Printing & lab',/maaya/i,28],['Seya Color Lab bill','Printing & lab',/seya/i,28],['Thillai Digital bill','Printing & lab',/thillai/i,28],['Stationery','Stationery',null,28]];
+function plData(m){
+  const mo=S.orders.filter(o=>o.status!=='cancelled'&&mkey(o.ts)===m),sales=sum(mo,o=>o.total);
+  const refunds=sum(S.refunds.filter(r=>r.status==='paid'&&mkey(r.paidTs||r.ts)===m),r=>r.amt);
+  const ex=S.expenses.filter(e=>String(e.date).startsWith(m)&&(e.company||CO)===CO);
+  const by={};for(const e of ex)by[e.cat||'Other']=(by[e.cat||'Other']||0)+num(e.amt);
+  const run=S.payroll.find(p=>p.id===m),rows=run&&run.rows?Object.entries(run.rows).filter(([sid])=>{const st=staffById(sid);return!st||st.co!=='ccf'}).map(([,r])=>r):[];
+  const sal=run?sum(rows,r=>r.gross!=null?num(r.gross)-num(r.ded)-num(r.fines)-num(r.mistakes)-num(r.lateFine)+num(r.over):num(r.net)+num(r.adv)+num(r.epf8)):0;
+  const salX=run?sum(rows,r=>num(r.net)+num(r.adv)+num(r.epf8)):0;const salary=run?Math.max(0,salX||sal):0;
+  const epf=run?sum(rows,r=>num(r.epf12)):0,etf=run?sum(rows,r=>num(r.etf)):0;
+  const closes=S.cash.filter(c=>c.type==='close'&&String(c.date).startsWith(m)&&num(c.cardSettled)>0),feeP=num(set().cardFee??2.4);
+  const cardFee=sum(closes,c=>c.bankRcv!=null&&num(c.bankRcv)>0?Math.max(0,num(c.cardSettled)-num(c.bankRcv)):num(c.cardSettled)*feeP/100),cardEst=closes.some(c=>!(num(c.bankRcv)>0));
+  const buy=sum(PL_BUY,c=>by[c]||0),payBills=sum(PL_PAY,c=>by[c]||0);
+  const runC=Object.entries(by).filter(([c])=>!PL_BUY.includes(c)&&!PL_PAY.includes(c)&&!PL_OUT.includes(c)).sort((a,b)=>b[1]-a[1]);
+  const staffCost=run?salary+epf+etf:payBills;
+  const profit=sales-refunds-buy-sum(runC,x=>x[1])-staffCost-cardFee;
+  const cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),costed=sum(mo,o=>sum(o.lines.filter(l=>l.cost!=null&&num(l.cost)>0),l=>num(l.price)*l.qty)),noCost=[...new Set(mo.flatMap(o=>o.lines.filter(l=>!(num(l.cost)>0)&&!l.free&&num(l.price)>0).map(l=>l.name)))];
+  // checks
+  const W=[],cur=mkey(new Date()),past=m<cur,day=new Date().getDate();
+  for(const r of set().recurring||[])if((past||day>=num(r.day))&&!ex.some(e=>e.cat===r.cat&&(!r.sup||e.sup===r.sup)))W.push(`${r.name} not entered`);
+  if(!run&&(past||day>=25))W.push(`Payroll for ${monL(m)} not saved: salaries, EPF and ETF ${payBills?'taken from bills entered':'are missing'}`);
+  const col=S.moves.filter(x=>x.type==='collect'&&mkey(x.ts)===m),cs=[...new Set(col.map(x=>x.sup).filter(Boolean))];
+  for(const sid of cs)if(!ex.some(e=>e.sup===sid))W.push(`${supName(sid)||'A supplier'}: ${sum(col.filter(x=>x.sup===sid),x=>sum(x.lines||[],l=>num(l.qty)))} items collected, no bill entered yet`);
+  const outs=extAll().filter(x=>x.e.st==='got'&&x.e.sup&&x.e.sup!=='stock'&&mkey(x.e.gotTs)===m);
+  const days=new Set(mo.map(o=>dkey(o.ts))),closed=new Set(S.cash.filter(c=>c.type==='close'&&String(c.date).startsWith(m)).map(c=>c.date));const unclosed=[...days].filter(d=>!closed.has(d)&&d<todayK());
+  if(unclosed.length)W.push(`${unclosed.length} day${unclosed.length>1?'s':''} not closed (card machine fees unknown for ${unclosed.length>1?'them':'it'})`);
+  if(noCost.length)W.push(`${noCost.length} item${noCost.length>1?'s':''} sold with no cost price (item margin can't be worked out)`);
+  const unpaidN=ex.filter(e=>e.status==='unpaid').length;
+  return{m,sales,refunds,buy,by,runC,salary,epf,etf,staffCost,payBills,run:!!run,cardFee,cardEst,profit,cost,costed,noCost,W,equip:by['Renovation & equipment']||0,ordersN:mo.length,unpaidN,outsN:outs.length}}
+function mPL(){if(!isMgr())return'';const d=plData(ui.month);const line=(l,v,cls,sub)=>`<tr${cls?` class="${cls}"`:''}><td>${l}${sub?`<div class="sm mut">${sub}</div>`:''}</td><td class="r">${v}</td></tr>`;const neg=v=>v?'− '+rs(v):'—';
+  const recAdd=PL_REC.filter(([n,c,re])=>!(set().recurring||[]).some(r=>r.name===n||(re&&r.sup&&re.test(supName(r.sup)))));
+  return`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span><span class="sm mut">GLO DIGITAL · ${d.ordersN} orders</span></div>
+  <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(d.sales)}</b></div><div class="tile"><span>All costs</span><b>${rs(d.sales-d.refunds-d.profit)}</b></div><div class="tile ${d.profit<0?'bad':'hot'}"><span>${d.profit<0?'Loss':'Profit'}</span><b>${rs(d.profit)}</b><span>${d.sales?Math.round(d.profit/d.sales*100)+'% of sales':''}</span></div><div class="tile ${d.W.length?'bad':''}"><span>Complete?</span><b>${d.W.length?'⚠ '+d.W.length+' missing':ui.month===mkey(new Date())?'Month running':'✓ Yes'}</b></div></div>
+  ${d.W.length?`<div class="card" style="background:var(--ambb);margin:12px 0"><b>⚠ Not complete yet: the profit will change when these are entered</b><ul class="sm" style="margin:6px 0 0">${d.W.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:ui.month===mkey(new Date())?`<div class="card" style="margin:12px 0">This month is still running. Bills and payroll that come later will be added.</div>`:`<div class="card" style="background:var(--grnb,#e8f6ee);margin:12px 0">✓ Every bill, payroll and day close for this month is in. This figure can be trusted.</div>`}
+  <div class="two"><div class="card"><table><tbody>
+  ${line('<b>Sales</b>','<b>'+rs(d.sales)+'</b>')}${d.refunds?line('Refunds paid',neg(d.refunds)):''}
+  ${line('Supplier purchases',neg(d.buy),'',PL_BUY.filter(c=>d.by[c]).map(c=>`${esc(c)} ${rs(d.by[c])}`).join(' · ')||'frames, prints, paper & ink')}
+  ${line('<b>Gross profit</b>','<b>'+rs(d.sales-d.refunds-d.buy)+'</b>')}
+  ${line('Salaries',neg(d.run?d.salary:d.by['Salaries']||0),'',d.run?'from saved payroll':'⚠ payroll not saved')}
+  ${line('EPF 12% + ETF 3% (employer)',neg(d.run?d.epf+d.etf:d.by['EPF / ETF']||0),'',d.run?`EPF ${rs(d.epf)} · ETF ${rs(d.etf)}`:'')}
+  ${d.runC.map(([c,v])=>line(esc(c),neg(v))).join('')}
+  ${line('Card machine fees',neg(Math.round(d.cardFee)),'',d.cardEst?`estimated at ${num(set().cardFee??2.4)}% until the bank amount is entered`:'from bank amounts')}
+  ${line(`<b>${d.profit<0?'Loss':'Net profit'}</b>`,`<b style="color:${d.profit<0?'var(--red)':'var(--grn)'}">${rs(d.profit)}</b>`)}
+  </tbody></table>${d.equip?`<p class="sm mut">Not in profit: renovation &amp; equipment ${rs(d.equip)} (an investment, kept in assets).</p>`:''}${d.unpaidN?`<p class="sm mut">${d.unpaidN} of this month's bills are still unpaid. They are counted as costs already.</p>`:''}</div>
+  <div class="card"><h3 style="margin-top:0">Item margin</h3><p class="sm">Items with a cost price: sold for <b>${rs(d.costed)}</b>, cost <b>${rs(d.cost)}</b> → margin <b>${rs(d.costed-d.cost)}</b>${d.costed?` (${Math.round((d.costed-d.cost)/d.costed*100)}%)`:''}.</p>${d.noCost.length?`<p class="sm"><b>No cost price yet:</b> ${d.noCost.slice(0,25).map(esc).join(', ')}${d.noCost.length>25?' …':''}</p><p class="sm mut">Set them in Stock → items, or send the missing-costs form back.</p>`:''}
+  ${recAdd.length?`<h3>Monthly bill reminders</h3><p class="sm mut">So nothing is forgotten, add reminders for: ${recAdd.map(r=>esc(r[0])).join(', ')}.</p><button class="btn sm pri" data-a="plrec">+ Add these reminders</button>`:''}
+  <p class="sm mut" style="margin-top:10px">Salaries come from the saved payroll (Staff → Payroll), so don't also enter salaries as a bill. Electricity, water, phone, stationery, accountant, bank charges and taxes come from Money → Bills &amp; expenses.</p></div></div>`}
 function monthPick(){return`<input type="month" id="mpick" value="${ui.month}" style="max-width:200px" aria-label="Month">`}
 function mExport(){
   const fys=[];for(let y=fyOf(new Date());y>=fyOf(new Date())-3;y--)fys.push(y);
@@ -1225,7 +1277,7 @@ function vDash(){
   <div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>
   ${late.length?`<div class="card" style="background:var(--redb);margin-bottom:16px"><b style="color:var(--red)">${late.length} late job${late.length>1?'s':''}:</b> ${late.map(o=>`<button class="lnk" data-a="order" data-id="${esc(o.id)}">${esc(o.no)} (${esc(sname(o.assignee))})</button>`).join(' ')}</div>`:''}
   <h2>${monL(m)}</h2>
-  <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div><div class="tile hot"><span>Profit (sales − expenses)</span><b>${rs(sales-exps)}</b></div><div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
+  <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div>${(()=>{const d=plData(m);return`<div class="tile hot"><span>Profit (all costs)</span><b>${rs(d.profit)}</b><span>${d.W.length?'⚠ '+d.W.length+' things missing · ':''}salaries, EPF/ETF, card fees incl.</span></div>`})()}<div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
   ${noCost.size?`<p class="sm" style="color:var(--amb)"><b>${noCost.size} item${noCost.size>1?'s':''} sold this month ${noCost.size>1?'have':'has'} no cost price yet</b>, so the item margin is overstated.</p>`:''}
   <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers this month</h3>${top.map(([n,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><div style="flex:1"><div class="bar" style="width:${v/tmx*100}%"></div></div><span class="r" style="width:100px">${rs(v)}</span></div>`).join('')||'<p class="mut">No sales yet.</p>'}
   <h3>Discounts & free items this month</h3><div class="sm">${discs.length} discount${discs.length===1?'':'s'} · ${rs(sum(discs,o=>o.disc.amt))}<br>${free.length} free item${free.length===1?'':'s'} (${[...new Set(free.map(x=>sname(x.o.by)))].map(esc).join(', ')||'—'})</div></div>
@@ -1416,6 +1468,7 @@ document.addEventListener('click',e=>{
     addgrp:()=>saveSet({groups:[...groups(),{id:'g'+uid(),name:'New group',icon:'star'}]}),
     addmat:()=>put('cfg','materials',{list:[...(S.cfg.materials||[]),{id:'m'+uid(),name:'New stock item',unit:'pcs',cost:null,min:null}]}),
     addsup:()=>put('cfg','suppliers',{list:[{id:'s'+uid(),name:'New supplier'},...(S.cfg.suppliers||[])]}),
+    plrec:()=>{const sups=S.cfg.suppliers||[],add=PL_REC.filter(([n,c,re])=>!(set().recurring||[]).some(r=>r.name===n||(re&&r.sup&&re.test(supName(r.sup))))).map(([name,cat,re,day])=>({name,cat,sup:re?(sups.find(s=>re.test(s.name))||{}).id||'':'',day}));saveSet({recurring:[...(set().recurring||[]),...add]});toast(add.length+' reminders added')},
     addrec:()=>saveSet({recurring:[...(set().recurring||[]),{name:'New monthly bill',cat:'Other',sup:'',day:10}]}),
     delrec:()=>saveSet({recurring:(set().recurring||[]).filter((_,k)=>k!==+v)}),
     addstaff:()=>put('cfg','staff',{list:[...(S.cfg.staff||[]),{id:'u'+uid(),name:'New staff',role:'counter',skills:['counter'],pin:String(Math.floor(1000+Math.random()*9000)),basic:0,active:true}]}),
