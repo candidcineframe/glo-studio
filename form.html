@@ -51,6 +51,9 @@ const FF={
     ['guardian','Parent / guardian name','பெற்றோர் / பாதுகாவலர் பெயர்','child'],
     ['relation','Relationship to the child','குழந்தையுடனான உறவு','child']]}
 };let F=FF[kind];
+function dobParse(t){t=String(t||'').trim();let m=t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);let y,mo,d;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=t.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}
+  const dt=new Date(Date.UTC(y,mo-1,d));if(y<1900||dt>new Date()||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+document.addEventListener('input',e=>{const i=e.target;if(!i.hasAttribute||!i.hasAttribute('data-dob'))return;if(e.inputType&&e.inputType.startsWith('delete'))return;let d=i.value.replace(/\D/g,'').slice(0,8);i.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f=document.getElementById('f');
 function build(){F=FF[kind];document.getElementById('title').textContent=F.title;
@@ -58,7 +61,7 @@ if(P.get('n'))document.getElementById('ono').textContent='Order '+P.get('n');
 f.innerHTML=F.fields.map(([k,l,t,o])=>{const lab=esc(l);
   if(Array.isArray(o))return`<label data-k="${k}">${lab}<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
   if(o==='area')return`<label data-k="${k}">${lab}<textarea name="${k}" rows="3" required maxlength="300"></textarea></label>`;
-  return`<label data-k="${k}"${o==='child'?' class="hide"':''}>${lab}<input name="${k}" ${o==='date'?'type="date"':o==='tel'?'type="tel" inputmode="tel"':''} ${o==='opt'||o==='child'?'':'required'} maxlength="120"></label>`}).join('')+
+  return`<label data-k="${k}"${o==='child'?' class="hide"':''}>${lab}<input name="${k}" ${o==='date'?'data-dob inputmode="numeric" placeholder="DD/MM/YYYY  e.g. 29/03/1985" maxlength="10" pattern="\\d{2}/\\d{2}/\\d{4}"':o==='tel'?'type="tel" inputmode="tel"':''} ${o==='opt'||o==='child'?'':'required'} maxlength="120"></label>`}).join('')+
   '<p id="msg" class="err"></p><button id="go">Send to studio</button>';
 const child=f.querySelector('[name=child]');
 if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});}
@@ -70,7 +73,8 @@ const pTag=()=>{if(ppl>1)document.getElementById('ono').textContent=(P.get('n')?
 document.getElementById('again').onclick=()=>{if(KS[sent]&&KS[sent]!==kind){kind=KS[sent];build();f.classList.add('hide')}else{f.reset();const ch=f.querySelector('[name=child]');if(ch)ch.onchange()}const b=document.getElementById('go');b.disabled=false;b.textContent='Send to studio';document.getElementById('msg').textContent='';f.classList.remove('hide');document.getElementById('done').classList.add('hide');pTag();scrollTo(0,0)};
 f.onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';
-  const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());if(KS.length)data._k=kind;
+  const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());
+  const di=f.querySelector('[data-dob]');if(di&&data[di.name]){const p=dobParse(data[di.name]);if(!p){document.getElementById('msg').textContent='Please type the date of birth as DD/MM/YYYY, for example 29/03/1985.';b.disabled=false;b.textContent='Send to studio';di.focus();return}data[di.name]=p}if(KS.length)data._k=kind;
   try{const sb=supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false}});
     const {error}=await sb.from('forms').insert({token:tok,data});if(error)throw error;
     sent++;f.classList.add('hide');document.getElementById('done').classList.remove('hide');

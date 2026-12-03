@@ -422,10 +422,15 @@ function addItem(id){
   if(!cart.dueManual)cart.due='';
   redrawBill();
 }
+/* date of birth typed as DD/MM/YYYY (easier than the calendar on phones); saved as YYYY-MM-DD */
+const dobFmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v||'')};
+function dobParse(t){t=String(t||'').trim();let m=t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);let y,mo,d;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=t.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}
+  const dt=new Date(Date.UTC(y,mo-1,d));if(y<1900||dt>new Date()||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+document.addEventListener('input',e=>{const i=e.target;if(!i.dataset||!i.hasAttribute('data-dob'))return;if(e.inputType&&e.inputType.startsWith('delete'))return;let d=i.value.replace(/\D/g,'').slice(0,8);i.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
 function appModal(type,cb,init){
   const F=APPF[type],v=init||{};
-  modal(`<h2>${esc(F.title)}</h2><p class="sm mut">Type exactly as the customer wants it on the government form. Ask the customer to check the spelling before saving.</p><div class="g2">${F.fields.map(([k,l,o])=>Array.isArray(o)?`<label>${esc(l)}<select data-af="${k}">${o.map(x=>`<option${v[k]===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`:`<label${k==='address'?' style="grid-column:1/-1"':''}>${esc(l)}<input data-af="${k}" ${o==='date'?'type="date"':o==='tel'?'inputmode="tel"':''} value="${esc(v[k]||'')}"></label>`).join('')}</div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="afgo">Save details</button></div>`);
-  $('#afgo').onclick=()=>{const out={};document.querySelectorAll('[data-af]').forEach(i=>out[i.dataset.af]=i.value.trim());closeModal();cb(out)};
+  modal(`<h2>${esc(F.title)}</h2><p class="sm mut">Type exactly as the customer wants it on the government form. Ask the customer to check the spelling before saving.</p><div class="g2">${F.fields.map(([k,l,o])=>Array.isArray(o)?`<label>${esc(l)}<select data-af="${k}">${o.map(x=>`<option${v[k]===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`:`<label${k==='address'?' style="grid-column:1/-1"':''}>${esc(l)}<input data-af="${k}" ${o==='date'?'data-dob inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10"':o==='tel'?'inputmode="tel"':''} value="${esc(o==='date'?dobFmt(v[k]):v[k]||'')}"></label>`).join('')}</div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="afgo">Save details</button></div>`);
+  $('#afgo').onclick=()=>{const out={};let bad=false;document.querySelectorAll('[data-af]').forEach(i=>{let x=i.value.trim();if(i.hasAttribute('data-dob')&&x){const p=dobParse(x);if(!p){bad=true;i.focus();return}x=p}out[i.dataset.af]=x});if(bad)return toast('Date of birth: type it as DD/MM/YYYY, e.g. 29/03/1962');closeModal();cb(out)};
 }
 function doBill(){
   const c=cart;if(!c.lines.length)return;const bs=billState();if(!bs.ok){toast(bs.why);return}
