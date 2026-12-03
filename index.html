@@ -124,8 +124,8 @@ tr.warn td{background:var(--ambb)}
 .modal.on{display:flex}.sheet{background:var(--bg);border-radius:18px;width:min(760px,100%);padding:clamp(16px,3vw,24px);display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--gold)}
 .sheet .x{align-self:flex-end;margin-bottom:-36px;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:24px;cursor:pointer}
 .sheet img.view{max-width:100%;border-radius:10px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;transition:transform .2s;max-width:92vw}
-#toast.on{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;visibility:hidden;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:400;transition:transform .2s,opacity .2s,visibility .2s;width:max-content;max-width:min(92vw,520px);box-shadow:0 6px 20px rgb(0 0 0/.3)}
+#toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}#toast.tap{cursor:pointer}
 pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:10px;font:13px/1.5 Inter,'Noto Sans Tamil',sans-serif;margin:0;max-height:260px;overflow:auto}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}.ib:active{transform:none}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
@@ -173,7 +173,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .hlps{margin:0 0 8px;padding-left:24px;font-size:16px;line-height:1.6}.hlps li{margin:3px 0}.hnew{margin-top:12px;font-size:14px}.hnew summary{cursor:pointer;font-weight:700}
 .cimg{display:block;max-width:260px;max-height:220px;border-radius:8px;margin-top:6px;cursor:zoom-in;border:1px solid var(--line)}.cbig{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:zoom-out}.cbig img{max-width:95vw;max-height:95vh}
 #chatpop.corner{inset:auto;right:18px;bottom:88px;background:none;padding:0;display:block;width:min(360px,calc(100vw - 36px))}#chatpop.corner .cp-box{padding:12px 14px;border-radius:14px}#chatpop.corner h2{font-size:16px;margin:0 0 8px}#chatpop.corner .cp-list{max-height:220px}
-#chatfab{position:fixed;right:18px;bottom:18px;z-index:240;width:58px;height:58px;border-radius:50%;border:0;background:var(--gold);color:#fff;font-size:26px;box-shadow:0 6px 18px rgb(0 0 0/.25);cursor:pointer}#chatfab .badge{position:absolute;top:-2px;right:-2px;margin:0;font-size:13px;padding:1px 7px}
+#chatfab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:240;width:58px;height:58px;border-radius:50%;border:0;background:var(--gold);color:#fff;font-size:26px;box-shadow:0 6px 18px rgb(0 0 0/.25);cursor:pointer}#chatfab .badge{position:absolute;top:-2px;right:-2px;margin:0;font-size:13px;padding:1px 7px}
 #chatpanel{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);z-index:250;background:var(--card,#fff);color:var(--ink);border-left:2px solid var(--gold);box-shadow:-8px 0 30px rgb(0 0 0/.18);display:flex;flex-direction:column}
 #chatpanel .fph{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--line)}#chatpanel .fph select{flex:1}#chatpanel #fbox{flex:1;overflow:auto;padding:10px;max-height:none;margin:0}#chatpanel .fpin{border-top:1px solid var(--line);padding:10px}#chatpanel textarea{width:100%;margin-bottom:6px}
 @media(min-width:1100px){body.fpopen #app{margin-right:380px}}
@@ -201,8 +201,8 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="vendor-ai.js?v=20261203a"></script>
 <script src="gallery-admin.js?v=20261203a"></script>
 <script src="share-tools.js?v=20261203a"></script>
-<script src="ccf.js?v=20261203t"></script>
-<script src="app.js?v=20261203s"></script>
+<script src="ccf.js?v=20261203u"></script>
+<script src="app.js?v=20261203u"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261202b"></script>
 <script src="hr-tools.js?v=20261202a"></script>

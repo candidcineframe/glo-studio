@@ -761,7 +761,7 @@ function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.ch
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
 let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch));seenTs=mx;
   if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:x.text.slice(0,120),icon:'assets/icon-192.png'})}catch(e){}}
-  if(nw.length&&!document.hidden&&ui.tab!=='chat')G.toast('💬 '+pname(nw[nw.length-1].from)+': '+nw[nw.length-1].text.slice(0,60))}
+  if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||'📷 Photo').slice(0,60)+' · tap to open',()=>{fui.open=true;fui.ch=x.ch;floatChat(true)})}}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
 function chatList(ch){const L=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(-200);markRead(ch);
   const id=myCid(),to=ch=>ch==='all'?people().map(p=>p.id):ch.startsWith('job~')?[...jobAudience(ch.slice(4))]:ch.split('~').slice(1);

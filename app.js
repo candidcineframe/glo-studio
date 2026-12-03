@@ -25,7 +25,7 @@ const waNum=p=>{let d=digits(p);if(d.startsWith('00'))d=d.slice(2);if(d.length==
 const mins=m=>m<60?Math.round(m)+' min':m<1440?(m/60).toFixed(m%60?1:0)+' h':(m/1440).toFixed(1)+' days';
 const sum=(a,f)=>a.reduce((s,x)=>s+num(f(x)),0);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+function toast(m,fn){const t=$('#toast');t.textContent=m;t.classList.toggle('tap',!!fn);t.onclick=()=>{t.classList.remove('on');clearTimeout(toast.h);if(fn)fn()};t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),fn?6000:2800)}
 function addDays(d,n,h){d=new Date(d);d.setDate(d.getDate()+n);if(h!=null)d.setHours(h,0,0,0);return d}
 const fyOf=d=>{d=new Date(d);const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y};
 const fyLabel=y=>`${y}/${String(y+1).slice(2)} (1 Apr ${y} – 31 Mar ${y+1})`;
