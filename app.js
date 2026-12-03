@@ -47,7 +47,7 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
 const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],cheques:[],plan:[],plantick:[]};
-const ARR=['tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','cheques'];
+const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','cheques'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
 let cart=newCart();
@@ -492,7 +492,7 @@ function vJobs(){
   const oc=S.cashouts.filter(c=>c.status==='open');
   return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${T('Jobs')}</h1><span class="sp"></span><label class="ck"><input type="checkbox" data-a="mine" ${ui.jmine?'checked':''}> ${T('Only mine')}</label>${isMgr()?`<button class="btn sm pri" data-a="tknew">📌 ${T('Give a task')}</button><button class="btn sm" data-a="tkissue">📷 ${T('Report a problem')}</button>`:''}<button class="btn sm" data-a="waste">${T('Log wastage / redo')}</button>${(()=>{const sc=mySckSect();const n=sc?sckDue(sc).length:0;return n?`<button class="btn sm pri" data-a="sckopen" data-v="${sc}">📦 ${T('Stock check')} (${n})</button>`:''})()}${['frame','photo','design'].includes(mySect)?`<button class="btn sm" data-a="fcol">🖼 ${T('Frames collected')}</button>`:''}${['frame','counter','owner'].includes(mySect)||isMgr()?`<button class="btn sm" data-a="extview">📦 ${T('Outside work')}${(()=>{const n=extAll().filter(x=>x.e.st!=='got').length;return n?' ('+n+')':''})()}</button>`:''}</div>
   <div class="jleg sm"><span><i style="background:light-dark(#9db3c4,#5f7686)"></i>${T('Not started')}</span><span><i style="background:light-dark(#f2c200,#d9b300)"></i>${T('In progress')}</span><span><i style="background:var(--amb)"></i>${T('Due soon / waiting')}</span><span><i style="background:var(--red)"></i>${T('Late')}</span><span><i style="background:var(--grn)"></i>${T('Ready / done')}</span></div>
-  ${myTaskBlock()}
+  ${myTaskBlock()}${voiceBlock()}
   ${oc.length?`<div class="card" style="margin-bottom:12px;background:var(--ambb)"><b>Open cash outs</b>${oc.map(c=>`<div class="row sm"><span>${fmtDT(c.ts)} · ${rs(c.amt)} → ${esc(sname(c.to))} · ${esc(c.purpose)}</span><span class="sp"></span><button class="btn sm" data-a="settle" data-id="${esc(c.id)}">Close</button></div>`).join('')}</div>`:''}
   ${schips}<div class="sub">${chips.map(c=>`<button class="tab${f===c[0]?' on':''}" data-a="jf" data-v="${c[0]}">${esc(T(c[1]))}</button>`).join('')}</div>
   ${ui.hsel&&ui.hsel.size?`<div class="appbox" style="margin-bottom:10px"><b>${ui.hsel.size} ${T('ready orders selected')}</b> <button class="btn sm ok" data-a="hmany">${T('Hand over together')}</button> <button class="lnk" data-a="hclr">${T('Clear')}</button></div>`:''}
@@ -1023,6 +1023,54 @@ function tTasks(){const d=todayK(),C=cleanToday(d);const open=S.tasks.filter(t=>
   <details><summary class="sm">${T('Change cleaning jobs')}</summary><textarea id="cljobs" rows="6">${esc(cleanJobs().join('\n'))}</textarea><p class="sm mut">${T('One job per line. To give a job always to the same person, write it like: Bathroom = Dilukshan')}</p><button class="btn sm pri" data-a="cljsave">${T('Save')}</button></details></div>
   <div class="card" style="margin-top:12px"><h3 style="margin-top:0">${T('Cleaning this month')}</h3>${(()=>{const m=ui.month,St=gdStaff();const T2=S.tasks.filter(t=>t.kind==='clean'&&String(t.date||'').startsWith(m));const iss=S.tasks.filter(t=>t.kind==='issue'&&mkey(t.ts)===m);
     return`<table><thead><tr><th>${T('Staff')}</th><th class="r">${T('Cleaning done')}</th><th class="r">${T('Problems reported')}</th></tr></thead><tbody>${St.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${T2.filter(t=>t.doneBy===x.id).length}</td><td class="r">${iss.filter(t=>(t.to||[]).includes(x.id)).length||''}</td></tr>`).join('')}</tbody></table>`})()}</div></div></div>`}
+/* ---------- staff voice: feelings, problems, suggestions, messages to the boss ---------- */
+const MOODS=[[5,'😄','மிக சந்தோஷம்','Very happy'],[4,'🙂','நன்றாக','Good'],[3,'😐','பரவாயில்லை','Okay'],[2,'😟','கொஞ்சம் கஷ்டம்','A bit hard'],[1,'😢','மிகவும் கஷ்டம்','Very hard']];
+const VK={idea:['💡','யோசனை','Suggestion'],problem:['⚠️','வேலையில் பிரச்சனை','Problem at work'],help:['🤝','உதவி வேண்டும்','I need help'],msg:['✉️','Boss-க்கு செய்தி','Message to the boss'],mood:['🌤️','இந்த வாரம் எப்படி?','Weekly feeling']};
+const wkKey=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return dkey(x)};
+const moodOf=n=>MOODS.find(m=>m[0]===n)||MOODS[2];
+const voiceNew=()=>isOwner()?S.voice.filter(v=>!v.seen&&(v.kind!=='mood'||v.mood<=2||v.note||v.talk)).length:0;
+const myVoice=()=>me?S.voice.filter(v=>v.by===me.id).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))):[];
+const moodDone=()=>myVoice().some(v=>v.kind==='mood'&&v.wk===wkKey());
+function voiceBlock(){if(!me||isOwner())return'';const L=myVoice().filter(v=>v.kind!=='mood').slice(0,3);
+  return`<div class="appbox" style="margin-bottom:12px"><div class="row"><b>💬 உங்கள் குரல் · Your voice</b><span class="sp"></span>${moodDone()?'':`<button class="btn sm" data-a="vmood">🌤️ இந்த வாரம் எப்படி?</button>`}<button class="btn sm pri" data-a="vnew">✍️ Boss-இடம் சொல்லுங்கள்</button></div>
+  <p class="sm mut" style="margin:4px 0">யோசனை, பிரச்சனை, உதவி — எதுவானாலும் தயங்காமல் சொல்லுங்கள். Boss மட்டுமே பார்ப்பார். 🙏</p>
+  ${L.map(v=>`<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)">${VK[v.kind][0]} ${esc(v.text||'').slice(0,120)} <span class="mut">· ${fmtDT(v.ts)}</span> ${v.st==='solved'?'<b style="color:var(--grn)">✓ தீர்ந்தது</b>':v.seen?'<span class="mut">👀 Boss பார்த்தார்</span>':'<span class="mut">⏳ அனுப்பப்பட்டது</span>'}${v.reply?`<div style="margin:4px 0 0 18px;padding:6px 10px;border-radius:10px;background:var(--golds)"><b>Boss:</b> ${esc(v.reply)}</div>`:''}</div>`).join('')}</div>`}
+function moodModal(auto){const st={m:0};
+  modal(`<h2>🌤️ இந்த வாரம் எப்படி இருக்கிறீர்கள்?</h2><p class="sm mut">How are you feeling this week? (work, health, home — எதுவானாலும்). Boss மட்டுமே பார்ப்பார்.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">${MOODS.map(m=>`<button class="btn" data-mood="${m[0]}" style="flex-direction:column;min-width:92px;padding:10px"><span style="font-size:34px">${m[1]}</span><span class="sm">${m[2]}</span></button>`).join('')}</div>
+  <label style="margin-top:10px">ஏதாவது சொல்ல வேண்டுமா? (விருப்பம்) · Anything to share?<textarea id="vmn" rows="3" placeholder="உதா: வேலை அதிகம், உடம்பு சரியில்லை, ஒரு idea..."></textarea></label>
+  <label class="row" style="gap:6px"><input type="checkbox" id="vtalk"> Boss-உடன் தனியாக பேச வேண்டும் · I'd like to talk to the boss</label>
+  <div class="row end">${auto?'<button class="btn" id="vlater">பிறகு · Later</button>':'<button class="btn" data-a="close">Cancel</button>'}<button class="btn pri" id="vmgo" disabled>அனுப்பு · Send</button></div>`);
+  document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{st.m=+b.dataset.mood;document.querySelectorAll('[data-mood]').forEach(x=>x.classList.toggle('pri',x===b));$('#vmgo').disabled=false});
+  if(auto)$('#vlater').onclick=()=>{ls.set('gloMoodLater|'+me.id,todayK());closeModal()};
+  $('#vmgo').onclick=()=>{put('voice',uid(),{kind:'mood',mood:st.m,note:$('#vmn').value.trim(),talk:$('#vtalk').checked,wk:wkKey(),by:me.id,ts:nowISO()});closeModal();toast(st.m<=2?'நன்றி. Boss உங்களுடன் பேசுவார். 🤝':'நன்றி! 😊')}}
+function voiceModal(){const st={k:'idea',img:null};
+  modal(`<h2>✍️ Boss-இடம் சொல்லுங்கள்</h2><p class="sm mut">Tamil, English அல்லது Tanglish — எப்படி வேண்டுமானாலும் எழுதுங்கள். Boss மட்டுமே பார்ப்பார்; மற்ற staff பார்க்க முடியாது.</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap">${['idea','problem','help','msg'].map(k=>`<button class="btn${k==='idea'?' pri':''}" data-vk="${k}">${VK[k][0]} ${VK[k][1]}<span class="sm mut">&nbsp;· ${VK[k][2]}</span></button>`).join('')}</div>
+  <label style="margin-top:10px">என்ன சொல்ல விரும்புகிறீர்கள்?<textarea id="vtx" rows="5"></textarea></label>
+  <label>எங்களிடமிருந்து என்ன தீர்வு / உதவி வேண்டும்? (விருப்பம்) · What would help?<input id="vsol"></label>
+  <div class="row" style="gap:10px;flex-wrap:wrap"><label class="btn sm">📷 Photo<input type="file" accept="image/*" id="vimg" hidden></label><span id="vimgok" class="sm"></span><span class="sp"></span><label class="row sm" style="gap:6px"><input type="checkbox" id="vanon"> பெயர் இல்லாமல் அனுப்பு · Send without my name</label></div>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="vgo">அனுப்பு · Send</button></div>`);
+  document.querySelectorAll('[data-vk]').forEach(b=>b.onclick=()=>{st.k=b.dataset.vk;document.querySelectorAll('[data-vk]').forEach(x=>x.classList.toggle('pri',x===b))});
+  $('#vimg').onchange=e=>{const f=e.target.files[0];if(f)imgData(f).then(d=>{st.img=d;$('#vimgok').textContent='✓ photo'})};
+  $('#vgo').onclick=()=>{const tx=$('#vtx').value.trim();if(!tx){toast('ஏதாவது எழுதுங்கள்');return}const anon=$('#vanon').checked;
+    put('voice',uid(),{kind:st.k,text:tx,sol:$('#vsol').value.trim(),photo:st.img,anon,by:anon?null:me.id,ts:nowISO(),st:'open'});closeModal();toast('Boss-க்கு அனுப்பப்பட்டது ✓ நன்றி! 🙏')}}
+function tVoice(){if(!isOwner())return'';const St=staff().filter(x=>x.role!=='owner'),wks=[...Array(6)].map((_,i)=>wkKey(new Date(Date.now()-i*7*864e5))).reverse();
+  const M=S.voice.filter(v=>v.kind!=='mood').sort((a,b)=>(a.st==='solved')-(b.st==='solved')||String(b.ts).localeCompare(String(a.ts)));
+  const notes=S.voice.filter(v=>v.kind==='mood'&&(v.note||v.talk||v.mood<=2)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).slice(0,30);
+  const card=v=>`<div class="card" style="margin-bottom:8px${v.seen?'':';border-left:4px solid var(--gold)'}"><div class="row"><b>${VK[v.kind][0]} ${VK[v.kind][2]}</b><span class="sm mut">· ${v.anon?'(no name)':esc(sname(v.by))} · ${fmtDT(v.ts)}</span><span class="sp"></span>${v.st==='solved'?'<b style="color:var(--grn)">✓ Solved</b>':''}</div>
+    <p style="margin:6px 0;white-space:pre-wrap">${esc(v.text||'')}</p>${v.sol?`<p class="sm"><b>Wants:</b> ${esc(v.sol)}</p>`:''}${v.photo?`<img src="${v.photo}" alt="" style="max-width:160px;border-radius:8px">`:''}
+    ${v.reply?`<p class="sm" style="background:var(--golds);padding:6px 10px;border-radius:10px"><b>Your reply:</b> ${esc(v.reply)}</p>`:''}
+    <div class="row" style="gap:6px">${v.seen?'':`<button class="btn sm" data-a="vseen" data-id="${esc(v.id)}">👀 Seen</button>`}${v.anon?'':`<button class="btn sm" data-a="vreply" data-id="${esc(v.id)}">↩ Reply</button>`}${v.st==='solved'?`<button class="lnk sm" data-a="vopen" data-id="${esc(v.id)}">Reopen</button>`:`<button class="btn sm ok" data-a="vsolve" data-id="${esc(v.id)}">✓ Solved</button>`}</div></div>`;
+  return`<p class="sm mut">What staff tell you: their weekly feeling, suggestions, problems and help they need. Only you see this page. Staff are asked “How are you this week?” once a week after clock-in.</p>
+  <div class="two"><div><h3>Messages (${M.filter(v=>v.st!=='solved').length} open)</h3>${M.map(card).join('')||'<p class="sm mut">No messages yet.</p>'}</div>
+  <div><div class="card"><h3 style="margin-top:0">🌤️ Weekly feeling</h3><div class="scroll"><table><thead><tr><th>Staff</th>${wks.map(w=>`<th class="r">${fmtD(w).slice(0,6)}</th>`).join('')}</tr></thead><tbody>${St.map(x=>`<tr><td>${esc(x.name)}</td>${wks.map(w=>{const m=S.voice.find(v=>v.kind==='mood'&&v.by===x.id&&v.wk===w);return`<td class="r" title="${m?esc(moodOf(m.mood)[3]+(m.note?' – '+m.note:'')):''}" style="font-size:20px">${m?moodOf(m.mood)[1]:'<span class="sm mut">–</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+  <p class="sm mut">😟 or 😢 two weeks in a row? Have a quiet word with them.</p></div>
+  <div class="card" style="margin-top:12px"><h3 style="margin-top:0">Notes with the feeling</h3>${notes.map(v=>`<div class="sm" style="padding:6px 0;border-top:1px solid var(--line)${v.seen?'':';font-weight:600'}">${moodOf(v.mood)[1]} <b>${esc(sname(v.by))}</b> · ${fmtD(v.ts)}${v.talk?' · <b style="color:var(--red)">wants to talk to you</b>':''}${v.note?`<div>${esc(v.note)}</div>`:''}${v.seen?'':` <button class="lnk sm" data-a="vseen" data-id="${esc(v.id)}">Seen</button>`}</div>`).join('')||'<p class="sm mut">Nothing yet.</p>'}</div></div></div>`}
+function voicePop(){try{if(!me||$('#modal').classList.contains('on')||editing())return;
+  if(isOwner()){const n=voiceNew(),k='gloVoiceN';if(n>num(ls.get(k)||0)){beepOnce();toast(`💬 ${n} new from staff · Team → Staff voice`)}ls.set(k,n);return}
+  if(moodDone()||ls.get('gloMoodLater|'+me.id)===todayK()||!attState(me.id,todayK()).first)return;moodModal(true)}catch(e){}}
+setInterval(voicePop,30e3);setTimeout(voicePop,9e3);
 function taskPop(){try{if(!me||isOwner())return;const L=myTasks().filter(t=>t.st==='open');if(!L.length)return;if($('#modal').classList.contains('on')||editing())return;
   const heard=new Set(String(ls.get('gloTask|'+me.id)||'').split(',').filter(Boolean)),fresh=L.filter(t=>!heard.has(t.id));if(!fresh.length)return;
   beepOnce();ls.set('gloTask|'+me.id,[...heard,...fresh.map(t=>t.id)].slice(-200).join(','));
@@ -1330,9 +1378,9 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice})[ui.sub.team]()}`;
 }
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
@@ -1601,6 +1649,11 @@ document.addEventListener('click',e=>{
     cntno:()=>{const x=S.moves.find(m=>m.id===id);if(!x)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('moves',id,{...x,status:'rejected',accBy:me.id,accTs:nowISO()});toast('Rejected — ask for a recount')},
     ctccf:()=>ccfCounter(),fcol:()=>{closeModal();framesCollected()},extview:()=>extView(),
     tknew:()=>taskModal(),tkissue:()=>taskModal({kind:'issue',area:v||''}),
+    vnew:()=>voiceModal(),vmood:()=>moodModal(false),
+    vseen:()=>{const x=S.voice.find(z=>z.id===id);if(x)put('voice',id,{...x,seen:nowISO()})},
+    vsolve:()=>{const x=S.voice.find(z=>z.id===id);if(x)put('voice',id,{...x,seen:x.seen||nowISO(),st:'solved',solvedTs:nowISO()})},
+    vopen:()=>{const x=S.voice.find(z=>z.id===id);if(x)put('voice',id,{...x,st:'open'})},
+    vreply:()=>{const x=S.voice.find(z=>z.id===id);if(!x)return;modal(`<h2>↩ Reply to ${esc(sname(x.by))}</h2><p class="sm mut">They see this under “Your voice” on their Jobs screen.</p><textarea id="vrt" rows="4">${esc(x.reply||'')}</textarea><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="vrgo">Send reply</button></div>`);$('#vrgo').onclick=()=>{put('voice',id,{...x,seen:x.seen||nowISO(),reply:$('#vrt').value.trim(),replyTs:nowISO()});closeModal();toast('Reply sent ✓')}},
     tkst:()=>{const t=S.tasks.find(x=>x.id===id);if(t)put('tasks',id,{...t,st:'progress',startTs:nowISO(),startBy:me.id})},
     tkdone:()=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;put('tasks',id,{...t,st:'done',startTs:t.startTs||t.ts,doneTs:nowISO(),doneBy:me.id});closeModal();toast(T('Done ✓ · the boss can see it'))},
     tkdel:()=>{const t=S.tasks.find(x=>x.id===id);if(!t)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=T('Tap again to cancel');return}put('tasks',id,{...t,st:'done',cancelled:true,doneTs:nowISO(),doneBy:me.id})},
@@ -1836,7 +1889,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('cheques',400);arr('plan',4);arr('plantick',4);
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('cheques',400);arr('plan',4);arr('plantick',4);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
