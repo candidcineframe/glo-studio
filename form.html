@@ -33,8 +33,8 @@ button:disabled{opacity:.5}.ok{background:var(--golds);border-color:var(--gold);
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-const P=new URLSearchParams(location.search),tok=P.get('t')||'',kind=P.get('k')==='passport'?'passport':'nic';
-const F={
+const P=new URLSearchParams(location.search),tok=P.get('t')||'';const KS=(P.get('ks')||'').split(',').filter(Boolean).map(k=>k==='passport'?'passport':'nic');let kind=KS[0]||(P.get('k')==='passport'?'passport':'nic');
+const FF={
   nic:{title:'NIC – Online acknowledgement',ta:'அடையாள அட்டை – ஆன்லைன் ஒப்புகை',fields:[
     ['appType','Application type','விண்ணப்ப வகை',['New','Renewal / Replacement']],
     ['fullName','Full name','முழுப் பெயர்'],
@@ -50,30 +50,31 @@ const F={
     ['child','Is the applicant a child?','விண்ணப்பதாரர் குழந்தையா?',['No','Yes']],
     ['guardian','Parent / guardian name','பெற்றோர் / பாதுகாவலர் பெயர்','child'],
     ['relation','Relationship to the child','குழந்தையுடனான உறவு','child']]}
-}[kind];
+};let F=FF[kind];
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.getElementById('title').textContent=F.title;
-if(P.get('n'))document.getElementById('ono').textContent='Order '+P.get('n');
 const f=document.getElementById('f');
+function build(){F=FF[kind];document.getElementById('title').textContent=F.title;
+if(P.get('n'))document.getElementById('ono').textContent='Order '+P.get('n');
 f.innerHTML=F.fields.map(([k,l,t,o])=>{const lab=esc(l);
   if(Array.isArray(o))return`<label data-k="${k}">${lab}<select name="${k}">${o.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
   if(o==='area')return`<label data-k="${k}">${lab}<textarea name="${k}" rows="3" required maxlength="300"></textarea></label>`;
   return`<label data-k="${k}"${o==='child'?' class="hide"':''}>${lab}<input name="${k}" ${o==='date'?'type="date"':o==='tel'?'type="tel" inputmode="tel"':''} ${o==='opt'||o==='child'?'':'required'} maxlength="120"></label>`}).join('')+
   '<p id="msg" class="err"></p><button id="go">Send to studio</button>';
 const child=f.querySelector('[name=child]');
-if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});
+if(child)child.onchange=()=>f.querySelectorAll('[data-k=guardian],[data-k=relation]').forEach(l=>{const y=child.value==='Yes';l.classList.toggle('hide',!y);l.querySelector('input').required=y});}
+build();
 const C=window.GLO_CONFIG||{};
 if(!tok||!C.supabaseUrl){document.getElementById('msg').textContent='This link is not complete. Please ask the studio to send it again.';document.getElementById('go').disabled=true}
 const ppl=Math.max(1,Math.min(20,parseInt(P.get('p')||'1')||1));let sent=0;
-const pTag=()=>{if(ppl>1)document.getElementById('ono').textContent=(P.get('n')?'Bill '+P.get('n')+' · ':'')+`${ppl} people — fill this form once for each person · Person ${sent+1} of ${ppl}`};pTag();
-document.getElementById('again').onclick=()=>{f.reset();if(child)child.onchange();const b=document.getElementById('go');b.disabled=false;b.textContent='Send to studio';document.getElementById('msg').textContent='';f.classList.remove('hide');document.getElementById('done').classList.add('hide');pTag();scrollTo(0,0)};
+const pTag=()=>{if(ppl>1)document.getElementById('ono').textContent=(P.get('n')?'Bill '+P.get('n')+' · ':'')+(new Set(KS).size>1?`Form ${sent+1} of ${ppl}: ${F.title}`:`${ppl} people — fill this form once for each person · Person ${sent+1} of ${ppl}`)};pTag();
+document.getElementById('again').onclick=()=>{if(KS[sent]&&KS[sent]!==kind){kind=KS[sent];build();f.classList.add('hide')}else{f.reset();const ch=f.querySelector('[name=child]');if(ch)ch.onchange()}const b=document.getElementById('go');b.disabled=false;b.textContent='Send to studio';document.getElementById('msg').textContent='';f.classList.remove('hide');document.getElementById('done').classList.add('hide');pTag();scrollTo(0,0)};
 f.onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';
-  const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());
+  const data={};new FormData(f).forEach((v,k)=>data[k]=String(v).trim());if(KS.length)data._k=kind;
   try{const sb=supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false}});
     const {error}=await sb.from('forms').insert({token:tok,data});if(error)throw error;
     sent++;f.classList.add('hide');document.getElementById('done').classList.remove('hide');
-    if(ppl>1){document.getElementById('dmsg').textContent=sent>=ppl?`All ${ppl} people sent. Thank you! You can close this page.`:`Person ${sent} of ${ppl} sent. Now fill it for the next person.`;document.getElementById('again').classList.toggle('hide',sent>=ppl)}}
+    if(ppl>1){document.getElementById('dmsg').textContent=sent>=ppl?`All ${ppl} people sent. Thank you! You can close this page.`:(KS[sent]&&KS[sent]!==KS[sent-1]?`${F.title.split(' ')[0]} details sent. Now fill the ${FF[KS[sent]].title.split(' ')[0]} form.`:`Person ${sent} of ${ppl} sent. Now fill it for the next person.`);document.getElementById('again').classList.toggle('hide',sent>=ppl)}}
   catch(err){document.getElementById('msg').textContent='Could not send. This link may have expired or already been used — please contact the studio on WhatsApp 077 696 0118.';b.disabled=false;b.textContent='Try again'}
 };
 </script>

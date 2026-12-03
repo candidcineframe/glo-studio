@@ -252,8 +252,10 @@ function billText(o){
   L.push('',[st.address,st.phones].filter(Boolean).join(' · '));
   return L.join('\n');
 }
-const formLink=o=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}form.html?t=${o.app.token}&k=${o.app.type}&n=${encodeURIComponent(o.no)}${appN(o)>1?'&p='+appN(o):''}`;
+const formLink=o=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}form.html?t=${o.app.token}&k=${o.app.type}&n=${encodeURIComponent(o.no)}${appN(o)>1?'&p='+appN(o):''}${appMixed(o)?'&ks='+Array.from({length:appN(o)},(_,k)=>appKind(o,k)).join(','):''}`;
 const appN=o=>Math.max(1,num(o.app&&o.app.n)||1);
+const appKind=(o,k)=>((o.app&&o.app.kinds)||[])[k]||(o.app&&o.app.type)||'nic';
+const appMixed=o=>new Set(Array.from({length:appN(o)},(_,k)=>appKind(o,k))).size>1;
 const appPeople=o=>{const a=o.app;return[{fields:a.fields,ref:a.ref,result:a.r0||(['success','failed'].includes(a.result)&&!(a.more||[]).length?a.result:'pending')},...(a.more||[])]};
 const appAllDone=P=>P.every(x=>x&&x.result==='success');
 const readyText=o=>lang==='ta'?`*${set().studio}*\nவணக்கம்${o.name?' '+o.name:''}, உங்கள் ஆர்டர் *${o.no}* எடுத்துச் செல்லத் தயாராக உள்ளது.${oBal(o)>0?`\nசெலுத்த வேண்டிய மீதி: *${rs(oBal(o))}*`:''}\n${o.lines.some(l=>l.kind==='frame')?set().policiesTa.frame+'\n':''}${set().address}`
@@ -441,7 +443,7 @@ function doBill(){
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:c.frame.supplier||'',st:c.frame.supplier==='stock'?'got':'todo',ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext}
-  if(appType){const n=Math.max(1,sum(c.lines.filter(l=>itemById(l.iid)?.form),l=>num(l.qty)||1));o.app={n,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
+  if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
   put('orders',id,o);
   if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
   if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1})}
@@ -452,7 +454,8 @@ function gotForm(row){
   if(o.app.status!=='waiting'){Store.delForm(row.id);return}
   if(!isMgr()&&!(me&&(me.role==='studio'||counterOrder().includes(me.id)))) return;
   const a={...o.app,more:(o.app.more||[]).map(x=>({...x}))};let who=1;
-  if(!a.fields&&appPeople(o)[0].result!=='success')a.fields=row.data;else{const k=a.more.findIndex(x=>!x.fields&&x.result!=='success');if(k<0)a.more.push({fields:row.data,ref:'',result:'pending'});else a.more[k].fields=row.data;who=(k<0?a.more.length:k+1)+1;a.n=Math.max(appN(o),a.more.length+1)}
+  const fk=row.data&&row.data._k;const kOk=i=>!fk||appKind(o,i)===fk;
+  if(!a.fields&&appPeople(o)[0].result!=='success'&&kOk(0))a.fields=row.data;else{let k=a.more.findIndex((x,i)=>!x.fields&&x.result!=='success'&&kOk(i+1));if(k<0&&!fk)k=a.more.findIndex(x=>!x.fields&&x.result!=='success');if(k<0)a.more.push({fields:row.data,ref:'',result:'pending'});else a.more[k].fields=row.data;who=(k<0?a.more.length:k+1)+1;a.n=Math.max(appN(o),a.more.length+1)}
   const all=(a.fields||appPeople(o)[0].result==='success')&&a.more.every(x=>x.fields||x.result==='success');if(all){a.status='received';a.recvTs=nowISO()}
   put('orders',o.id,{...o,app:a,log:[...(o.log||[]),{ts:nowISO(),s:o.status,by:'customer',note:'application form received'+(appN(o)>1?' · person '+who:'')}]});
   Store.delForm(row.id);toast(o.no+': customer form received'+(appN(o)>1?` (person ${who} of ${Math.max(appN(o),a.more.length+1)})`:''));
@@ -490,14 +493,15 @@ function vJobs(){
   ${L.length?`<div class="jobs">${L.map(jobCard).join('')}</div>`:'<div class="empty">Nothing here right now.</div>'}`;
 }
 function appBlock(o){
-  const a=o.app;if(!a)return'';const F=APPF[a.type],P=appPeople(o),n=P.length;
-  if(appAllDone(P))return`<div class="sm" style="color:var(--grn)"><b>✓ ${esc(F.title)}${n>1?' × '+n:''}</b> · ref ${P.map(x=>esc(x.ref)).join(', ')}</div>`;
-  const per=(x,k)=>{if(x.result==='success')return`<div class="sm" style="color:var(--grn);margin-top:6px">${n>1?`<b>Person ${k+1}</b> · `:''}✓ ref ${esc(x.ref)}</div>`;
+  const a=o.app;if(!a)return'';const F=APPF[a.type],P=appPeople(o),n=P.length,mix=appMixed(o);
+  const ttl=mix?[...new Set(P.map((_,k)=>APPF[appKind(o,k)].title))].join(' + '):F.title;
+  if(appAllDone(P))return`<div class="sm" style="color:var(--grn)"><b>✓ ${esc(ttl)}${n>1&&!mix?' × '+n:''}</b> · ref ${P.map(x=>esc(x.ref)).join(', ')}</div>`;
+  const per=(x,k)=>{const F=APPF[appKind(o,k)];if(x.result==='success')return`<div class="sm" style="color:var(--grn);margin-top:6px">${n>1?`<b>Person ${k+1}</b> · `:''}✓ ref ${esc(x.ref)}</div>`;
     const fields=x.fields?F.fields.filter(([f])=>x.fields[f]).map(([f,l])=>`<span>${esc(l)}</span><b>${esc(x.fields[f])}</b><button class="lnk" data-a="copy" data-t="${esc(x.fields[f])}">copy</button>`).join(''):'';
-    return`<div style="margin-top:8px;${n>1?'border-top:1px solid var(--line,#ddd);padding-top:6px':''}">${n>1?`<b class="sm">Person ${k+1}</b> `:''}<span class="pill ${x.result==='failed'?'p-cancelled':''}">${x.result==='failed'?'Failed — redo':x.fields?'Details ready':a.status==='later'?'Details not taken':a.via==='whatsapp'?'Waiting for customer form':'Details not taken'}</span>
+    return`<div style="margin-top:8px;${n>1?'border-top:1px solid var(--line,#ddd);padding-top:6px':''}">${n>1?`<b class="sm">${mix?esc(F.title.split(' ')[0]):'Person '+(k+1)}</b> `:''}${x.result!=='success'&&!x.fields?`<button class="lnk sm" data-a="appkind" data-id="${esc(o.id)}" data-v="${k}" title="Change this person's form">⇄ ${appKind(o,k)==='nic'?'Passport':'NIC'}</button> `:''}<span class="pill ${x.result==='failed'?'p-cancelled':''}">${x.result==='failed'?'Failed — redo':x.fields?'Details ready':a.status==='later'?'Details not taken':a.via==='whatsapp'?'Waiting for customer form':'Details not taken'}</span>
     ${fields?`<div class="kv" style="margin-top:6px">${fields}</div>`:''}
     <div class="row" style="margin-top:6px">${!x.fields?`<button class="btn sm" data-a="appedit" data-id="${esc(o.id)}" data-v="${k}">Fill details</button>`:`<button class="lnk" data-a="appedit" data-id="${esc(o.id)}" data-v="${k}">Edit</button>`}<input data-ref="${esc(o.id)}~${k}" placeholder="Reference no." value="${esc(x.ref||'')}" style="flex:1;min-height:36px;font-size:14px" aria-label="Reference number"><button class="btn sm ok" data-a="appok" data-id="${esc(o.id)}" data-v="${k}">Success</button><button class="btn sm dang" data-a="appfail" data-id="${esc(o.id)}" data-v="${k}">Failed</button></div></div>`};
-  return`<div class="appbox"><b class="sm">${esc(F.title)}</b> <span class="sm">· 👥 ${n} ${n>1?'people':'person'}</span> <button class="btn sm" data-a="appn" data-id="${esc(o.id)}" data-v="1" aria-label="Add a person">+</button>${n>1?`<button class="btn sm" data-a="appn" data-id="${esc(o.id)}" data-v="-1" aria-label="Remove a person">−</button>`:''}${a.via==='whatsapp'&&a.status==='waiting'&&o.phone?` <a class="btn sm" href="${esc(waLink(o.phone,(n>1?`Please fill in the application details — once for each person (${n} people): `:'Please fill in your application details: ')+formLink(o)))}" target="_blank" rel="noopener">${n>1?'Send form (one link for all '+n+')':'Resend form'}</a>`:''}
+  return`<div class="appbox"><b class="sm">${esc(ttl)}</b> <span class="sm">· 👥 ${n} ${n>1?'people':'person'}</span> <button class="btn sm" data-a="appn" data-id="${esc(o.id)}" data-v="1" aria-label="Add a person">+</button>${n>1?`<button class="btn sm" data-a="appn" data-id="${esc(o.id)}" data-v="-1" aria-label="Remove a person">−</button>`:''}${a.via==='whatsapp'&&a.status==='waiting'&&o.phone?` <a class="btn sm" href="${esc(waLink(o.phone,(n>1?`Please fill in the application details — once for each person (${n} people): `:'Please fill in your application details: ')+formLink(o)))}" target="_blank" rel="noopener">${n>1?'Send form (one link for all '+n+')':'Resend form'}</a>`:''}
   ${P.map(per).join('')}</div>`;
 }
 function appSet(o,k,ch,logNote){const a={...o.app,more:(o.app.more||[]).map(x=>({...x}))},P0=appPeople(o)[0];a.r0=P0.result;
@@ -1495,7 +1499,8 @@ document.addEventListener('click',e=>{
     appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
     appwa:()=>{cart.app={via:'whatsapp',fields:null};redrawBill()},
     applater:()=>{cart.app={via:'later',fields:null};redrawBill()},
-    appedit:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0;appModal(o.app.type,f=>appSet(o,k,{fields:f}),appPeople(o)[k].fields)},
+    appkind:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0,ks=Array.from({length:appN(o)},(_,i)=>appKind(o,i));ks[k]=ks[k]==='nic'?'passport':'nic';put('orders',o.id,{...o,app:{...o.app,kinds:ks}})},
+    appedit:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0;appModal(appKind(o,k),f=>appSet(o,k,{fields:f}),appPeople(o)[k].fields)},
     appn:()=>{const o=S.orders.find(x=>x.id===id),d=num(v),more=[...(o.app.more||[])];if(d>0)more.push({fields:null,ref:'',result:'pending'});else{const L=more[more.length-1];if(!L)return;if(L.fields&&!confirm('Remove the last person and their details?'))return;more.pop()}const st=o.app.status==='received'&&d>0&&o.app.via==='whatsapp'?'waiting':o.app.status;const r0=appPeople(o)[0].result,P=[{result:r0},...more],res=P.every(x=>x.result==='success')?'success':P.some(x=>x.result==='failed')?'failed':P.some(x=>x.result==='success')?'part':'pending';put('orders',o.id,{...o,app:{...o.app,more,n:more.length+1,status:st,r0,result:res}})},
     appok:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0,n=appN(o)>1||(o.app.more||[]).length;const ref=document.querySelector(`[data-ref="${CSS.escape(id+'~'+k)}"]`)?.value.trim();if(!ref)return toast('Type the reference number first');appSet(o,k,{ref,result:'success',fields:null},'application submitted'+(n?' · person '+(k+1):'')+' · ref '+ref);toast('Saved — details deleted, reference kept')},
     appfail:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0,P=appPeople(o);const ref=document.querySelector(`[data-ref="${CSS.escape(id+'~'+k)}"]`)?.value.trim();appSet(o,k,{ref:ref||P[k].ref,result:'failed'},'application failed'+(P.length>1?' · person '+(k+1):''));toast('Marked failed — redo it')},
