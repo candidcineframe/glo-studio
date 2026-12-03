@@ -3,7 +3,7 @@
 window.CCF=(()=>{
 let G=null;               // helpers from app.js
 const B='co/ccf/';
-const C={reads:[],settings:null,team:[],quotes:[],jobs:[],money:[],drives:[],aus:[],pay:{},exp:[],chat:[],presence:[],todo:[],notice:[],imports:[],loaded:false};
+const C={reads:[],settings:null,team:[],quotes:[],jobs:[],money:[],drives:[],aus:[],pay:{},exp:[],chat:[],presence:[],todo:[],mail:[],notice:[],imports:[],loaded:false};
 const ui={tab:'home',more:false,srch:false,ch:'all',ptab:'cust',pdate:null,jf:'active',q:'',dq:'',month:null,who:null};
 let started=false;
 
@@ -39,7 +39,7 @@ function start(api){
   G=api;if(started)return;started=true;
   sub('cfg',L=>{for(const d of L){if(d.id==='settings')C.settings=d;if(d.id==='team')C.team=d.list||[];if(d.id==='leave')C.leave=d.list||[]}C.loaded=true;subPay();G.schedule()});
   for(const c of ['jobs','drives','chat','presence','reads'])sub(c,L=>{C[c]=L;if(c==='chat'){chatNotify();liveChat()}if(c==='chat'||c==='reads')popCheck();G.schedule()});
-  if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo'])sub(c,L=>{C[c]=L;G.schedule()})}
+  if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   if(!G.restrictedSid())for(const f of ['ccf-import-721-730.json','ccf-import-2026-11-30.json','ccf-import-wd35.json','ccf-import-731-wedding.json'])fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){d.file=f;C.imports.push(d);G.schedule()}}).catch(()=>{});
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
@@ -229,6 +229,7 @@ function jobModal(id){
   ${toChk(j)?`<div style="background:#FFF1D6;border:1px solid #E67E22;border-radius:10px;padding:8px 10px;margin:8px 0">⚠ <b>${toChk(j)} step(s) came from the old Workflow Tracker / QuickBooks</b> (orange).${toChkPay(j)?` Includes ${toChkPay(j)} payment(s) from QuickBooks.`:''} Owner, Prakash or Harishanth: please check and confirm.${canChk()?` <button class="btn sm" style="background:#E67E22;color:#fff;border-color:#E67E22" data-ca="chkall" data-id="${esc(j.id)}">Confirm all</button>`:''}${j.trackerNote?`<div class="sm mut" style="margin-top:4px">${esc(j.trackerNote)}</div>`:''}${(money(j)||{}).qbNote?`<div class="sm mut" style="margin-top:4px">💰 ${esc(money(j).qbNote)}</div>`:''}</div>`:''}
   <h3>Workflow</h3>${tracks(j).map(([n,Lx])=>`<div class="wf"><b>${esc(n)}</b>${Lx.map(k=>{const st=(j.steps||{})[k];return`<div class="row sm${st?'':' mut'}"${st&&st.chk?' style="background:#FFF1D6;border-left:4px solid #E67E22;padding-left:6px;border-radius:6px"':''}><span style="width:22px">${st?(st.chk?'⚠':'✓'):'○'}</span><span style="flex:1">${esc(STEPS[k].l)}${st&&st.chk?` <b style="color:#B85C00">— from old tracker, please confirm</b>`:st?` — ${esc(tname(st.by))}, ${G.fmtD(G.dkey(st.ts))}${stepInfo(k,st)}`:''}</span>${st&&st.chk&&canChk()?`<button class="btn sm" style="background:#E67E22;color:#fff;border-color:#E67E22" data-ca="chkok" data-id="${esc(j.id)}" data-k="${k}">Confirm</button> `:''}${st?(mgr()||st.chk&&canChk()?`<button class="lnk" data-ca="undo" data-id="${esc(j.id)}" data-k="${k}">Undo</button>`:''):`<button class="btn sm" data-ca="step" data-id="${esc(j.id)}" data-k="${k}">Tick</button>`}</div>`}).join('')}</div>`).join('')}
   ${j.kind!=='out'||(j.drives||[]).length?`<h3>Drives</h3>${(j.drives||[]).map((d,i)=>`<div class="row sm"><span>${d.kind==='selection'?'⭐':'💾'} <b>${esc(driveName(d.drive))}</b>${d.kind==='selection'?' <span class="sm mut">(photo selection only — not a backup)</span>':''}${d.folder?' · '+esc(d.folder):''}${d.photoGB?' · photos '+d.photoGB+' GB':''}${d.videoGB?' · video '+d.videoGB+' GB':''}${d.gb&&!d.photoGB&&!d.videoGB?' · '+d.gb+' GB':''}</span><span class="sp"></span><button class="lnk" data-ca="rmdrive" data-id="${esc(j.id)}" data-v="${i}">Remove</button></div>`).join('')||'<p class="sm" style="color:var(--amb)">Not on any drive yet.</p>'}<button class="btn sm" data-ca="adddrive" data-id="${esc(j.id)}">+ Add drive copy</button>`:''}
+  ${!restricted()&&jobMails(j).length?`<h3>Old emails (glostoryalbum)</h3>${mailList(jobMails(j))}`:''}
   ${window.GAL?GAL.jobBlock(j):''}
   <h3>Customer messages</h3><label class="ck"><input type="checkbox" data-ch="hold" data-id="${esc(j.id)}" ${j.hold?'checked':''}> <b>Hold all messages</b> for this job (nothing is sent until you release it)</label>
   ${(j.msgq||[]).length?`<div class="card">${j.msgq.length} message${j.msgq.length>1?'s':''} on hold. <button class="btn sm pri" data-ca="release" data-id="${esc(j.id)}">Send held messages</button></div>`:''}
@@ -249,6 +250,10 @@ function calLink(j,e){
   const u=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('CCF '+j.no+' – '+(e.name||'')+' – '+(j.title||j.client||''))}&dates=${dates}&ctz=Asia/Colombo&location=${encodeURIComponent(e.venue||'')}&details=${encodeURIComponent('Job '+j.no+'\nClient: '+(j.client||'')+' '+(j.phone||'')+'\nCrew: '+(e.crew||[]).map(c=>tname(c.who)||c.name).join(', '))}${emails.length?'&add='+encodeURIComponent(emails.join(',')):''}`;
   return`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">📅 Calendar invite</a>`;
 }
+const mailDate=m=>m.date||'';
+function mailFind(q){return C.mail.filter(m=>[m.subject,m.to,m.from,m.job,m.date].join(' ').toLowerCase().includes(q)).sort((a,b)=>mailDate(b).localeCompare(mailDate(a)))}
+function jobMails(j){const no=String(j.no||'').replace(/\D/g,''),em=String(j.email||'').toLowerCase().trim();return C.mail.filter(m=>(no&&m.job===no)||(em&&String(m.to+' '+m.from).toLowerCase().includes(em))).sort((a,b)=>mailDate(b).localeCompare(mailDate(a)))}
+function mailList(L){return L.map(m=>`<div class="sm" style="margin-top:4px"><span class="mut">${esc(m.date||'')}</span> · ${m.from==='glostoryalbum'?'to '+esc(m.to||''):'from '+esc(m.from||'')} · <b>${esc(m.subject||'(no subject)')}</b> <a href="https://mail.google.com/mail/u/?authuser=glostoryalbum@gmail.com#all/${esc(m.thread||m.id)}" target="_blank" rel="noopener">open</a></div>`).join('')}
 const driveName=id=>(C.drives.find(d=>d.id===id)||{}).name||id||'—';
 const driveOpts=sel=>C.drives.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(d=>`<option value="${esc(d.id)}"${sel===d.id?' selected':''}>${esc(d.name)}</option>`).join('');
 const teamOpts=(sel,blank)=>`${blank?'<option value="">—</option>':''}${team().map(t=>`<option value="${esc(t.id)}"${sel===t.id?' selected':''}>${esc(t.name)}${t.role==='freelancer'?' (freelancer)':''}</option>`).join('')}`;
@@ -557,9 +562,13 @@ function payModal(id,pre){
 function vDrives(){
   const q=ui.dq.trim().toLowerCase();
   const on=id=>C.jobs.filter(j=>(j.drives||[]).some(d=>d.drive===id));
+  const fileHits=q.length>1?C.drives.flatMap(d=>(d.index||[]).filter(n=>String(n).toLowerCase().includes(q)).map(n=>({d,n}))).slice(0,40):[];
+  const mailHits=q.length>1&&!restricted()?mailFind(q).slice(0,40):[];
   const hits=q?C.jobs.filter(j=>[j.no,j.title,j.client].join(' ').toLowerCase().includes(q)||(j.drives||[]).some(d=>String(d.folder||'').toLowerCase().includes(q))):[];
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Drives</h1><span class="sp"></span><input id="dq" type="search" placeholder="Where is… job no. or name" value="${esc(ui.dq)}" style="flex:0 1 280px" aria-label="Find a job on the drives">${mgr()?'<button class="btn pri" data-ca="drive">Add drive</button>':''}</div>
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Drives</h1><span class="sp"></span><input id="dq" type="search" placeholder="Find… job no., name, file or email" value="${esc(ui.dq)}" style="flex:0 1 280px" aria-label="Find a job on the drives">${mgr()?'<button class="btn pri" data-ca="drive">Add drive</button>':''}</div>
   ${q?`<div class="card" style="margin-bottom:14px"><b>Found ${hits.length}</b>${hits.map(j=>`<div class="sm" style="margin-top:6px"><button class="lnk" data-ca="job" data-id="${esc(j.id)}">${esc(jobLabel(j))}</button> → ${(j.drives||[]).map(d=>`<b>${esc(driveName(d.drive))}</b>${d.folder?' ('+esc(d.folder)+')':''}`).join(', ')||'<span style="color:var(--red)">not on any drive</span>'}</div>`).join('')}</div>`:''}
+  ${fileHits.length?`<div class="card" style="margin-bottom:14px"><b>💾 Files on the hard disks · ${fileHits.length}${fileHits.length>=40?'+':''}</b>${fileHits.map(x=>`<div class="sm" style="margin-top:4px">${esc(x.n)} → <b>${esc(x.d.name)}</b></div>`).join('')}</div>`:''}
+  ${mailHits.length?`<div class="card" style="margin-bottom:14px"><b>✉️ Old emails (glostoryalbum) · ${mailHits.length}${mailHits.length>=40?'+':''}</b>${mailList(mailHits)}</div>`:''}
   <div class="att">${C.drives.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(d=>{const L=on(d.id),used=num(d.usedTB),cap=num(d.sizeTB);return`<div class="card"><div class="row"><b style="font-size:16px">💾 ${esc(d.name)}</b><span class="sp"></span>${mgr()?`<button class="lnk" data-ca="drive" data-id="${esc(d.id)}">Edit</button>`:''}</div>
   ${cap?`<div class="sm mut">${used?used+' TB used · ':''}${d.freeGB?'<b>'+d.freeGB+' GB free</b> · ':''}${cap} TB</div><div style="background:var(--line);border-radius:4px;height:8px;margin:6px 0"><div class="bar" style="height:8px;width:${Math.min(100,used/cap*100)}%;${used/cap>.85?'background:var(--red)':''}"></div></div>`:''}
   <div class="sm">${L.length} job${L.length===1?'':'s'}${d.updated?` · checked ${G.fmtD(d.updated)}`:''}</div>
