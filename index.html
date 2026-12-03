@@ -149,7 +149,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
 .chatbox{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;margin-bottom:8px}.chatbox.big{max-height:58vh;min-height:300px}
 .msgb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;max-width:80%}.msgb.mine{align-self:flex-end;background:var(--golds);border-color:var(--gold)}
-@media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow:auto}.chi{white-space:nowrap}.hbtns{margin-left:0}}
+@media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}.chatw aside>*{flex:0 0 auto}.chatw aside>.sm{display:none}.chatw section>.row{flex-wrap:wrap!important}.chatw #cmsg{flex:1 1 100%!important}.chi{white-space:nowrap;min-height:40px}.hbtns{margin-left:0}}
 .gdrop{border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}.gdrop.on{border-color:var(--gold);background:var(--golds)}
 .gthumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gthumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px}
 .gpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.gpage{border:1px solid var(--line);border-radius:12px;padding:8px}
