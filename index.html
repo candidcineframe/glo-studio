@@ -186,6 +186,12 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .vadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.vadd select,.vadd input{flex:1 1 150px;max-width:240px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .vt{display:flex;flex-direction:column;gap:4px}.vt img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.vt select{font-size:12px;min-height:32px;padding:2px 6px}
+.bcat{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px}.bcat[hidden]{display:none}
+.bcat-in{background:var(--bg);color:var(--ink);border-radius:16px;padding:16px;width:min(1100px,100%);box-shadow:0 20px 60px rgb(0 0 0/.4)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.btile{display:flex;flex-direction:column;gap:2px}.bimg{position:relative;border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer}.bimg img{width:100%;aspect-ratio:1;display:block}
+.bimg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.bout .bimg img{opacity:.35;filter:grayscale(1)}.bbadge{position:absolute;left:6px;top:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.bzoom{position:fixed;inset:0;z-index:95;background:rgb(0 0 0/.8);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.bzoom>div{background:#fff;border-radius:14px;padding:16px;max-width:95vw;max-height:92vh;overflow:auto;text-align:center;color:#111}.bzoom img{display:block;max-width:100%;margin:0 auto 10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -196,10 +202,10 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="gallery-admin.js?v=20261203a"></script>
 <script src="share-tools.js?v=20261203a"></script>
 <script src="ccf.js?v=20261203a"></script>
-<script src="app.js?v=20261203d"></script>
+<script src="app.js?v=20261203e"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261202b"></script>
 <script src="hr-tools.js?v=20261202a"></script>
 <script src="plan.js?v=20261202a"></script>
-<script src="help.js?v=20261203e"></script>
+<script src="help.js?v=20261203f"></script>
 </body></html>

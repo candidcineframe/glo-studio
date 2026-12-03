@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frame borders · GLO DIGITAL</title><meta name="theme-color" content="#111"><link rel="icon" type="image/png" href="assets/icon-192.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf8f4;--ink:#1b1916;--mut:#6f685c;--line:#e4ddd0;--gold:#b8892d;--card:#fff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{text-align:center;padding:26px 16px 6px}header img{height:56px}
+h1{font:700 clamp(24px,6vw,34px)/1.15 Montserrat,sans-serif;margin:12px 0 4px}
+.mut{color:var(--mut)}.how{max-width:560px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 8px}
+.tabs button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:600 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{max-width:1200px;margin:0 auto;padding:0 12px 50px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.t{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in;padding:0;text-align:left;font:inherit;color:inherit}
+.t img{width:100%;aspect-ratio:1;display:block}.t div{padding:8px 10px}.t b{font:700 16px Montserrat,sans-serif}
+.t:focus-visible,.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#z{position:fixed;inset:0;background:rgb(0 0 0/.85);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#z.on{display:flex}
+#z .in{background:#fff;border-radius:16px;padding:14px;max-width:96vw;max-height:94vh;overflow:auto;text-align:center}
+#z img{max-width:100%;display:block;margin:0 auto 10px}#z button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:#fff;font:600 14px Montserrat,sans-serif;cursor:pointer}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px}
+</style></head><body>
+<header><img src="assets/glo-wordmark.png" alt="GLO DIGITAL" onerror="this.style.display='none'"><h1>Frame borders</h1><div class="mut">GLO DIGITAL · Wellawatte</div>
+<div class="how">Tap a border to see it closer. <b>Reply on WhatsApp with the border number</b> (for example SP48A). Width shown is the width of the border.</div></header>
+<div class="tabs" id="tabs"></div><main><div class="grid" id="g"></div></main>
+<div id="z" role="dialog" aria-modal="true" aria-label="Border"><div class="in"><img id="zs" alt=""><img id="zc" alt="" style="max-width:420px"><p id="zt"></p><button id="zx">Close</button></div></div>
+<footer>118A Galle Road, Wellawatte, Colombo 06 · 077 696 0118</footer>
+<script src="config.js"></script>
+<script>
+(()=>{
+const B=[{"code":"SP45B","w":"0.5","name":"Red","sup":"Samanala","out":false},{"code":"SP45A","w":"0.5","name":"Black","sup":"Samanala","out":false},{"code":"SP45G","w":"0.5","name":"Gold","sup":"Samanala","out":false},{"code":"SP45W","w":"0.5","name":"White","sup":"Samanala","out":false},{"code":"SP45","w":"0.5","name":"Brushed gold","sup":"Samanala","out":false},{"code":"SP62","w":"0.5","name":"Dark wood","sup":"Samanala","out":true},{"code":"SP61","w":"0.5","name":"Black ribbed","sup":"Samanala","out":false},{"code":"SP13A","w":"0.5","name":"Rosewood, silver line","sup":"Samanala","out":true},{"code":"SP44W","w":"0.75","name":"White","sup":"Samanala","out":false},{"code":"SP44A","w":"0.75","name":"Black, silver line","sup":"Samanala","out":false},{"code":"SP44B","w":"0.75","name":"Brown wood","sup":"Samanala","out":false},{"code":"SP44","w":"0.75","name":"Black","sup":"Samanala","out":false},{"code":"SP59","w":"0.75","name":"Pink","sup":"Samanala","out":false},{"code":"SP60","w":"0.75","name":"Sky blue","sup":"Samanala","out":false},{"code":"SP64","w":"0.75","name":"Dark wood, gold line","sup":"Samanala","out":false},{"code":"SP41","w":"0.75","name":"Blue marble, gold line","sup":"Samanala","out":true},{"code":"SP42A","w":"0.75","name":"Black ribbed, gold line","sup":"Samanala","out":false},{"code":"SP42","w":"0.75","name":"Rosewood, gold line","sup":"Samanala","out":false},{"code":"SP42B","w":"0.75","name":"Black, gold line","sup":"Samanala","out":false},{"code":"SP58","w":"0.75","name":"Red marble, gold line","sup":"Samanala","out":true},{"code":"SP56","w":"0.75","name":"Green marble, gold line","sup":"Samanala","out":true},{"code":"SP54","w":"0.75","name":"White stepped","sup":"Samanala","out":true},{"code":"SP75","w":"1","name":"White","sup":"Samanala","out":false},{"code":"SP66","w":"1","name":"Black","sup":"Samanala","out":false},{"code":"SP74","w":"1","name":"Teak wood","sup":"Samanala","out":false},{"code":"SP38","w":"1","name":"Black, silver line","sup":"Samanala","out":false},{"code":"SP51","w":"1","name":"Antique wood, gold carving","sup":"Samanala","out":false},{"code":"SP52","w":"1","name":"Gold carving","sup":"Samanala","out":false},{"code":"SP35","w":"1.5","name":"Black stepped","sup":"Samanala","out":false},{"code":"SP53","w":"1.5","name":"Natural wood","sup":"Samanala","out":false},{"code":"SP37","w":"1.5","name":"Wood, white edge","sup":"Samanala","out":false},{"code":"SP28","w":"1.5","name":"Maroon, gold carving","sup":"Samanala","out":true},{"code":"SP29","w":"1.5","name":"Bronze, gold carving","sup":"Samanala","out":false},{"code":"SP33","w":"1.5","name":"Gold, carved inner","sup":"Samanala","out":false},{"code":"SP34","w":"1.5","name":"Maroon, gold carving","sup":"Samanala","out":false},{"code":"SP48","w":"1.5","name":"Dark wood, silver line","sup":"Samanala","out":false},{"code":"SP48A","w":"1.5","name":"Black, silver line","sup":"Samanala","out":false},{"code":"SP65","w":"1.5","name":"Bronze wood, gold line","sup":"Samanala","out":true},{"code":"SP73","w":"2","name":"Black, beaded","sup":"Samanala","out":false},{"code":"SP47","w":"2.5","name":"Black brushed","sup":"Samanala","out":false},{"code":"SP69","w":"2.5","name":"Black textured, gold beads","sup":"Samanala","out":false},{"code":"SP70","w":"3","name":"Antique gold","sup":"Samanala","out":false},{"code":"SP71","w":"3","name":"Dark wood, silver lip","sup":"Samanala","out":false},{"code":"SP67","w":"3","name":"Champagne silver","sup":"Samanala","out":false},{"code":"SP68","w":"3","name":"Wood, silver lip","sup":"Samanala","out":false},{"code":"SP72","w":"3","name":"Black, silver lip","sup":"Samanala","out":false}],W={'0.5':'½ inch','0.75':'¾ inch','1':'1 inch','1.5':'1½ inch','2':'2 inch','2.5':'2½ inch','3':'3 inch'};
+const CFG=window.GLO_CONFIG||{},$=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let out=new Set(B.filter(b=>b.out).map(b=>b.code)),w='';
+const img=(c,k)=>`assets/borders/${c}-${k}.jpg`;
+function paint(){const L=B.filter(b=>!out.has(b.code)&&(!w||b.w===w));
+  $('#tabs').innerHTML=[['','All'],...['0.5','0.75','1','1.5','2','2.5','3'].map(k=>[k,W[k]]).filter(([k])=>B.some(b=>b.w===k&&!out.has(b.code)))].map(([k,l])=>`<button class="${w===k?'on':''}" data-w="${k}">${l}</button>`).join('');
+  $('#g').innerHTML=L.map(b=>`<button class="t" data-c="${b.code}" aria-label="Border ${b.code}"><img src="${img(b.code,'c')}" alt="" loading="lazy"><div><b>${b.code}</b><br><span class="mut">${W[b.w]} · ${esc(b.name)}</span></div></button>`).join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-w]');if(t){w=t.dataset.w;paint();return}const c=e.target.closest('[data-c]');if(c){const b=B.find(x=>x.code===c.dataset.c);$('#zs').src=img(b.code,'s');$('#zc').src=img(b.code,'c');$('#zt').innerHTML=`<b>${b.code}</b> · ${W[b.w]} · ${esc(b.name)}`;$('#z').classList.add('on');return}
+  if(e.target.id==='zx'||e.target.id==='z')$('#z').classList.remove('on')});
+paint();
+fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/site/borders-out.json?t='+Math.floor(Date.now()/60000)).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.out)){out=new Set(d.out);paint()}}).catch(()=>{});
+})();
+</script></body></html>
