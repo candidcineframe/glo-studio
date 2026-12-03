@@ -23,7 +23,8 @@ const safe=s=>String(s).normalize('NFKD').replace(/[^\w.\-]+/g,'_').replace(/_+/
 /* ---------------- start + data ---------------- */
 function start(api,ccf){G=api;X=ccf;if(!online())return;refresh();setInterval(()=>refresh(true),90000)}
 async function refresh(notify){
-  const {data,error}=await sb().from('gallery').select('id,job_id,title,client,data,state,updated_at,created_at').order('created_at',{ascending:false}).limit(500);
+  let {data,error}=await sb().from('gallery').select('id,job_id,title,client,data,state,vendors,updated_at,created_at').order('created_at',{ascending:false}).limit(500);
+  if(error&&/vendors/.test(error.message))({data,error}=await sb().from('gallery').select('id,job_id,title,client,data,state,updated_at,created_at').order('created_at',{ascending:false}).limit(500));
   if(error){ok=!/relation|does not exist|schema cache/i.test(error.message);console.warn('gallery',error.message);loaded=true;G.schedule();return}
   if(notify)for(const g of data){const o=list.find(x=>x.id===g.id);if(!o)continue;const was=o.state||{},now=g.state||{};
     if(!(was.photos||{}).sent&&(now.photos||{}).sent)G.toast(`📸 ${g.title}: selection received (${now.photos.count} photos)`);
@@ -35,7 +36,8 @@ async function refresh(notify){
 }
 async function loadOne(id){
   const all=async(t,cols)=>{const out=[];for(let f=0;;f+=1000){const {data,error}=await sb().from(t).select(cols).eq('gallery_id',id).range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out};
-  const [items,picks,notes]=await Promise.all([all('gallery_item','id,kind,name,section,path,thumb,url,w,h,bytes,sort'),all('gallery_pick','item_id,ts'),all('gallery_note','id,item_id,t,x,y,body,author,round,done,ts')]);
+  const items0=async()=>{try{return await all('gallery_item','id,kind,name,section,path,thumb,url,w,h,bytes,sort,tag')}catch(e){return await all('gallery_item','id,kind,name,section,path,thumb,url,w,h,bytes,sort')}};
+  const [items,picks,notes]=await Promise.all([items0(),all('gallery_pick','item_id,ts'),all('gallery_note','id,item_id,t,x,y,body,author,round,done,ts')]);
   items.sort((a,b)=>(a.sort-b.sort)||nat(a.name,b.name));
   cache[id]={items,picks:new Set(picks.map(p=>+p.item_id)),notes,loaded:Date.now()};
   const g=list.find(x=>x.id===id);if(g){const {data}=await sb().from('gallery').select('data,state,title,client').eq('id',id).maybeSingle();if(data)Object.assign(g,data)}
@@ -70,10 +72,11 @@ async function create(jid){
 }
 
 /* ---------------- manager window ---------------- */
-async function openG(id){open=id;G.modal(`<div id="gal"><p class="mut">Opening gallery…</p></div>`);G.setModalLive(false);
+async function openG(id){open=id;rev=null;G.modal(`<div id="gal"><p class="mut">Opening gallery…</p></div>`);G.setModalLive(false);
   try{if(!cache[id])await loadOne(id)}catch(e){$q('#gal').innerHTML=`<p style="color:var(--red)">Could not load: ${esc(e.message)}</p>`;return}draw()}
 function draw(){
   const g=list.find(x=>x.id===open),el=$q('#gal');if(!g||!el)return;const d=g.data||{},s=g.state||{},c=cache[open]||{items:[],picks:new Set(),notes:[]};
+  if(rev!=null){el.innerHTML=reviewView(g,c);return}
   const P=c.items.filter(i=>i.kind==='photo'),A=c.items.filter(i=>i.kind==='album'),V=c.items.filter(i=>i.kind==='video'),j=X.job(g.job_id);
   const bytes=c.items.reduce((a,i)=>a+(+i.bytes||0),0),r=+((s.album||{}).round||1),vr=+((s.video||{}).round||1);
   const mgr=X.mgr();
@@ -88,6 +91,8 @@ function draw(){
   ${c.picks.size?`<div class="row"><button class="btn sm pri" data-ga="picklist">Download picked list</button><button class="btn sm" data-ga="pickcopy">Copy file names</button><button class="btn sm" data-ga="pickcopy" data-v="lr">Copy for Lightroom search</button>${s.photos&&s.photos.sent&&mgr?'<button class="btn sm" data-ga="reopen" data-v="photos">Let client change picks</button>':''}</div>
     <div class="gthumbs">${P.filter(p=>c.picks.has(+p.id)).slice(0,48).map(p=>`<img src="${esc(pub(p.thumb||p.path))}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy">`).join('')}${c.picks.size>48?`<span class="sm mut">+${c.picks.size-48} more</span>`:''}</div>`:''}
   ${P.length&&mgr?`<div class="row"><button class="btn sm dang" data-ga="wipe" data-v="photo">Remove photo previews</button><span class="sm mut">Frees space after the selection. The picked list stays.</span></div>`:''}
+
+  ${vendorBlock(g,c,P)}
 
   <h3>Album preview <span class="sm mut" style="font-weight:400">round ${r}</span></h3>
   <div class="row sm">${A.length?`<b>${A.length}</b> pages`:'No album pages yet. Export each designed sheet as a JPG and add them here.'}<span class="sp"></span>${s.album&&s.album.ok?'<span class="chip c-grn">Confirmed by client</span>':s.album&&s.album.sent?`<span class="chip c-amb">${s.album.notes} corrections sent</span>`:''}</div>
@@ -164,6 +169,7 @@ async function addImages(kind,files){
   up.busy=false;c.items.sort((a,b)=>(a.sort-b.sort)||nat(a.name,b.name));await counts();draw();
   window.LOGW&&LOGW.add('uploaded to gallery',`${g.title} · ${up.total-errs.length} ${kind==='photo'?'photos':'album pages'}${errs.length?' · '+errs.length+' failed: '+errs.slice(0,3).join('; '):''}`,'ccf');
   G.toast(errs.length?`${up.total-errs.length} uploaded, ${errs.length} failed`:`${up.total} uploaded`);if(errs.length)console.warn(errs);
+  if(kind==='photo'&&window.VAI)setTimeout(sortAI,400);
   if(errs.length&&/size|exceed|quota|limit/i.test(errs.join(' ')))G.toast('Storage is full or a file is too big. Remove old galleries or upgrade the Supabase plan.');
 }
 async function addVideo(file){
@@ -194,7 +200,7 @@ async function wipe(kind){
   window.LOGW&&LOGW.add('removed from gallery',(list.find(x=>x.id===open)||{}).title+' · '+kind,'ccf');await counts();G.toast('Removed');draw();
 }
 async function del(){
-  const id=open,c=cache[id]||{items:[]};const paths=c.items.flatMap(i=>[i.path,i.thumb]).filter(Boolean);
+  const id=open,c=cache[id]||{items:[]};const paths=[...c.items.flatMap(i=>[i.path,i.thumb]),...((list.find(x=>x.id===id)||{}).vendors||[]).flatMap(v=>(v.files||[]).flatMap(f=>[f.p,f.t]))].filter(Boolean);
   for(let k=0;k<paths.length;k+=100)await sb().storage.from('gallery').remove(paths.slice(k,k+100));
   const {error}=await sb().from('gallery').delete().eq('id',id);if(error)return G.toast(error.message);
   window.LOGW&&LOGW.add('deleted gallery',(list.find(x=>x.id===id)||{}).title,'ccf');list.splice(list.findIndex(x=>x.id===id),1);delete cache[id];open=null;G.closeModal();G.toast('Gallery deleted');G.schedule();
@@ -279,6 +285,8 @@ document.addEventListener('click',async e=>{
     round:async()=>{const g=list.find(x=>x.id===open),s={...(g.state||{})},o=s[v]||{};s[v]={round:(+o.round||1)+1};if(await saveG(open,{state:s})){G.toast('New round open');draw()}},
     wipe:async()=>{if(!twice('Tap again to remove'))return;await wipe(v)},
     delete:async()=>{if(!twice('Tap again to delete everything'))return;await del()},
+    vsort:()=>sortAI(),vrev:()=>{rev=v||'';draw();const m=$q('#gal');m&&m.scrollIntoView&&m.scrollIntoView()},vback:()=>{rev=null;draw()},
+    vadd:vAdd,vsend:()=>vSend(+v,id==='copy'),vdel:async()=>{if(!twice('Tap again to remove'))return;await vDel(+v)},
     vlink:()=>addVideoLink(($q('#gyt')||{}).value),vtxt:filmTxt,
     saveset:async()=>{const g=list.find(x=>x.id===open),d=JSON.parse(JSON.stringify(g.data||{}));d.open=d.open||{};let title=g.title;
       document.querySelectorAll('[data-gs]').forEach(i=>{const k=i.dataset.gs,val=i.type==='checkbox'?i.checked:i.value.trim();
@@ -293,6 +301,8 @@ document.addEventListener('change',async e=>{
   if(t.dataset&&t.dataset.gf){const k=t.dataset.gf,F=[...t.files];t.value='';
     if(k==='video')return addVideo(F[0]);if(k==='fcpxml')return toFCP(F[0]);
     return addImages(k,withSection(F.map(f=>({file:f,rel:f.webkitRelativePath||''}))))}
+  if(t.dataset&&t.dataset.vtag)return vTag(t.dataset.vtag,t.value);
+  if(t.id==='vty'){const o=$q('#vother');if(o)o.hidden=t.value!=='other';return}
   if(t.dataset&&t.dataset.gdone){const nid=+t.dataset.gdone,c=cache[open],n=c&&c.notes.find(x=>+x.id===nid);if(!n)return;n.done=t.checked;const {error}=await sb().from('gallery_note').update({done:t.checked}).eq('id',nid);if(error){G.toast(error.message);n.done=!t.checked}draw()}
 });
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-gdrop]');if(z){e.preventDefault();z.classList.add('on')}});
@@ -302,6 +312,86 @@ document.addEventListener('drop',async e=>{const z=e.target.closest&&e.target.cl
   if(its.length)for(const en of its)await walk(en,out);else for(const f of e.dataTransfer.files)out.push({file:f,rel:''});
   addImages(z.dataset.gdrop,withSection(out))});
 addEventListener('beforeunload',e=>{if(up.busy){e.preventDefault();e.returnValue=''}});
+
+
+/* ---------------- vendor photo links (decorator, makeup, Aari work…) ---------------- */
+// The AI sorts every uploaded photo into a section. Each vendor gets a private link with only their sections.
+// Their photos are COPIED to v/<vendor id>/ so the link never reveals the couple's gallery.
+const VT=[['deco','Decorator',['deco'],'decoration'],['event','Event management',['deco','hall'],'decoration and hall'],['makeup','Makeup artist',['makeup'],'bridal makeup'],['aari','Aari work (blouse)',['aari'],'Aari work blouse'],['cake','Cake & food',['cake'],'cake and food'],['other','Other…',[],'']];
+let rev=null;const sorting={busy:false,done:0,total:0,pct:null,err:''};
+const vt=k=>VT.find(x=>x[0]===k)||VT[VT.length-1];
+const vlink=v=>location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'vendor.html?v='+v.id;
+const igHandle=()=>{const u=String(((X.set().share||{}).ig)||'candidcineframe').replace(/\/+$/,'');return u.split('/').pop().replace(/^@/,'')||'candidcineframe'};
+function vmsg(g,v,url){return`Hello${v.name?' '+v.name:''} 🙏\n\nHere are the *${v.what||v.label} photos* from *${g.title}*, taken by Candid Cine Frame 📸\n\n${url}\n\nYou can download them for your page. When you post, please tag *@${igHandle()}* 🙏\n\nThank you!`}
+function sortLine(){return sorting.pct!=null?`Getting the AI ready (first time only)… ${sorting.pct}%`:`Sorting photos… ${sorting.done} / ${sorting.total}`}
+function vendorBlock(g,c,P){
+  if(!P.length||!window.VAI)return'';
+  const cnt={};for(const p of P)cnt[p.tag||'']=(cnt[p.tag||'']||0)+1;const un=cnt['']||0,V=g.vendors||[];
+  return`<h3>Vendor photos <span class="sm mut" style="font-weight:400">decorator, makeup, Aari work, cake, event management</span></h3>
+  <div class="row sm">${VAI.CATS.map(([k,l,i])=>cnt[k]?`<button class="chip c-gry" data-ga="vrev" data-v="${k}">${i} ${esc(l)} ${cnt[k]}</button>`:'').join(' ')}${un?` <span class="chip c-amb">❔ ${un} not sorted yet</span>`:''}</div>
+  ${sorting.busy?`<div class="card" style="border:1px solid var(--gold);padding:10px 12px;margin:8px 0">🤖 <b id="vsp">${sortLine()}</b><p class="sm mut" style="margin:4px 0 0">Keep this window open. It runs on this computer and is free.</p></div>`:''}
+  ${sorting.err?`<p class="sm" style="color:var(--red)">${esc(sorting.err)}</p>`:''}
+  <div class="row">${un&&!sorting.busy?`<button class="btn sm pri" data-ga="vsort">🤖 Sort ${un} photo${un>1?'s':''} with AI</button>`:''}${P.length-un?`<button class="btn sm" data-ga="vrev" data-v="${cnt.deco?'deco':'people'}">👀 Check the sorting</button>`:''}</div>
+  ${V.length?`<div style="margin-top:8px">${V.map((v,i)=>{const n=P.filter(p=>(v.cats||[]).includes(p.tag)).length;return`<div class="vrow"><div><b>${esc(v.name||v.label)}</b> <span class="sm mut">${esc(v.label)} · ${n} photo${n===1?'':'s'}${v.phone?' · '+esc(v.phone):''}</span>${v.sent?`<div class="sm" style="color:var(--grn)">✓ Sent ${G.fmtD(G.dkey(v.sent))} · ${(v.files||[]).length} photos${n!==(v.files||[]).length?' · <b style="color:var(--amb)">changed since, send again</b>':''}</div>`:''}</div><span class="sp"></span>${v.phone?`<button class="btn sm ok" data-ga="vsend" data-v="${i}">${v.sent?'Update & send again':'Send on WhatsApp'}</button>`:''}<button class="btn sm" data-ga="vsend" data-v="${i}" data-id="copy">Copy link</button><button class="btn sm" data-ga="vdel" data-v="${i}" aria-label="Remove vendor">×</button></div>`}).join('')}</div>`:''}
+  <div class="vadd"><select id="vty" aria-label="Vendor type">${VT.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('')}</select><input id="vnm" placeholder="Name (e.g. Lotus Decorations)" aria-label="Vendor name"><input id="vph" inputmode="tel" placeholder="WhatsApp number" aria-label="Vendor WhatsApp number"><button class="btn sm pri" data-ga="vadd">+ Add vendor</button></div>
+  <div id="vother" class="row sm" hidden><input id="vlb" placeholder="What they do (e.g. Florist)" style="max-width:220px" aria-label="What they do"><span class="mut">Their photos:</span>${VAI.CATS.filter(c=>c[0]!=='people').map(([k,l,i])=>`<label class="ck"><input type="checkbox" data-vc="${k}"> ${i} ${esc(l)}</label>`).join('')}</div>`;
+}
+function reviewView(g,c){
+  const P=c.items.filter(i=>i.kind==='photo'),L=P.filter(p=>(p.tag||'')===rev),C2=[...VAI.CATS,['','Not sorted','❔']];
+  const opts=k=>C2.map(([v,l,i])=>`<option value="${v}"${v===(k||'')?' selected':''}>${i} ${esc(l)}</option>`).join('');
+  return`<div class="row"><button class="btn sm" data-ga="vback">‹ Back</button><h2 style="margin:0">Check the sorting</h2></div>
+  <p class="sm mut">If a photo is in the wrong section, change it under the photo. It saves straight away.</p>
+  <div class="row" style="margin-bottom:10px">${C2.map(([k,l,i])=>{const n=P.filter(p=>(p.tag||'')===k).length;return n||k===rev?`<button class="chip ${k===rev?'c-gold':'c-gry'}" data-ga="vrev" data-v="${k}">${i} ${esc(l)} ${n}</button>`:''}).join(' ')}</div>
+  ${L.length?`<div class="vgrid">${L.slice(0,400).map(p=>`<div class="vt"><img src="${esc(pub(p.thumb||p.path))}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy"><select data-vtag="${p.id}" aria-label="Section for ${esc(p.name)}">${opts(p.tag)}</select></div>`).join('')}</div>${L.length>400?`<p class="sm mut">Showing 400 of ${L.length}.</p>`:''}`:'<div class="empty">No photos in this section.</div>'}
+  <div class="row end" style="margin-top:10px"><button class="btn" data-ga="vback">Done</button></div>`;
+}
+async function sortAI(){
+  if(!window.VAI||sorting.busy)return;const id=open,c=cache[id];if(!c)return;
+  const L=c.items.filter(i=>i.kind==='photo'&&!i.tag);if(!L.length)return;
+  const paint=()=>{const e=$q('#vsp');if(e)e.textContent=sortLine();else if(open===id&&$q('#gal')&&rev==null)draw()};
+  Object.assign(sorting,{busy:true,done:0,total:L.length,pct:0,err:''});if(open===id&&rev==null)draw();
+  try{await VAI.load(p=>{sorting.pct=p;paint()})}catch(e){Object.assign(sorting,{busy:false,err:'Could not start the AI sorting: '+e.message+'. Check the internet and try again.'});if(open===id&&rev==null)draw();return}
+  sorting.pct=null;paint();let bad=0;
+  for(const p of L){try{const t=await VAI.tag(pub(p.thumb||p.path));const {error}=await sb().from('gallery_item').update({tag:t}).eq('id',p.id);if(error)throw error;p.tag=t}catch(e){bad++;console.warn('sort',p.name,e)}sorting.done++;paint()}
+  sorting.busy=false;if(bad)sorting.err=bad+' photos could not be sorted. Press Sort again.';
+  G.toast(`🤖 Sorted ${L.length-bad} photos. Check them before sending.`);if(open===id&&$q('#gal')&&rev==null)draw();
+}
+async function saveV(id,V){const {error}=await sb().from('gallery').update({vendors:V,updated_at:new Date().toISOString()}).eq('id',id);if(error){G.toast('Not saved: '+error.message);return false}const g=list.find(x=>x.id===id);if(g)g.vendors=V;return true}
+async function copyObj(from,to){const r=await fetch(CFGU()+'/storage/v1/object/copy',{method:'POST',headers:{Authorization:'Bearer '+await token(),apikey:(window.GLO_CONFIG||{}).supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({bucketId:'gallery',sourceKey:from,destinationKey:to})});if(!r.ok)throw new Error(parseErr(await r.text())||('HTTP '+r.status))}
+async function vAdd(){
+  const g=list.find(x=>x.id===open);if(!g)return;const ty=($q('#vty')||{}).value||'deco',t=vt(ty),name=(($q('#vnm')||{}).value||'').trim(),phone=(($q('#vph')||{}).value||'').trim();
+  let cats=t[2],label=t[1],what=t[3];
+  if(ty==='other'){cats=[...document.querySelectorAll('[data-vc]:checked')].map(i=>i.dataset.vc);label=(($q('#vlb')||{}).value||'').trim()||'Vendor';what=cats.map(k=>VAI.label(k).replace(/ \(.*\)/,'').toLowerCase()).join(' and ')}
+  if(!cats.length)return G.toast('Tick which photos they should get');
+  if(!name&&!phone)return G.toast('Type the vendor\'s name or WhatsApp number');
+  const V=[...(g.vendors||[]),{id:rid(20),type:ty,label,what,name,phone,cats,files:[],sent:null,ts:new Date().toISOString()}];
+  if(await saveV(open,V)){window.LOGW&&LOGW.add('added vendor',`${g.title} · ${label}${name?' · '+name:''}`,'ccf');draw()}
+}
+async function vSend(i,copyOnly){
+  const g=list.find(x=>x.id===open),c=cache[open];if(!g||!c)return;const V=JSON.parse(JSON.stringify(g.vendors||[])),v=V[i];if(!v)return;
+  const want=c.items.filter(p=>p.kind==='photo'&&p.path&&(v.cats||[]).includes(p.tag));
+  if(!want.length)return G.toast('No photos in their section yet. Sort or check the photos first.');
+  const have=new Map((v.files||[]).map(f=>[+f.src,f]));const add=want.filter(p=>!have.has(+p.id));
+  const drop=(v.files||[]).filter(f=>!want.some(p=>+p.id===+f.src));
+  if(add.length)G.toast(`Preparing ${add.length} photo${add.length>1?'s':''} for ${v.name||v.label}…`);
+  let bad=0;const Q=[...add];
+  const work=async()=>{while(Q.length){const p=Q.shift();const base=`v/${v.id}/${rid(5)}-${safe(p.name.replace(/\.\w+$/,''))}`;
+    try{await copyObj(p.path,base+'.jpg');if(p.thumb)await copyObj(p.thumb,base+'_t.jpg');have.set(+p.id,{src:+p.id,p:base+'.jpg',t:p.thumb?base+'_t.jpg':base+'.jpg',n:p.name,w:p.w,h:p.h})}catch(e){bad++;console.warn('copy',p.name,e)}}};
+  await Promise.all([work(),work(),work()]);
+  const rm=drop.flatMap(f=>[f.p,f.t]).filter((x,j,a)=>x&&a.indexOf(x)===j);if(rm.length)await sb().storage.from('gallery').remove(rm);
+  v.files=want.map(p=>have.get(+p.id)).filter(Boolean);v.ig=igHandle();if(!copyOnly||!v.sent)v.sent=new Date().toISOString();
+  if(!await saveV(open,V))return;
+  if(bad)G.toast(bad+' photos could not be copied. Try again.');
+  window.LOGW&&LOGW.add('sent vendor photos',`${g.title} · ${v.label}${v.name?' · '+v.name:''} · ${v.files.length} photos`,'ccf');
+  const url=vlink(v);
+  if(copyOnly||!v.phone)copy(url);else window.open(G.waLink(v.phone,vmsg(g,v,url)),'_blank');
+  draw();
+}
+async function vDel(i){const g=list.find(x=>x.id===open);if(!g)return;const V=[...(g.vendors||[])],v=V[i];if(!v)return;
+  const rm=(v.files||[]).flatMap(f=>[f.p,f.t]).filter((x,j,a)=>x&&a.indexOf(x)===j);for(let k=0;k<rm.length;k+=100)await sb().storage.from('gallery').remove(rm.slice(k,k+100));
+  V.splice(i,1);if(await saveV(open,V)){G.toast('Vendor removed. Their link no longer opens.');draw()}}
+async function vTag(id,t){const c=cache[open],p=c&&c.items.find(x=>+x.id===+id);if(!p)return;const was=p.tag;p.tag=t||null;
+  const {error}=await sb().from('gallery_item').update({tag:t||null}).eq('id',id);if(error){p.tag=was;G.toast('Not saved: '+error.message)}draw()}
 
 /* ---------------- list view (CCF → Galleries tab) ---------------- */
 function view(){

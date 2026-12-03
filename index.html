@@ -182,18 +182,24 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .ctg .btn{white-space:normal;line-height:1.2;min-height:64px;font-size:16px;padding:8px 10px}
 .jb-start{background:light-dark(#e8eef3,#1c252d);border-color:light-dark(#9db3c4,#5f7686);color:light-dark(#3f5a6e,#bcd0de);font-weight:700}.jb-next{border-color:var(--ink);font-weight:700}
 .jleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 12px;color:var(--mut)}.jleg span{display:inline-flex;align-items:center;gap:6px}.jleg i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.vadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.vadd select,.vadd input{flex:1 1 150px;max-width:240px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.vt{display:flex;flex-direction:column;gap:4px}.vt img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--line)}.vt select{font-size:12px;min-height:32px;padding:2px 6px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
 <script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
-<script src="gallery-admin.js?v=20261202a"></script>
-<script src="ccf.js?v=20261202o"></script>
-<script src="app.js?v=20261202y"></script>
+<script src="vendor-ai.js?v=20261203a"></script>
+<script src="gallery-admin.js?v=20261203a"></script>
+<script src="share-tools.js?v=20261203a"></script>
+<script src="ccf.js?v=20261203a"></script>
+<script src="app.js?v=20261202z"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261202b"></script>
 <script src="hr-tools.js?v=20261202a"></script>
 <script src="plan.js?v=20261202a"></script>
-<script src="help.js?v=20261202l"></script>
+<script src="help.js?v=20261203a"></script>
 </body></html>

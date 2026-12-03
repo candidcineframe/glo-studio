@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Packages · Candid Cine Frame</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b0a09"><link rel="icon" type="image/png" href="assets/icon-192.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a09;--bg2:#151310;--bg3:#1f1c17;--ink:#f4efe5;--mut:#a7a093;--line:#2c2820;--gold:#e2b857;--gold2:#f3d58a;--gold3:#b8892d;--mar:#7a1424;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{text-align:center;padding:32px 16px 10px}header img{height:64px}
+h1{font:500 clamp(30px,7vw,42px)/1.1 'Cormorant Garamond',serif;margin:14px 0 4px}
+.tag{font:italic 500 19px 'Cormorant Garamond',serif;color:var(--gold2);margin:0}
+.intro{max-width:620px;margin:10px auto 0;color:var(--mut)}
+main{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.pk{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column}
+.pk h2{font:600 24px/1.2 'Cormorant Garamond',serif;margin:0 0 6px;color:var(--gold2)}
+.price{font:700 24px Montserrat,sans-serif;margin:0 0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--mut)}
+.pk ul{margin:0;padding-left:18px;color:var(--ink);font-size:14px}.pk li{margin:3px 0}
+.note{background:linear-gradient(90deg,var(--mar),#4d0c17);border-radius:16px;padding:14px 16px;margin:18px 0 0;font-size:14px}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 0}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 14px Montserrat,sans-serif;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.pri{background:linear-gradient(135deg,var(--gold2),var(--gold) 55%,var(--gold3));color:#14110b;border:0}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 16px 30px}
+.empty{text-align:center;color:var(--mut);padding:70px 16px}
+.spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:r 1s linear infinite;margin:80px auto}@keyframes r{to{transform:rotate(1turn)}}
+</style></head><body><div id="app"><div class="spin" role="status" aria-label="Loading"></div></div>
+<script src="config.js"></script>
+<script>
+(()=>{
+const CFG=window.GLO_CONFIG||{},esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs. '+Math.round(+n||0).toLocaleString('en-LK');
+const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='94'+d.slice(1);return d};
+const t=new URLSearchParams(location.search).get('c')||'';const app=document.getElementById('app');
+const fail=m=>app.innerHTML=`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"></header><div class="empty">${esc(m)}</div>`;
+if(!/^[A-Za-z0-9]{12,}$/.test(t))return fail('This link is not complete. Please open the full link we sent you on WhatsApp.');
+fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/site/cat-'+t+'.json?t='+Math.floor(Date.now()/60000)).then(r=>r.ok?r.json():null).then(D=>{
+  if(!D)return fail('This price list is no longer available. Please message us for the latest packages.');
+  const adv=D.advance||{};
+  app.innerHTML=`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"><h1>Our packages</h1><p class="tag">Every tradition, every ritual</p><p class="intro">${esc(D.intro||'')}</p></header>
+  <main><div class="grid">${(D.packages||[]).map(p=>`<div class="pk"><h2>${esc(p.name)}</h2><div class="price">${rs(p.price)}</div>
+    <div class="chips">${p.photo?'<span>📸 Photography</span>':''}${p.video?'<span>🎬 Videography</span>':''}${p.sheets?`<span>📒 Album ${p.sheets} sheets</span>`:''}${p.frames?`<span>🖼 ${p.frames} frame${p.frames>1?'s':''}</span>`:''}</div>
+    ${p.includes&&p.includes.length?`<ul>${p.includes.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}</div>`).join('')||'<div class="empty">Please message us for the latest packages.</div>'}</div>
+  <div class="note">${adv.type==='pct'?`A <b>${esc(adv.pct)}% advance</b>`:`An advance of <b>${rs(adv.amt||0)}</b>`} confirms your date.${D.extraSheet?` Extra album sheet: <b>${rs(D.extraSheet)}</b>.`:''} Packages can be changed to suit your event. Just ask.</div>
+  <div class="cta"><a class="btn pri" href="https://wa.me/${wa(D.whatsapp||D.phone)}?text=${encodeURIComponent('Hi Candid Cine Frame, I saw your packages and would like to book / ask about:')}" target="_blank" rel="noopener">💬 Ask or book on WhatsApp</a>${D.ig?`<a class="btn" href="${esc(D.ig)}" target="_blank" rel="noopener">📷 See our work</a>`:''}</div></main>
+  <footer>${esc(D.address||'')} · ${esc(D.phone||'')}<br>Prices as of ${new Date(D.ts||Date.now()).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</footer>`;
+}).catch(()=>fail('We could not open the price list. Please check your internet and try again.'));
+})();
+</script></body></html>

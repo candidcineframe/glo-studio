@@ -41,6 +41,7 @@ function start(api){
   if(!G.restrictedSid())for(const f of ['ccf-import-721-730.json','ccf-import-2026-11-30.json','ccf-import-wd35.json','ccf-import-731-wedding.json'])fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){d.file=f;C.imports.push(d);G.schedule()}}).catch(()=>{});
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
   if(window.GAL)GAL.start(G,galApi);
+  if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
 }
 const paySubbed=new Set();
 function subPay(){
@@ -195,7 +196,7 @@ function vJobs(){
   if(q)L=L.filter(j=>[j.no,j.title,j.client,j.phone,(j.events||[]).map(e=>e.venue+' '+e.name).join(' ')].join(' ').toLowerCase().includes(q));else L=L.filter(F);
   L.sort((a,b)=>ui.jf==='upcoming'||ui.jf==='week'?firstDate(a).localeCompare(firstDate(b)):(firstDate(b)||'').localeCompare(firstDate(a)||''));
   const imp=pendingImports();
-  return`<div class="jleg sm"><span><i style="background:var(--grn)"></i>Done</span><span><i style="background:var(--gold)"></i>Next step (to do)</span><span><i style="background:var(--line)"></i>Not yet</span><span>· Tap <b>Mark: …</b> when a step is finished</span></div>${imp.length?`<div class="card" style="background:var(--golds);margin-bottom:12px">${imp.map(d=>`<div class="row"><b>Ready to import: ${esc(d.label)}</b><span class="sp"></span><button class="btn pri" data-ca="import" data-v="${esc(d.file)}">Import now</button></div>`).join('')}<div class="sm mut">Jobs, payments and bills that already exist are skipped.</div></div>`:''}<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Jobs</h1><span class="sp"></span>${ui.srch||ui.q?`<input id="cq" type="search" placeholder="Job no., name, phone, venue" value="${esc(ui.q)}" style="flex:0 1 260px" aria-label="Search jobs">`:`<button class="btn" data-ca="srch" aria-label="Search">🔍</button>`}<button class="btn pri" data-ca="newjob">+ New job</button></div>
+  return`<div class="jleg sm"><span><i style="background:var(--grn)"></i>Done</span><span><i style="background:var(--gold)"></i>Next step (to do)</span><span><i style="background:var(--line)"></i>Not yet</span><span>· Tap <b>Mark: …</b> when a step is finished</span></div>${imp.length?`<div class="card" style="background:var(--golds);margin-bottom:12px">${imp.map(d=>`<div class="row"><b>Ready to import: ${esc(d.label)}</b><span class="sp"></span><button class="btn pri" data-ca="import" data-v="${esc(d.file)}">Import now</button></div>`).join('')}<div class="sm mut">Jobs, payments and bills that already exist are skipped.</div></div>`:''}<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Jobs</h1><span class="sp"></span>${ui.srch||ui.q?`<input id="cq" type="search" placeholder="Job no., name, phone, venue" value="${esc(ui.q)}" style="flex:0 1 260px" aria-label="Search jobs">`:`<button class="btn" data-ca="srch" aria-label="Search">🔍</button>`}<button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newjob">+ New job</button></div>${aiPendingCard()}
   <div class="sub">${JF.filter(f=>JF4.includes(f[0])).map(f=>`<button class="tab${ui.jf===f[0]?' on':''}" data-ca="jf" data-v="${f[0]}">${f[1]}</button>`).join('')}<select id="jfmore" aria-label="More filters" style="min-height:36px;max-width:170px"><option value="">More…</option>${JF.filter(f=>!JF4.includes(f[0])).map(f=>`<option value="${f[0]}"${ui.jf===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select></div>
   ${L.length?`<div class="jobs">${L.slice(0,150).map(card).join('')}</div>${L.length>150?'<p class="mut sm">Showing 150. Search to find others.</p>':''}`:'<div class="empty">No jobs here.</div>'}`;
 }
@@ -227,7 +228,7 @@ function jobModal(id){
   ${window.GAL?GAL.jobBlock(j):''}
   <h3>Customer messages</h3><label class="ck"><input type="checkbox" data-ch="hold" data-id="${esc(j.id)}" ${j.hold?'checked':''}> <b>Hold all messages</b> for this job (nothing is sent until you release it)</label>
   ${(j.msgq||[]).length?`<div class="card">${j.msgq.length} message${j.msgq.length>1?'s':''} on hold. <button class="btn sm pri" data-ca="release" data-id="${esc(j.id)}">Send held messages</button></div>`:''}
-  ${mgr()&&m?`<h3>Money ${canInv()?`<button class="btn sm" data-ca="invedit" data-id="${esc(j.id)}">✎ Edit invoice lines</button>`:''}</h3><div class="sm">Package ${rs(num(m.total)-num(m.pkgDisc))}${num(m.disc)?' · discount '+rs(m.disc):''}${(m.extras||[]).length?' + extras '+rs(G.sum(m.extras,x=>x.amt)):''}${extraSheets(j)?` + ${extraSheets(j)} extra sheets × ${rs(s.extraSheet)}`:''} = <b>${rs(moneyTotal(j,m))}</b> · paid ${rs(moneyPaid(m))} · <b style="color:var(--gold)">balance ${rs(moneyTotal(j,m)-moneyPaid(m))}</b></div>${paysList(j,m)}<button class="btn sm" data-ca="pay" data-id="${esc(j.id)}">Add payment</button>`:''}
+  ${mgr()&&m?`<h3>Money ${canInv()?`<button class="btn sm" data-ca="invedit" data-id="${esc(j.id)}">✎ Edit invoice lines</button>`:''}</h3><div class="sm">Package ${rs(num(m.total)-num(m.pkgDisc))}${num(m.disc)?' · discount '+rs(m.disc):''}${(m.extras||[]).length?' + extras '+rs(G.sum(m.extras,x=>x.amt)):''}${extraSheets(j)?` + ${extraSheets(j)} extra sheets × ${rs(s.extraSheet)}`:''} = <b>${rs(moneyTotal(j,m))}</b> · paid ${rs(moneyPaid(m))} · <b style="color:var(--gold)">balance ${rs(moneyTotal(j,m)-moneyPaid(m))}</b></div>${paysList(j,m)}<div class="row"><button class="btn sm" data-ca="pay" data-id="${esc(j.id)}">Add payment</button><button class="btn sm" data-ca="invoice" data-id="${esc(j.id)}">🧾 Invoice PDF</button>${j.phone?`<button class="btn sm ok" data-ca="invwa" data-id="${esc(j.id)}">📲 Send invoice on WhatsApp</button>`:''}</div>`:''}
   <label style="margin-top:12px">Notes<textarea data-ch="notes" data-id="${esc(j.id)}">${esc(j.notes||'')}</textarea></label>
   <h3>Team messages for this job</h3><div class="chatbox" id="jchat">${chatList('job~'+j.id)}</div><div class="row" style="flex-wrap:nowrap"><input id="jmsg" placeholder="Write to the team about this job…" style="flex:1"><label class="ck sm"><input type="checkbox" id="jimp"> ⚠️</label><label class="btn" title="Send a screenshot or photo" style="cursor:pointer">📷<input type="file" accept="image/*" id="jimg" hidden></label><button class="btn pri" data-ca="jsend" data-id="${esc(j.id)}">Send</button></div>
   ${mgr()?`<div class="row"><button class="btn" data-ca="invoice" data-id="${esc(j.id)}">Invoice PDF</button></div>`:''}
@@ -278,7 +279,7 @@ const allDoneAfter=j=>tracks(j).every(([,L])=>L.every(k=>j.steps&&j.steps[k]));
 const $q=s=>document.querySelector(s);
 
 /* ---------- create / edit job ---------- */
-function jobForm(id,kind,fromQuote){
+function jobForm(id,kind,fromQuote,pre){
   const j=id?C.jobs.find(x=>x.id===id):{kind:kind||'event',photo:true,video:kind!=='out',album:true,events:kind==='out'?[]:[{id:G.uid(),date:'',name:'',venue:'',time:'',crew:[]}],status:'active',clientOf:'ccf'};
   let E=JSON.parse(JSON.stringify(j.events||[]));let CT=JSON.parse(JSON.stringify(j.contacts||[]));
   const drawC=()=>{const el=$q('#jcts');if(el)el.innerHTML=CT.map((c,k)=>`<div class="row" style="flex-wrap:wrap;margin-top:4px"><input data-ct="${k}" data-f="name" value="${esc(c.name||'')}" placeholder="Name" style="flex:2 1 160px"><input data-ct="${k}" data-f="role" list="ctrl" value="${esc(c.role||'')}" placeholder="Role (Bride, Sister…)" style="flex:1 1 140px"><input data-ct="${k}" data-f="phone" inputmode="tel" value="${esc(c.phone||'')}" placeholder="Phone" style="flex:1 1 130px"><button class="btn sm" data-ca="rmct" data-v="${k}" aria-label="Remove contact">×</button></div>`).join('')};
@@ -314,6 +315,10 @@ function jobForm(id,kind,fromQuote){
     if(a==='addpl'){const ev=E[+b.dataset.v];ev.places=[...(ev.places||[]),{label:'',map:''}];drawE();return}if(a==='rmpl'){const[i,k]=b.dataset.v.split('.').map(Number);E[i].places.splice(k,1);drawE();return}
     if(a==='addev')E.push({id:G.uid(),date:'',name:'',venue:'',time:'',crew:[]});if(a==='rmev')E.splice(+b.dataset.v,1);if(a==='addcrew')E[+b.dataset.v].crew.push({who:'',role:'Photo',pay:'full'});if(a==='rmcrew'){const[i,k]=b.dataset.v.split('.').map(Number);E[i].crew.splice(k,1)}drawE()};
   if(fromQuote){$q('#jt').value=fromQuote.title||'';$q('#jc').value=fromQuote.client||'';$q('#jp').value=fromQuote.phone||'';$q('#je').value=fromQuote.email||'';if(pk){pk.value=fromQuote.pkg||'';pk.onchange()}if($q('#jin')&&fromQuote.incl!=null)$q('#jin').value=fromQuote.incl;E=(fromQuote.events||[]).map(e=>({...e,id:G.uid(),crew:[]}));drawE();$q('#jm').value=fromQuote.total}
+  if(pre){const sv=(k,v)=>{const e=$q(k);if(e&&v!=null&&v!=='')e.value=v};sv('#jt',pre.title);sv('#jc',pre.client);sv('#jp',pre.phone);sv('#je',pre.email);sv('#jx',pre.notes);
+    if(pk&&pre.pkg){pk.value=pre.pkg;pk.onchange()}if(pre.events&&pre.events.length){E=pre.events.map(e=>({...e,id:G.uid(),crew:[]}));drawE()}if(pre.contacts&&pre.contacts.length){CT=pre.contacts;drawC()}
+    if(pre.price&&$q('#jm')&&!(ctr()&&pre.pkg))$q('#jm').value=pre.price;sv('#jaa',pre.advance||'');if(pre.method&&$q('#jam'))$q('#jam').value=pre.method}
+  if(!id&&!fromQuote&&!pre)draftWire('job',()=>({E,CT}),x=>{if(x.E){E=x.E;drawE()}if(x.CT){CT=x.CT;drawC()}const pk2=$q('#jk');if(pk2&&$q('#jm')){const v=$q('#jm').value;pk2.onchange&&0;$q('#jm').value=v}});
   $q('#jgo').onclick=async()=>{
     const v=s=>{const e=$q(s);return e?e.value.trim():''};const gb=$q('#jgo');const ck=s=>{const e=$q(s);return e?e.checked:false};
     if(!v('#jt')&&!v('#jc'))return G.toast('Give the job a title or client name');
@@ -323,12 +328,13 @@ function jobForm(id,kind,fromQuote){
     nj.team={photo:v('#wp'),album:v('#wa'),video:v('#wv')};
     if(j.kind==='out')nj.clientOf=v('#jo');else{nj.pkg=v('#jk');nj.photo=ck('#jph');nj.video=ck('#jv');nj.frames=num(v('#jf'))||null}
     if(id&&j.imported)nj.imported=false;
-    if(!id){nj.ts=G.nowISO();nj.by=me().id;nj.steps={};nj.status='active';if(fromQuote)nj.quoteNo=fromQuote.no}
+    if(!id){nj.ts=G.nowISO();nj.by=me().id;nj.steps={};nj.status='active';if(fromQuote)nj.quoteNo=fromQuote.no;if(pre&&me().role!=='owner')nj.ai={by:me().id,ts:G.nowISO(),ok:false}}
     const jid=id||G.uid();sh.oninput=sh.onchange=sh.onclick=null;put('jobs',jid,nj);
     if(ctr()&&!id&&!v('#jk'))return G.toast('Choose a package (or ask the owner for a custom price)');
     if(!id&&bk()&&(num(v('#jm'))||num(v('#jaa')))){const pays=num(v('#jaa'))?[{ts:G.nowISO(),amt:num(v('#jaa')),method:v('#jam'),by:me().id,note:'Advance',rno:nextRno(),...(ctr()?{into:ctrInto(v('#jam')),atCounter:true}:{}),...(apProof?{proof:apProof}:{})}]:[];const fromQ=fromQuote&&num(v('#jm'))===num(fromQuote.total);put('money',jid,fromQ?{total:num(fromQuote.price),pkgName:'',extras:(fromQuote.items||[]).map(x=>({desc:x.name,qty:num(x.qty)||1,rate:num(x.rate??x.amt),disc:0,amt:num(x.amt)})),disc:num(fromQuote.disc),pays,quoteNo:fromQuote.no}:{total:num(v('#jm')),pays,extras:[],quoteNo:fromQuote?fromQuote.no:null})}
     if(fromQuote)put('quotes',fromQuote.id,{...fromQuote,status:'booked',jobId:jid,jobNo:no});
-    const adv=num(v('#jaa')),pr=num(v('#jm')),am=v('#jam');G.closeModal();G.toast(id?'Saved':'Job '+no+' created');
+    const adv=num(v('#jaa')),pr=num(v('#jm')),am=v('#jam');if(!id)draftClear('job');G.closeModal();G.toast(id?'Saved':'Job '+no+' created');
+    if(!id&&pre&&me().role!=='owner'&&!ctr())notifyOwner(`🤖 ${me().name} created job ${no} (${nj.title||nj.client}) from AI paste — please check`);
     if(!id&&ctr()){notifyOwner(`📸 ${me().name} booked at the counter: ${nj.title||nj.client} · job ${no} · ${rs(pr)}${adv?' · advance '+rs(adv)+' '+am:''}`);
       if(adv)setTimeout(()=>G.modal(`<h2>Booking saved · job ${no}</h2><p>Advance ${rs(adv)} received. Give the customer a Candid Cine Frame receipt.</p><div class="row"><button class="btn pri" data-ca="rcpt" data-id="${esc(jid)}" data-v="0">Receipt PDF</button>${nj.phone?`<button class="btn ok" data-ca="rcptwa" data-id="${esc(jid)}" data-v="0">Send on WhatsApp</button>`:''}<button class="btn" data-a="close">Done</button></div>`),300)}
   };
@@ -347,11 +353,86 @@ function vCal(){
 function advanceOf(q){const a=q.advance||set().advance;return a.type==='pct'?Math.round(num(q.total)*num(a.pct)/100):Math.min(num(a.amt),num(q.total))}
 function vQuotes(){
   const L=C.quotes.slice().sort((a,b)=>num(b.seq)-num(a.seq));
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn pri" data-ca="newquote">New quotation</button></div>
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newquote">New quotation</button></div>${aiPendingCard()}
   ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Lost'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Lost</button>`:''}`:''}${mgr()?` <button class="lnk" style="color:var(--red)" data-ca="qdel" data-id="${esc(q.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
 }
-function quoteForm(id){
-  const q=id?C.quotes.find(x=>x.id===id):{events:[{date:'',name:'',venue:'',time:''}],items:[],advance:{...set().advance},disc:0,valid:14};
+
+/* ---------- AI copy / paste (bookings, quotations, payments) ---------- */
+function aiPrompt(){const P=set().packages;
+  return`You help Candid Cine Frame (Tamil Hindu wedding & event photography, Colombo) enter details into their studio software.
+Read what I give you (WhatsApp chat, invitation, notes or a photo) and reply with ONLY one JSON object, no other text.
+
+Choose "type":
+- "booking"   = a confirmed booking (new job)
+- "quotation" = a price quotation for a client
+- "payment"   = money received for an existing booking
+
+JSON fields (leave out anything you don't know, never invent):
+{
+  "type": "booking" | "quotation" | "payment",
+  "title": "Wedding – Bride & Groom",
+  "client": "main contact name",
+  "phone": "07XXXXXXXX",
+  "email": "",
+  "package": "one of: ${P.map(p=>p.name).join(' | ')||'(custom)'}",
+  "price": 0,
+  "events": [{"date":"YYYY-MM-DD","name":"Wedding","time":"9.30 am","venue":"hall, address"}],
+  "contacts": [{"name":"","role":"Bride / Groom / Sister…","phone":""}],
+  "extras": [{"name":"Drone","qty":1,"rate":0}],
+  "advance": 0,
+  "method": "Cash" | "Card" | "Bank transfer",
+  "jobNo": "for payments: the job number if known",
+  "amount": 0,
+  "notes": "anything else useful (rituals, special requests)"
+}
+Dates must be YYYY-MM-DD. Numbers without commas or "Rs".`}
+function aiCopy(){const t=aiPrompt();try{navigator.clipboard.writeText(t);G.toast('Instructions copied. Paste them into ChatGPT or Claude, then add the chat or photo.')}catch(e){G.modal(`<h2>Copy these instructions</h2><textarea rows="14" style="width:100%">${esc(t)}</textarea><div class="row end"><button class="btn" data-a="close">Close</button></div>`)}}
+function aiParse(txt){txt=String(txt||'').replace(/```(json)?/gi,'');const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(txt.slice(a,b+1))}catch(e){try{return JSON.parse(txt.slice(a,b+1).replace(/,\s*([}\]])/g,'$1').replace(/[“”]/g,'"'))}catch(e2){return null}}}
+function aiPaste(){
+  G.modal(`<h2>📋 Paste details from AI</h2><p class="sm mut">1. Tap <b>🤖 Copy instructions for AI</b> and paste them into ChatGPT / Claude with the WhatsApp chat or invitation photo.<br>2. Copy the AI's answer and paste it here.</p>
+  <div class="row"><button class="btn" data-ca="aicopy">🤖 Copy instructions for AI</button></div>
+  <textarea id="aitx" rows="10" style="width:100%;margin-top:8px" placeholder='{"type":"booking", ...}'></textarea>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="aigo">Fill the form</button></div>`);
+  $q('#aigo').onclick=()=>{const d=aiParse($q('#aitx').value);if(!d)return G.toast('Could not read that. Paste the AI answer (the part with { … }).');aiOpen(d)}}
+function aiFindPkg(name){if(!name)return'';const n=String(name).toLowerCase();const P=set().packages;const p=P.find(x=>x.name.toLowerCase()===n)||P.find(x=>n.includes(x.name.toLowerCase())||x.name.toLowerCase().includes(n));return p?p.id:''}
+function aiFindJob(d){const dg=s=>String(s||'').replace(/\D/g,'').slice(-9);
+  if(d.jobNo){const j=C.jobs.find(x=>String(x.no)===String(d.jobNo).replace(/\D/g,''));if(j)return j}
+  if(d.phone){const j=C.jobs.find(x=>dg(x.phone)&&dg(x.phone)===dg(d.phone));if(j)return j}
+  if(d.client){const n=String(d.client).toLowerCase();const L=C.jobs.filter(x=>String((x.client||'')+' '+(x.title||'')).toLowerCase().includes(n));if(L.length===1)return L[0]}
+  return null}
+function aiOpen(d){const t=String(d.type||'').toLowerCase();G.closeModal();
+  const evs=(d.events||[]).map(e=>({date:e.date||'',name:e.name||'',time:e.time||'',venue:e.venue||''}));
+  const extras=(d.extras||[]).map(x=>({name:x.name||'',qty:num(x.qty)||1,rate:num(x.rate),amt:(num(x.qty)||1)*num(x.rate)}));
+  if(t==='quotation')return quoteForm(null,{client:d.client||'',phone:d.phone||'',email:d.email||'',title:d.title||'',pkg:aiFindPkg(d.package),price:num(d.price)||'',events:evs.length?evs:[{date:'',name:'',venue:'',time:''}],items:extras,notes:d.notes||''});
+  if(t==='payment'){const j=aiFindJob(d);if(!j){G.toast('Booking not found. Pick it from the list.');return payJobPick()}return payModal(j.id,{amount:num(d.amount||d.advance),method:d.method||'',note:d.notes||''})}
+  return jobForm(null,'event',null,{title:d.title||'',client:d.client||'',phone:d.phone||'',email:d.email||'',pkg:aiFindPkg(d.package),price:num(d.price),advance:num(d.advance),method:d.method||'',events:evs,contacts:(d.contacts||[]).map(c=>({name:c.name||'',role:c.role||'',phone:c.phone||''})),notes:d.notes||''})}
+function aiPendingCard(){if(!mgr()||me().role!=='owner')return'';const J=C.jobs.filter(j=>j.ai&&!j.ai.ok),Q=C.quotes.filter(q=>q.ai&&!q.ai.ok);if(!J.length&&!Q.length)return'';
+  return`<div class="appbox" style="border:2px solid var(--amb);margin-bottom:12px"><b>🤖 Entered from AI paste, please check</b>${J.map(j=>`<div class="row sm" style="margin-top:6px"><span style="flex:1">Job ${esc(j.no)} · ${esc(jobLabel(j))} · by ${esc(tname(j.ai.by))}</span><button class="btn sm" data-ca="job" data-id="${esc(j.id)}">Open</button><button class="btn sm ok" data-ca="aiok" data-id="${esc(j.id)}" data-v="jobs">Approve</button></div>`).join('')}${Q.map(q=>`<div class="row sm" style="margin-top:6px"><span style="flex:1">${esc(q.no)} · ${esc(q.client)} · by ${esc(tname(q.ai.by))}</span><button class="btn sm" data-ca="qedit" data-id="${esc(q.id)}">Open</button><button class="btn sm ok" data-ca="aiok" data-id="${esc(q.id)}" data-v="quotes">Approve</button></div>`).join('')}</div>`}
+
+
+/* draft autosave for new bookings / quotations */
+const drKey=k=>'ccfDraft|'+k+'|'+((me()||{}).id||'');
+function draftSave(k,extra){try{const o={};document.querySelectorAll('#sheet [id]').forEach(e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&e.type!=='file')o[e.id]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(drKey(k),JSON.stringify({o,extra,ts:Date.now()}))}catch(e){}}
+function draftGet(k){try{const d=JSON.parse(localStorage.getItem(drKey(k))||'null');return d&&Date.now()-d.ts<7*864e5?d:null}catch(e){return null}}
+const draftClear=k=>{try{localStorage.removeItem(drKey(k))}catch(e){}};
+function draftApply(d){for(const k in d.o){const e=document.getElementById(k);if(!e||e.type==='file')continue;if(e.type==='checkbox')e.checked=d.o[k];else e.value=d.o[k]}}
+function draftWire(k,getExtra,restore){const sh=$q('#sheet');if(!sh)return;const d=draftGet(k);
+  if(d){const bar=document.createElement('div');bar.className='appbox';bar.style.marginBottom='8px';bar.innerHTML=`<b>📝 Unsaved ${k==='job'?'booking':'quotation'} from ${G.fmtDT(new Date(d.ts).toISOString())}</b> <button class="btn sm pri" type="button" id="drok">Restore it</button> <button class="btn sm" type="button" id="drno">Start fresh</button>`;const h=sh.querySelector('h2');if(h)h.after(bar);else sh.prepend(bar);
+    bar.querySelector('#drok').onclick=e=>{e.stopPropagation();draftApply(d);restore(d.extra||{});bar.remove()};bar.querySelector('#drno').onclick=e=>{e.stopPropagation();draftClear(k);bar.remove()}}
+  let tm;const f=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(sh.dataset.dr===k&&$q(k==='job'?'#jgo':'#qgo'))draftSave(k,getExtra())},500)};if(sh._dr){sh.removeEventListener('input',sh._dr);sh.removeEventListener('change',sh._dr)}sh._dr=f;sh.dataset.dr=k;sh.addEventListener('input',f);sh.addEventListener('change',f)}
+/* one-tap invoice on WhatsApp */
+function invoiceWA(jid){const j=C.jobs.find(x=>x.id===jid),m=money(j),s=set();if(!j)return;if(!m)return G.toast('Add the price first');if(!j.phone)return G.toast('No phone number on this job');
+  let mm=m;if(!mm.invoiceNo){mm={...m,invoiceNo:nextInv()};put('money',j.id,mm)}
+  const p=pkgById(j.pkg),tot=moneyTotal(j,mm),pd=moneyPaid(mm),xs=extraSheets(j),L=[];
+  L.push(`*${s.name}*`,`*Invoice ${mm.invoiceNo}* · Job ${j.no}`,`${j.title||j.client||''}`,'');
+  L.push(`${mm.pkgName||(p?p.name:'Package')}: ${rs(num(mm.total))}`);if(num(mm.pkgDisc))L.push(`Package discount: − ${rs(mm.pkgDisc)}`);
+  for(const x of mm.extras||[])L.push(`${x.desc}${num(x.qty)>1?' × '+num(x.qty):''}: ${rs(x.amt)}`);if(xs)L.push(`Extra album sheets × ${xs}: ${rs(xs*num(s.extraSheet))}`);if(num(mm.disc))L.push(`Discount: − ${rs(mm.disc)}`);
+  L.push('',`*Total: ${rs(tot)}*`,`Paid: ${rs(pd)}`,`*Balance: ${rs(tot-pd)}*`+((tot-pd)>0&&firstDate(j)?` (due by ${G.fmtDY(addD(firstDate(j),-s.balanceDays))})`:''));
+  if(s.bank)L.push('',`Bank: ${s.bank}`);L.push('',`Thank you 🙏`,s.phone||'');
+  window.open(G.waLink(j.phone,L.join('\n')),'_blank','noopener');G.toast('Opening WhatsApp')}
+
+function quoteForm(id,pre){
+  const q=id?C.quotes.find(x=>x.id===id):{events:[{date:'',name:'',venue:'',time:''}],items:[],advance:{...set().advance},disc:0,valid:14,...(pre||{})};
   let E=JSON.parse(JSON.stringify(q.events||[])),I=JSON.parse(JSON.stringify(q.items||[]));const P=set().packages;
   const draw=()=>{$q('#qe').innerHTML=E.map((e,i)=>`<div class="g3" style="margin-bottom:6px"><input type="date" data-qe="${i}" data-f="date" value="${esc(e.date)}" aria-label="Date"><input data-qe="${i}" data-f="name" value="${esc(e.name)}" placeholder="Event (Wedding, Reception…)"><input data-qe="${i}" data-f="venue" value="${esc(e.venue||'')}" placeholder="Venue"><textarea data-qe="${i}" data-f="incl" rows="2" placeholder="Included for this event (one per line, e.g. Photo + video · Drone)" style="grid-column:1/-1">${esc(e.incl||'')}</textarea></div>`).join('');
     $q('#qi').innerHTML=I.map((x,i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input data-qi="${i}" data-f="name" value="${esc(x.name)}" placeholder="Extra (drone, extra hours, extra crew, travel…)" style="flex:1"><input data-qi="${i}" data-f="qty" inputmode="decimal" value="${esc(x.qty??1)}" placeholder="Qty" style="width:60px" aria-label="Quantity"><input data-qi="${i}" data-f="rate" inputmode="decimal" value="${esc(x.rate??x.amt??'')}" placeholder="Rate Rs." style="width:110px" aria-label="Rate"><span class="sm nw" style="min-width:90px;text-align:right">${rs(num(x.qty??1)*num(x.rate??x.amt))}</span><button class="btn sm" data-ca="qrmi" data-v="${i}" aria-label="Remove">×</button></div>`).join('');tot()};
@@ -371,12 +452,13 @@ function quoteForm(id){
   $q('#qat').onchange=()=>{$q('#qav').value=$q('#qat').value==='pct'?set().advance.pct:set().advance.amt;tot()};
   sh.oninput=e=>{const t=e.target;if(t.dataset.qe!=null)E[+t.dataset.qe][t.dataset.f]=t.value;if(t.dataset.qi!=null){const x=I[+t.dataset.qi];x[t.dataset.f]=t.dataset.f==='name'?t.value:t.value;if(x.qty==null)x.qty=1;if(x.rate==null)x.rate=x.amt;x.amt=num(x.qty)*num(x.rate);const sp=t.parentNode.querySelector('span.sm');if(sp)sp.textContent=rs(x.amt)}tot()};
   sh.onclick=e=>{const b=e.target.closest('[data-ca]');if(!b||!['qadde','qaddi','qrmi'].includes(b.dataset.ca))return;e.stopPropagation();if(b.dataset.ca==='qadde')E.push({date:'',name:'',venue:''});if(b.dataset.ca==='qaddi')I.push({name:'',amt:''});if(b.dataset.ca==='qrmi')I.splice(+b.dataset.v,1);draw()};
+  if(!id&&!pre)draftWire('quote',()=>({E,I}),x=>{if(x.E)E=x.E;if(x.I)I=x.I;draw()});
   $q('#qgo').onclick=()=>{const v=s=>$q(s).value.trim();if(!v('#qc'))return G.toast('Enter the client name');
     const price=num(v('#qp')),items=I.filter(x=>x.name||num(x.amt)).map(x=>({name:x.name,qty:num(x.qty??1)||1,rate:num(x.rate??x.amt),amt:num(x.amt)})),disc=num(v('#qd'));
     const seq=id?q.seq:nextQuoteNo();
     const ev0=E.find(e=>e.name);const nq={...q,seq,no:q.no||'Q-'+G.pad(seq,4),client:v('#qc'),phone:v('#qph'),email:v('#qm'),title:v('#qt')||((ev0?ev0.name:'Event')+' – '+v('#qc')),pkg:v('#qk'),price,items,disc,total:price+G.sum(items,x=>x.amt)-disc,
-      advance:v('#qat')==='pct'?{type:'pct',pct:num(v('#qav'))}:{type:'fixed',amt:num(v('#qav'))},events:E.filter(e=>e.date||e.name),incl:v('#qin'),notes:v('#qn'),ts:q.ts||G.nowISO(),by:q.by||me().id,status:q.status||'draft'};
-    sh.oninput=sh.onclick=null;put('quotes',id||G.uid(),nq);G.closeModal();G.toast('Quotation '+nq.no+' saved')};
+      advance:v('#qat')==='pct'?{type:'pct',pct:num(v('#qav'))}:{type:'fixed',amt:num(v('#qav'))},events:E.filter(e=>e.date||e.name),incl:v('#qin'),notes:v('#qn'),ts:q.ts||G.nowISO(),by:q.by||me().id,status:q.status||'draft',...(pre&&!id&&me().role!=='owner'?{ai:{by:me().id,ts:G.nowISO(),ok:false}}:{})};
+    sh.oninput=sh.onclick=null;if(!id)draftClear('quote');put('quotes',id||G.uid(),nq);G.closeModal();G.toast('Quotation '+nq.no+' saved');if(pre&&!id&&me().role!=='owner')notifyOwner(`🤖 ${me().name} made quotation ${nq.no} (${nq.client}, ${rs(nq.total)}) from AI paste — please check`)};
 }
 function quoteHTML(q){
   const s=set(),p=pkgById(q.pkg),adv=advanceOf(q),fe=(q.events||[]).map(e=>e.date).filter(Boolean).sort()[0];
@@ -453,11 +535,12 @@ function vCust(){
   ${rows.length?`<table class="stack"><thead><tr><th>Job</th><th>First event</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Balance</th><th>Balance due</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr${r.due&&r.due<t?' class="warn"':''}><td><b>${esc(r.j.no)}</b> ${esc(r.j.title||r.j.client||'')}${extraSheets(r.j)?`<div class="sm mut">incl. ${extraSheets(r.j)} extra sheets</div>`:''}</td><td class="nw">${G.fmtD(firstDate(r.j))}</td><td class="r">${rs(r.tot)}</td><td class="r">${rs(r.pd)}</td><td class="r"><b>${rs(r.bal)}</b></td><td class="nw">${r.due?G.fmtD(r.due)+(r.due<t?' <b style="color:var(--red)">overdue</b>':''):'—'}</td><td class="r nw"><button class="btn sm" data-ca="pay" data-id="${esc(r.j.id)}">Add payment</button>${r.j.phone&&r.bal>0?` <a class="btn sm" href="${esc(G.waLink(r.j.phone,`*${set().name}*\nHello ${r.j.client||''}, a gentle reminder that the balance of *${rs(r.bal)}* for job ${r.j.no} is due${r.due?' by '+G.fmtDY(r.due):''}. Thank you!`))}" target="_blank" rel="noopener">Remind</a>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No balances to collect.</div>'}
   <p class="sm mut">Jobs without a price don't show here — open the job and add a payment to set its price.</p>`;
 }
-function payModal(id){
+function payModal(id,pre){
   const j=C.jobs.find(x=>x.id===id),m=money(j)||{total:0,pays:[],extras:[]};
   G.modal(`<h2>Payment · ${esc(jobLabel(j))}</h2><div class="g2"><label>Package / agreed price (Rs.)<input id="pt" inputmode="decimal" value="${esc(m.total||'')}"${canInv()?'':' readonly title="Only the owner (or someone he allows) can change prices"'}></label><label>Amount received now (Rs.)<input id="pa" inputmode="decimal"></label><label>Method<select id="pm"><option>Bank transfer</option><option>Cash</option><option>Card</option></select></label><label>Money went into<select id="pin2">${ctr()?'<option value="gdcash">GLO DIGITAL counter drawer (cash)</option>':''}<option value="ccf">Candid Cine Frame bank / cash</option><option value="gd">GLO DIGITAL bank</option><option value="owner">Owner (personal)</option></select></label><label>Note<input id="pn" placeholder="Advance, balance, extra pages…"></label>${canInv()?`<label style="grid-column:1/-1">Add an extra charge (optional)<input id="pxn" placeholder="e.g. extra frame"></label><label>Extra amount (Rs.)<input id="pxa" inputmode="decimal"></label>`:''}<label style="grid-column:1/-1">Proof (bank slip photo or transfer PDF, optional)<input type="file" id="pproof" accept="image/*,application/pdf"></label></div>${canInv()?`<p class="sm"><button class="lnk" data-ca="invedit" data-id="${esc(j.id)}">✎ Edit all invoice lines (quantity, rate, discount)</button></p>`:''}
   ${(m.pays||[]).length?`<h3>Payments so far</h3>${paysList(j,m)}`:''}
   <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo">Save</button></div>`);
+  if(pre){if(pre.amount)$q('#pa').value=pre.amount;if(pre.method&&[...$q('#pm').options].some(o=>o.value===pre.method))$q('#pm').value=pre.method;if(pre.note)$q('#pn').value=pre.note;if(ctr()&&pre.method==='Cash')$q('#pin2').value='gdcash'}
   $q('#pgo').onclick=async()=>{const v=s=>$q(s)?$q(s).value.trim():'';const nm={...m,total:canInv()?num(v('#pt')):num(m.total),pays:[...(m.pays||[])],extras:[...(m.extras||[])]};const got=num(v('#pa'));let proof=null;const pf=$q('#pproof')&&$q('#pproof').files[0];
     if(pf){$q('#pgo').disabled=true;$q('#pgo').textContent='Saving…';proof=await saveProof(pf);if(!proof){$q('#pgo').disabled=false;$q('#pgo').textContent='Save';return}}
     if(got&&ctr()&&v('#pm')==='Cash'&&v('#pin2')!=='gdcash'&&!confirm('Cash taken at the counter usually goes into the GLO DIGITAL drawer. Save it as "'+$q('#pin2').selectedOptions[0].text+'" anyway?')){$q('#pgo').disabled=false;$q('#pgo').textContent='Save';return}
@@ -563,7 +646,7 @@ function vSet(){const s=set();
   <h3>Commission rates (Rs.)</h3><div class="g3">${[['full','Full event'],['half','Half event'],['p30','Photo only – 30 photos'],['p100','Photo only – 100 photos'],['sheet','Album design per sheet'],['sheetMini','Mini album per sheet'],['editSilver','Photo editing – Silver'],['editGold','Photo editing – Gold'],['selection','Photo selection']].map(r=>`<label>${r[1]}<input name="r_${r[0]}" inputmode="decimal" value="${esc(s.rates[r[0]])}"></label>`).join('')}</div>
   <div class="g2"><label>Last invoice number used<input name="invoiceFloor" inputmode="numeric" value="${esc(s.invoiceFloor)}"></label><label>Bank details printed on invoices (optional)<input name="invoiceBank" value="${esc(s.invoiceBank)}" placeholder="Account name · number · bank · branch"></label></div>
   <label>Small print on quotations<textarea name="notes">${esc(s.notes)}</textarea></label>
-  <div class="row end"><button class="btn pri">Save settings</button></div></form>
+  <div class="row end"><button class="btn pri">Save settings</button></div></form>${window.SHARE?SHARE.settingsCard():''}
   <h2>Packages</h2><table class="stack"><thead><tr><th>Name</th><th class="r">Price</th><th>Photo</th><th>Video</th><th>Album sheets</th><th>Frames</th><th>Included (one per line)</th><th></th></tr></thead><tbody>${s.packages.map((p,i)=>`<tr><td><input data-pk="${i}" data-f="name" value="${esc(p.name)}" aria-label="Name"></td><td style="width:110px"><input data-pk="${i}" data-f="price" inputmode="decimal" value="${esc(p.price)}" aria-label="Price"></td><td><input type="checkbox" data-pk="${i}" data-f="photo" ${p.photo!==false?'checked':''} aria-label="Photo"></td><td><input type="checkbox" data-pk="${i}" data-f="video" ${p.video?'checked':''} aria-label="Video"></td><td style="width:80px"><input data-pk="${i}" data-f="sheets" inputmode="numeric" value="${esc(p.sheets||'')}" aria-label="Sheets"></td><td style="width:70px"><input data-pk="${i}" data-f="frames" inputmode="numeric" value="${esc(p.frames||'')}" aria-label="Frames"></td><td><textarea data-pk="${i}" data-f="includes" rows="3" aria-label="Included">${esc(p.includes||'')}</textarea></td><td><button class="lnk" data-ca="rmpkg" data-v="${i}">Remove</button></td></tr>`).join('')}</tbody></table><button class="btn" data-ca="addpkg" style="margin-top:8px">Add package</button>
   <h2>Team</h2><p class="sm mut">Staff and freelancers. Email is used for calendar invites and for signing in from home (see the README). PIN lets them sign in on studio computers.</p>
   <table class="stack"><thead><tr><th>Name</th><th>Type</th><th>Email</th><th>Phone</th>${me().role==='owner'?'<th>PIN</th>':''}<th>Active</th></tr></thead><tbody>${(C.team||[]).map((t,i)=>`<tr><td><input data-tm="${i}" data-f="name" value="${esc(t.name)}" aria-label="Name"></td><td><select data-tm="${i}" data-f="role" aria-label="Type">${[['owner','Owner'],['staff','Staff'],['freelancer','Freelancer']].map(r=>`<option value="${r[0]}"${t.role===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td><td><input data-tm="${i}" data-f="email" value="${esc(t.email||'')}" aria-label="Email"></td><td><input data-tm="${i}" data-f="phone" value="${esc(t.phone||'')}" aria-label="Phone"></td>${me().role==='owner'?`<td style="width:90px"><input data-tm="${i}" data-f="pin" inputmode="numeric" value="${esc(t.pin||'')}" aria-label="PIN"></td>`:''}<td><input type="checkbox" data-tm="${i}" data-f="active" ${t.active!==false?'checked':''} aria-label="Active"></td></tr>`).join('')}</tbody></table><button class="btn" data-ca="addtm" style="margin-top:8px">Add person</button>`;
@@ -594,11 +677,12 @@ function vHome(){
   const notices=(C.settings&&C.settings.notices)||[];
   const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   return`<section class="hhero"><img src="assets/ccf-logo.png" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
-  <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>
+  <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>
   ${notices.length||mgr()?`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`:''}
   ${clockCard()}
   ${window.PLAN?PLAN.ccfBlock(m,tasksFor(m.id).map(x=>({text:STEPS[x.k].l+' · '+jobLabel(x.j),id:x.j.id}))):''}
   <div class="hgrid">
+  ${window.SHARE?SHARE.leadsCard():''}
   <div class="card"><h3>Next 2 weeks</h3>${ev.map(({j,e})=>`<div class="hev"><div class="hd"><b>${new Date(e.date+'T00:00').getDate()}</b><span>${new Date(e.date+'T00:00').toLocaleDateString('en-GB',{month:'short'})}</span></div><div style="flex:1"><b>${esc(e.name||'')}</b> · ${esc(j.title||j.client||'')}<div class="sm mut">${esc(e.venue||'')} ${e.time?'· '+esc(e.time):''} · crew: ${(e.crew||[]).map(c=>esc(tname(c.who)||c.name)).join(', ')||'<b style="color:var(--amb)">none yet</b>'}</div></div>${wxFor(e.date)}</div>`).join('')||'<p class="mut">No events in the next 2 weeks.</p>'}</div>
   <div class="card"><h3>Team board</h3>${ppl.map(p=>{const T=tasksFor(p.id);return`<div class="tb"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><span class="sm mut">${T.length} task${T.length===1?'':'s'}</span></div>${T.length?`<div class="now">▶ ${esc(STEPS[T[0].k].l)} · <button class="lnk" data-ca="job" data-id="${esc(T[0].j.id)}">${esc(jobLabel(T[0].j))}</button>${T[0].due!=='9999'?' <span class="sm mut">due '+G.fmtD(T[0].due)+'</span>':''}</div>${T.slice(1,3).map(x=>`<div class="sm mut">Next: ${esc(STEPS[x.k].l)} · ${esc(jobLabel(x.j))}</div>`).join('')}`:'<div class="sm mut">Nothing assigned. Set "Who does what" on a job.</div>'}</div>`}).join('')}</div>
   <div class="card"><h3>Focus</h3>${focus.map(j=>`<div class="row sm"><span>⚠️ <button class="lnk" data-ca="job" data-id="${esc(j.id)}">${esc(jobLabel(j))}</button> · ${flags(j).filter(f=>f[0]==='late').map(f=>esc(f[1])).join(', ')}</span></div>`).join('')||'<p class="mut">Nothing late. 👍</p>'}
@@ -787,7 +871,7 @@ document.addEventListener('click',e=>{
     release:()=>{const j=C.jobs.find(x=>x.id===id);const Q=j.msgq||[];G.modal(`<h2>Held messages · ${esc(jobLabel(j))}</h2>${Q.map(m=>`<div class="card" style="margin-bottom:8px"><pre class="msg">${esc(m.text)}</pre><a class="btn ok sm" href="${esc(G.waLink(j.phone,m.text))}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`).join('')}<div class="row end"><button class="btn" data-ca="clearq" data-id="${esc(j.id)}">All sent — clear the list</button></div>`)},
     clearq:()=>{const j=C.jobs.find(x=>x.id===id);put('jobs',id,{...j,msgq:[]});G.closeModal()},
     copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);G.toast('Copied')}catch(x){G.toast('Select the text to copy')}},
-    pay:()=>payModal(id),rcpt:()=>receipt(id,+v),rcptwa:()=>receiptWA(id,+v),
+    pay:()=>payModal(id),rcpt:()=>receipt(id,+v),rcptwa:()=>receiptWA(id,+v),invwa:()=>invoiceWA(id),
     newquote:()=>quoteForm(),qedit:()=>quoteForm(id),qprint:()=>printQuote(id),qwa:()=>quoteWA(id),
     qbook:()=>{const q=C.quotes.find(x=>x.id===id);jobForm(null,'event',q)},
     qlost:()=>{const q=C.quotes.find(x=>x.id===id);put('quotes',id,{...q,status:'lost'})},
@@ -802,7 +886,8 @@ document.addEventListener('click',e=>{
     seed:seed,
     srch:()=>{ui.srch=true;G.render();setTimeout(()=>{const n=$q('#cq');if(n)n.focus()},50)},
     ptab:()=>{ui.ptab=v;G.render()},
-    pay2:()=>payChoice(),
+    pay2:()=>payChoice(),aipaste:()=>aiPaste(),aicopy:()=>aiCopy(),
+    aiok:()=>{const L=v==='quotes'?C.quotes:C.jobs,x=L.find(y=>y.id===id);if(!x)return;put(v,id,{...x,ai:{...x.ai,ok:true,okTs:G.nowISO()}});G.toast('Approved')},
     payjob:()=>payJobPick(),
     expense:()=>expModal(id),rmexp:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('exp',id,null)},
     invoice:()=>invoiceFor(id),invnew:()=>invoicePick(),
@@ -867,7 +952,7 @@ const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tic
 function notifyOwner(text){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true})}
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
-return{notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
+return{aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
   member:id=>(C.team||[]).find(t=>t.id===id),
