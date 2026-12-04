@@ -214,7 +214,11 @@ const cartSub=()=>sum(cart.lines,l=>(l.free?0:num(l.price))*l.qty);
 const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
 const vchOf=d=>{const c=S.customers.find(x=>x.id===d);const v=c&&c.voucher;return v&&!v.used&&String(v.until)>=todayK()?v:null};
 const cartVch=()=>{if(!cart.vch)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(cart.vch.cap)||500,Math.round(el*num(cart.vch.pct)/100))};
-const cartTotal=()=>cartSub()-cartDisc()-cartVch();
+/* Loyalty points: 1 point per Rs 100 spent; 100 points = Rs 300 off. Earned from all past bills on the phone number. */
+const loy=()=>({per:100,need:100,value:300,...((set()&&set().loyalty)||{})});
+function ptsOf(d){if(!d||d.length<9)return{earned:0,used:0,bal:0};const L=loy(),c=S.customers.find(x=>x.id===d)||{};const earned=sum(S.orders.filter(o=>o.status!=='cancelled'&&digits(o.phone)===d),o=>Math.floor(num(o.total)/L.per));const used=num(c.ptsUsed);return{earned,used,bal:Math.max(0,earned-used)}}
+const cartPts=()=>cart.pts?Math.min(loy().value,Math.max(0,cartSub()-cartDisc()-cartVch())):0;
+const cartTotal=()=>cartSub()-cartDisc()-cartVch()-cartPts();
 const recipeOf=it=>(it&&it.recipe)||[];
 const matCost=mid=>num((S.cfg.materials||[]).find(m=>m.id===mid)?.cost);
 /* ink per in-house print: Epson L18050, 057 ink Rs 3,200/bottle (Lakdam bills). ~Rs 14,500/month ink + waste tanks ÷ ~35,000 sq in printed ≈ Rs 0.40 per sq in (4×6 ≈ Rs 10). */
@@ -248,8 +252,8 @@ function billText(o){
   const L=[`*${st.studio}*`,`${ta?'ஆர்டர் எண்':'Order No'}: *${o.no}*`,fmtDT(o.ts),'',
    ...(o.lines||[]).map(l=>`• ${l.name}${num(l.qty)>1?' ×'+l.qty:''} — ${l.free?(num(l.listPrice)?(ta?'மதிப்பு '+rs(num(l.listPrice)*num(l.qty))+' – இலவசம்':'worth '+rs(num(l.listPrice)*num(l.qty))+' – FREE'):(ta?'இலவசம்':'FREE')):rs(num(l.price)*num(l.qty))}`),
    ...(o.frame&&frameSpec(o.frame)?[`🖼 ${ta?'பிரேம்':'Frame'}: ${frameSpec(o.frame)}`]:[]),
-   ...(o.disc&&o.disc.amt?[`${ta?'தள்ளுபடி':'Discount'} (${o.disc.pct}%): − ${rs(o.disc.amt)}`]:[]),...(o.vch&&o.vch.amt?[`${ta?'கருத்து நன்றி தள்ளுபடி':'Feedback thank-you'} (${o.vch.pct}%): − ${rs(o.vch.amt)}`]:[]),'',
-   `*${ta?'மொத்தம்':'Total'}: ${rs(o.total)}*`,...(o.pays||[]).map(p=>`${ta?'செலுத்தியது':'Paid'} (${p.method}): ${rs(p.amt)}`),...(b>0?[`*${ta?'மீதி':'Balance'}: ${rs(b)}*`]:[]),
+   ...(o.disc&&o.disc.amt?[`${ta?'தள்ளுபடி':'Discount'} (${o.disc.pct}%): − ${rs(o.disc.amt)}`]:[]),...(o.vch&&o.vch.amt?[`${ta?'கருத்து நன்றி தள்ளுபடி':'Feedback thank-you'} (${o.vch.pct}%): − ${rs(o.vch.amt)}`]:[]),...(o.pts&&o.pts.amt?[`${ta?'புள்ளிகள்':'Points'} (${o.pts.used}): − ${rs(o.pts.amt)}`]:[]),'',
+   `*${ta?'மொத்தம்':'Total'}: ${rs(o.total)}*`,...(o.pays||[]).map(p=>`${ta?'செலுத்தியது':'Paid'} (${p.method}): ${rs(p.amt)}`),...(b>0?[`*${ta?'மீதி':'Balance'}: ${rs(b)}*`]:[]),...(o.phone&&!o.walkin?(()=>{const P=ptsOf(digits(o.phone)),L=loy(),e=Math.floor(num(o.total)/L.per);return['',ta?`⭐ இந்த bill-இல் ${e} புள்ளிகள் · மொத்தம் ${P.bal} புள்ளிகள் (${L.need} புள்ளிகள் = Rs ${L.value} தள்ளுபடி)`:`⭐ You earned ${e} points · Total ${P.bal} points (${L.need} points = Rs ${L.value} off)`]})():[]),
    ...(o.due&&new Date(o.due)-new Date(o.ts)>3600000?['',`${ta?'தயாராகும் நேரம்':'Ready by'}: *${fmtDT(o.due)}*`]:[]),'',
    ta?'எடுக்க வரும்போது உங்கள் ஆர்டர் எண்ணைக் கூறவும். உங்கள் புகைப்படங்கள் இந்த உரையாடலில் அனுப்பப்படும்.':'Please quote your order number when collecting. Your images will be sent in this chat.'];
   if(o.app&&o.app.via==='whatsapp'&&o.app.token&&Store.mode==='supabase')L.push('',appN(o)>1?`Please fill in the application details here — once for each person (${appN(o)} people):`:'Please fill in your application details here:',formLink(o));
@@ -377,8 +381,9 @@ function custHint(){
   const d=digits(cart.phone);if(d.length<9)return'';
   const c=S.customers.find(x=>x.id===d);if(!c)return'New customer';
   const n=S.orders.filter(o=>digits(o.phone)===d).length;
-  const v=vchOf(d);
-  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#eaf7ef;border:1px dashed #1f8a4c">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:#1f8a4c">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
+  const v=vchOf(d),P=ptsOf(d),L=loy();
+  const ptsBox=`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff6dc;border:1px solid #e9d38f">⭐ <b>${P.bal} points</b> <span class="sm mut">(${L.need} points = Rs ${L.value} off)</span> ${cart.pts?`<b style="color:#1f8a4c">✓ ${L.need} points used − ${rs(cartPts())}</b> <button class="lnk" data-a="ptsoff">undo</button>`:P.bal>=L.need?`<button class="btn sm ok" data-a="ptson">Use ${L.need} points</button>`:`<span class="sm mut">${L.need-P.bal} more to a reward</span>`}</div>`;
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#eaf7ef;border:1px dashed #1f8a4c">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:#1f8a4c">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
 }
 const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
   passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
@@ -453,7 +458,7 @@ function doBill(){
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
-    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:c.vch.pct,cap:c.vch.cap,amt:cartVch(),from:c.vch.from}:null,
+    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:c.vch.pct,cap:c.vch.cap,amt:cartVch(),from:c.vch.from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:c.frame.supplier||'',st:c.frame.supplier==='stock'?'got':'todo',ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext}
@@ -461,7 +466,7 @@ function doBill(){
   {const fl=o.lines.filter(l=>l.kind==='frame');if(fl.length&&o.lines.some(l=>l.kind==='print'||l.kind==='photo'||l.kind==='sitting')&&!o.lines.some(l=>/lamination/i.test(l.name))){for(const f of fl){const g=/(\d+)\s*[×x]\s*(\d+)/.exec(f.name);const a=g?num(g[1])*num(g[2]):0,L=g?Math.max(num(g[1]),num(g[2])):12;if(L>13)continue;o.lines.push({iid:null,name:'Lamination (thermal) – free with frame',price:0,listPrice:a>=80?500:200,free:true,qty:f.qty,kind:'service',cost:Math.round((L+13)*1.016),use:[],auto:true})}}}
   put('orders',id,o);
   if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
-  if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1,...(old.voucher?{voucher:o.vch?{...old.voucher,used:true,usedOn:o.no,usedTs:ts}:old.voucher}:{})})}
+  if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1,ptsUsed:num(old.ptsUsed)+(o.pts?num(o.pts.used):0),...(old.voucher?{voucher:o.vch?{...old.voucher,used:true,usedOn:o.no,usedTs:ts}:old.voucher}:{})})}
   ui.done=id;cart=newCart();redrawBill();toast('Billed '+o.no);
 }
 function gotForm(row){
@@ -1634,6 +1639,7 @@ document.addEventListener('click',e=>{
     walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
     method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
+    ptson:()=>{const P=ptsOf(digits(cart.phone));if(P.bal>=loy().need){cart.pts=1;redrawBill()}},ptsoff:()=>{cart.pts=0;redrawBill()},
     vchon:()=>{const v=vchOf(digits(cart.phone));if(v){cart.vch={pct:v.pct,cap:v.cap||500,from:v.from};redrawBill()}},vchoff:()=>{cart.vch=null;redrawBill()},
     newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
