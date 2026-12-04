@@ -168,12 +168,39 @@ function sendMsg(j,k,text,back){
   if(back){const a=document.querySelector('#sheet a.btn.ok');if(a)a.addEventListener('click',()=>setTimeout(()=>jobModal(j.id),400))}
 }
 
+
+/* Working now (Candid Cine Frame team only — GLO Digital counter staff have their own page) */
+const NOW_OWN={notified:'photo',received:'photo',edited:'photo',pdeliver:'photo',design:'album',preview:'album',printing:'album',albumDone:'album',vedit:'video',vpreview:'video',vfinal:'video',vdelivered:'video'};
+const NOW_WAIT={selected:'customer selection',confirmed:'customer confirmation'};
+function pbar(d,t){const p=t?Math.round(d*100/t):0;return`<div style="height:8px;background:#eee;border-radius:6px;margin:6px 0 2px;overflow:hidden"><div style="height:100%;width:${p}%;background:var(--grn)"></div></div><div class="sm mut">${d} of ${t} done today${t?' · '+p+'%':''}</div>`}
+function vNow(){const d=G.todayK(),now=Date.now();
+  const P={};const get=id=>P[id]||(P[id]={now:[],next:[],done:[]});
+  const jl=j=>`<b>${esc(String(j.no||''))}</b> ${esc(j.title||j.client||'')}`;
+  for(const j of C.jobs){
+    for(const e of(j.events||[]))for(const c of(e.crew||[]))if(c.who){if(e.date===d)get(c.who).now.push('📸 '+jl(j)+' · '+esc(e.name||'event')+' today');else if(e.date>d&&e.date<=G.dkey(new Date(now+7*864e5).toISOString()))get(c.who).next.push('📸 '+jl(j)+' · '+esc(e.name||'event')+' '+G.fmtD(e.date))}
+    for(const l of(j.log||[]))if(l.by&&G.dkey(l.ts)===d&&STEPS[l.s])get(l.by).done.push({ts:l.ts,t:jl(j)+' · '+esc(STEPS[l.s].l)});
+    if(j.status!=='active')continue;
+    for(const[,Lx]of tracks(j)){const k=Lx.find(x=>!(j.steps||{})[x]);if(!k||NOW_WAIT[k])continue;const role=NOW_OWN[k];if(!role)continue;const who=(j.team||{})[role]||'_none';
+      const prev=Lx[Lx.indexOf(k)-1],since=prev&&(j.steps||{})[prev]?Math.round((now-new Date(j.steps[prev].ts))/864e5):null;
+      const line=jl(j)+' · '+esc(STEPS[k].l)+(since!=null?` <span class="${since>14?'':'mut'}" style="${since>14?'color:var(--red);font-weight:700':''}">· waiting ${since} d</span>`:'');
+      if(who==='_none')get(who).now.push({s:since==null?-1:since,t:line+' · <span class="mut">'+role+'</span>'});else(since!=null?get(who).now:get(who).next).push(line)}}
+  for(const t of(C.todo||[]))if(!t.done)for(const m of team())if(m.name&&String(t.text).toLowerCase().includes(m.name.toLowerCase().split(' ')[0]))get(m.id).next.push('📝 '+esc(String(t.text).slice(0,90)));
+  const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.slice(0,12).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join('')+(L.length>12?`<div class="sm mut" style="padding-left:18px">+${L.length-12} more</div>`:''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
+  const M=team().filter(m=>m.role!=='owner').map(m=>({m,...get(m.id)}));
+  const tot=k=>M.reduce((n,r)=>n+r[k].length,0);
+  const NA=get('_none').now.sort((a,b)=>b.s-a.s);
+  return`<h2 style="margin-top:0">Candid Cine Frame · working now</h2><p class="sm mut">Only Candid Cine Frame jobs and team. GLO Digital counter staff are under GLO Digital → Team → Working now.</p>
+  <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap">${[['working on',tot('now'),'#b38f00'],['up next',tot('next'),'#2f6fa3'],['done today',tot('done'),'var(--grn)']].map(([l,n,c])=>`<div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:${c}">${n}</div><div class="sm mut">${l}</div></div>`).join('')}</div>
+  ${NA.length?`<details class="card" style="border-left:5px solid var(--red);margin-bottom:12px"><summary><b>⚠️ ${NA.length} job steps have nobody assigned</b> <span class="sm mut">— open a job → Edit → Who does what (photo / album / video)</span></summary>${NA.slice(0,40).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x.t}</div>`).join('')}${NA.length>40?`<div class="sm mut">+${NA.length-40} more</div>`:''}</details>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">${M.map(r=>{const dn=r.done.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const idle=!dn.length;
+    return`<div class="card" style="border-left:5px solid ${idle?'var(--amb)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.m.name)}</b><span class="sp"></span><span class="sm mut">${esc(r.m.role||'')}</span></div>${pbar(dn.length,dn.length+r.now.length)}${idle?'<div class="sm" style="color:var(--amb);font-weight:700">Nothing ticked in the app today</div>':''}
+    ${sec('🟡','Working on',r.now,'#b38f00')}${sec('🔵','Up next',r.next,'#2f6fa3')}${sec('✅','Done today',dn.map(x=>G.fmtDT(x.ts).split(' ').pop()+' · '+x.t),'var(--grn)')}</div>`}).join('')}</div>`;
+}
 /* ---------- views ---------- */
 function tabs(){
   const n=unread();
   const L=[['home','Home'],['jobs','Jobs'],['cal','Calendar']];
   if(mgr())L.push(['quotes','Quotations'],['money','Payments']);
-  L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
+  if(mgr())L.push(['now','🟢 Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
   if(mgr())L.push(['team','Team'],['set','Settings']);
   return L;
 }
@@ -181,7 +208,7 @@ function view(){
   if(!C.loaded)return'<p class="mut">Loading Candid Cine Frame…</p>';
   if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
   if(!tabs().find(t=>t[0]===ui.tab.replace(/^aus$/,'money')))ui.tab='home';if(ui.tab==='aus'){ui.tab='money';ui.ptab='sup'}
-  return({gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet})[ui.tab]();
+  return({gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
 }
 function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
