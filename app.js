@@ -1301,7 +1301,7 @@ function plData(m){
   const runC=Object.entries(by).filter(([c])=>!PL_BUY.includes(c)&&!PL_PAY.includes(c)&&!PL_OUT.includes(c)).sort((a,b)=>b[1]-a[1]);
   const staffCost=run?salary+epf+etf:payBills;
   const profit=sales-refunds-buy-sum(runC,x=>x[1])-staffCost-cardFee;
-  const cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),costed=sum(mo,o=>sum(o.lines.filter(l=>l.cost!=null&&num(l.cost)>0),l=>num(l.price)*l.qty)),noCost=[...new Set(mo.flatMap(o=>o.lines.filter(l=>!(num(l.cost)>0)&&!l.free&&num(l.price)>0).map(l=>l.name)))];
+  const cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),costed=sum(mo,o=>sum(o.lines.filter(l=>l.cost!=null&&num(l.cost)>0),l=>num(l.price)*l.qty)),noCost=[...new Set(mo.flatMap(o=>o.lines.filter(l=>l.cost==null&&!l.free&&num(l.price)>0).map(l=>l.name)))];
   // checks
   const W=[],cur=mkey(new Date()),past=m<cur,day=new Date().getDate();
   for(const r of set().recurring||[])if((past||day>=num(r.day))&&!ex.some(e=>e.cat===r.cat&&(!r.sup||e.sup===r.sup)))W.push(`${r.name} not entered`);
