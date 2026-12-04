@@ -183,7 +183,7 @@ function vNow(){const d=G.todayK(),now=Date.now();
     for(const[,Lx]of tracks(j)){const k=Lx.find(x=>!(j.steps||{})[x]);if(!k||NOW_WAIT[k])continue;const role=NOW_OWN[k];if(!role)continue;const who=(j.team||{})[role]||'_none';
       const prev=Lx[Lx.indexOf(k)-1],since=prev&&(j.steps||{})[prev]?Math.round((now-new Date(j.steps[prev].ts))/864e5):null;
       const line=jl(j)+' · '+esc(STEPS[k].l)+(since!=null?` <span class="${since>14?'':'mut'}" style="${since>14?'color:var(--red);font-weight:700':''}">· waiting ${since} d</span>`:'');
-      if(who==='_none')get(who).now.push({s:since==null?-1:since,t:line+' · <span class="mut">'+role+'</span>'});else(since!=null?get(who).now:get(who).next).push(line)}}
+      if(who==='_none')get(who).now.push({s:since==null?-1:since,t:line+' · <span class="mut">'+role+'</span>'+(me()&&me().role!=='owner'?` <button class="btn sm" data-ca="takejob" data-id="${esc(j.id)}" data-k="${role}">I'll take it</button>`:'')});else(since!=null?get(who).now:get(who).next).push(line)}}
   for(const t of(C.todo||[]))if(!t.done)for(const m of team())if(m.name&&String(t.text).toLowerCase().includes(m.name.toLowerCase().split(' ')[0]))get(m.id).next.push('📝 '+esc(String(t.text).slice(0,90)));
   const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.slice(0,12).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join('')+(L.length>12?`<div class="sm mut" style="padding-left:18px">+${L.length-12} more</div>`:''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
   const M=team().filter(m=>m.role!=='owner').map(m=>({m,...get(m.id)}));
@@ -191,7 +191,7 @@ function vNow(){const d=G.todayK(),now=Date.now();
   const NA=get('_none').now.sort((a,b)=>b.s-a.s);
   return`<h2 style="margin-top:0">Candid Cine Frame · working now</h2><p class="sm mut">Only Candid Cine Frame jobs and team. GLO Digital counter staff are under GLO Digital → Team → Working now.</p>
   <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap">${[['working on',tot('now'),'#b38f00'],['up next',tot('next'),'#2f6fa3'],['done today',tot('done'),'var(--grn)']].map(([l,n,c])=>`<div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:${c}">${n}</div><div class="sm mut">${l}</div></div>`).join('')}</div>
-  ${NA.length?`<details class="card" style="border-left:5px solid var(--red);margin-bottom:12px"><summary><b>⚠️ ${NA.length} job steps have nobody assigned</b> <span class="sm mut">— open a job → Edit → Who does what (photo / album / video)</span></summary>${NA.slice(0,40).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x.t}</div>`).join('')}${NA.length>40?`<div class="sm mut">+${NA.length-40} more</div>`:''}</details>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">${M.map(r=>{const dn=r.done.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const idle=!dn.length;
+  ${NA.length?`<details class="card" style="border-left:5px solid var(--amb);margin-bottom:12px" open><summary><b>⏳ Waiting – anyone can take it (${NA.length})</b> <span class="sm mut">— press “I'll take it”, or open the job → Edit → Who does what</span></summary>${NA.slice(0,40).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x.t}</div>`).join('')}${NA.length>40?`<div class="sm mut">+${NA.length-40} more</div>`:''}</details>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">${M.map(r=>{const dn=r.done.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const idle=!dn.length;
     return`<div class="card" style="border-left:5px solid ${idle?'var(--amb)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.m.name)}</b><span class="sp"></span><span class="sm mut">${esc(r.m.role||'')}</span></div>${pbar(dn.length,dn.length+r.now.length)}${idle?'<div class="sm" style="color:var(--amb);font-weight:700">Nothing ticked in the app today</div>':''}
     ${sec('🟡','Working on',r.now,'#b38f00')}${sec('🔵','Up next',r.next,'#2f6fa3')}${sec('✅','Done today',dn.map(x=>G.fmtDT(x.ts).split(' ').pop()+' · '+x.t),'var(--grn)')}</div>`}).join('')}</div>`;
 }
@@ -200,7 +200,7 @@ function tabs(){
   const n=unread();
   const L=[['home','Home'],['jobs','Jobs'],['cal','Calendar']];
   if(mgr())L.push(['quotes','Quotations'],['money','Payments']);
-  if(mgr())L.push(['now','🟢 Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
+  L.push(['now','🟢 Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);
   if(mgr())L.push(['team','Team'],['set','Settings']);
   return L;
 }
@@ -961,6 +961,7 @@ document.addEventListener('click',e=>{
     endday:()=>endDayModal(),clock:()=>clockModal(v),
     notice:()=>noticeModal(),rmnotice:()=>{const L=(C.settings.notices||[]).filter(n=>n.id!==id);saveSet({notices:L})},
     todo:()=>{const t=$q('#todoin');if(!t||!t.value.trim())return;put('todo',G.uid(),{text:t.value.trim(),done:false,ts:G.nowISO(),by:me().id});t.value=''},
+    takejob:()=>{const j=C.jobs.find(x=>x.id===id),r=b.dataset.k;if(!j||!me())return;if((j.team||{})[r]){G.toast('Already taken');return}put('jobs',j.id,{...j,team:{...(j.team||{}),[r]:me().id},log:[...(j.log||[]),{ts:G.nowISO(),by:me().id,s:'took-'+r}]});G.toast('Assigned to you')},
     todox:()=>{const x=C.todo.find(y=>y.id===id);put('todo',id,{...x,done:!x.done})},
     lvadd:()=>{const who=$q('#lvwho').value,date=$q('#lvdate').value;if(!who||!date)return;const L=leaves().filter(x=>!(x.who===who&&x.date===date));L.push({id:G.uid(),who,date,kind:v,note:$q('#lvnote').value.trim(),by:me().id,ts:G.nowISO()});C.leave=L;put('cfg','leave',{list:L});G.toast(pname(who)+' · '+LVK[v][1]+' saved');G.render()},
     lvdel:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}C.leave=leaves().filter(x=>x.id!==id);put('cfg','leave',{list:C.leave});G.render()},
