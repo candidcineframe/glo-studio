@@ -1841,7 +1841,7 @@ const OPEN_ST=o=>!['ready','delivered','cancelled'].includes(o.status);
 function oLate(o){return o.due&&Date.now()>new Date(o.due)}
 function tNow(){const d=todayK();
   const open=S.orders.filter(OPEN_ST);
-  const doneToday=sid=>{const L=[];for(const o of S.orders)if(o.assignee===sid&&o.readyTs&&dkey(o.readyTs)===d)L.push({ts:o.readyTs,t:`${o.no} ${(o.lines||[]).map(l=>l.name).join(', ').slice(0,50)} finished`});
+  const doneToday=sid=>{const L=[];for(const o of S.orders)if(o.readyTs&&dkey(o.readyTs)===d){if(o.assignee===sid)L.push({ts:o.readyTs,t:`${o.no} ${(o.lines||[]).map(l=>l.name).join(', ').slice(0,50)} finished${o.framer&&o.framer!==sid?' (editing)':''}`});else if(o.framer===sid)L.push({ts:o.readyTs,t:`${o.no} frame made`})}
     for(const t of S.tasks)if(t.st==='done'&&t.doneTs&&dkey(t.doneTs)===d&&(t.doneBy===sid||(t.to||[]).includes(sid)))L.push({ts:t.doneTs,t:(t.kind==='clean'?'🧹 ':'📌 ')+(t.title||t.job||'task')});
     return L.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))};
   const lastAct=sid=>{let m=null;for(const o of S.orders)for(const e of(o.log||[]))if(e.by===sid&&dkey(e.ts)===d&&(!m||e.ts>m))m=e.ts;for(const t of S.tasks)if(t.doneTs&&dkey(t.doneTs)===d&&(t.doneBy===sid)&&(!m||t.doneTs>m))m=t.doneTs;return m};
@@ -1854,7 +1854,7 @@ function tNow(){const d=todayK();
     const next=[...mine.filter(o=>o.status==='new').map(oTxt),...tk.filter(t=>!(t.st==='progress'||t.startTs)).map(t=>'📌 '+esc(t.title)+(t.due&&Date.now()>new Date(t.due)?' <b style="color:var(--red)">late</b>':''))];
     const dn=doneToday(s.id),la=lastAct(s.id),idle=la?Math.round((Date.now()-new Date(la))/60000):null;
     const here=['in','back','brkback'].includes(a.last);
-    const frames=(s.skills||[]).includes('framing')?S.orders.filter(o=>o.assignee===s.id&&o.readyTs&&dkey(o.readyTs)===d).reduce((n,o)=>n+(o.lines||[]).filter(l=>l.kind==='frame').reduce((m,l)=>m+num(l.qty),0),0):null;
+    const frames=(s.skills||[]).includes('framing')?S.orders.filter(o=>(o.framer||o.assignee)===s.id&&o.readyTs&&dkey(o.readyTs)===d).reduce((n,o)=>n+(o.lines||[]).filter(l=>l.kind==='frame').reduce((m,l)=>m+num(l.qty),0),0):null;
     return{s,a,leave,now,next,dn,idle,here,frames}}).sort((x,y)=>(y.here-x.here)||(y.now.length+y.next.length)-(x.now.length+x.next.length));
   const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join(''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
   const tot=k=>cards.reduce((n,r)=>n+r[k].length,0);
