@@ -1906,3 +1906,22 @@ window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sms='))s
 const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h))ui.tab=h;
 render();
 }
+
+/* Auto day-close (4 Dec 2026): closing time varies (7–9 pm), so the app closes the counter itself.
+   Tonight: after 21:30, once the counter has been idle 45 min (no new payment, cash record or cash out).
+   Missed days: when the app opens on a new day, any of the last 3 days with activity and no close is closed.
+   Counted is set to what the app expects and marked auto – the owner/counter can correct it later. */
+function dayActive(d){return S.cash.some(c=>c.date===d)||S.cashouts.some(c=>c.date===d)||S.orders.some(o=>(o.pays||[]).some(p=>dkey(p.ts)===d))}
+function lastActivity(d){let t='';const up=x=>{if(x&&x>t)t=x};for(const c of S.cash)if(c.date===d)up(c.ts);for(const c of S.cashouts)if(c.date===d)up(c.closedTs||c.ts);for(const o of S.orders)for(const p of o.pays||[])if(dkey(p.ts)===d)up(p.ts);return t?new Date(t).getTime():0}
+function autoCloseDay(d,why){const x=drawerOf(d);if(x.close)return;
+  put('cash','autoclose~'+d,{type:'close',date:d,ts:nowISO(),counted:x.expected,expected:x.expected,cardSettled:x.t.Card,cardSystem:x.t.Card,auto:true,note:'Auto-closed by the app ('+why+'). Cash not physically counted – please check and correct if needed.',by:'auto'});
+  try{if(window.CCF&&CCF.notifyOwner)CCF.notifyOwner('🔒 Counter auto-closed for '+d+' ('+why+'): cash '+rs(x.expected)+' · card '+rs(x.t.Card))}catch(e){}}
+let autoCloseReady=0;setTimeout(()=>{autoCloseReady=1},120e3);
+function autoCloseTick(){try{
+  if(!autoCloseReady||!me||!S.orders.length||!S.cash.length||inCCF())return;
+  const now=new Date(),today=todayK();
+  for(let i=1;i<=3;i++){const d=dkey(addDays(now,-i));if(dayActive(d)&&!drawerOf(d).close)autoCloseDay(d,'not closed that night')}
+  const mins=now.getHours()*60+now.getMinutes();
+  if(mins>=21*60+30&&dayActive(today)&&!drawerOf(today).close&&Date.now()-lastActivity(today)>45*60e3)autoCloseDay(today,'counter idle after closing time');
+}catch(e){console.warn('autoClose',e)}}
+setInterval(autoCloseTick,5*60e3);setTimeout(autoCloseTick,150e3);
