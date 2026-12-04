@@ -169,6 +169,8 @@ function sendMsg(j,k,text,back){
 }
 
 
+function planToday(sid){if(!sid)return'';const d=G.todayK(),ch='dm~'+[sid,'vasanth'].sort().join('~');const ask=C.chat.filter(x=>x.ch===ch&&x.plan&&G.dkey(x.ts)===d).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))[0];if(!ask)return null;return C.chat.filter(x=>x.ch===ch&&x.from===sid&&x.ts>ask.ts&&G.dkey(x.ts)===d).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).map(x=>x.text).filter(Boolean).join(' · ')}
+function planLine(sid){const p=planToday(sid);if(p===null)return'';return p?`<div class="sm" style="margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--golds)">🗣 <b>Today's plan:</b> ${esc(p.slice(0,300))}</div>`:'<div class="sm" style="margin-top:4px;color:var(--amb)">🗣 Has not answered today\'s “what are you working on?” yet</div>'}
 /* Working now (Candid Cine Frame team only — GLO Digital counter staff have their own page) */
 const NOW_OWN={notified:'photo',received:'photo',edited:'photo',pdeliver:'photo',design:'album',preview:'album',printing:'album',albumDone:'album',vedit:'video',vpreview:'video',vfinal:'video',vdelivered:'video'};
 const NOW_WAIT={selected:'customer selection',confirmed:'customer confirmation'};
@@ -192,7 +194,7 @@ function vNow(){const d=G.todayK(),now=Date.now();
   return`<h2 style="margin-top:0">Candid Cine Frame · working now</h2><p class="sm mut">Only Candid Cine Frame jobs and team. GLO Digital counter staff are under GLO Digital → Team → Working now.</p>
   <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap">${[['working on',tot('now'),'#b38f00'],['up next',tot('next'),'#2f6fa3'],['done today',tot('done'),'var(--grn)']].map(([l,n,c])=>`<div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:${c}">${n}</div><div class="sm mut">${l}</div></div>`).join('')}</div>
   ${NA.length?`<details class="card" style="border-left:5px solid var(--amb);margin-bottom:12px" open><summary><b>⏳ Waiting – anyone can take it (${NA.length})</b> <span class="sm mut">— press “I'll take it”, or open the job → Edit → Who does what</span></summary>${NA.slice(0,40).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x.t}</div>`).join('')}${NA.length>40?`<div class="sm mut">+${NA.length-40} more</div>`:''}</details>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">${M.map(r=>{const dn=r.done.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));const idle=!dn.length;
-    return`<div class="card" style="border-left:5px solid ${idle?'var(--amb)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.m.name)}</b><span class="sp"></span><span class="sm mut">${esc(r.m.role||'')}</span></div>${pbar(dn.length,dn.length+r.now.length)}${idle?'<div class="sm" style="color:var(--amb);font-weight:700">Nothing ticked in the app today</div>':''}
+    return`<div class="card" style="border-left:5px solid ${idle?'var(--amb)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.m.name)}</b><span class="sp"></span><span class="sm mut">${esc(r.m.role||'')}</span></div>${planLine(r.m.id)}${pbar(dn.length,dn.length+r.now.length)}${idle?'<div class="sm" style="color:var(--amb);font-weight:700">Nothing ticked in the app today</div>':''}
     ${sec('🟡','Working on',r.now,'#b38f00')}${sec('🔵','Up next',r.next,'#2f6fa3')}${sec('✅','Done today',dn.map(x=>G.fmtDT(x.ts).split(' ').pop()+' · '+x.t),'var(--grn)')}</div>`}).join('')}</div>`;
 }
 /* ---------- views ---------- */
@@ -1016,7 +1018,7 @@ const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tic
 function notifyOwner(text){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true})}
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
-return{aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
+return{planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
   member:id=>(C.team||[]).find(t=>t.id===id),
