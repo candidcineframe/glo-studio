@@ -79,13 +79,13 @@ function invEdit(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;if(!canInv()
   <div style="overflow:auto"><table class="ivt"><thead><tr><th>Description</th><th>Qty</th><th>Rate (Rs.)</th><th>Discount (Rs.)</th><th class="r">Amount</th><th></th></tr></thead><tbody id="ivl"></tbody></table></div>
   <div class="row" style="flex-wrap:wrap;margin:8px 0">${PRE.map((x,i)=>`<button class="btn sm" data-ca="iladd" data-v="${i}">+ ${esc(x[0])}</button>`).join('')}<select id="ilalb" style="max-width:260px" aria-label="Add album"><option value="">+ Album / box / extra page…</option>${albumList().map((x,i)=>`<option value="${i}">${esc(x[0])} · ${rs(x[1])}</option>`).join('')}</select></div>
   <div class="g2"><label>Discount on the whole invoice (Rs.)<input id="ivd" inputmode="decimal" value="${esc(num(m0.disc)||'')}" placeholder="0"></label><label>Note on the invoice<input id="ivn" value="${esc(m0.invNote||'')}" placeholder="e.g. Special price for the family"></label></div>
-  <div class="hint" id="ivt"></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ivgo">Save invoice</button></div>`);
+  <div class="hint" id="ivt"></div>${j.album?`<label class="ck" style="margin:8px 0"><input type="checkbox" id="ivfin"${(m0.final)?' checked':''}> <b>Bill is final</b> – customer approved the design, final sheets confirmed (needed before sending to print)</label>`:''}<div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ivgo">Save invoice</button></div>`);
   draw();const sh=$q('#sheet');
   $q('#ilalb').onchange=e=>{const x=albumList()[+e.target.value];e.target.value='';if(!x)return;L.push({desc:x[0],qty:1,rate:x[1],disc:''});draw()};
   sh.oninput=e=>{const t=e.target;if(t.dataset.il!=null){L[+t.dataset.il][t.dataset.f]=t.value;tot()}if(t.id==='ivd')tot()};
   sh.onclick=e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=b.dataset.ca;if(a!=='iladd'&&a!=='ildel')return;e.stopPropagation();if(a==='iladd'){const x=PRE[+b.dataset.v];L.push({desc:x[0]==='Other item'?'':x[0],qty:1,rate:x[1]||'',disc:''})}else L.splice(+b.dataset.v,1);draw();const ins=document.querySelectorAll('#ivl input[data-f="desc"]');if(a==='iladd'&&ins.length)ins[ins.length-1].focus()};
   $q('#ivgo').onclick=()=>{const m=money(j)||m0,pk=L[0];const ex=L.slice(1).filter(x=>String(x.desc).trim()||num(x.rate)).map(x=>({desc:String(x.desc).trim()||'Extra',qty:num(x.qty)||1,rate:num(x.rate),disc:num(x.disc),amt:lineT({...x,qty:num(x.qty)||1})}));
-    put('money',j.id,{...m,pays:m.pays||[],total:num(pk.rate),pkgName:String(pk.desc).trim(),pkgDisc:num(pk.disc),extras:ex,disc:num($q('#ivd').value),invNote:$q('#ivn').value.trim(),edited:G.nowISO(),editedBy:me().id});G.closeModal();G.toast('Invoice saved');setTimeout(()=>jobModal(j.id),100)}}
+    put('money',j.id,{...m,pays:m.pays||[],total:num(pk.rate),pkgName:String(pk.desc).trim(),pkgDisc:num(pk.disc),extras:ex,disc:num($q('#ivd').value),invNote:$q('#ivn').value.trim(),edited:G.nowISO(),editedBy:me().id,...($q('#ivfin')?{final:$q('#ivfin').checked,...($q('#ivfin').checked&&!m.final?{finalTs:G.nowISO(),finalBy:me().id}:{})}:{})});G.closeModal();G.toast('Invoice saved');setTimeout(()=>jobModal(j.id),100)}}
 const nextJobNo=()=>Math.max(num(set().jobFloor),0,...C.jobs.map(j=>num(j.no)))+1;
 const nextQuoteNo=()=>Math.max(num(set().quoteFloor),0,...C.quotes.map(q=>num(q.seq)))+1;
 const pkgById=id=>set().packages.find(p=>p.id===id);
@@ -104,15 +104,16 @@ const STEPS={
   preview:{l:'Album preview sent',t:'album'},
   confirmed:{l:'Customer confirmed',t:'album'},
   printing:{l:'Sent to print',t:'album'},
+  qc:{l:'Received from printer · quality checked',t:'album'},
   albumDone:{l:'Album delivered',t:'album'},
   vedit:{l:'Video edited',t:'video'},
   vpreview:{l:'Video preview sent',t:'video'},
   vfinal:{l:'Corrections done & exported',t:'video'},
   vdelivered:{l:'Video delivered',t:'video'}};
 function tracks(j){
-  if(j.kind==='out')return[['Album',['received','selected','design','preview','confirmed','printing','albumDone']]];
+  if(j.kind==='out')return[['Album',['received','selected','design','preview','confirmed','printing','qc','albumDone']]];
   const T=[['Event',['shot','backup','backup2']]];
-  if(j.photo!==false)T.push(['Photos',j.album?['notified','selected','edited','design','preview','confirmed','printing','albumDone']:['notified','selected','edited','pdeliver']]);
+  if(j.photo!==false)T.push(['Photos',j.album?['notified','selected','edited','design','preview','confirmed','printing','qc','albumDone']:['notified','selected','edited','pdeliver']]);
   if(j.video)T.push(['Video',['vedit','vpreview','vfinal','vdelivered']]);
   return T;
 }
@@ -172,7 +173,7 @@ function sendMsg(j,k,text,back){
 function planToday(sid){if(!sid)return'';const d=G.todayK(),ch='dm~'+[sid,'vasanth'].sort().join('~');const ask=C.chat.filter(x=>x.ch===ch&&x.plan&&G.dkey(x.ts)===d).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))[0];if(!ask)return null;return C.chat.filter(x=>x.ch===ch&&x.from===sid&&x.ts>ask.ts&&G.dkey(x.ts)===d).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).map(x=>x.text).filter(Boolean).join(' · ')}
 function planLine(sid){const p=planToday(sid);if(p===null)return'';return p?`<div class="sm" style="margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--golds)">🗣 <b>Today's plan:</b> ${esc(p.slice(0,300))}</div>`:'<div class="sm" style="margin-top:4px;color:var(--amb)">🗣 Has not answered today\'s “what are you working on?” yet</div>'}
 /* Working now (Candid Cine Frame team only — GLO Digital counter staff have their own page) */
-const NOW_OWN={notified:'photo',received:'photo',edited:'photo',pdeliver:'photo',design:'album',preview:'album',printing:'album',albumDone:'album',vedit:'video',vpreview:'video',vfinal:'video',vdelivered:'video'};
+const NOW_OWN={notified:'photo',received:'photo',edited:'photo',pdeliver:'photo',design:'album',preview:'album',printing:'album',qc:'album',albumDone:'album',vedit:'video',vpreview:'video',vfinal:'video',vdelivered:'video'};
 const NOW_WAIT={selected:'customer selection',confirmed:'customer confirmation'};
 function pbar(d,t){const p=t?Math.round(d*100/t):0;return`<div style="height:8px;background:#eee;border-radius:6px;margin:6px 0 2px;overflow:hidden"><div style="height:100%;width:${p}%;background:var(--grn)"></div></div><div class="sm mut">${d} of ${t} done today${t?' · '+p+'%':''}</div>`}
 function vNow(){const d=G.todayK(),now=Date.now();
@@ -292,7 +293,8 @@ const teamOpts=(sel,blank)=>`${blank?'<option value="">—</option>':''}${team()
 const ALBUM_ONLY=[['Album 12×28 · 15 sheets + binding',52500],['Album 10×24 · 15 sheets + binding',48000],['Album 8×20 · 15 sheets + binding',40000],['Mini album 5×12 · 15 sheets + binding',15000],['Book album · 20 sheets + binding',50000],['Album box',5000],['Extra page 12×28',2500],['Extra page 10×24',2200],['Extra page 8×20',1800],['Extra page mini 5×12',1000],['Extra page book album',2000]];
 /* ---------- ticking a step ---------- */
 function stepModal(id,k){
-  let j=C.jobs.find(x=>x.id===id);if(!j)return;const r=set().rates,mid=me()?me().id:'';
+  let j=C.jobs.find(x=>x.id===id);if(!j)return;
+  if(k==='printing'&&!(money(j)||{}).final){G.modal(`<h2>🧾 Finalise the bill first · ${esc(jobLabel(j))}</h2><p>The customer has approved the design. Before sending to the printer, the bill must be made final with the <b>final number of sheets</b>.</p>${canInv()?`<div class="row end"><button class="btn" data-a="close">Later</button><button class="btn pri" data-ca="invedit" data-id="${esc(j.id)}">Open bill</button></div>`:'<p class="sm mut">Ask Vasanth to finalise the bill in the app.</p><div class="row end"><button class="btn" data-a="close">OK</button></div>'}`);return}const r=set().rates,mid=me()?me().id:'';
   const f=[];
   if(k==='backup'||k==='backup2'){const ev=(j.events||[])[0]||{};f.push(`<label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+(ev.name||'')+' '+(j.title||'').replace(/^.*?–\s*/,''))}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label>`)}
   if(['notified','preview','vpreview','vdelivered','pdeliver','selected','edited'].includes(k))f.push(`<label style="grid-column:1/-1">${k==='selected'?'Google Drive link of the selected photos (optional)':k==='edited'?'Google Drive link of the edited photos (optional)':'Link for the customer (optional — leave empty if not needed)'}<input id="sl" placeholder="https://"></label>`);
@@ -300,18 +302,19 @@ function stepModal(id,k){
   if(k==='edited')f.push(`<label>Edited by<select id="sb">${teamOpts(mid)}</select></label><label>Editing level<select id="sx"><option>Silver</option><option>Gold</option></select></label><label>Editing pay (Rs.)<input id="sa" inputmode="decimal" value="${r.editSilver}"></label>`);
   if(k==='design')f.push(`<label>Designed by<select id="sb">${teamOpts(mid)}</select></label><label>Number of sheets<input id="ss" inputmode="numeric" value="${esc(j.albumSheets||'')}"></label><label>Album size<select id="sm"><option value="">Normal (12×28, 10×26…)</option><option value="mini">Mini (8×6 etc.)</option></select></label><p class="sm mut" style="grid-column:1/-1">Design pay is entered when the album is <b>sent to print</b>, using the final sheet count.</p><p class="sm mut" style="grid-column:1/-1">The design pay is earned when the album is ticked <b>Sent to print</b>.</p>${j.albumSheets?`<p class="sm mut" style="grid-column:1/-1">Package includes ${j.albumSheets} sheets. Extra sheets are added to the customer's balance at ${rs(set().extraSheet)} each.</p>`:''}`);
   if(['vedit','vfinal'].includes(k))f.push(`<label>Done by<select id="sb">${teamOpts(mid)}</select></label>`);
-  if(k==='printing'){const d0=(j.steps||{}).design||{};f.push(`<label>Austriya ref (e.g. G-61180)<input id="sr"></label>${mgr()?'<label>Print cost (Rs.)<input id="sk" inputmode="decimal"></label>':''}<label>Designed by<select id="sdb">${teamOpts(d0.by||mid)}</select></label><label>Final sheets<input id="ss" inputmode="numeric" value="${esc(String(d0.sheets||j.albumSheets||''))}"></label><label>Album size<select id="sm"><option value="">Normal</option><option value="mini"${d0.mini?' selected':''}>Mini</option></select></label><label>Design pay (Rs.)<input id="sa" inputmode="decimal"></label>`)}
+  if(k==='printing'){const d0=(j.steps||{}).design||{};f.push(`<label>Austriya ref (e.g. G-61180)<input id="sr"></label>${mgr()?'<label>Print cost (Rs.)<input id="sk" inputmode="decimal"></label>':''}<label>Designed by<select id="sdb">${teamOpts(d0.by||mid)}</select></label><label>Final sheets<input id="ss" inputmode="numeric" value="${esc(String(d0.sheets||j.albumSheets||''))}"></label><label>Album size<select id="sm"><option value="">Normal</option><option value="mini"${d0.mini?' selected':''}>Mini</option></select></label>`)}
+  if(k==='qc'){const d0=(j.steps||{}).design||{};f.push(`<p class="sm" style="grid-column:1/-1">Check every page: colours, order, spelling, binding, cover, box. Tick only if the album is perfect.</p><label>Designed by<select id="sdb">${teamOpts(d0.by||mid)}</select></label><label>Final sheets<input id="ss" inputmode="numeric" value="${esc(String(d0.sheets||j.albumSheets||''))}"></label><label>Album size<select id="sm"><option value="">Normal</option><option value="mini"${d0.mini?' selected':''}>Mini</option></select></label><label>Design pay (Rs.)<input id="sa" inputmode="decimal"></label>`)}
   if(k==='shot')f.push(`<p class="sm" style="grid-column:1/-1">Crew pay for this job: ${(j.events||[]).flatMap(e=>(e.crew||[]).filter(c=>c.who&&C.team.find(t=>t.id===c.who&&t.role!=='owner')).map(c=>`${esc(tname(c.who))} ${esc(e.name||'')} ${crewPayLabel(c)}`)).join('; ')||'no paid crew assigned'}. This is added to each person's commission.</p>`);
   if(!(me()&&me().role==='owner'))for(let i=0;i<f.length;i++)f[i]=f[i].replace('<input id="sa" ','<input id="sa" readonly title="Set automatically – only the owner can change it" style="background:#f3f3f3" ');
   G.modal(`<h2>${esc(STEPS[k].l)} · ${esc(jobLabel(j))}</h2><div class="g2">${f.join('')}</div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="stgo">Save</button></div>`);
-  const calc=()=>{const sh=$q('#ss'),a=$q('#sa');if((k==='design'||k==='printing')&&sh&&a)a.value=num(sh.value)*($q('#sm').value==='mini'?r.sheetMini:r.sheet);if(k==='edited'&&a)a.value=$q('#sx').value==='Gold'?r.editGold:r.editSilver};
-  if(k==='design'||k==='edited'||k==='printing'){calc();['#ss','#sm','#sx'].forEach(s=>{const e=$q(s);if(e)e.oninput=e.onchange=calc})}
+  const calc=()=>{const sh=$q('#ss'),a=$q('#sa');if((k==='design'||k==='printing'||k==='qc')&&sh&&a)a.value=num(sh.value)*($q('#sm').value==='mini'?r.sheetMini:r.sheet);if(k==='edited'&&a)a.value=$q('#sx').value==='Gold'?r.editGold:r.editSilver};
+  if(k==='design'||k==='edited'||k==='printing'||k==='qc'){calc();['#ss','#sm','#sx'].forEach(s=>{const e=$q(s);if(e)e.oninput=e.onchange=calc})}
   $q('#stgo').onclick=()=>{
     const st={ts:G.nowISO(),by:mid};const v=s=>{const e=$q(s);return e?e.value.trim():''};
     if(v('#sb'))st.by=v('#sb');if(v('#sl'))st.link=v('#sl');if(v('#sc'))st.count=num(v('#sc'));if(v('#sx'))st.level=v('#sx');if(v('#ss'))st.sheets=num(v('#ss'));if(v('#sm'))st.mini=true;if(v('#sr'))st.ref=v('#sr');if(v('#sk'))st.cost=num(v('#sk'));
     if($q('#sa'))st.amt=num(v('#sa'));
     if(k==='design')delete st.amt;
-    if(k==='printing'){delete st.sheets;delete st.mini;const amt=st.amt;delete st.amt;const d0=(j.steps||{}).design;if(d0){j={...j,steps:{...j.steps,design:{...d0,by:v('#sdb')||d0.by,sheets:num(v('#ss'))||d0.sheets,mini:v('#sm')==='mini'||undefined,amt}}}}}
+    if(k==='printing'||k==='qc'){delete st.sheets;delete st.mini;const amt=st.amt;delete st.amt;const d0=(j.steps||{}).design;if(d0){j={...j,steps:{...j.steps,design:{...d0,by:v('#sdb')||d0.by,sheets:num(v('#ss'))||d0.sheets,mini:v('#sm')==='mini'||undefined,...(k==='qc'?{amt}:{})}}}}}
     let nj={...j,steps:{...(j.steps||{}),[k]:st},log:[...(j.log||[]),{ts:st.ts,by:mid,s:k}]};
     if(k==='backup'||k==='backup2'){st.drive=v('#sd');nj.drives=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,ts:st.ts}]}
     if(allDoneAfter(nj))nj.status='done';
@@ -625,7 +628,7 @@ function earnings(sid){
   const E=[];
   for(const j of C.jobs){if(j.status==='cancelled')continue;
     for(const e of j.events||[])for(const c of e.crew||[])if(c.who===sid&&done(j,'shot')){const a=crewAmt(c)+num(c.transport);if(a)E.push({date:e.date,job:j,desc:`${e.name||'Event'}${c.pay&&c.pay!=='full'?' ('+{half:'half',p30:'30 photos',p100:'100 photos',custom:'custom',none:''}[c.pay]+')':''}${num(c.transport)?' + transport':''}`,amt:a})}
-    for(const k of ['selected','edited','design','vedit','vfinal']){const st=(j.steps||{})[k],pr=(j.steps||{}).printing;if(k==='design'&&!pr)continue;if(st&&st.by===sid&&num(st.amt))E.push({date:G.dkey(k==='design'?pr.ts:st.ts),job:j,desc:(k==='design'?'Album designed · sent to print':STEPS[k].l)+(st.sheets?` ${st.sheets} sheets`:'')+(st.level?' '+st.level:''),amt:num(st.amt)})}}
+    for(const k of ['selected','edited','design','vedit','vfinal']){const st=(j.steps||{})[k],p0=(j.steps||{}).printing,pr=(j.steps||{}).qc||(p0&&G.dkey(p0.ts)<'2026-12-05'?p0:null);if(k==='design'&&!pr)continue;if(st&&st.by===sid&&num(st.amt))E.push({date:G.dkey(k==='design'?pr.ts:st.ts),job:j,desc:(k==='design'?'Album designed · printed & quality checked':STEPS[k].l)+(st.sheets?` ${st.sheets} sheets`:'')+(st.level?' '+st.level:''),amt:num(st.amt)})}}
   for(const p of C.pay[sid]||[])if(p.type==='earn')E.push({date:p.date,pm:p.pm||(p.ts?G.mkey(p.ts):String(p.date).slice(0,7)),desc:p.desc,amt:num(p.amt),manual:p.id,job:p.job?C.jobs.find(j=>j.id===p.job):null,flags:p.flags||[]});
   return E.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 }
@@ -638,7 +641,7 @@ function vPay(){
   const pmOf=e=>e.pm||String(e.date).slice(0,7);const months=[...new Set([...E.map(pmOf),...P.map(p=>String(p.date).slice(0,7))])].sort().reverse();
   return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${restricted()?'My pay':'Commissions'}</h1><span class="sp"></span>${restricted()?'<button class="btn pri" data-ca="earn">+ Add my work</button>':''}${!restricted()?`<select id="pw" aria-label="Person">${people.map(p=>`<option value="${esc(p.id)}"${p.id===sid?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="btn" data-ca="earn">Add work / opening balance</button><button class="btn pri" data-ca="paid">Record payment</button>`:''}</div>
   <div class="tiles"><div class="tile"><span>Earned (all time)</span><b>${rs(earned)}</b></div><div class="tile"><span>Paid</span><b>${rs(paid)}</b></div><div class="tile hot"><span>Balance to pay</span><b>${rs(earned-paid)}</b></div></div>
-  <p class="sm mut">Commission is added automatically when an event is marked done (crew pay) and when selection, editing or album design is ticked (album design pay counts once the album is <b>sent to print</b>). Other work: tap <b>Add my work</b>. <b>Work is paid by the month it is entered</b>: November work entered in December is paid with December's commission. ⚠ marks an amount different from the usual rate or a possible double entry.</p>
+  <p class="sm mut">Commission is added automatically when an event is marked done (crew pay) and when selection, editing or album design is ticked (album design pay counts once the album is <b>back from the printer and quality checked</b>). Other work: tap <b>Add my work</b>. <b>Work is paid by the month it is entered</b>: November work entered in December is paid with December's commission. ⚠ marks an amount different from the usual rate or a possible double entry.</p>
   ${months.map(m=>{const e=E.filter(x=>pmOf(x)===m),p=P.filter(x=>String(x.date).startsWith(m));const ok=(set().payOk||{})[sid+'~'+m];return`<h3>${G.monL(m)} · to pay ${rs(G.sum(e,x=>x.amt))} ${ok?`<span class="pill p-ready">✅ Approved by owner ${G.fmtD(G.dkey(ok.ts))}</span>`:(me()&&me().role==='owner'?`<button class="btn sm pri" data-ca="payok" data-id="${esc(sid)}" data-v="${m}">Approve ${G.monL(m)}</button>`:'<span class="pill">⏳ Waiting owner approval</span>')}<span class="sm mut"> (paid on the 15th of the next month)</span>${p.length?' · paid '+rs(G.sum(p,x=>x.amt)):''}</h3><table class="stack"><tbody>${e.map(x=>`<tr><td class="nw">${G.fmtD(x.date)}</td><td>${x.job?esc(x.job.no)+' ':''}${esc(x.job?x.job.title||x.job.client||'':'')} · ${esc(x.desc)}${x.pm&&String(x.date).slice(0,7)!==x.pm?` <span class="pill">work ${esc(G.monL(String(x.date).slice(0,7)))}, entered late</span>`:''}${(x.flags||[]).map(f=>` <b style="color:var(--red)">⚠ ${esc(f)}</b>`).join('')}</td><td class="r">${rs(x.amt)}</td><td class="r">${x.manual&&!restricted()?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.manual)}">Remove</button>`:''}</td></tr>`).join('')}${p.map(x=>`<tr class="mut"><td class="nw">${G.fmtD(x.date)}</td><td>Paid · ${esc(x.method||'')} ${esc(x.desc||'')}</td><td class="r">− ${rs(x.amt)}</td><td class="r">${!restricted()?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.id)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table>`}).join('')||'<div class="empty">Nothing yet.</div>'}`;
 }
 function payEntry(type){const sid=ui.who;if(type!=='earn')return payEntryOld(type);
@@ -649,14 +652,14 @@ function payEntry(type){const sid=ui.who;if(type!=='earn')return payEntryOld(typ
   <label>Work<select id="ek">${KIND.map(k=>`<option value="${k[0]}">${esc(k[1])}${k[2]?' · '+rs(k[2]):''}</option>`).join('')}</select></label><label id="esl">Sheets<input id="es" inputmode="numeric"></label>
   <label>Date of the work<input id="ed" type="date" value="${today()}"></label><label>Amount (Rs.)<input id="ea" inputmode="decimal"></label>
   <label style="grid-column:1/-1">Description<input id="ex" placeholder="e.g. Puberty 12×28 – 24 sheets · customer name"></label></div>
-  <p class="sm mut">Paid with <b>${G.monL(G.mkey(new Date()))}</b> commission (the month you enter it). Album design pay only counts after the album is sent to print.</p>
+  <p class="sm mut">Paid with <b>${G.monL(G.mkey(new Date()))}</b> commission (the month you enter it). Album design pay only counts after the album is back from the printer and quality checked.</p>
   <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ego">Save</button></div>`);
   const kOf=()=>KIND.find(k=>k[0]===$q('#ek').value),exp=()=>{const k=kOf();return['album','mini','out'].includes(k[0])?num($q('#es').value)*k[2]:k[2]};
   const upd=()=>{const k=kOf();$q('#esl').style.display=['album','mini','out'].includes(k[0])?'':'none';if(!$q('#ea').dataset.t)$q('#ea').value=exp()||''};
   $q('#ek').onchange=upd;$q('#es').oninput=upd;$q('#ea').oninput=()=>{$q('#ea').dataset.t='1'};upd();
   $q('#ego').onclick=()=>{const v=s=>{const e=$q(s);return e?e.value.trim():''};const amt=num(v('#ea'));if(!amt)return G.toast('Enter the amount');const k=kOf(),job=v('#ej');
     if(['album','mini','out'].includes(k[0])&&!num(v('#es')))return G.toast('Enter the number of sheets');
-    if(job&&['album','mini'].includes(k[0])){const j=C.jobs.find(x=>x.id===job);if(j&&!(j.steps||{}).printing)return G.toast('Album pay counts only after the album is sent to print');}
+    if(job&&['album','mini'].includes(k[0])){const j=C.jobs.find(x=>x.id===job);if(j&&!(j.steps||{}).qc)return G.toast('Album pay counts only after the album is back from the printer and quality checked');}
     const flags=[],e1=exp();if(e1&&amt!==e1)flags.push(`${amt<e1?'lower':'higher'} than usual (${rs(e1)})`);
     const same=x=>x.type==='earn'&&((job&&x.job===job&&x.kind===k[0])||(!job&&x.kind===k[0]&&String(x.desc||'').trim().toLowerCase()===v('#ex').toLowerCase()&&v('#ex')));
     if((C.pay[sid]||[]).some(same))flags.push('maybe entered twice');
@@ -714,7 +717,7 @@ function tasksFor(sid){
       const prev=keys.indexOf(k)?keys[keys.indexOf(k)-1]:null;const ready=trk==='video'?!!done(j,'backup'):trk==='photo'?(!!done(j,'backup')||j.kind==='out'):(done(j,'selected')||k!=='design');
       T.push({j,k,due:due||'9999',ready})};
     add('photo',j.kind==='out'?['received','selected']:['notified','selected','edited','pdeliver'].filter(x=>j.album?x!=='pdeliver':true),albumDue(j));
-    if(j.album)add('album',['design','preview','confirmed','printing','albumDone'],albumDue(j));
+    if(j.album)add('album',['design','preview','confirmed','printing','qc','albumDone'],albumDue(j));
     if(j.video)add('video',['vedit','vpreview','vfinal','vdelivered'],videoDue(j));}
   return T.sort((a,b)=>(b.ready-a.ready)||String(a.due).localeCompare(String(b.due)));
 }
