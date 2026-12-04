@@ -215,7 +215,9 @@ const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
 const cartTotal=()=>cartSub()-cartDisc();
 const recipeOf=it=>(it&&it.recipe)||[];
 const matCost=mid=>num((S.cfg.materials||[]).find(m=>m.id===mid)?.cost);
-function unitCost(it){if(!it)return null;if(it.cost!=null&&it.cost!=='')return num(it.cost);const r=recipeOf(it);if(!r.length)return null;if(r.some(u=>!(S.cfg.materials||[]).find(m=>m.id===u.m)?.cost))return null;return sum(r,u=>matCost(u.m)*num(u.q))}
+/* ink per in-house print: Epson L18050, 057 ink Rs 3,200/bottle (Lakdam bills). ~Rs 14,500/month ink + waste tanks ÷ ~35,000 sq in printed ≈ Rs 0.40 per sq in (4×6 ≈ Rs 10). */
+function inkCost(r){const k=num(set().inkPerSqIn??0.4);let t=0;for(const u of r){const m=(S.cfg.materials||[]).find(x=>x.id===u.m);const g=m&&/^Photo paper (\d+)×(\d+)/.exec(m.name);if(g){const a=num(g[1])*num(g[2]);if(a<=247)t+=a*k*num(u.q)}}return Math.round(t*100)/100}
+function unitCost(it){if(!it)return null;if(it.cost!=null&&it.cost!=='')return num(it.cost);const r=recipeOf(it);if(!r.length)return null;if(r.some(u=>!(S.cfg.materials||[]).find(m=>m.id===u.m)?.cost))return null;return sum(r,u=>matCost(u.m)*num(u.q))+inkCost(r)}
 function nextSeq(){const p=set().prefix;return Math.max(num(set().seqFloor&&set().seqFloor[p]),0,...S.orders.filter(o=>o.series===p).map(o=>num(o.seq)))+1}
 function stockOf(mid){
   const mv=S.moves.filter(m=>m.mat===mid).sort((a,b)=>a.ts.localeCompare(b.ts));
