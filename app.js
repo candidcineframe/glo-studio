@@ -266,9 +266,9 @@ const delayText=(o,r)=>lang==='ta'?`*${set().studio}*\nமன்னிக்க�
 const waLink=(phone,t)=>`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(t)}`;
 function sendBtns(o,t,label){
   const b=[];
-  if(o.phone&&!o.noWa)b.push(`<a class="btn ok" href="${esc(waLink(o.phone,t))}" target="_blank" rel="noopener">${esc(label||T('Send bill on WhatsApp'))}</a>`);
-  if(o.phone&&o.noWa)b.push(`<a class="btn" href="${esc('sms:'+digits(o.phone)+'?body='+encodeURIComponent(t.replace(/\*/g,'')))}">Send SMS</a>`);
-  if(o.email)b.push(`<a class="btn" href="${esc('mailto:'+o.email+'?subject='+encodeURIComponent(set().studio+' – '+o.no)+'&body='+encodeURIComponent(t.replace(/\*/g,'')))}">Email</a>`);
+  if(o.phone&&!o.noWa)b.push(`<a class="btn ok" data-sentfor="${esc(o.id)}" href="${esc(waLink(o.phone,t))}" target="_blank" rel="noopener">${esc(label||T('Send bill on WhatsApp'))}</a>`);
+  if(o.phone&&o.noWa)b.push(`<a class="btn" data-sentfor="${esc(o.id)}" href="${esc('sms:'+digits(o.phone)+'?body='+encodeURIComponent(t.replace(/\*/g,'')))}">Send SMS</a>`);
+  if(o.email)b.push(`<a class="btn" data-sentfor="${esc(o.id)}" href="${esc('mailto:'+o.email+'?subject='+encodeURIComponent(set().studio+' – '+o.no)+'&body='+encodeURIComponent(t.replace(/\*/g,'')))}">Email</a>`);
   b.push(`<button class="btn" data-a="copy" data-t="${esc(t)}">${T('Copy text')}</button>`);
   return`<div class="row">${b.join('')}</div>`;
 }
@@ -812,6 +812,7 @@ function bDraw(){const ov=$('#bcat');if(!ov)return;const st=bcatState,L=BORD.fil
   <div class="bgrid">${L.map(b=>{const o=bOut(b.code);return`<div class="btile${o?' bout':''}"><button class="bimg" data-bc="pick" data-v="${b.code}" aria-label="Choose ${b.code}"><img src="${bImg(b.code,'c')}" alt="${b.code} ${esc(b.name)}" loading="lazy">${o?`<span class="bbadge">${T('Out of stock')}</span>`:''}</button>
     <div class="row" style="gap:4px"><b>${b.code}</b><span class="pill">${WLBL[b.w]}</span><span class="sp"></span><button class="lnk sm" data-bc="zoom" data-v="${b.code}" aria-label="Zoom ${b.code}">🔍</button></div><div class="sm mut">${esc(b.name)}</div>
     <button class="lnk sm" data-bc="stock" data-v="${b.code}">${o?'✓ '+T('Back in stock'):'✗ '+T('Mark out of stock')}</button></div>`}).join('')||`<div class="empty">${T('Nothing here.')}</div>`}</div></div>`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-sentfor]');if(!a)return;const o=S.orders.find(x=>x.id===a.dataset.sentfor);if(o&&!o.billSent)put('orders',o.id,{...o,billSent:nowISO(),billSentBy:me?me.id:''})},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bc]');if(!b)return;e.preventDefault();const a=b.dataset.bc,v=b.dataset.v,ov=$('#bcat'),st=bcatState;
   if(a==='close'){ov.hidden=true;return}
   if(a==='w'){st.w=v;bDraw();return}
@@ -1624,7 +1625,7 @@ document.addEventListener('click',e=>{
     walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
     method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
-    newbill:()=>{ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
+    newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
     appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
@@ -1862,6 +1863,7 @@ function tNow(){const d=todayK();
   const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join(''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
   const tot=k=>cards.reduce((n,r)=>n+r[k].length,0);
   return`<h2 style="margin-top:0">GLO Digital · working now</h2><p class="sm mut">Only GLO Digital work. Orders a person only took at the counter do not count as their work – only orders assigned to them (photos, frames, graphic work). Candid Cine Frame team is under Candid Cine Frame → Working now.</p><div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800">${cards.filter(r=>r.here).length}</div><div class="sm mut">in now</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:#b38f00">${tot('now')}</div><div class="sm mut">working on</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:#2f6fa3">${tot('next')}</div><div class="sm mut">up next</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:var(--grn)">${tot('dn')}</div><div class="sm mut">done today</div></div></div>
+  ${isMgr()?(()=>{const T0=S.orders.filter(o=>dkey(o.ts)===d&&o.status!=='cancelled');const ns=T0.filter(o=>!o.billSent&&o.phone&&!o.walkin),wk=T0.filter(o=>o.walkin||!o.phone);return ns.length||wk.length?`<div class="card" style="border-left:5px solid var(--amb);margin-bottom:12px"><h3 style="margin-top:0">🧾 Bills not sent to customer today (${ns.length})</h3>${ns.map(o=>`<div class="sm">${esc(o.no)} · ${rs(o.total)} · by ${esc(sname(o.by))}${o.billSkip?' · reason: '+esc(o.billSkip):''}</div>`).join('')}${wk.length?`<div class="sm mut" style="margin-top:6px">Walk-in / no phone: ${wk.length} order(s), ${rs(sum(wk,o=>o.total))} – ${wk.map(o=>esc(o.no)).join(', ')}</div>`:''}</div>`:''})():''}
   ${orphan.length?`<div class="card" style="border-left:5px solid var(--red);margin-bottom:12px"><h3 style="margin-top:0">⚠️ Open orders with nobody on them (${orphan.length})</h3>${orphan.map(o=>`<div class="sm" style="padding:2px 0">${oTxt(o)}</div>`).join('')}</div>`:''}
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${cards.map(r=>{const warn=r.here&&(r.idle==null||r.idle>60);
     return`<div class="card" style="border-left:5px solid ${r.leave?'#9db3c4':!r.here?'#ccc':warn?'var(--red)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.s.name)}</b><span class="sp"></span>${r.leave?`<span class="pill">Leave${leaveWhy(r.s.id,d)?': '+esc(leaveWhy(r.s.id,d)):''}</span>`:`<span class="pill ${r.here?'p-ready':''}">${AST[r.a.last]}</span>`}</div>
