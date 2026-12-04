@@ -188,7 +188,7 @@ function vNow(){const d=G.todayK(),now=Date.now();
       if(who==='_none')get(who).now.push({s:since==null?-1:since,t:line+' · <span class="mut">'+role+'</span>'+(me()&&me().role!=='owner'?` <button class="btn sm" data-ca="takejob" data-id="${esc(j.id)}" data-k="${role}">I'll take it</button>`:'')});else(since!=null?get(who).now:get(who).next).push(line)}}
   for(const t of(C.todo||[]))if(!t.done)for(const m of team())if(m.name&&String(t.text).toLowerCase().includes(m.name.toLowerCase().split(' ')[0]))get(m.id).next.push('📝 '+esc(String(t.text).slice(0,90)));
   const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.slice(0,12).map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join('')+(L.length>12?`<div class="sm mut" style="padding-left:18px">+${L.length-12} more</div>`:''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
-  const M=team().filter(m=>m.role!=='owner').map(m=>({m,...get(m.id)}));
+  const M=team().filter(m=>m.role!=='owner'&&(mgr()||(me()&&m.id===me().id))).map(m=>({m,...get(m.id)}));
   const tot=k=>M.reduce((n,r)=>n+r[k].length,0);
   const NA=get('_none').now.sort((a,b)=>b.s-a.s);
   return`<h2 style="margin-top:0">Candid Cine Frame · working now</h2><p class="sm mut">Only Candid Cine Frame jobs and team. GLO Digital counter staff are under GLO Digital → Team → Working now.</p>

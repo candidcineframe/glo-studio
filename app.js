@@ -1381,7 +1381,7 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['now','🟢 Working now'],['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],['now','🟢 '+T('Working now')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
   return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,now:tNow,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice})[ui.sub.team]()}`;
 }
@@ -1847,7 +1847,7 @@ function tNow(){const d=todayK();
   const lastAct=sid=>{let m=null;for(const o of S.orders)for(const e of(o.log||[]))if(e.by===sid&&dkey(e.ts)===d&&(!m||e.ts>m))m=e.ts;for(const t of S.tasks)if(t.doneTs&&dkey(t.doneTs)===d&&(t.doneBy===sid)&&(!m||t.doneTs>m))m=t.doneTs;return m};
   const orphan=open.filter(o=>!o.assignee&&!(o.helpers||[]).length).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
   const oTxt=o=>`<b>${esc(o.no)}</b> ${esc((o.lines||[]).map(l=>l.name).join(', ').slice(0,55))}${o.name?' · '+esc(o.name):''}${oLate(o)?' <b style="color:var(--red)">late</b>':''}`;
-  const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
+  const cards=staff().filter(s=>s.role!=='owner'&&(isMgr()||(me&&s.id===me.id))).map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
     const mine=open.filter(o=>o.assignee===s.id||(o.helpers||[]).includes(s.id));
     const tk=S.tasks.filter(t=>t.kind!=='clean'&&t.st!=='done'&&!t.cancelled&&(t.to||[]).includes(s.id));
     const now=[...mine.filter(o=>o.status!=='new').map(oTxt),...tk.filter(t=>t.st==='progress'||t.startTs).map(t=>'📌 '+esc(t.title)+(t.startTs?' · ⏱ '+mins((Date.now()-new Date(t.startTs))/60000):''))];
