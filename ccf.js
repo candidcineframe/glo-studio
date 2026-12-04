@@ -70,7 +70,7 @@ const fmtN=n=>num(n).toLocaleString('en-LK');
 function invEdit(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;if(!canInv()){G.toast('Only the owner (or someone he allows) can change prices');return}
   const m0=money(j)||{total:0,pays:[],extras:[]},p=pkgById(j.pkg);
   const L=[{pkg:true,desc:m0.pkgName||(p?p.name:(j.title||'Package')),qty:1,rate:num(m0.total)||'',disc:num(m0.pkgDisc)||''},...(m0.extras||[]).map(x=>({desc:x.desc||'',qty:x.qty!=null?num(x.qty):1,rate:x.rate!=null?num(x.rate):num(x.amt),disc:num(x.disc)||''}))];
-  const PRE=[['Extra hour',num(set().extraHour)],['Transport',''],['Drone',''],['Extra photographer',''],['Extra videographer',''],['Extra frame',''],['Extra album sheets',num(set().extraSheet)],['Other item','']];
+  const PRE=[['Extra hour',num(set().extraHour)],['Transport',''],['Drone',''],['Extra photographer',''],['Extra videographer',''],['Extra frame',''],['Extra album sheets',num(set().extraSheet)],...(j.kind==='out'?ALBUM_ONLY:[]),['Other item','']];
   const lineT=x=>num(x.qty)*num(x.rate)-num(x.disc);
   const tot=()=>{L.forEach((x,i)=>{const e=$q('#ilt'+i);if(e)e.textContent=rs(lineT(x))});const sub=G.sum(L,lineT),xs=extraSheets(j)*num(set().extraSheet),d=num($q('#ivd').value),t=sub+xs-d;
     $q('#ivt').innerHTML=`Lines ${rs(sub)}${xs?` + ${extraSheets(j)} extra album sheets ${rs(xs)}`:''}${d?` − discount ${rs(d)}`:''} = <b>Total ${rs(t)}</b> · paid ${rs(moneyPaid(m0))} · balance <b>${rs(t-moneyPaid(m0))}</b>`};
@@ -130,6 +130,7 @@ function flags(j){
   if(done(j,'backup')&&!done(j,'backup2')&&j.kind!=='out')f.push(['soon','Only 1 copy']);
   const n=(j.steps||{}).notified;if(n&&!done(j,'selected')&&(Date.now()-new Date(n.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting selection '+Math.floor((Date.now()-new Date(n.ts))/864e5)+' days']);
   const pr=(j.steps||{}).preview;if(pr&&!done(j,'confirmed')&&(Date.now()-new Date(pr.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting confirmation']);
+  const pp=(j.steps||{}).printing;if(pp&&!done(j,'albumDone')){const dd=Math.floor((Date.now()-new Date(pp.ts))/864e5),due=pp.due||addD(G.dkey(pp.ts),num(set().printDays)||14);if(due<t)f.push(['late','Printer late – follow up Austriya'+(pp.ref?' '+pp.ref:'')+' ('+dd+' d)']);else f.push(['wait','At printer '+dd+' d · back by '+G.fmtD(due)])}
   if(j.hold)f.push(['wait','Messages on hold']);
   return f;
 }
@@ -270,7 +271,7 @@ function jobModal(id){
   <div class="row end">${mgr()&&j.status==='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="done">Mark completed</button><button class="btn dang" data-ca="jstatus" data-id="${esc(j.id)}" data-v="cancelled">Cancel job</button>`:''}${G.me()&&G.me().role==='owner'?`<button class="btn dang" data-ca="jdel" data-id="${esc(j.id)}" title="For test or wrong jobs. The number becomes free again.">Delete job</button>`:''}${mgr()&&j.status!=='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="active">Re-open</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
   G.setModalLive(true);ui.open=id;
 }
-function stepInfo(k,st){const b=[];if(st.drive)b.push(driveName(st.drive));if(st.sheets)b.push(st.sheets+' sheets');if(st.level)b.push(st.level);if(st.count)b.push(st.count+' photos');if(st.ref)b.push('ref '+st.ref);if(st.link)b.push(`<a href="${esc(st.link)}" target="_blank" rel="noopener">link</a>`);if(st.amt&&(mgr()||(me()&&st.by===me().id)))b.push(rs(st.amt));return b.length?' · '+b.map(x=>x.startsWith('<a')?x:esc(x)).join(' · '):''}
+function stepInfo(k,st){const b=[];if(st.drive)b.push(driveName(st.drive));if(st.sheets)b.push(st.sheets+' sheets');if(st.level)b.push(st.level);if(st.count)b.push(st.count+' photos');if(st.ref)b.push('ref '+st.ref);if(st.due)b.push('back by '+G.fmtD(st.due));if(st.link)b.push(`<a href="${esc(st.link)}" target="_blank" rel="noopener">link</a>`);if(st.amt&&(mgr()||(me()&&st.by===me().id)))b.push(rs(st.amt));return b.length?' · '+b.map(x=>x.startsWith('<a')?x:esc(x)).join(' · '):''}
 function crewPayLabel(c){const r=set().rates;const L={full:'full event',half:'half event',p30:'30 photos',p100:'100 photos',none:'no pay',custom:'custom'}[c.pay||'full'];return L+(c.pay!=='none'?' '+rs(crewAmt(c)):'')+(num(c.transport)?' + transport '+rs(c.transport):'')}
 function crewAmt(c){const r=set().rates;if(c.pay==='custom')return num(c.amt);if(c.pay==='none')return 0;return num(r[c.pay||'full'])}
 function calLink(j,e){
@@ -288,25 +289,29 @@ const driveName=id=>(C.drives.find(d=>d.id===id)||{}).name||id||'—';
 const driveOpts=sel=>C.drives.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(d=>`<option value="${esc(d.id)}"${sel===d.id?' selected':''}>${esc(d.name)}</option>`).join('');
 const teamOpts=(sel,blank)=>`${blank?'<option value="">—</option>':''}${team().map(t=>`<option value="${esc(t.id)}"${sel===t.id?' selected':''}>${esc(t.name)}${t.role==='freelancer'?' (freelancer)':''}</option>`).join('')}`;
 
+/* Album-only price list (Harishanth, approved by Vasanth 4 Dec 2026). Photo selection included. */
+const ALBUM_ONLY=[['Album 12×28 · 15 sheets + binding',52500],['Album 10×24 · 15 sheets + binding',48000],['Album 8×20 · 15 sheets + binding',40000],['Mini album 5×12 · 15 sheets + binding',15000],['Book album · 20 sheets + binding',50000],['Album box',5000],['Extra page 12×28',2500],['Extra page 10×24',2200],['Extra page 8×20',1800],['Extra page mini 5×12',1000],['Extra page book album',2000]];
 /* ---------- ticking a step ---------- */
 function stepModal(id,k){
-  const j=C.jobs.find(x=>x.id===id);if(!j)return;const r=set().rates,mid=me()?me().id:'';
+  let j=C.jobs.find(x=>x.id===id);if(!j)return;const r=set().rates,mid=me()?me().id:'';
   const f=[];
   if(k==='backup'||k==='backup2'){const ev=(j.events||[])[0]||{};f.push(`<label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+(ev.name||'')+' '+(j.title||'').replace(/^.*?–\s*/,''))}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label>`)}
   if(['notified','preview','vpreview','vdelivered','pdeliver','selected','edited'].includes(k))f.push(`<label style="grid-column:1/-1">${k==='selected'?'Google Drive link of the selected photos (optional)':k==='edited'?'Google Drive link of the edited photos (optional)':'Link for the customer (optional — leave empty if not needed)'}<input id="sl" placeholder="https://"></label>`);
   if(k==='selected')f.push(`<label>Photos selected (optional)<input id="sc" inputmode="numeric"></label><label>Selection done by<select id="sb">${teamOpts(mid,true)}</select></label><label>Selection pay (Rs.)<input id="sa" inputmode="decimal" value="${j.kind==='out'?0:r.selection}"></label>`);
   if(k==='edited')f.push(`<label>Edited by<select id="sb">${teamOpts(mid)}</select></label><label>Editing level<select id="sx"><option>Silver</option><option>Gold</option></select></label><label>Editing pay (Rs.)<input id="sa" inputmode="decimal" value="${r.editSilver}"></label>`);
-  if(k==='design')f.push(`<label>Designed by<select id="sb">${teamOpts(mid)}</select></label><label>Number of sheets<input id="ss" inputmode="numeric" value="${esc(j.albumSheets||'')}"></label><label>Album size<select id="sm"><option value="">Normal (12×28, 10×26…)</option><option value="mini">Mini (8×6 etc.)</option></select></label><label>Design pay (Rs.)<input id="sa" inputmode="decimal"></label><p class="sm mut" style="grid-column:1/-1">The design pay is earned when the album is ticked <b>Sent to print</b>.</p>${j.albumSheets?`<p class="sm mut" style="grid-column:1/-1">Package includes ${j.albumSheets} sheets. Extra sheets are added to the customer's balance at ${rs(set().extraSheet)} each.</p>`:''}`);
+  if(k==='design')f.push(`<label>Designed by<select id="sb">${teamOpts(mid)}</select></label><label>Number of sheets<input id="ss" inputmode="numeric" value="${esc(j.albumSheets||'')}"></label><label>Album size<select id="sm"><option value="">Normal (12×28, 10×26…)</option><option value="mini">Mini (8×6 etc.)</option></select></label><p class="sm mut" style="grid-column:1/-1">Design pay is entered when the album is <b>sent to print</b>, using the final sheet count.</p><p class="sm mut" style="grid-column:1/-1">The design pay is earned when the album is ticked <b>Sent to print</b>.</p>${j.albumSheets?`<p class="sm mut" style="grid-column:1/-1">Package includes ${j.albumSheets} sheets. Extra sheets are added to the customer's balance at ${rs(set().extraSheet)} each.</p>`:''}`);
   if(['vedit','vfinal'].includes(k))f.push(`<label>Done by<select id="sb">${teamOpts(mid)}</select></label>`);
-  if(k==='printing')f.push(`<label>Austriya ref (e.g. G-61180)<input id="sr"></label>${mgr()?'<label>Print cost (Rs.)<input id="sk" inputmode="decimal"></label>':''}`);
+  if(k==='printing'){const d0=(j.steps||{}).design||{};f.push(`<label>Austriya ref (e.g. G-61180)<input id="sr"></label>${mgr()?'<label>Print cost (Rs.)<input id="sk" inputmode="decimal"></label>':''}<label>Expected back from printer<input type="date" id="se" value="${addD(G.todayK(),num(set().printDays)||14)}"></label><label>Designed by<select id="sdb">${teamOpts(d0.by||mid)}</select></label><label>Final sheets<input id="ss" inputmode="numeric" value="${esc(String(d0.sheets||j.albumSheets||''))}"></label><label>Album size<select id="sm"><option value="">Normal</option><option value="mini"${d0.mini?' selected':''}>Mini</option></select></label><label>Design pay (Rs.)<input id="sa" inputmode="decimal"></label>`)}
   if(k==='shot')f.push(`<p class="sm" style="grid-column:1/-1">Crew pay for this job: ${(j.events||[]).flatMap(e=>(e.crew||[]).filter(c=>c.who&&C.team.find(t=>t.id===c.who&&t.role!=='owner')).map(c=>`${esc(tname(c.who))} ${esc(e.name||'')} ${crewPayLabel(c)}`)).join('; ')||'no paid crew assigned'}. This is added to each person's commission.</p>`);
   G.modal(`<h2>${esc(STEPS[k].l)} · ${esc(jobLabel(j))}</h2><div class="g2">${f.join('')}</div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="stgo">Save</button></div>`);
-  const calc=()=>{const sh=$q('#ss'),a=$q('#sa');if(k==='design'&&sh&&a)a.value=num(sh.value)*($q('#sm').value==='mini'?r.sheetMini:r.sheet);if(k==='edited'&&a)a.value=$q('#sx').value==='Gold'?r.editGold:r.editSilver};
-  if(k==='design'||k==='edited'){calc();['#ss','#sm','#sx'].forEach(s=>{const e=$q(s);if(e)e.oninput=e.onchange=calc})}
+  const calc=()=>{const sh=$q('#ss'),a=$q('#sa');if((k==='design'||k==='printing')&&sh&&a)a.value=num(sh.value)*($q('#sm').value==='mini'?r.sheetMini:r.sheet);if(k==='edited'&&a)a.value=$q('#sx').value==='Gold'?r.editGold:r.editSilver};
+  if(k==='design'||k==='edited'||k==='printing'){calc();['#ss','#sm','#sx'].forEach(s=>{const e=$q(s);if(e)e.oninput=e.onchange=calc})}
   $q('#stgo').onclick=()=>{
     const st={ts:G.nowISO(),by:mid};const v=s=>{const e=$q(s);return e?e.value.trim():''};
     if(v('#sb'))st.by=v('#sb');if(v('#sl'))st.link=v('#sl');if(v('#sc'))st.count=num(v('#sc'));if(v('#sx'))st.level=v('#sx');if(v('#ss'))st.sheets=num(v('#ss'));if(v('#sm'))st.mini=true;if(v('#sr'))st.ref=v('#sr');if(v('#sk'))st.cost=num(v('#sk'));
     if($q('#sa'))st.amt=num(v('#sa'));
+    if(k==='design')delete st.amt;
+    if(k==='printing'){st.due=v('#se')||'';delete st.sheets;delete st.mini;const amt=st.amt;delete st.amt;const d0=(j.steps||{}).design;if(d0){j={...j,steps:{...j.steps,design:{...d0,by:v('#sdb')||d0.by,sheets:num(v('#ss'))||d0.sheets,mini:v('#sm')==='mini'||undefined,amt}}}}}
     let nj={...j,steps:{...(j.steps||{}),[k]:st},log:[...(j.log||[]),{ts:st.ts,by:mid,s:k}]};
     if(k==='backup'||k==='backup2'){st.drive=v('#sd');nj.drives=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,ts:st.ts}]}
     if(allDoneAfter(nj))nj.status='done';
