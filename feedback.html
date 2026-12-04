@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GLO Digital – உங்கள் கருத்து / Your feedback</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--gold:#c9a227;--ink:#1a1a1a;--mut:#6b6b6b;--bg:#fbf8f1;--card:#fff;--line:#eadfca;--grn:#1f8a4c}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Noto Sans Tamil","Latha",sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:22px 18px 40px}
+.top{text-align:center;margin-bottom:14px}.top img{height:54px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+h1{font-size:24px;margin:0 0 6px;text-align:center}.en{color:var(--mut);font-size:15px;text-align:center;margin:0 0 16px}
+.stars{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}
+.stars button{font-size:46px;line-height:1;width:58px;height:62px;border:0;background:none;cursor:pointer;color:#d8d2c4;padding:0;touch-action:manipulation}
+.stars button.on{color:var(--gold)}
+.lbl{text-align:center;font-weight:700;min-height:26px;margin-bottom:8px}
+.tags{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.tags button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 8px;font-size:16px;cursor:pointer;line-height:1.25}
+.tags button.on{border-color:var(--gold);background:#fff6dc;font-weight:700}
+.tags small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+textarea{width:100%;min-height:84px;border:2px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:16px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:20px;font-weight:700;cursor:pointer;margin-top:14px;text-align:center;text-decoration:none}
+.pri{background:var(--gold);color:#1a1a1a}.pri:disabled{opacity:.45}
+.g{background:#fff;border:2px solid #4285f4;color:#1a3d8f}
+.gift{background:#eaf7ef;border:2px dashed var(--grn);border-radius:16px;padding:14px;text-align:center;margin:12px 0;font-size:17px}
+.gift b{font-size:24px;color:var(--grn);display:block}
+.mut{color:var(--mut);font-size:14px;text-align:center}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="assets/glo-wordmark.png" alt="GLO Digital" onerror="this.remove()"></div>
+  <div class="card" id="app"><p class="mut">Loading…</p></div>
+</div>
+<script src="config.js"></script>
+<script>
+(()=>{
+const CFG=window.GLO_CONFIG||{};const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const oid=new URLSearchParams(location.search).get('o')||location.hash.slice(1);
+const LBL=['','மிகவும் மோசம் · Very bad','மோசம் · Bad','சரி · OK','நல்லது · Good','மிகச் சிறப்பு · Excellent'];
+const TAGS=[['service','சேவை','Service'],['quality','படத்தின் தரம்','Photo quality'],['price','விலை','Price'],['time','காத்திருப்பு நேரம்','Waiting time'],['staff','ஊழியர் நடத்தை','Staff'],['clean','இடம் / சுத்தம்','Place / cleanliness']];
+let sb,D,stars=0,tags=new Set();
+const fmt=d=>{try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
+function load(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function fail(t){$('#app').innerHTML=`<p style="text-align:center">${esc(t)}</p>`}
+async function boot(){
+  if(!oid||oid.length<8)return fail('இந்த link முழுமையாக இல்லை. WhatsApp-இல் வந்த முழு link-ஐ திறக்கவும். / This link is incomplete.');
+  try{if(!window.supabase)await load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+    sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    const r=await sb.rpc('feedback_open',{p_o:oid});if(r.error||!r.data)return fail('இந்த order கிடைக்கவில்லை. / Order not found.');D=r.data;
+    if(D.done)return thanks(+D.stars,null);draw()}catch(e){fail('இணைப்பில் பிரச்சினை. மீண்டும் முயற்சிக்கவும். / Connection problem, please try again.')}}
+function draw(){
+  const low=stars&&stars<=3;
+  $('#app').innerHTML=`<h1>${D.name?esc(D.name)+', ':''}உங்கள் அனுபவம் எப்படி?</h1><p class="en">How was your visit? · ${esc(D.no||'')}</p>
+  <div class="stars">${[1,2,3,4,5].map(i=>`<button data-s="${i}" class="${i<=stars?'on':''}" aria-label="${i} star">★</button>`).join('')}</div>
+  <div class="lbl">${stars?LBL[stars]:'நட்சத்திரத்தைத் தொடவும் · Tap a star'}</div>
+  <div class="${stars?'':'hide'}">
+   <p class="mut" style="margin:6px 0 0">${low?'எதில் பிரச்சினை? (தேவையானதைத் தொடவும்) · What went wrong?':'எது பிடித்தது? (விரும்பினால்) · What did you like? (optional)'}</p>
+   <div class="tags">${TAGS.map(t=>`<button data-t="${t[0]}" class="${tags.has(t[0])?'on':''}">${t[1]}<small>${t[2]}</small></button>`).join('')}</div>
+   <textarea id="cm" placeholder="ஏதாவது சொல்ல வேண்டுமா? (விரும்பினால்) · Anything to tell us? (optional)"></textarea>
+   <button class="btn pri" id="go">அனுப்பு · Send</button>
+   <p class="mut">நன்றியாக அடுத்த bill-இல் ${D.pct}% தள்ளுபடி (அதிகபட்சம் Rs ${D.cap}). · Thank-you: ${D.pct}% off your next bill (up to Rs ${D.cap}).</p>
+  </div>`;
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=$('#cm');const v=c?c.value:'';stars=+b.dataset.s;draw();if($('#cm'))$('#cm').value=v});
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;tags.has(k)?tags.delete(k):tags.add(k);b.classList.toggle('on')});
+  const go=$('#go');if(go)go.onclick=send}
+async function send(){
+  const go=$('#go');go.disabled=true;go.textContent='…';
+  const cm=($('#cm').value||'').trim();const T=TAGS.filter(t=>tags.has(t[0])).map(t=>t[2]);
+  const r=await sb.rpc('feedback_submit',{p_o:oid,p_stars:stars,p_tags:T,p_comment:cm,p_lang:'ta'});
+  if(r.error){go.disabled=false;go.textContent='அனுப்பு · Send';if(/already/.test(r.error.message))return thanks(stars,null);return alert('அனுப்ப முடியவில்லை, மீண்டும் முயற்சிக்கவும். / Could not send, please try again.')}
+  thanks(stars,r.data,cm)}
+function thanks(s,R,cm){
+  const g=(R&&R.google)||D.google;const text=cm||'';
+  $('#app').innerHTML=`<h1>மிக்க நன்றி! 🙏</h1><p class="en">Thank you for your feedback.</p>
+  ${R?`<div class="gift">🎁 அடுத்த முறை வரும்போது<b>${R.pct}% தள்ளுபடி</b>(அதிகபட்சம் Rs ${R.cap}) · ${fmt(R.until)} வரை<br><small>Show this number at the counter – it is linked to your phone number.</small></div>`:''}
+  ${s&&s<=3?'<p style="text-align:center">உங்கள் பிரச்சினையை சரிசெய்ய நாங்கள் இன்றே உங்களை அழைப்போம். · We will call you today to put it right.</p>':''}
+  ${g?`<p style="text-align:center;margin-top:18px">Google-இலும் உங்கள் கருத்தைப் பகிர முடியுமா? இது மற்றவர்களுக்கு உதவும்.<br><span class="mut">Could you also share it on Google? (optional)</span></p>
+  ${text?'<p class="mut">உங்கள் கருத்து copy செய்யப்பட்டது – Google-இல் paste செய்யுங்கள். · Your words are copied – just paste them.</p>':''}
+  <a class="btn g" id="gg" href="${esc(g)}" target="_blank" rel="noopener">⭐ Google-இல் பகிர் · Share on Google</a>`:''}`;
+  const a=$('#gg');if(a&&text)a.onclick=()=>{try{navigator.clipboard.writeText(text)}catch(e){}}}
+boot();
+})();
+</script>
+</body>
+</html>

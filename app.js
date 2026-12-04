@@ -124,7 +124,7 @@ const Store={mode:'none',db:null,sb:null,session:null,
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
 function applyLocal(coll,id,data){
-  if(coll==='cfg'){S.cfg[id]=id==='settings'?data:(data?data.list||[]:[]);return}
+  if(coll==='cfg'){S.cfg[id]=(id==='settings'||id==='feedback')?data:(data?data.list||[]:[]);return}
   const a=S[coll];if(!a)return;const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
 }
@@ -212,7 +212,9 @@ function defaultDue(c=cart){
 }
 const cartSub=()=>sum(cart.lines,l=>(l.free?0:num(l.price))*l.qty);
 const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
-const cartTotal=()=>cartSub()-cartDisc();
+const vchOf=d=>{const c=S.customers.find(x=>x.id===d);const v=c&&c.voucher;return v&&!v.used&&String(v.until)>=todayK()?v:null};
+const cartVch=()=>{if(!cart.vch)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(cart.vch.cap)||500,Math.round(el*num(cart.vch.pct)/100))};
+const cartTotal=()=>cartSub()-cartDisc()-cartVch();
 const recipeOf=it=>(it&&it.recipe)||[];
 const matCost=mid=>num((S.cfg.materials||[]).find(m=>m.id===mid)?.cost);
 /* ink per in-house print: Epson L18050, 057 ink Rs 3,200/bottle (Lakdam bills). ~Rs 14,500/month ink + waste tanks ÷ ~35,000 sq in printed ≈ Rs 0.40 per sq in (4×6 ≈ Rs 10). */
@@ -244,17 +246,20 @@ function policyFor(o){const p=pol(),k=new Set((o.lines||[]).map(l=>l.kind));cons
 function billText(o){
   const st=set(),b=oBal(o),ta=lang==='ta';
   const L=[`*${st.studio}*`,`${ta?'ஆர்டர் எண்':'Order No'}: *${o.no}*`,fmtDT(o.ts),'',
-   ...(o.lines||[]).map(l=>`• ${l.name}${num(l.qty)>1?' ×'+l.qty:''} — ${l.free?(ta?'இலவசம்':'FREE'):rs(num(l.price)*num(l.qty))}`),
+   ...(o.lines||[]).map(l=>`• ${l.name}${num(l.qty)>1?' ×'+l.qty:''} — ${l.free?(num(l.listPrice)?(ta?'மதிப்பு '+rs(num(l.listPrice)*num(l.qty))+' – இலவசம்':'worth '+rs(num(l.listPrice)*num(l.qty))+' – FREE'):(ta?'இலவசம்':'FREE')):rs(num(l.price)*num(l.qty))}`),
    ...(o.frame&&frameSpec(o.frame)?[`🖼 ${ta?'பிரேம்':'Frame'}: ${frameSpec(o.frame)}`]:[]),
-   ...(o.disc&&o.disc.amt?[`${ta?'தள்ளுபடி':'Discount'} (${o.disc.pct}%): − ${rs(o.disc.amt)}`]:[]),'',
+   ...(o.disc&&o.disc.amt?[`${ta?'தள்ளுபடி':'Discount'} (${o.disc.pct}%): − ${rs(o.disc.amt)}`]:[]),...(o.vch&&o.vch.amt?[`${ta?'கருத்து நன்றி தள்ளுபடி':'Feedback thank-you'} (${o.vch.pct}%): − ${rs(o.vch.amt)}`]:[]),'',
    `*${ta?'மொத்தம்':'Total'}: ${rs(o.total)}*`,...(o.pays||[]).map(p=>`${ta?'செலுத்தியது':'Paid'} (${p.method}): ${rs(p.amt)}`),...(b>0?[`*${ta?'மீதி':'Balance'}: ${rs(b)}*`]:[]),
    ...(o.due&&new Date(o.due)-new Date(o.ts)>3600000?['',`${ta?'தயாராகும் நேரம்':'Ready by'}: *${fmtDT(o.due)}*`]:[]),'',
    ta?'எடுக்க வரும்போது உங்கள் ஆர்டர் எண்ணைக் கூறவும். உங்கள் புகைப்படங்கள் இந்த உரையாடலில் அனுப்பப்படும்.':'Please quote your order number when collecting. Your images will be sent in this chat.'];
   if(o.app&&o.app.via==='whatsapp'&&o.app.token&&Store.mode==='supabase')L.push('',appN(o)>1?`Please fill in the application details here — once for each person (${appN(o)} people):`:'Please fill in your application details here:',formLink(o));
   const p=policyFor(o);if(p)L.push('',p);
+  if(Store.mode==='supabase'&&!o.walkin)L.push('',ta?`⭐ உங்கள் அனுபவம் எப்படி? ஒரு தட்டில் மதிப்பிடுங்கள் – அடுத்த bill-இல் ${fbCfg().pct}% தள்ளுபடி (அதிகபட்சம் Rs ${fbCfg().cap}):`:`⭐ How was your visit? Rate us in one tap – ${fbCfg().pct}% off your next bill (up to Rs ${fbCfg().cap}):`,fbLink(o));
   L.push('',[st.address,st.phones].filter(Boolean).join(' · '));
   return L.join('\n');
 }
+const fbLink=o=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}feedback.html?o=${o.id}`;
+const fbCfg=()=>({pct:10,cap:500,...((S.cfg&&S.cfg.feedback)||{})});
 const formLink=o=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}form.html?t=${o.app.token}&k=${o.app.type}&n=${encodeURIComponent(o.no)}${appN(o)>1?'&p='+appN(o):''}${appMixed(o)?'&ks='+Array.from({length:appN(o)},(_,k)=>appKind(o,k)).join(','):''}`;
 const appN=o=>Math.max(1,num(o.app&&o.app.n)||1);
 const appKind=(o,k)=>((o.app&&o.app.kinds)||[])[k]||(o.app&&o.app.type)||'nic';
@@ -372,7 +377,8 @@ function custHint(){
   const d=digits(cart.phone);if(d.length<9)return'';
   const c=S.customers.find(x=>x.id===d);if(!c)return'New customer';
   const n=S.orders.filter(o=>digits(o.phone)===d).length;
-  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}`;
+  const v=vchOf(d);
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#eaf7ef;border:1px dashed #1f8a4c">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:#1f8a4c">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
 }
 const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
   passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
@@ -447,14 +453,15 @@ function doBill(){
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
-    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,
+    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:c.vch.pct,cap:c.vch.cap,amt:cartVch(),from:c.vch.from}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:c.frame.supplier||'',st:c.frame.supplier==='stock'?'got':'todo',ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext}
   if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
+  {const fl=o.lines.filter(l=>l.kind==='frame');if(fl.length&&o.lines.some(l=>l.kind==='print'||l.kind==='photo'||l.kind==='sitting')&&!o.lines.some(l=>/lamination/i.test(l.name))){for(const f of fl){const g=/(\d+)\s*[×x]\s*(\d+)/.exec(f.name);const a=g?num(g[1])*num(g[2]):0,L=g?Math.max(num(g[1]),num(g[2])):12;if(L>13)continue;o.lines.push({iid:null,name:'Lamination (thermal) – free with frame',price:0,listPrice:a>=80?500:200,free:true,qty:f.qty,kind:'service',cost:Math.round((L+13)*1.016),use:[],auto:true})}}}
   put('orders',id,o);
   if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
-  if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1})}
+  if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1,...(old.voucher?{voucher:o.vch?{...old.voucher,used:true,usedOn:o.no,usedTs:ts}:old.voucher}:{})})}
   ui.done=id;cart=newCart();redrawBill();toast('Billed '+o.no);
 }
 function gotForm(row){
@@ -1627,6 +1634,7 @@ document.addEventListener('click',e=>{
     walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
     method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
+    vchon:()=>{const v=vchOf(digits(cart.phone));if(v){cart.vch={pct:v.pct,cap:v.cap||500,from:v.from};redrawBill()}},vchoff:()=>{cart.vch=null;redrawBill()},
     newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
@@ -1924,7 +1932,7 @@ async function afterAuth(){
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
   const since=d=>new Date(Date.now()-d*864e5).toISOString();
   let firstCfg=true;
-  Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=d.id==='settings'?d:(d.list||[]);
+  Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=(d.id==='settings'||d.id==='feedback')?d:(d.list||[]);
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
