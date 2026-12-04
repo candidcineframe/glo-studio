@@ -1381,9 +1381,9 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],...(isMgr()?[['now','🟢 Working now'],['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,now:tNow,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice})[ui.sub.team]()}`;
 }
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
@@ -1836,6 +1836,34 @@ function bankRefSel(b,g){
   if(cat==='ccfjob'&&window.CCF)return`<select data-bsel="${esc(b.id)}" aria-label="Job"><option value="">Job…</option>${CCF.jobOptions(g.ref)}</select>`;return'';
 }
 /* work by staff */
+/* Working now: per person — working on, next, done today */
+const OPEN_ST=o=>!['ready','delivered','cancelled'].includes(o.status);
+function oLate(o){return o.due&&Date.now()>new Date(o.due)}
+function tNow(){const d=todayK();
+  const open=S.orders.filter(OPEN_ST);
+  const doneToday=sid=>{const L=[];for(const o of S.orders)for(const e of(o.log||[]))if(e.by===sid&&dkey(e.ts)===d&&['ready','delivered'].includes(e.s))L.push({ts:e.ts,t:`${o.no} ${e.s==='ready'?'made ready':'delivered'}`});
+    for(const t of S.tasks)if(t.st==='done'&&t.doneTs&&dkey(t.doneTs)===d&&(t.doneBy===sid||(t.to||[]).includes(sid)))L.push({ts:t.doneTs,t:(t.kind==='clean'?'🧹 ':'📌 ')+(t.title||t.job||'task')});
+    return L.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))};
+  const lastAct=sid=>{let m=null;for(const o of S.orders)for(const e of(o.log||[]))if(e.by===sid&&dkey(e.ts)===d&&(!m||e.ts>m))m=e.ts;for(const t of S.tasks)if(t.doneTs&&dkey(t.doneTs)===d&&(t.doneBy===sid)&&(!m||t.doneTs>m))m=t.doneTs;return m};
+  const orphan=open.filter(o=>!o.assignee&&!(o.helpers||[]).length).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  const oTxt=o=>`<b>${esc(o.no)}</b> ${esc((o.lines||[]).map(l=>l.name).join(', ').slice(0,55))}${o.name?' · '+esc(o.name):''}${oLate(o)?' <b style="color:var(--red)">late</b>':''}`;
+  const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
+    const mine=open.filter(o=>o.assignee===s.id||(o.helpers||[]).includes(s.id));
+    const tk=S.tasks.filter(t=>t.kind!=='clean'&&t.st!=='done'&&!t.cancelled&&(t.to||[]).includes(s.id));
+    const now=[...mine.filter(o=>o.status!=='new').map(oTxt),...tk.filter(t=>t.st==='progress'||t.startTs).map(t=>'📌 '+esc(t.title)+(t.startTs?' · ⏱ '+mins((Date.now()-new Date(t.startTs))/60000):''))];
+    const next=[...mine.filter(o=>o.status==='new').map(oTxt),...tk.filter(t=>!(t.st==='progress'||t.startTs)).map(t=>'📌 '+esc(t.title)+(t.due&&Date.now()>new Date(t.due)?' <b style="color:var(--red)">late</b>':''))];
+    const dn=doneToday(s.id),la=lastAct(s.id),idle=la?Math.round((Date.now()-new Date(la))/60000):null;
+    const here=['in','back','brkback'].includes(a.last);
+    return{s,a,leave,now,next,dn,idle,here}}).sort((x,y)=>(y.here-x.here)||(y.now.length+y.next.length)-(x.now.length+x.next.length));
+  const sec=(ic,tt,L,col)=>`<div style="margin-top:8px"><div class="sm" style="font-weight:700;color:${col}">${ic} ${tt} (${L.length})</div>${L.length?L.map(x=>`<div class="sm" style="padding:2px 0 2px 18px">${x}</div>`).join(''):'<div class="sm mut" style="padding-left:18px">—</div>'}</div>`;
+  const tot=k=>cards.reduce((n,r)=>n+r[k].length,0);
+  return`<div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800">${cards.filter(r=>r.here).length}</div><div class="sm mut">in now</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:#b38f00">${tot('now')}</div><div class="sm mut">working on</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:#2f6fa3">${tot('next')}</div><div class="sm mut">up next</div></div><div class="card" style="flex:1;min-width:120px;text-align:center"><div style="font-size:26px;font-weight:800;color:var(--grn)">${tot('dn')}</div><div class="sm mut">done today</div></div></div>
+  ${orphan.length?`<div class="card" style="border-left:5px solid var(--red);margin-bottom:12px"><h3 style="margin-top:0">⚠️ Open orders with nobody on them (${orphan.length})</h3>${orphan.map(o=>`<div class="sm" style="padding:2px 0">${oTxt(o)}</div>`).join('')}</div>`:''}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">${cards.map(r=>{const warn=r.here&&(r.idle==null||r.idle>60);
+    return`<div class="card" style="border-left:5px solid ${r.leave?'#9db3c4':!r.here?'#ccc':warn?'var(--red)':'var(--grn)'}"><div class="row"><b style="font-size:16px">${esc(r.s.name)}</b><span class="sp"></span>${r.leave?`<span class="pill">Leave${leaveWhy(r.s.id,d)?': '+esc(leaveWhy(r.s.id,d)):''}</span>`:`<span class="pill ${r.here?'p-ready':''}">${AST[r.a.last]}</span>`}</div>
+    ${r.here?`<div class="sm" style="${warn?'color:var(--red);font-weight:700':'color:var(--mut)'}">${r.idle==null?'Nothing recorded in the app today':'Last action '+(r.idle<1?'just now':mins(r.idle)+' ago')}</div>`:''}
+    ${r.leave?'':sec('🟡','Working on',r.now,'#b38f00')+sec('🔵','Up next',r.next,'#2f6fa3')+sec('✅','Done today',r.dn.map(x=>fmtT(x.ts)+' · '+esc(x.t)),'var(--grn)')}</div>`}).join('')}</div>`;
+}
 function tWork(){
   const mode=ui.wmode||'day',d=ui.date||todayK(),m=ui.month;const inR=ts=>mode==='day'?dkey(ts)===d:mkey(ts)===m;
   const St=staff().filter(s=>s.role!=='owner');
