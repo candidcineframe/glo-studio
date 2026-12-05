@@ -126,7 +126,7 @@ function workingHtml(x,m){const r=NR(),P=x.P,L=(a,b,c)=>`<tr><td>${a}</td><td cl
   ${L('Basic',rs(P.basic))}${x.otPay?L('Overtime: '+x.otH+' h × '+rs2(x.otRate),rs(x.otPay)):''}${x.poyaPay?L('Poya worked: '+x.poyaDays+' × '+r.poyaMult+' × day rate '+rs(x.dayBasic),rs(x.poyaPay)):''}
   ${L('Incentive: '+x.paidDays+' full days × '+rs(P.inc)+(x.cancelledDays?' ('+x.cancelledDays+' full days not paid – late rule)':''),rs(x.incEarned))}${L('Gross',rs(x.gross),1)}
   ${x.leaveCut?L('Leave not covered: '+(x.lOk+x.lNo)+' × day rate '+rs(x.dayBasic),'− '+rs(x.leaveCut)):''}
-  ${x.lateFine?L('Late fines (old rule, before '+fmtD(r.lateRuleFrom)+') – from incentive','− '+rs(x.lateFine)):''}${x.lunchFines?L('Lunch over '+r.lunchMax+' min × '+x.longLunch+' ('+x.days.filter(d=>d.longLunch).map(d=>dlab(d.day)+' '+d.longLunch+' min').join(', ')+') – from incentive','− '+rs(x.lunchFines)):''}${x.manual?L('Fines – from incentive','− '+rs(x.manual)):''}${x.mistakes?L('Mistakes – from incentive','− '+rs(x.mistakes)):''}${x.over?L('Fines above the incentive (not taken)','+ '+rs(x.over)):''}
+  ${x.lateFine?L('Late fines (old rule, before '+fmtD(r.lateRuleFrom)+') – from incentive','− '+rs(x.lateFine)):''}${x.manual?L('Fines – from incentive','− '+rs(x.manual)):''}${x.mistakes?L('Mistakes – from incentive','− '+rs(x.mistakes)):''}${x.over?L('Fines above the incentive (not taken)','+ '+rs(x.over)):''}
   ${x.epf8?L('EPF '+r.epfEmp+'% of basic','− '+rs(x.epf8)):''}${x.adv?L('Salary advances','− '+rs(x.adv)):''}${L('NET PAY',rs(x.net),1)}</table>
   <h3 style="margin:12px 0 6px">4. How it is paid</h3><table>${L('Legal payslip (basic, overtime, Poya, EPF)',rs(x.legalNet))}${L('Incentive paid separately (after fines)',rs(x.incPaid))}${x.adv?L('Less advances','− '+rs(x.adv)):''}${L('Total',rs(x.net),1)}</table>
   ${x.epf8?`<p class="sm mut">Company also pays EPF ${r.epfCo}% ${rs(x.epf12)} and ETF ${r.etf}% ${rs(x.etf)} on the basic.</p>`:''}`}
@@ -208,8 +208,6 @@ function rulesCard(){const r=R(),n=NR();const St=staff().filter(s=>s.role!=='own
    <label>New plan starts (month)<input data-pr="planFrom" type="month" value="${esc(n.planFrom)}"></label>
    <label>Weekly late rule starts<input data-pr="lateRuleFrom" type="date" value="${esc(n.lateRuleFrom)}"></label>
    <label>Late days in a week that cancel next week's incentive<input data-pr="lateWeek" inputmode="numeric" value="${n.lateWeek}"></label>
-   <label>Company lunch time (minutes)<input data-pr="lunchMax" inputmode="numeric" value="${n.lunchMax}"></label>
-   <label>Lunch over that time – from incentive (Rs)<input data-pr="lunchFine" inputmode="numeric" value="${n.lunchFine}"></label>
    <label>Normal hours a week (overtime after)<input data-pr="weekHours" inputmode="decimal" value="${n.weekHours}"></label>
    <label>Overtime × / Poya worked ×<span class="row"><input data-pr="otMult" inputmode="decimal" value="${n.otMult}"><input data-pr="poyaMult" inputmode="decimal" value="${n.poyaMult}"></span></label>
    <label>Legal overtime limit a week (h) / casual leave a year<span class="row"><input data-pr="otMax" inputmode="decimal" value="${n.otMax}"><input data-pr="clYear" inputmode="numeric" value="${n.clYear}"></span></label>
@@ -224,7 +222,6 @@ function rulesCard(){const r=R(),n=NR();const St=staff().filter(s=>s.role!=='own
    <li><b>Half day</b>: basic is not cut, no incentive for that day.</li>
    <li><b>Casual leave</b>: ${n.clYear} a year, ticked on the day – basic paid, no incentive. Other leave not covered: day rate cut from basic.</li>
    <li><b>Late</b> before ${fmtD(n.lateRuleFrom)}: old fines (${r.bands.map(b=>'≤'+b[0]+' min Rs '+b[1]).join(', ')}; ${r.freeLate} free days) taken from the incentive. From ${fmtD(n.lateRuleFrom)}: clocking in after the start time is late; ${n.lateWeek} or more late days in a week cancels the next week's incentive.</li>
-   <li><b>Lunch</b> (company rule, from ${fmtD(n.lateRuleFrom)}): ${n.lunchMax} minutes. Lunch-out to back longer than that = Rs ${n.lunchFine} from the incentive for that day. The legal payslip still counts 1 hour lunch.</li>
    <li><b>Fines and mistakes</b> come from the incentive only, never more than the incentive.</li></ol>
   <div class="row end"><button class="btn pri" data-pa="saverules">Save rules</button></div></details>`}
 function saveRules(){const r=R(),o={...r};
