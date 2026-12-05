@@ -68,9 +68,40 @@ function view(){
   if(x)h+=`<div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">${esc(x.s.name)} · ${esc(monL(m))}</h3><span class="sp"></span><span class="sm mut">Tick "OK" to approve a leave, an early finish or a late arrival.</span></div>
     <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th class="r">Fine</th><th>OK</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${K[d.kind][1]||'gry'}">${K[d.kind][0]}</span> <span class="sm mut">${esc(d.note)}${d.late&&d.kind!=='half'?' '+d.late+' min':''}</span></td><td class="r">${d.fine?rs(d.fine):''}</td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&(d.kind!=='work'||d.ok)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td></tr>`).join('')}</tbody></table>
     ${mkList(x)}${x.W.length?`<p class="sm"><b>Mistakes charged:</b> ${x.W.map(w=>esc(matName(w.mat))+' ×'+w.qty+' '+rs(w.charge.amt)).join(', ')}</p>`:''}</div>`;
-  if(own)h+=rulesCard();
+  if(own)h+=rulesCard();if(own||isMgr())h+=lawCard();
   return h;
 }
+/* Sri Lanka labour law reference (checked 5 Dec 2026) – shown to owner and accounts under Salary */
+function lawCard(){const r=R();const row=(a,b,c)=>`<tr><td><b>${a}</b></td><td>${b}</td><td class="sm">${c}</td></tr>`;
+  return`<details class="card" style="margin-top:14px"><summary style="cursor:pointer"><b>📘 Government rules (Sri Lanka) &amp; our salary method</b> <span class="sm mut">checked 5 Dec 2026</span></summary>
+  <p class="sm mut" style="margin-top:8px">Salary has two parts. <b>Basic</b> (basic + fixed allowances) follows the government rules below. <b>Incentive</b> is the company's own part: paid per full working day, and all late fines, mistakes and unapproved-leave cuts come out of the incentive only, so it changes every month.</p>
+  <h3 style="margin:12px 0 6px">1. Basic salary – government rules</h3>
+  <table class="stack"><thead><tr><th>Rule</th><th>What the law says</th><th>Law</th></tr></thead><tbody>
+  ${row('Minimum wage','Rs 30,000 a month / Rs 1,200 a day (from 1 Jan 2026). Our basic must never be lower.','National Minimum Wage of Workers Act (No. 3 of 2016, amended 2025)')}
+  ${row('EPF / ETF','Employee EPF 8% · company EPF 12% · company ETF 3%, on basic + fixed allowances. <b>Not</b> on overtime, incentive or bonus. Pay by the last working day of the next month (late = surcharge).','EPF Act s.47 · ETF Act')}
+  ${row('Working hours','8 hours a day, 45 hours a week, not counting meal breaks. Working day may not span more than 12 hours.','Shop &amp; Office Employees Act s.3')}
+  ${row('Overtime','Every hour over 45 a week: at least 1.5 × hourly rate. Hourly rate = (basic + allowances) ÷ 240. Max 12 overtime hours a week.','Shop &amp; Office Regs 6–9')}
+  ${row('Meal break','½ hour after each 4 hours of work; 1 hour if the day covers 11 am–2 pm.','S&amp;O Act s.9')}
+  ${row('Weekly holidays','1 full day + 1 half day off every week, with full pay (if 28+ hours worked that week). Must be given that week or the next.','S&amp;O Act s.5')}
+  ${row('Casual leave','7 paid days a year – for sickness, personal or urgent matters. First year: 1 day per 2 completed months. Unused days lapse at year end. <b>There is no separate medical leave</b> – sick days come from these 7.','S&amp;O Act s.6(3)–(4)')}
+  ${row('Annual leave','14 paid days a year from the 2nd year (at least 7 in a row if asked). Next year\'s leave for someone who joined this year: Jan–Mar 14 · Apr–Jun 10 · Jul–Sep 7 · Oct–Dec 4.','S&amp;O Act s.6(1)')}
+  ${row('Poya days','Every Full Moon Poya day is a holiday. If someone works on Poya: at least 1.5 × the normal day\'s pay.','S&amp;O Act s.7, 7B')}
+  ${row('Public holidays','Working a declared public holiday needs Labour Commissioner approval; then pay double or give a paid day off before 31 Dec.','S&amp;O Act s.7(2)')}
+  ${row('Fines &amp; deductions','Total fines in a month may not be more than <b>5%</b> of that month\'s pay. All deductions together (except tax/EPF/court) max 60%. Deductions need the employee\'s consent.','S&amp;O Act s.19 · Reg 18')}
+  ${row('Maternity leave','84 working days for a live birth, on top of annual and casual leave.','Shop &amp; Office / Maternity Benefits')}
+  ${row('Leaving the job','Unused annual leave must be paid if it cannot be taken before leaving.','S&amp;O Act s.6(6)–(7)')}
+  </tbody></table>
+  <h3 style="margin:14px 0 6px">2. Incentive – company rules (Salary rules above)</h3>
+  <ul class="sm" style="margin:0;padding-left:18px">
+   <li>Paid per full working day (incentive ÷ ${r.workDays} days).</li>
+   <li>Late counted from ${esc(r.start)} (${esc(r.hStart)} on Sundays &amp; Poya); ${r.freeLate} free late days a month, but a late day straight after another is always fined.</li>
+   <li>Late fines: ${r.bands.map(b=>'up to '+b[0]+' min Rs '+b[1]).join(' · ')}. More than ${r.halfAfter/60} hours late = half day.</li>
+   <li>Leaving early without approval = half day. Unapproved leave loses ${r.unappMult} days' incentive.</li>
+   <li>5 days off a month (Sundays and Poya included), kept for medical or urgent needs.</li>
+   <li>Staying late for customers is recorded and counted for the year-end bonus.</li>
+  </ul>
+  <p class="sm" style="margin-top:10px;padding:8px 10px;border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)"><b>Still to decide:</b> overtime above 45 h a week (about Rs 30,000 a month at today's hours), Poya worked at 1.5×, casual &amp; annual leave tracking, and the 5% cap on fines (November fines for Zambra, Dilukshan and Sagithyan were above 5%). Confirm with the accountant before changing pay.</p>
+  <p class="sm mut">Summary for guidance only – not legal advice. Sources: Shop and Office Employees (Regulation of Employment and Remuneration) Act No. 19 of 1954 and Regulations; EPF Act No. 15 of 1958; National Minimum Wage Act No. 3 of 2016 (amended 2025); epf.lk.</p></details>`}
 function rulesCard(){const r=R();const St=staff().filter(s=>s.role!=='owner'&&s.active!==false);
   return`<details class="card" style="margin-top:14px"><summary style="cursor:pointer"><b>Salary rules</b> <span class="sm mut">(only you can change these)</span></summary>
   <div class="g2" style="margin-top:10px">
