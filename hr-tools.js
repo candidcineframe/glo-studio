@@ -218,13 +218,6 @@ EVERY MONTH
 
 The company also pays for you: EPF 12% {epf12} and ETF 3% {etf}.
 
-EXAMPLE – a month with 29 hours overtime and no Poya work
-   Basic salary                                         {basic}
- + Overtime 29 h × {otRate}                         {exOt}
- = Gross salary                                         {exGross}
- − EPF 8%                                               {epf8}
- = Net salary                                           {exNet}
-
 HOW HOURS ARE COUNTED
 • Each day: clock-in to clock-out, minus 1 hour lunch.
 • Each week runs Monday to Sunday. Hours over 45 in that week are overtime.
