@@ -243,10 +243,12 @@ function legalSheet(m){const r=NR(),rows=calc(m),st=set(),H=sid=>((S.cfg.hr||[])
   <p>Normal hours ${r.weekHours} a week; overtime is hours worked over ${r.weekHours} in a week. EPF and ETF on basic salary. Total EPF to pay: ${rs(T(x=>x.epf8+x.epf12))} · ETF: ${rs(T(x=>x.etf))}.</p>
   <p style="margin-top:36px">Prepared by: ____________________ &nbsp;&nbsp; Checked by: ____________________ &nbsp;&nbsp; Approved (Director): ____________________</p></div>`}
 function slipLegal(x,m){const r=NR(),L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
-  return`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(x.s.name)}</b>${x.s.position?' · '+esc(x.s.position):''}</p><table>
+  return`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(x.s.name)}</b>${x.s.position?' · '+esc(x.s.position):''}</p>
+  <h3 style="margin:8px 0 4px">Attendance</h3><table>${L('Days worked',x.worked)}${L('Full days',x.fullDays)}${x.half?L('Half days / late or left early',x.half):''}${x.lCl?L('Casual leave (paid)',x.lCl):''}${x.lOk+x.lNo?L('No-pay leave',x.lOk+x.lNo):''}${x.poyaDays?L('Poya days worked',x.poyaDays):''}${L('Overtime hours',x.otH||0)}</table>
+  <h3 style="margin:10px 0 4px">Pay</h3><table>
   ${L('Basic salary',rs(x.P.basic))}${x.otPay?L('Overtime '+x.otH+' h × '+rs2(x.otRate)+' ('+r.otMult+' × basic ÷ 240)',rs(x.otPay)):''}${x.poyaPay?L('Poya day worked × '+x.poyaDays+' ('+r.poyaMult+' × day rate)',rs(x.poyaPay)):''}
   ${x.leaveCut?L('Unpaid leave × '+(x.lOk+x.lNo),'− '+rs(x.leaveCut)):''}${L('Incentive',rs(x.incPaid))}${L('Total pay',rs(x.legalGross+x.incPaid),1)}${x.epf8?L('EPF employee '+r.epfEmp+'%','− '+rs(x.epf8)):''}${x.adv?L('Salary advances','− '+rs(x.adv)):''}${L('TAKE-HOME PAY',rs(x.net),1)}</table>
-  ${x.epf8?`<p class="sm">Company contributions: EPF ${r.epfCo}% ${rs(x.epf12)} · ETF ${r.etf}% ${rs(x.etf)}</p>`:''}<p class="sm">Days worked ${x.worked}${x.lCl?' · casual leave '+x.lCl:''}</p><p class="sm" style="margin-top:40px">Received by: ______________________ &nbsp; Date: ____________</p>`}
+  ${x.epf8?`<p class="sm">Company contributions: EPF ${r.epfCo}% ${rs(x.epf12)} · ETF ${r.etf}% ${rs(x.etf)}</p>`:''}<p class="sm" style="margin-top:40px">Received by: ______________________ &nbsp; Date: ____________</p>`}
 function slipHtml(x,m){if(x.v2)return slipLegal(x,m);const L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
   return`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(x.s.name)}</b>${x.s.position?' · '+esc(x.s.position):''}</p><table>
   ${L('Basic salary (with allowances)',rs(x.P.basic))}${x.otPay?L('Overtime '+x.otH+' h × '+rs(Math.round(x.otRate))+' (1.5 × basic ÷ 240)',rs(x.otPay)):''}${x.poyaPay?L('Poya worked × '+x.poyaDays+' (extra ½ day)',rs(x.poyaPay)):''}${x.extraPay?L('Days off worked × '+x.extra,rs(x.extraPay)):''}${x.incShown?L('Incentive',rs(x.incShown)):''}${L('Gross',rs(x.gross),1)}
