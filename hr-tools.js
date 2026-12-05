@@ -15,20 +15,35 @@ appoint:{name:'Appointment letter',body:`{date}
 
 {fullName}
 {address}
+NIC: {nic}
 
 Dear {name},
 
 LETTER OF APPOINTMENT — {position}
 
-We are pleased to appoint you as {position} at {company}, with effect from {joined}.
+We are pleased to appoint you as {position} at {company}, {companyAddress}, with effect from {joined}, on the following terms.
 
-1. Probation: The first six months are a probation period. On satisfactory completion you will receive a letter of confirmation.
-2. Salary: A basic salary of {basic} per month (including allowances), plus a daily incentive of {incentive} for each day worked ({incTotal} for a full month of {workDays} days).
-3. Working hours: {hours}. You are expected to be at work 10 minutes before opening so the studio is ready for customers.
-4. Leave: {leaveDays} days off per month according to the monthly roster agreed in advance.
-5. Attendance is recorded on the studio software. Late arrival, unapproved leave and work mistakes are handled under the staff rules, a copy of which is attached.
-6. EPF and ETF will be paid as required by law.
-7. Either party may end this employment with one month's notice in writing.
+1. Training period: The first six (6) months are a training (probation) period. During this period either party may end the employment with one week's notice. On satisfactory completion you will receive a letter confirming your appointment.
+
+2. Salary: A basic salary of {basic} per month, including fixed allowances, paid monthly not later than the 10th of the following month, with a payslip.
+
+3. EPF and ETF: You will be a member of the Employees' Provident Fund and the Employees' Trust Fund. You contribute 8% of your basic salary to EPF. The company contributes 12% to EPF and 3% to ETF.
+
+4. Working hours: {hours}. A one-hour meal break is given each day and is not counted as working time. Sunday is the weekly holiday.
+
+5. Overtime: Work over 45 hours in a week is overtime, paid at one and a half times the hourly rate (basic salary ÷ 240). Overtime will not exceed 12 hours in a week.
+
+6. Holidays: Full Moon Poya days and public (mercantile) holidays are paid holidays. If you are asked to work on a Poya day you are paid one and a half times the day's wage for that day; on a public holiday, double the day's wage.
+
+7. Leave: Casual leave of 7 days a year (in your first year, 1 day for every 2 completed months of service). Annual leave of 14 days a year from your second year of service, as set by the Shop and Office Employees Act. Leave is planned and approved as set out in the Company Rules Book.
+
+8. Incentive: The company may pay a monthly incentive under the Company Rules Book, based on attendance and performance. The incentive is not part of the basic salary and may be revised by the company.
+
+9. Attendance and conduct: Attendance is recorded on the studio software. Lateness, leave, conduct and discipline are handled under the Company Rules Book, a copy of which you have received and signed.
+
+10. Confidentiality: Customer photographs, personal details and company information are confidential, during and after your employment. They must not be kept on personal phones or shared.
+
+11. Ending employment: After confirmation, either party may end the employment with one month's notice in writing, or one month's basic salary in place of notice. Any annual leave due and not taken will be paid on leaving.
 
 Please sign and return the duplicate copy of this letter to confirm that you accept these terms.
 
@@ -39,7 +54,9 @@ Yours sincerely,
 Director, {company}
 
 
-I accept the above terms.        Signature: ____________________    Date: ____________`},
+I accept the above terms.
+
+Name: {fullName}        Signature: ____________________    Date: ____________`},
 confirm:{name:'Confirmation of employment',body:`{date}
 
 {fullName}
@@ -71,7 +88,7 @@ This letter is to formally record the following:
 
 {details}
 
-This is not acceptable under the staff rules you received. We expect an immediate improvement. If this continues, further disciplinary action will be taken, which may include suspension or termination of employment.
+This is not acceptable under the Company Rules Book you received. We expect an immediate improvement. If this continues, further disciplinary action will be taken, which may include suspension or termination of employment.
 
 Please sign the copy of this letter to confirm you have received it.
 
@@ -83,47 +100,89 @@ Director, {company}
 
 
 Received by: ____________________    Date: ____________`},
-rules:{name:'Staff rules & studio culture',body:`STAFF RULES & STUDIO CULTURE — {company}
+rules:{name:'Company rules book',body:`COMPANY RULES BOOK — {company}
+{companyAddress}
+In force from 6 December 2026. These rules follow the Shop and Office Employees (Regulation of Employment and Remuneration) Act No. 19 of 1954, the EPF Act No. 15 of 1958, the ETF Act No. 46 of 1980 and the National Minimum Wage of Workers Act. Where a law gives you more, the law applies.
 
-OUR CULTURE
+1. OUR CULTURE
 • Every customer is welcomed with a smile and served without delay.
-• We keep the studio clean, tidy and ready before the doors open.
+• The studio is clean, tidy and ready before the doors open.
 • We speak politely to customers and to each other, and we help each other.
-• Customer photos and details are private. They are never shared or kept on personal phones.
-• We tell customers the truth about delivery times, and we inform them early if anything is delayed.
+• We tell customers the truth about delivery times and inform them early of any delay.
 
-WORKING HOURS
-• Normal days: {start} to {end}. Sundays and Poya days: {hStart} to {hEnd}.
-• Be at work by 10 minutes before opening. Work starts at opening time.
-• Clock in and out on the studio software every day, including lunch.
+2. WORKING HOURS
+• Normal hours: Monday to Friday 9.00 am to 6.00 pm and Saturday 9.00 am to 2.00 pm, with a one-hour meal break each day (45 hours a week). Some staff have different hours written in their appointment letter.
+• Sunday is the weekly holiday. The studio may open on Sundays with staff on the roster; that day is given back as a day off in the same or the next week.
+• Be at work 10 minutes before your start time so the studio is ready.
 
-LATE ARRIVAL
-• Up to {freeLate} late days in a month are not fined, but two late days in a row are always fined.
-• After that: {bands}.
-• Arriving more than {halfH} hours late, or leaving early without approval, counts as a half day: half a day's basic and that day's incentive are deducted.
+3. OVERTIME
+• Work over 45 hours in a week is overtime, paid at 1.5 × (basic salary ÷ 240) an hour, shown on your payslip.
+• Overtime is worked as needed for customers, normally until 7.30 pm, and never more than 12 hours in a week.
 
-LEAVE
-• Days off are planned in the monthly roster ({leaveDays} days per month).
-• Approved leave: one day's basic and that day's incentive are deducted.
-• Leave without approval: one day's basic and {unappMult} days' incentive are deducted.
-• Working on a rostered day off is paid as one extra day.
+4. ATTENDANCE
+• Clock in and clock out on the studio software every day, including lunch out and back. Clocking for another person is serious misconduct.
+• Hours worked are counted from clock-in to clock-out, less one hour for lunch.
+• Monthly days off are planned on the roster one month ahead. Changes need the owner's approval.
 
-MISTAKES & DAMAGE
-• Spoiled prints, frames or materials caused by carelessness are charged at cost to the studio, when approved by the management.
-• Fines and mistake charges are deducted only from the incentive. Repeated issues lead to a warning letter.
+5. LATENESS (from 6 December 2026)
+• Clocking in after your start time is late.
+• Three or more late days in one week (Monday to Sunday) means no incentive for the whole of the following week.
+• More than 4 hours late, or leaving early without approval, is a half day: no incentive for that day.
+• Repeated lateness leads to warning letters (section 11).
 
-ADVANCES
-• Salary advances are deducted from the same month's salary.
+6. LEAVE
+• Casual leave: 7 paid days a year for sickness, private business or urgent matters. In the first year: 1 day for every 2 completed months. Unused days end at the end of the year. There is no separate medical leave.
+• Annual leave: 14 paid days a year from the second year of service (in the second year, by the quarter you joined: January–March 14, April–June 10, July–September 7, October–December 4). At least 7 days may be taken together if asked.
+• Planned leave is put on the roster one month ahead and approved by the owner.
+• Sudden illness or emergency: inform the owner by 8.00 am that day. A medical certificate from a registered doctor is needed for sickness of more than one day.
+• Absence without informing by 8.00 am is unauthorised: it is unpaid, cannot be changed to casual leave afterwards, and may lead to a warning. The owner may accept genuine exceptions (sudden illness, accident, natural disaster, transport breakdown or strike) if you inform as soon as you reasonably can.
+• Leave beyond your entitlement is no-pay leave: one day's wage (basic ÷ 25) is deducted for each day.
 
-I have read and understood these rules.
+7. HOLIDAYS
+• Full Moon Poya days are paid holidays. Work on a Poya day is paid 1.5 × the day's wage for that day, on top of the monthly salary.
+• Public (mercantile) holidays — Thai Pongal, Independence Day, the day before the Sinhala and Tamil New Year, New Year Day, May Day, the day after Vesak, the Prophet's Birthday and Christmas — are paid holidays. Work on these days is only with the Labour Commissioner's approval and is paid 2 × the day's wage.
+
+8. SALARY AND EPF / ETF
+• The basic salary in your appointment letter is paid monthly, not later than the 10th of the following month, with a payslip.
+• EPF: you 8%, the company 12%. ETF: the company 3%. All on the basic salary, paid to the funds every month.
+• Salary advances are deducted from the same month's pay.
+• No fine is deducted from the basic salary. By law, any fine may not be more than 5% of the month's wages and needs your written consent.
+
+9. INCENTIVE
+• The company may pay a monthly incentive on top of the salary. It is not part of the basic salary and is paid separately.
+• It is earned for each full working day: in by the start time (or within the lateness rules) and worked to your finish time.
+• No incentive is earned for half days, leave days, days off or weeks lost under the lateness rule.
+• The cost of materials spoiled through carelessness may be recovered from the incentive, with your written agreement.
+• The company may review the incentive at any time.
+
+10. CONDUCT, CUSTOMERS AND CONFIDENTIALITY
+• Customer photographs and details are private. They are never kept on personal phones, copied or shared.
+• Personal phone use only during breaks, away from customers.
+• Company money, stock and equipment are used only for company work. Every sale is billed in the software.
+• No alcohol or drugs at work, and no smoking inside the studio.
+
+11. DISCIPLINE
+• Steps: verbal warning → written warning → final written warning → disciplinary inquiry.
+• Serious misconduct (theft, fraud, violence, sharing customer data, false attendance, working under the influence) may lead to suspension pending a disciplinary inquiry and to dismissal after the inquiry.
+• You will be told what you are charged with and given the chance to explain before any decision.
+
+12. LEAVING THE COMPANY
+• During training: one week's notice. After confirmation: one month's notice in writing, or one month's basic salary in place of notice.
+• Annual leave due and not taken is paid on leaving. Company keys, equipment and files are returned on the last day.
+
+I have received, read and understood these rules.
 
 Name: {fullName}        Signature: ____________________    Date: ____________`}};
 const tpl=k=>({...TPL[k],...((set().letters||{})[k]||{})});
 const LD=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const t12=t=>{const [h,m]=String(t).split(':').map(Number);return (h%12||12)+'.'+String(m||0).padStart(2,'0')+(h<12?' am':' pm')};
+function hoursText(s){const st=s.start||'09:00',en=s.end||'',hm=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
+  if(en&&hm(en)<hm('18:00'))return`Monday to Friday ${t12(st)} to ${t12(en)} and Saturday ${t12(st)} to ${t12(s.satEnd||'13:00')}`;
+  return`Monday to Friday ${t12(st)} to 6.00 pm and Saturday ${t12(st)} to 2.00 pm (45 hours a week)`}
 function fill(t,s,extra){const r=window.PAY&&PAY.rules?PAY.rules():{};const h=hr(s.id),P={basic:num(s.basic)||30000,inc:num(s.incDay)};
   const v={date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),company:set().legal||'GLO DIGITAL (Pvt) Ltd',owner:set().ownerName||'Vasanthan',name:s.name,fullName:h.fullName||s.name,position:h.position||'Staff member',address:h.address||'',nic:h.nic||'',
     joined:h.joined?LD(h.joined):'____________',confirmed:h.confirmed?LD(h.confirmed):'____________',basic:rs(P.basic),incentive:rs(P.inc),incTotal:rs(P.inc*(r.workDays||25)),workDays:r.workDays||25,
-    hours:`${s.start||r.start||'09:00'} to ${s.end||r.end||'19:00'}${s.satEnd?' (Saturdays to '+s.satEnd+')':''}; Sundays and Poya days ${r.hStart||'10:00'} to ${r.hEnd||'18:00'}`,leaveDays:set().leaveLimit||5,
+    hours:hoursText(s),companyAddress:set().address||'',leaveDays:set().leaveLimit||5,
     start:r.start||'09:00',end:r.end||'19:00',hStart:r.hStart||'10:00',hEnd:r.hEnd||'18:00',freeLate:r.freeLate??3,unappMult:r.unappMult||2,halfH:Math.round((r.halfAfter||240)/60),
     bands:(r.bands||[]).map((b,i,a)=>`${i?'up to ':'up to '}${b[0]>=60?b[0]/60+' hour'+(b[0]>60?'s':''):b[0]+' minutes'} late: ${rs(b[1])}`).join('; '),details:'',...(extra||{})};
   return String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m)}
