@@ -25,7 +25,7 @@ We are pleased to appoint you as {position} at {company}, {companyAddress}, with
 
 1. Training period: The first six (6) months are a training (probation) period. During this period either party may end the employment with one week's notice. On satisfactory completion you will receive a letter confirming your appointment.
 
-2. Salary: A basic salary of {basic} per month, including fixed allowances, paid monthly not later than the 10th of the following month, with a payslip.
+2. Salary: A basic salary of {basic} per month, including fixed allowances, paid monthly on the 5th of the following month, with a payslip.
 
 3. EPF and ETF: You will be a member of the Employees' Provident Fund and the Employees' Trust Fund. You contribute 8% of your basic salary to EPF. The company contributes 12% to EPF and 3% to ETF.
 
@@ -143,7 +143,7 @@ In force from 6 December 2026. These rules follow the Shop and Office Employees 
 • Public (mercantile) holidays — Thai Pongal, Independence Day, the day before the Sinhala and Tamil New Year, New Year Day, May Day, the day after Vesak, the Prophet's Birthday and Christmas — are paid holidays. Work on these days is only with the Labour Commissioner's approval and is paid 2 × the day's wage.
 
 8. SALARY AND EPF / ETF
-• The basic salary in your appointment letter is paid monthly, not later than the 10th of the following month, with a payslip.
+• The basic salary in your appointment letter is paid monthly, on the 5th of the following month, with a payslip.
 • EPF: you 8%, the company 12%. ETF: the company 3%. All on the basic salary, paid to the funds every month.
 • Salary advances are deducted from the same month's pay.
 • No fine is deducted from the basic salary. By law, any fine may not be more than 5% of the month's wages and needs your written consent.
