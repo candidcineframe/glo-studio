@@ -1409,8 +1409,9 @@ function tAtt(){
   const d=ui.date||todayK(),isToday=d===todayK(),st=set().startTime;
   const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
     const late=a.first&&fmtHM(a.first.ts)>addMin(st,10);const missing=!a.first&&!leave&&(!isToday||nowHM()>addMin(st,30));
-    const lunchE=a.ev.filter(e=>e.type==='lunch'),backE=a.ev.filter(e=>e.type==='back');
-    const lunchM=lunchE.reduce((m,e,i)=>m+((backE[i]?new Date(backE[i].ts):(isToday&&a.last==='lunch'?new Date():new Date(e.ts)))-new Date(e.ts))/60000,0);
+    /* lunch time: pair each lunch-out with the next back; a second lunch press before coming back is ignored */
+    let lunchM=0,lo=null;for(const e of a.ev.slice().sort((x,y)=>String(x.ts).localeCompare(String(y.ts)))){if(e.type==='lunch'){if(!lo)lo=e.ts}else if(lo&&(e.type==='back'||e.type==='out')){lunchM+=(new Date(e.ts)-new Date(lo))/60000;lo=null}}
+    if(lo&&isToday&&a.last==='lunch')lunchM+=(Date.now()-new Date(lo))/60000;
     const brkM=breakMins(a.ev,isToday);
     const W=[['lunch',T('Lunch out')],['brk',T('Short break')],['out',T('Clock out')]];
     const nxs={null:[['in',T('Clock in')]],in:W,back:W,brkback:W,lunch:[['back',T('Back from lunch')]],brk:[['brkback',T('Back from break')]],out:[]}[a.last]||[];
