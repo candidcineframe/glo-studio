@@ -100,79 +100,238 @@ Director, {company}
 
 
 Received by: ____________________    Date: ____________`},
-rules:{name:'Company rules book',body:`COMPANY RULES BOOK — {company}
-{companyAddress}
-In force from 6 December 2026. These rules follow the Shop and Office Employees (Regulation of Employment and Remuneration) Act No. 19 of 1954, the EPF Act No. 15 of 1958, the ETF Act No. 46 of 1980 and the National Minimum Wage of Workers Act. Where a law gives you more, the law applies.
+rules:{name:'Company rules book',body:`COMPANY RULES BOOK
+{company}, {companyAddress}
+From 6 December 2026
 
-1. OUR CULTURE
-• Every customer is welcomed with a smile and served without delay.
-• The studio is clean, tidy and ready before the doors open.
-• We speak politely to customers and to each other, and we help each other.
-• We tell customers the truth about delivery times and inform them early of any delay.
+Please read these rules. They follow the government labour laws of Sri Lanka (Shop and Office Employees Act, EPF Act, ETF Act). If the law gives you more, the law applies.
+
+1. OUR WAY OF WORKING
+• Greet every customer with a smile and serve them quickly.
+• Keep the studio clean and ready before we open.
+• Be polite to customers and to each other. Help each other.
+• Tell customers the truth about delivery dates. If there is a delay, tell them early.
 
 2. WORKING HOURS
-• Normal hours: Monday to Friday 9.00 am to 6.00 pm and Saturday 9.00 am to 2.00 pm, with a one-hour meal break each day (45 hours a week). Some staff have different hours written in their appointment letter.
-• Sunday is the weekly holiday. The studio may open on Sundays with staff on the roster; that day is given back as a day off in the same or the next week.
-• Be at work 10 minutes before your start time so the studio is ready.
+• Monday to Friday: 9.00 am to 6.00 pm.
+• Saturday: 9.00 am to 2.00 pm.
+• Lunch: 1 hour every day (not counted as work).
+• That is 45 hours a week. Some staff have different hours – see your appointment letter.
+• Sunday is your weekly holiday. If you work on a Sunday, you get another day off that week or the next.
+• Come 10 minutes early so the studio is ready on time.
 
 3. OVERTIME
-• Work over 45 hours in a week is overtime, paid at 1.5 × (basic salary ÷ 240) an hour, shown on your payslip.
-• Overtime is worked as needed for customers, normally until 7.30 pm, and never more than 12 hours in a week.
+• Every hour you work over 45 hours in a week is overtime.
+• Overtime pay = 1.5 × your hourly rate (basic salary ÷ 240).
+• Overtime is normally until 7.30 pm. Never more than 12 hours of overtime in a week.
 
-4. ATTENDANCE
-• Clock in and clock out on the studio software every day, including lunch out and back. Clocking for another person is serious misconduct.
-• Hours worked are counted from clock-in to clock-out, less one hour for lunch.
-• Monthly days off are planned on the roster one month ahead. Changes need the owner's approval.
+4. CLOCKING IN AND OUT
+• Clock in and out on the studio software every day. Also clock lunch out and back.
+• Never clock in or out for someone else. This is serious misconduct.
+• Your hours = clock-in to clock-out, minus 1 hour lunch.
 
-5. LATENESS (from 6 December 2026)
-• Clocking in after your start time is late.
-• Three or more late days in one week (Monday to Sunday) means no incentive for the whole of the following week.
-• More than 4 hours late, or leaving early without approval, is a half day: no incentive for that day.
-• Repeated lateness leads to warning letters (section 11).
+5. COMING LATE
+• If you clock in after your start time, you are late.
+• Late 3 or more days in one week (Monday to Sunday) = no incentive for the next week.
+• More than 4 hours late, or leaving early without permission = half day (no incentive that day).
+• Coming late again and again = warning letter.
 
 6. LEAVE
-• Casual leave: 7 paid days a year for sickness, private business or urgent matters. In the first year: 1 day for every 2 completed months. Unused days end at the end of the year. There is no separate medical leave.
-• Annual leave: 14 paid days a year from the second year of service (in the second year, by the quarter you joined: January–March 14, April–June 10, July–September 7, October–December 4). At least 7 days may be taken together if asked.
-• Planned leave is put on the roster one month ahead and approved by the owner.
-• Sudden illness or emergency: inform the owner by 8.00 am that day. A medical certificate from a registered doctor is needed for sickness of more than one day.
-• Absence without informing by 8.00 am is unauthorised: it is unpaid, cannot be changed to casual leave afterwards, and may lead to a warning. The owner may accept genuine exceptions (sudden illness, accident, natural disaster, transport breakdown or strike) if you inform as soon as you reasonably can.
-• Leave beyond your entitlement is no-pay leave: one day's wage (basic ÷ 25) is deducted for each day.
+Casual leave
+• 7 days a year with full basic salary, for sickness, personal matters or emergencies.
+• First year: 1 day for every 2 months you have completed.
+• Days you do not use are lost at the end of the year.
+• There is no separate medical leave. Sick days come from these 7 days.
+Annual leave
+• 14 days a year with full basic salary, from your second year.
+• In your second year it depends on when you joined: January–March 14 days, April–June 10, July–September 7, October–December 4.
+How to take leave
+• Plan your leave on the roster one month before. The owner must approve it.
+• Sudden sickness or emergency: tell the owner before 8.00 am that day.
+• Sick for more than 1 day: bring a medical certificate from a registered doctor.
+• If you do not inform by 8.00 am, it is "absent without permission": no pay for that day, and you may get a warning.
+• The owner may accept real emergencies (accident, sudden illness, disaster, transport strike) if you inform as soon as you can.
+• Leave over your entitlement is no-pay leave: one day's pay (basic ÷ 25) is cut for each day.
 
 7. HOLIDAYS
-• Full Moon Poya days are paid holidays. Work on a Poya day is paid 1.5 × the day's wage for that day, on top of the monthly salary.
-• Public (mercantile) holidays — Thai Pongal, Independence Day, the day before the Sinhala and Tamil New Year, New Year Day, May Day, the day after Vesak, the Prophet's Birthday and Christmas — are paid holidays. Work on these days is only with the Labour Commissioner's approval and is paid 2 × the day's wage.
+• Poya days are paid holidays. If you work on a Poya day, you get 1.5 × your day's pay extra.
+• Public holidays are paid holidays: Thai Pongal, Independence Day, day before Sinhala & Tamil New Year, New Year Day, May Day, day after Vesak, Prophet's Birthday, Christmas. If you work on one (only with Labour Department approval), you get 2 × your day's pay extra.
 
 8. SALARY AND EPF / ETF
-• The basic salary in your appointment letter is paid monthly, on the 5th of the following month, with a payslip.
-• EPF: you 8%, the company 12%. ETF: the company 3%. All on the basic salary, paid to the funds every month.
-• Salary advances are deducted from the same month's pay.
-• No fine is deducted from the basic salary. By law, any fine may not be more than 5% of the month's wages and needs your written consent.
+• Salary is paid on the 5th of the next month, with a payslip.
+• EPF: 8% of your basic salary is deducted. The company adds 12%.
+• ETF: the company pays 3% of your basic salary.
+• Salary advances are cut from the same month's salary.
+• No fines are cut from your basic salary.
 
 9. INCENTIVE
-• The company may pay a monthly incentive on top of the salary. It is not part of the basic salary and is paid separately.
-• It is earned for each full working day: in by the start time (or within the lateness rules) and worked to your finish time.
-• No incentive is earned for half days, leave days, days off or weeks lost under the lateness rule.
-• The cost of materials spoiled through carelessness may be recovered from the incentive, with your written agreement.
-• The company may review the incentive at any time.
+• The company may pay you a monthly incentive. It is extra – not part of your basic salary – and is paid separately.
+• You earn it for every full working day: on time, and working until your finish time.
+• No incentive for half days, leave days, days off, or a week lost by coming late.
+• If you spoil materials by carelessness, the cost may be taken from your incentive, after you agree in writing.
+• The company can change the incentive at any time.
 
-10. CONDUCT, CUSTOMERS AND CONFIDENTIALITY
-• Customer photographs and details are private. They are never kept on personal phones, copied or shared.
-• Personal phone use only during breaks, away from customers.
-• Company money, stock and equipment are used only for company work. Every sale is billed in the software.
-• No alcohol or drugs at work, and no smoking inside the studio.
+10. GOOD CONDUCT
+• Customer photos and details are private. Never keep them on your phone and never share them.
+• Use your phone only during breaks, away from customers.
+• Bill every sale in the software. Use company money, stock and equipment only for company work.
+• No alcohol or drugs at work. No smoking inside the studio.
 
-11. DISCIPLINE
-• Steps: verbal warning → written warning → final written warning → disciplinary inquiry.
-• Serious misconduct (theft, fraud, violence, sharing customer data, false attendance, working under the influence) may lead to suspension pending a disciplinary inquiry and to dismissal after the inquiry.
-• You will be told what you are charged with and given the chance to explain before any decision.
+11. WARNINGS AND DISCIPLINE
+• Steps: verbal warning → written warning → final written warning → inquiry.
+• Serious misconduct – stealing, cheating, fighting, sharing customer data, false clocking, coming drunk – can mean suspension, an inquiry, and dismissal.
+• Before any decision you will be told the charge in writing and can explain your side.
 
-12. LEAVING THE COMPANY
-• During training: one week's notice. After confirmation: one month's notice in writing, or one month's basic salary in place of notice.
-• Annual leave due and not taken is paid on leaving. Company keys, equipment and files are returned on the last day.
+12. IF YOU STOP COMING TO WORK
+• If you are absent without informing, we will call you and send a letter asking you to come back or explain within 7 days.
+• If you do not reply, a second letter will say you have left the job (vacation of post).
+• Your salary up to your last working day will be paid. Your EPF and ETF are always yours.
+
+13. LEAVING THE JOB
+• During the training period: give one week's notice.
+• After confirmation: give one month's notice in writing (or the company may deduct one month's basic salary in place of notice, as in your appointment letter).
+• Unused annual leave is paid when you leave.
+• Return keys, equipment and files on your last day.
 
 I have received, read and understood these rules.
 
-Name: {fullName}        Signature: ____________________    Date: ____________`}};
+Name: {fullName}        Signature: ____________________    Date: ____________`},
+salary:{name:'How your salary is calculated',body:`HOW YOUR SALARY IS CALCULATED
+{company} — {fullName} ({position})
+
+YOUR RATES
+• Basic salary: {basic} a month (includes fixed allowances)
+• Day rate: basic ÷ 25 = {dayRate}
+• Hourly rate: basic ÷ 240 = {hourRate}
+• Overtime rate: 1.5 × hourly rate = {otRate} an hour
+
+EVERY MONTH
+   Basic salary                                         {basic}
+ + Overtime: hours over 45 in each week × {otRate}
+ + Poya day worked: {poyaPay} for each day
+ + Public holiday worked: {phPay} for each day
+ − No-pay leave: {dayRate} for each day over your leave
+ = GROSS SALARY
+ − EPF 8% of basic                                    {epf8}
+ − Salary advances (if any)
+ = NET SALARY – paid on the 5th of the next month
+
+The company also pays for you: EPF 12% {epf12} and ETF 3% {etf}.
+
+EXAMPLE – a month with 29 hours overtime and no Poya work
+   Basic salary                                         {basic}
+ + Overtime 29 h × {otRate}                         {exOt}
+ = Gross salary                                         {exGross}
+ − EPF 8%                                               {epf8}
+ = Net salary                                           {exNet}
+
+HOW HOURS ARE COUNTED
+• Each day: clock-in to clock-out, minus 1 hour lunch.
+• Each week runs Monday to Sunday. Hours over 45 in that week are overtime.
+
+INCENTIVE
+The monthly incentive (if any) is paid separately, under section 9 of the Company Rules Book.
+
+Received by: {fullName}        Signature: ____________________    Date: ____________`},
+absent:{name:'Absence – report back to work',body:`{date}
+
+BY REGISTERED POST
+
+{fullName}
+{address}
+
+Dear {name},
+
+ABSENCE FROM WORK WITHOUT PERMISSION
+
+Our records show that you have been absent from work without permission and without informing us:
+
+{details}
+
+You are requested to report to work, or to explain your absence in writing, on or before ____________ (7 days from the date of this letter).
+
+If we do not hear from you by that date, we will consider that you have vacated your post.
+
+Yours sincerely,
+
+
+{owner}
+Director, {company}`},
+vacated:{name:'Vacation of post',body:`{date}
+
+BY REGISTERED POST
+
+{fullName}
+{address}
+
+Dear {name},
+
+VACATION OF POST
+
+You have been absent from work without permission since the date below, and you did not reply to our letter dated ____________ asking you to report to work or explain your absence:
+
+{details}
+
+We therefore consider that you have vacated your post as {position} with effect from the first day of absence.
+
+Your salary up to your last working day, and any annual leave due, will be paid to your bank account. Please return all company property (keys, equipment, files). Your EPF and ETF forms will be completed so you can claim your funds.
+
+Yours sincerely,
+
+
+{owner}
+Director, {company}`},
+charge:{name:'Charge sheet (show cause)',body:`{date}
+
+{fullName}
+{position}
+
+Dear {name},
+
+CHARGE SHEET
+
+It is alleged that you have committed the following misconduct:
+
+{details}
+
+This is against the Company Rules Book you received and signed.
+
+You are requested to explain in writing, within 7 days of receiving this letter, why disciplinary action should not be taken against you. A disciplinary inquiry may be held, where you can explain your side and bring a person of your choice from the staff.
+
+Yours sincerely,
+
+
+{owner}
+Director, {company}
+
+
+Received by: ____________________    Date: ____________`},
+dismiss:{name:'Dismissal letter',body:`{date}
+
+{fullName}
+{address}
+
+Dear {name},
+
+TERMINATION OF EMPLOYMENT
+
+Following the charge sheet dated ____________ and the disciplinary inquiry held on ____________, the following charge(s) were found proved:
+
+{details}
+
+Your employment as {position} at {company} is therefore terminated with effect from ____________.
+
+Your salary up to that date and any annual leave due will be paid. Please return all company property. Your EPF and ETF forms will be completed so you can claim your funds.
+
+Yours sincerely,
+
+
+{owner}
+Director, {company}
+
+
+Received by: ____________________    Date: ____________`}};
+const DET={warn:'e.g. Late on 3, 4, 5 and 9 November; spoiled 6 frames on 12 November.',absent:'e.g. Absent from 6 December 2026 to date, without informing.',vacated:'e.g. Absent since 6 December 2026; no reply to our letter.',charge:'e.g. On 10 December 2026 you shared a customer photo on your personal WhatsApp.',dismiss:'e.g. Sharing customer photographs on personal WhatsApp on 10 December 2026.'};
 const tpl=k=>({...TPL[k],...((set().letters||{})[k]||{})});
 const LD=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
 const t12=t=>{const [h,m]=String(t).split(':').map(Number);return (h%12||12)+'.'+String(m||0).padStart(2,'0')+(h<12?' am':' pm')};
@@ -182,11 +341,11 @@ function hoursText(s){const st=s.start||'09:00',en=s.end||'',hm=t=>{const [h,m]=
 function fill(t,s,extra){const r=window.PAY&&PAY.rules?PAY.rules():{};const h=hr(s.id),P={basic:num(s.basic)||30000,inc:num(s.incDay)};
   const v={date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),company:set().legal||'GLO DIGITAL (Pvt) Ltd',owner:set().ownerName||'Vasanthan',name:s.name,fullName:h.fullName||s.name,position:h.position||'Staff member',address:h.address||'',nic:h.nic||'',
     joined:h.joined?LD(h.joined):'____________',confirmed:h.confirmed?LD(h.confirmed):'____________',basic:rs(P.basic),incentive:rs(P.inc),incTotal:rs(P.inc*(r.workDays||25)),workDays:r.workDays||25,
-    hours:hoursText(s),companyAddress:set().address||'',leaveDays:set().leaveLimit||5,
+    hours:hoursText(s),companyAddress:set().address||'',dayRate:rs(P.basic/25),hourRate:'Rs. '+(P.basic/240).toFixed(2),otRate:'Rs. '+(P.basic/240*1.5).toFixed(2),poyaPay:rs(P.basic/25*1.5),phPay:rs(P.basic/25*2),epf8:rs(P.basic*.08),epf12:rs(P.basic*.12),etf:rs(P.basic*.03),exOt:rs(29*P.basic/240*1.5),exGross:rs(P.basic+Math.round(29*P.basic/240*1.5)),exNet:rs(P.basic+Math.round(29*P.basic/240*1.5)-P.basic*.08),leaveDays:set().leaveLimit||5,
     start:r.start||'09:00',end:r.end||'19:00',hStart:r.hStart||'10:00',hEnd:r.hEnd||'18:00',freeLate:r.freeLate??3,unappMult:r.unappMult||2,halfH:Math.round((r.halfAfter||240)/60),
     bands:(r.bands||[]).map((b,i,a)=>`${i?'up to ':'up to '}${b[0]>=60?b[0]/60+' hour'+(b[0]>60?'s':''):b[0]+' minutes'} late: ${rs(b[1])}`).join('; '),details:'',...(extra||{})};
   return String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m)}
-function printLetter(k,sid,extra){const s=staffById(sid);if(!s)return;const t=tpl(k);printDoc(t.name+' – '+s.name,`<div style="white-space:pre-wrap;font-size:11pt;line-height:1.6">${esc(fill(t.body,s,extra))}</div>`);if(window.LOGW)LOGW.add('printed letter',t.name+' · '+s.name)}
+function printLetter(k,sid,extra){const s=staffById(sid);if(!s)return;if(k==='pack'){printDoc('Appointment pack – '+s.name,['appoint','salary','rules'].map((x,i)=>(i?'<div style="page-break-before:always"></div>':'')+`<div style="white-space:pre-wrap;font-size:11pt;line-height:1.6">${esc(fill(tpl(x).body,s))}</div>`).join(''));if(window.LOGW)LOGW.add('printed letter','Appointment pack · '+s.name);return}const t=tpl(k);printDoc(t.name+' – '+s.name,`<div style="white-space:pre-wrap;font-size:11pt;line-height:1.6">${esc(fill(t.body,s,extra))}</div>`);if(window.LOGW)LOGW.add('printed letter',t.name+' · '+s.name)}
 
 /* ---------- staff files screen (Team → Staff files) ---------- */
 function view(){
@@ -199,7 +358,7 @@ function view(){
     h1+=`<div class="card"><div class="row"><h3 style="margin:0">${esc(s.name)}</h3><span class="sp"></span>${miss.length?`<span class="chip c-amb">Missing: ${esc(miss.join(', '))}</span>`:'<span class="chip c-grn">Complete</span>'}</div>
     <div class="g2" style="margin-top:10px">${FIELDS.map(f=>`<label${['address','notes','emergency'].includes(f[0])?' style="grid-column:1/-1"':''}>${f[1]}<input data-hf="${f[0]}" ${f[2]?'type="'+f[2]+'"':''} value="${esc(h[f[0]]||'')}"></label>`).join('')}</div>
     <div class="row end"><button class="btn pri" data-ha="save" data-id="${esc(sel)}">Save staff file</button></div><p class="sm mut">Pay, incentive, hours and EPF are set in Team → Salary → Salary rules.</p></div>`}
-  if(sub==='letters'&&s){h1+=`<div class="att">${Object.keys(TPL).map(k=>`<div class="card"><b>${esc(tpl(k).name)}</b><p class="sm mut">${k==='warn'?'Write what happened below, then print.':k==='rules'?'Give a copy to every staff member to sign.':'Filled in from the staff file and salary rules.'}</p>${k==='warn'?`<textarea id="hwd" rows="4" placeholder="e.g. Late on 3, 4, 5 and 9 November; spoiled 6 frames on 12 November.">${esc(warnText(sel))}</textarea>`:''}<button class="btn pri" data-ha="print" data-v="${k}" data-id="${esc(sel)}">Print for ${esc(s.name)}</button></div>`).join('')}</div>`}
+  if(sub==='letters'&&s){h1+=`<div class="card" style="margin-bottom:10px"><b>Appointment pack</b><p class="sm mut">Appointment letter + how the salary is calculated + Company Rules Book, printed together for ${esc(s.name)} to sign.</p><button class="btn pri" data-ha="print" data-v="pack" data-id="${esc(sel)}">Print appointment pack</button></div><div class="att">${Object.keys(TPL).map(k=>`<div class="card"><b>${esc(tpl(k).name)}</b><p class="sm mut">${DET[k]?'Write the details below, then print.':k==='rules'?'Give a copy to every staff member to sign.':'Filled in from the staff file and salary rules.'}</p>${DET[k]?`<textarea id="hwd-${k}" rows="4" placeholder="${esc(DET[k])}">${k==='warn'?esc(warnText(sel)):''}</textarea>`:''}<button class="btn pri" data-ha="print" data-v="${k}" data-id="${esc(sel)}">Print for ${esc(s.name)}</button></div>`).join('')}</div>`}
   if(sub==='epf')h1+=epfView();
   if(sub==='tpl'&&isOwner()){const k=ui.hrTpl||'appoint',t=tpl(k);h1+=`<div class="card"><div class="row">${Object.keys(TPL).map(x=>`<button class="tab${x===k?' on':''}" data-ha="tpl" data-v="${x}">${esc(tpl(x).name)}</button>`).join('')}</div>
     <p class="sm mut">Words in {curly brackets} are filled in automatically: {name} {fullName} {position} {address} {nic} {joined} {confirmed} {basic} {incentive} {incTotal} {hours} {details} {date} {company} {owner}.</p>
@@ -255,7 +414,7 @@ const acRow=a=>`<tr data-acr><td><input data-k="name" value="${esc(a.name||'')}"
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ha]');if(!b||!me())return;const a=b.dataset.ha,id=b.dataset.id,v=b.dataset.v;
   const A={sel:()=>{ui.hrSel=id;X.render()},tab:()=>{ui.hrTab=v;X.render()},tpl:()=>{ui.hrTpl=v;X.render()},
     save:()=>{const ch={};document.querySelectorAll('[data-hf]').forEach(i=>ch[i.dataset.hf]=i.value.trim());saveHr(id,ch);toast('Staff file saved')},
-    print:()=>printLetter(v,id,v==='warn'?{details:($('#hwd')||{}).value||''}:{}),
+    print:()=>printLetter(v,id,DET[v]?{details:($('#hwd-'+v)||{}).value||''}:{}),
     tplsave:()=>{const L={...(set().letters||{})};L[v]={body:$('#htb').value};saveSet({letters:L});toast('Wording saved')},
     tplreset:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const L={...(set().letters||{})};delete L[v];saveSet({letters:L});X.render()},
     hsave:()=>{const ch={};document.querySelectorAll('[data-hs]').forEach(i=>ch[i.dataset.hs]=i.value.trim());saveSet(ch);toast('Saved')},
