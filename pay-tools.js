@@ -32,7 +32,7 @@ function lateOn(s,day,r){if(onLeave(s.id,day))return false;const a=attState(s.id
 function lunchMins(sid,day){const a=attState(sid,day);let m=0,lo=null;for(const e of (a.ev||[]).slice().sort((x,y)=>String(x.ts).localeCompare(String(y.ts)))){if(e.type==='lunch'){if(!lo)lo=e.ts}else if(lo&&(e.type==='back'||e.type==='out')){m+=(new Date(e.ts)-new Date(lo))/60000;lo=null}}return Math.round(m)}
 function calc(m){return isNew(m)?calcNew(m):calcOld(m)}
 function calcNew(m){const r=NR(),old=calcOld(m),today=todayK();
-  return old.map(o=>{const s=o.s,P={basic:num(s.basic)||30000,inc:num(s.incFull),epf:!!s.epf},dayBasic=P.basic/r.workDays;
+  return old.map(o=>{const s=o.s,P={basic:num(s.basic)||30000,inc:num(s.incFull),epf:!!s.epf||(!!s.epfFrom&&m>=s.epfFrom)},dayBasic=P.basic/r.workDays;
     const days=o.days.map(d=>{const n={...d,full:false,newLate:false};
       if(['work','late','half','extra'].includes(d.kind)){const sat=new Date(d.day+'T12:00').getDay()===6,en=d.hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
         const st=d.hol?hm(r.hStart):hm(s.start||r.start),lateM=Math.max(0,d.in-st),early=d.out!=null&&d.out<en&&d.day!==today;
