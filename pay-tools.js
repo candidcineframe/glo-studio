@@ -16,7 +16,56 @@ const marks=(m,sid)=>((run(m).marks||{})[sid])||{};
 const isHol=(day,r)=>new Date(day+'T12:00').getDay()===0||r.poya.includes(day);
 
 /* ---------- the calculation ---------- */
-function calc(m){
+/* New plan (from payRules.planFrom, Nov 2026): legal basic + overtime (hours over 45 a week) + Poya worked,
+   plus incentive = person's rate × FULL working days. Half days: basic not cut, no incentive.
+   Late fines before lateRuleFrom use the old bands and come out of the incentive;
+   from lateRuleFrom, a Mon–Sun week with lateWeek+ late days cancels the next week's incentive. */
+const NDEF={planFrom:'2026-11',lateRuleFrom:'2026-12-06',lateWeek:3,weekHours:45,otMult:1.5,poyaMult:1.5,otMax:12,clYear:7};
+const NR=()=>({...NDEF,...R()});
+const isNew=m=>m>=NR().planFrom;
+const wkKey=day=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()-((dt.getDay()+6)%7));return dkey(dt)};
+const addDays=(day,n)=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()+n);return dkey(dt)};
+const dlab=day=>new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+function lateOn(s,day,r){if(onLeave(s.id,day))return false;const a=attState(s.id,day);if(!a.first)return false;if((marks(day.slice(0,7),s.id)[day])==='ok')return false;
+  return localMin(a.first.ts)>(isHol(day,r)?hm(r.hStart):hm(s.start||r.start))}
+function calc(m){return isNew(m)?calcNew(m):calcOld(m)}
+function calcNew(m){const r=NR(),old=calcOld(m),today=todayK();
+  return old.map(o=>{const s=o.s,P={basic:num(s.basic)||30000,inc:num(s.incFull),epf:!!s.epf},dayBasic=P.basic/r.workDays;
+    const days=o.days.map(d=>{const n={...d,full:false,newLate:false};
+      if(['work','late','half','extra'].includes(d.kind)){const sat=new Date(d.day+'T12:00').getDay()===6,en=d.hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
+        const st=d.hol?hm(r.hStart):hm(s.start||r.start),lateM=Math.max(0,d.in-st),early=d.out!=null&&d.out<en&&d.day!==today;
+        n.full=d.ok||!(early||lateM>r.halfAfter);n.newLate=!d.ok&&lateM>0&&d.day>=r.lateRuleFrom;n.lateM=lateM;n.early=early}
+      return n});
+    // weeks: hours, overtime, late count, incentive cancelled
+    const W={};const wk=k=>W[k]||(W[k]={k,mins:0,full:0,late:0,cancel:false,lateDays:[]});
+    for(const d of days){if(!['work','late','half','extra'].includes(d.kind))continue;const w=wk(wkKey(d.day));
+      if(d.in!=null&&d.out!=null){let mins=d.out-d.in;if(mins>360)mins-=60;w.mins+=Math.max(0,mins)}
+      if(d.newLate){w.late++;w.lateDays.push(d.day)}}
+    const first=m+'-01',prevWk=wkKey(addDays(wkKey(first),-1));let pl=0;
+    for(let i=0;i<7;i++){const day=addDays(prevWk,i);if(day>=first)break;if(day>=r.lateRuleFrom&&lateOn(s,day,r))pl++}
+    // late days in the part of the first week that falls in the previous month
+    const fwk=wkKey(first);let fwPrev=0;for(let day=fwk;day<first;day=addDays(day,1))if(day>=r.lateRuleFrom&&lateOn(s,day,r))fwPrev++;
+    const keys=Object.keys(W).sort();
+    if(pl>=r.lateWeek&&W[fwk])W[fwk].cancel=true,W[fwk].why='late '+pl+' days in the week before';
+    for(const k of keys){const w=W[k],tot=w.late+(k===fwk?fwPrev:0),nk=addDays(k,7);w.lateTot=tot;if(tot>=r.lateWeek&&W[nk]){W[nk].cancel=true;W[nk].why='late '+tot+' days in the week of '+dlab(k)}}
+    for(const d of days)if(d.full&&W[wkKey(d.day)]&&W[wkKey(d.day)].cancel)d.cancelled=true;
+    const fullDays=days.filter(d=>d.full).length,cancelledDays=days.filter(d=>d.full&&d.cancelled).length,paidDays=fullDays-cancelledDays;
+    const half=days.filter(d=>['work','late','half','extra'].includes(d.kind)&&!d.full).length,worked=days.filter(d=>['work','late','half','extra'].includes(d.kind)).length;
+    const otRate=P.basic/240*r.otMult;let otH=0;for(const k of keys){const w=W[k],raw=Math.max(0,w.mins/60-r.weekHours);w.h=Math.round(w.mins/6)/10;w.ot=Math.round(raw*10)/10;otH+=raw}
+    otH=Math.round(otH*10)/10;const otPay=Math.round(otH*otRate);
+    const poyaDays=days.filter(d=>r.poya.includes(d.day)&&['work','late','half','extra'].includes(d.kind)).length,poyaPay=Math.round(poyaDays*dayBasic*r.poyaMult);
+    const leaveCut=Math.round(dayBasic*(o.lOk+o.lNo));
+    const incEarned=Math.round(P.inc*paidDays);
+    const oldLate=days.filter(d=>d.day<r.lateRuleFrom).reduce((a,d)=>a+(d.fine||0),0);
+    const finesAll=oldLate+o.manual+o.mistakes,fines=Math.min(finesAll,incEarned),over=finesAll-fines;
+    const epf8=P.epf?Math.round(P.basic*r.epfEmp/100):0,epf12=P.epf?Math.round(P.basic*r.epfCo/100):0,etf=P.epf?Math.round(P.basic*r.etf/100):0;
+    const legalGross=P.basic+otPay+poyaPay-leaveCut,legalNet=legalGross-epf8,incPaid=incEarned-fines;
+    const gross=P.basic+otPay+poyaPay+incEarned,ded=leaveCut+fines,net=gross-ded-epf8-o.adv;
+    return{...o,v2:true,P,days,dayBasic,weeks:keys.map(k=>W[k]),fullDays,paidDays,cancelledDays,half,worked,otH,otRate,otPay,poyaDays,poyaPay,leaveCut,basicDed:leaveCut,
+      incRate:P.inc,incEarned,incTotal:incEarned,incShown:incEarned,incLost:0,extraPay:0,lateFine:oldLate,fines,over,epf8,epf12,etf,legalGross,legalNet,incPaid,gross,ded,net,oldNet:o.net,oldGross:o.gross,
+      otOver:keys.map(k=>W[k]).filter(w=>w.ot>r.otMax)}});
+}
+function calcOld(m){
   const r=R(),cur=mkey(new Date()),today=todayK();
   const goLive=S.att.length?S.att.map(a=>dkey(a.ts)).sort()[0]:null;
   return staff().filter(s=>s.role!=='owner'&&s.active!==false).map(s=>{
@@ -63,7 +112,39 @@ function calc(m){
 
 /* ---------- salary screen ---------- */
 const K={work:['In',''],late:['Late','amb'],half:['Half day','red'],leave_ok:['Leave (approved)','gry'],leave_cl:['Casual leave (paid basic)','grn'],leave_no:['Leave (not approved)','red'],extra:['Day off worked','grn'],off:['Day off',''],today:['Today',''],before:['—','']};
-function view(){
+const rs2=n=>'Rs. '+num(n).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* readable working for one person – owner only */
+function workingHtml(x,m){const r=NR(),P=x.P,L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
+  const dc=k=>x.days.filter(d=>d.kind===k).length,offW=x.days.filter(d=>d.kind==='extra').length;
+  return`<h3 style="margin:6px 0">1. Days</h3><table>${L('Days worked',x.worked)}${L('Full working days',x.fullDays)}${x.half?L('Half days (left early or more than '+r.halfAfter/60+' h late) – basic not cut, no incentive',x.half):''}${offW?L('Days off that were worked (counted in the days above)',offW):''}${dc('off')?L('Days off',dc('off')):''}${x.lCl?L('Casual leave (basic paid, no incentive) – '+x.clYear+' of '+r.clYear+' used this year',x.lCl):''}${x.lOk+x.lNo?L('Leave not covered (basic cut)',x.lOk+x.lNo):''}${x.poyaDays?L('Poya worked',x.poyaDays):''}</table>
+  <h3 style="margin:12px 0 6px">2. Hours and overtime (over ${r.weekHours} h a week)</h3><table><thead><tr><th>Week starting</th><th class="r">Hours</th><th class="r">Overtime</th><th>Late days${m+'-31'>=r.lateRuleFrom?' (after '+esc(r.start)+')':''}</th></tr></thead><tbody>${x.weeks.map(w=>`<tr><td>${dlab(w.k)}</td><td class="r">${w.h}</td><td class="r">${w.ot?w.ot+' h':'–'}${w.ot>r.otMax?' <b style="color:var(--red)">over the legal '+r.otMax+' h</b>':''}</td><td>${w.lateTot?w.lateTot+(w.lateTot>=r.lateWeek?' – <b>next week\'s incentive cancelled</b>':''):''}${w.cancel?'<div class="sm" style="color:var(--red)">Incentive cancelled this week ('+esc(w.why)+')</div>':''}</td></tr>`).join('')}</tbody></table>
+  <p class="sm mut">Hours = clock-in to clock-out, minus 1 h lunch on days over 6 h. Overtime rate = ${r.otMult} × ${rs(P.basic)} ÷ 240 = ${rs2(x.otRate)} an hour.</p>
+  <h3 style="margin:12px 0 6px">3. Pay</h3><table>
+  ${L('Basic',rs(P.basic))}${x.otPay?L('Overtime: '+x.otH+' h × '+rs2(x.otRate),rs(x.otPay)):''}${x.poyaPay?L('Poya worked: '+x.poyaDays+' × '+r.poyaMult+' × day rate '+rs(x.dayBasic),rs(x.poyaPay)):''}
+  ${L('Incentive: '+x.paidDays+' full days × '+rs(P.inc)+(x.cancelledDays?' ('+x.cancelledDays+' full days not paid – late rule)':''),rs(x.incEarned))}${L('Gross',rs(x.gross),1)}
+  ${x.leaveCut?L('Leave not covered: '+(x.lOk+x.lNo)+' × day rate '+rs(x.dayBasic),'− '+rs(x.leaveCut)):''}
+  ${x.lateFine?L('Late fines (old rule, before '+fmtD(r.lateRuleFrom)+') – from incentive','− '+rs(x.lateFine)):''}${x.manual?L('Fines – from incentive','− '+rs(x.manual)):''}${x.mistakes?L('Mistakes – from incentive','− '+rs(x.mistakes)):''}${x.over?L('Fines above the incentive (not taken)','+ '+rs(x.over)):''}
+  ${x.epf8?L('EPF '+r.epfEmp+'% of basic','− '+rs(x.epf8)):''}${x.adv?L('Salary advances','− '+rs(x.adv)):''}${L('NET PAY',rs(x.net),1)}</table>
+  <h3 style="margin:12px 0 6px">4. How it is paid</h3><table>${L('Legal payslip (basic, overtime, Poya, EPF)',rs(x.legalNet))}${L('Incentive paid separately (after fines)',rs(x.incPaid))}${x.adv?L('Less advances','− '+rs(x.adv)):''}${L('Total',rs(x.net),1)}</table>
+  ${x.epf8?`<p class="sm mut">Company also pays EPF ${r.epfCo}% ${rs(x.epf12)} and ETF ${r.etf}% ${rs(x.etf)} on the basic.</p>`:''}<p class="sm mut">Old method for the same month: net ${rs(x.oldNet)}.</p>`}
+function viewNew(){const m=ui.month,rows=calc(m),rn=run(m),own=isOwner(),sel=ui.paySel,r=NR();
+  let h=`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span>${own?'<button class="btn" data-pa="import">Upload attendance (Excel)</button>':''}<button class="btn" data-a="adv">Record advance</button><button class="btn" data-a="fine">⚠ Mistake / fine</button><button class="btn" data-pa="printall">Print payslips</button>${own?'<button class="btn" data-pa="printwork">Print working</button>':''}${rn.ts?`<span class="pill p-ready">Saved ${fmtD(rn.ts)}</span>`:''}${own?'<button class="btn pri" data-pa="save">Save payroll</button>':''}</div>`;
+  if(own)h+=`<div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Full days<div class="sm">half</div></th><th class="r">Overtime<div class="sm">hours · pay</div></th><th class="r">Poya</th><th class="r">Basic</th><th class="r">Incentive<div class="sm">per day · earned</div></th><th class="r">Fines<div class="sm">from incentive</div></th><th class="r">Leave cut</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net pay</th><th class="r">Old method</th><th></th></tr></thead><tbody>
+  ${rows.map(x=>`<tr${sel===x.s.id?' class="warn"':''}><td><b>${esc(x.s.name)}</b>${x.otOver.length?'<div class="sm" style="color:var(--red)">⚠ overtime over '+r.otMax+' h in a week</div>':''}${x.over?`<div class="sm" style="color:var(--red)">⚠ fines over the incentive by ${rs(x.over)}</div>`:''}${!x.incRate?'<div class="sm" style="color:var(--red)">No incentive rate set</div>':''}</td><td class="r">${x.fullDays}${x.half?`<div class="sm">${x.half}</div>`:''}</td><td class="r">${x.otH?x.otH+' h · '+rs(x.otPay):''}</td><td class="r">${x.poyaPay?rs(x.poyaPay):''}</td><td class="r">${rs(x.P.basic)}</td><td class="r">${rs(x.incRate)} · ${rs(x.incEarned)}</td><td class="r">${x.fines?'− '+rs(x.fines):''}</td><td class="r">${x.leaveCut?'− '+rs(x.leaveCut):''}</td><td class="r">${x.adv?'− '+rs(x.adv):''}</td><td class="r">${x.epf8?'− '+rs(x.epf8):''}</td><td class="r"><b>${rs(x.net)}</b></td><td class="r sm mut">${rs(x.oldNet)}</td><td class="nw"><button class="lnk" data-pa="sel" data-id="${esc(x.s.id)}">${sel===x.s.id?'Hide':'Working'}</button> · <button class="lnk" data-pa="slip" data-id="${esc(x.s.id)}">Payslip</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td><b>Total</b></td><td colspan="4"></td><td class="r">${rs(sum(rows,x=>x.incEarned))}</td><td class="r">${rs(sum(rows,x=>x.fines))}</td><td colspan="2"></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td><td class="r sm mut">${rs(sum(rows,x=>x.oldNet))}</td><td></td></tr></tfoot></table></div>`;
+  else h+=`<div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Days worked</th><th class="r">Basic</th><th class="r">Overtime</th><th class="r">Poya worked</th><th class="r">Leave cut</th><th class="r">EPF 8%</th><th class="r">Payslip net</th><th></th></tr></thead><tbody>
+  ${rows.map(x=>`<tr${sel===x.s.id?' class="warn"':''}><td><b>${esc(x.s.name)}</b></td><td class="r">${x.worked}</td><td class="r">${rs(x.P.basic)}</td><td class="r">${x.otH?x.otH+' h · '+rs(x.otPay):''}</td><td class="r">${x.poyaPay?rs(x.poyaPay):''}</td><td class="r">${x.leaveCut?'− '+rs(x.leaveCut):''}</td><td class="r">${x.epf8?'− '+rs(x.epf8):''}</td><td class="r"><b>${rs(x.legalNet)}</b></td><td class="nw"><button class="lnk" data-pa="sel" data-id="${esc(x.s.id)}">${sel===x.s.id?'Hide days':'Days'}</button> · <button class="lnk" data-pa="slip" data-id="${esc(x.s.id)}">Payslip</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td><b>Total</b></td><td colspan="5"></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.legalNet))}</b></td><td></td></tr></tfoot></table></div>`;
+  const x=rows.find(q=>q.s.id===sel);
+  if(x){h+=`<div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">${esc(x.s.name)} · ${esc(monL(m))}</h3></div>${own?workingHtml(x,m):''}
+    <h3 style="margin:14px 0 6px">Day by day</h3><p class="sm mut">Tick "OK" to approve a leave, an early finish or a late arrival (counts as a full day). Tick "Casual leave" for a paid leave day.</p>
+    <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th>OK</th><th>Casual leave</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>{const wk=['work','late','half','extra'].includes(d.kind);
+      const st=wk?(d.full?(d.cancelled?['Full day – incentive cancelled','amb']:['Full day','grn']):['Half day','red']):[K[d.kind][0],K[d.kind][1]];
+      return`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':''}${d.kind==='extra'?' <span class="sm mut">day off worked</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${st[1]||'gry'}">${st[0]}</span> <span class="sm mut">${d.lateM?'late '+d.lateM+' min':''}${d.early?' left early':''}${d.ok?' approved':''}${own&&d.fine&&d.day<r.lateRuleFrom?' · old fine '+rs(d.fine):''}</span></td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`}).join('')}</tbody></table>
+    <p class="sm mut">Casual leave used in ${m.slice(0,4)}: <b>${x.clYear} of ${r.clYear}</b>${x.clYear>r.clYear?' <b style="color:var(--red)">– over</b>':''}.</p>${own?mkList(x):''}</div>`}
+  if(own)h+=rulesCard()+lawCard();
+  return h}
+function view(){if(isNew(ui.month))return viewNew();
   const m=ui.month,rows=calc(m),rn=run(m),own=isOwner(),sel=ui.paySel;
   let h=`<div class="row" style="margin-bottom:12px">${monthPick()}<span class="sp"></span>${own?'<button class="btn" data-pa="import">Upload attendance (Excel)</button>':''}<button class="btn" data-a="adv">Record advance</button><button class="btn" data-a="fine">⚠ Mistake / fine</button><button class="btn" data-pa="printall">Print / PDF</button>${rn.ts?`<span class="pill p-ready">Saved ${fmtD(rn.ts)}</span>`:''}<button class="btn pri" data-pa="save">Save payroll</button></div>
   <div class="scroll"><table><thead><tr><th>Staff</th><th class="r">Gross</th><th class="r">Days in</th><th class="r">Leave<div class="sm">ok / not ok</div></th><th class="r">Half days</th><th class="r">Days off worked</th><th class="r">Overtime<div class="sm">hours · pay</div></th><th class="r">Late fines</th><th class="r">Fines &amp; mistakes</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net pay</th><th></th></tr></thead><tbody>
@@ -73,7 +154,7 @@ function view(){
   if(x)h+=`<div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">${esc(x.s.name)} · ${esc(monL(m))}</h3><span class="sp"></span><span class="sm mut">Tick "OK" to approve a leave, an early finish or a late arrival.</span></div>
     <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th class="r">Fine</th><th>OK</th><th>Casual leave</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${K[d.kind][1]||'gry'}">${K[d.kind][0]}</span> <span class="sm mut">${esc(d.note)}${d.late&&d.kind!=='half'?' '+d.late+' min':''}</span></td><td class="r">${d.fine?rs(d.fine):''}</td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&(d.kind!=='work'||d.ok)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`).join('')}</tbody></table><p class="sm mut">Casual leave used in ${m.slice(0,4)}: <b>${x.clYear} of 7</b>${x.clYear>7?' <b style="color:var(--red)">– over the 7 days</b>':''}. A casual-leave day keeps the basic pay; only that day's incentive is lost.</p>
     ${mkList(x)}${x.W.length?`<p class="sm"><b>Mistakes charged:</b> ${x.W.map(w=>esc(matName(w.mat))+' ×'+w.qty+' '+rs(w.charge.amt)).join(', ')}</p>`:''}</div>`;
-  if(own)h+=rulesCard();if(own||isMgr())h+=lawCard();
+  if(own)h+=rulesCard()+lawCard();
   return h;
 }
 /* Sri Lanka labour law reference (checked 5 Dec 2026) – shown to owner and accounts under Salary */
@@ -107,7 +188,7 @@ function lawCard(){const r=R();const row=(a,b,c)=>`<tr><td><b>${a}</b></td><td>$
   </ul>
   <p class="sm" style="margin-top:10px;padding:8px 10px;border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)"><b>How we apply it (from November 2026):</b> the payslip shows Basic, Overtime (hours over 45 a week × 1.5 × basic ÷ 240), Poya worked (extra ½ day) and the Incentive as the balance, so total pay is unchanged. Casual leave: tick it on the day (7 a year) – basic is paid, that day's incentive is not. Hours above 45 a week are shown as overtime. <b>Still to decide:</b> the 5% cap on fines.</p>
   <p class="sm mut">Summary for guidance only – not legal advice. Sources: Shop and Office Employees (Regulation of Employment and Remuneration) Act No. 19 of 1954 and Regulations; EPF Act No. 15 of 1958; National Minimum Wage Act No. 3 of 2016 (amended 2025); epf.lk.</p></details>`}
-function rulesCard(){const r=R();const St=staff().filter(s=>s.role!=='owner'&&s.active!==false);
+function rulesCard(){const r=R(),n=NR();const St=staff().filter(s=>s.role!=='owner'&&s.active!==false);
   return`<details class="card" style="margin-top:14px"><summary style="cursor:pointer"><b>Salary rules</b> <span class="sm mut">(only you can change these)</span></summary>
   <div class="g2" style="margin-top:10px">
    <label>Working days for the day rate<input data-pr="workDays" inputmode="numeric" value="${r.workDays}"></label>
@@ -120,23 +201,46 @@ function rulesCard(){const r=R();const St=staff().filter(s=>s.role!=='owner'&&s.
    <label>EPF staff % / company % / ETF %<span class="row"><input data-pr="epfEmp" inputmode="decimal" value="${r.epfEmp}"><input data-pr="epfCo" inputmode="decimal" value="${r.epfCo}"><input data-pr="etf" inputmode="decimal" value="${r.etf}"></span></label>
    <label style="grid-column:1/-1">Poya days (dates, e.g. 2026-12-23, 2027-01-22)<input data-pr="poya" value="${esc(r.poya.join(', '))}"></label>
   </div>
-  <h3>Pay for each person</h3><table class="stack"><thead><tr><th>Staff</th><th class="r">Basic (with allowances)</th><th class="r">Incentive per day</th><th class="r">Monthly total</th><th>Own hours <span class="sm mut">start · finish · Sat finish</span></th><th>EPF / ETF</th></tr></thead><tbody>${St.map(s=>{const P=pd(s);return`<tr><td>${esc(s.name)}</td><td><input data-ps="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${P.basic}" aria-label="Basic"></td><td><input data-ps="${esc(s.id)}" data-f="incDay" inputmode="decimal" value="${P.inc||''}" aria-label="Incentive per day"></td><td class="r">${rs(P.basic+P.inc*r.workDays)}</td><td class="nw"><input type="time" data-ps="${esc(s.id)}" data-f="start" data-t="1" value="${esc(s.start||'')}" aria-label="Start" style="width:105px"><input type="time" data-ps="${esc(s.id)}" data-f="end" data-t="1" value="${esc(s.end||'')}" aria-label="Finish" style="width:105px"><input type="time" data-ps="${esc(s.id)}" data-f="satEnd" data-t="1" value="${esc(s.satEnd||'')}" aria-label="Saturday finish" style="width:105px"></td><td><input type="checkbox" data-ps="${esc(s.id)}" data-f="epf" ${P.epf?'checked':''} aria-label="EPF"></td></tr>`}).join('')}</tbody></table>
-  <p class="sm mut">Leave a person's own hours empty to use the shop hours. A leave day costs basic ÷ ${r.workDays} plus that day's incentive (${r.unappMult} days' incentive if not approved). Fines and mistakes never go beyond the month's incentive; anything over is flagged for a warning letter.</p>
+  <h3>New plan</h3><div class="g2">
+   <label>New plan starts (month)<input data-pr="planFrom" type="month" value="${esc(n.planFrom)}"></label>
+   <label>Weekly late rule starts<input data-pr="lateRuleFrom" type="date" value="${esc(n.lateRuleFrom)}"></label>
+   <label>Late days in a week that cancel next week's incentive<input data-pr="lateWeek" inputmode="numeric" value="${n.lateWeek}"></label>
+   <label>Normal hours a week (overtime after)<input data-pr="weekHours" inputmode="decimal" value="${n.weekHours}"></label>
+   <label>Overtime × / Poya worked ×<span class="row"><input data-pr="otMult" inputmode="decimal" value="${n.otMult}"><input data-pr="poyaMult" inputmode="decimal" value="${n.poyaMult}"></span></label>
+   <label>Legal overtime limit a week (h) / casual leave a year<span class="row"><input data-pr="otMax" inputmode="decimal" value="${n.otMax}"><input data-pr="clYear" inputmode="numeric" value="${n.clYear}"></span></label>
+  </div>
+  <h3>Pay for each person</h3><table class="stack"><thead><tr><th>Staff</th><th class="r">Basic (with allowances)</th><th class="r">Incentive per full working day</th><th class="r">Normal month<div class="sm">basic + 24 days</div></th><th>Own hours <span class="sm mut">start · finish · Sat finish</span></th><th>EPF / ETF</th></tr></thead><tbody>${St.map(s=>{const P=pd(s);return`<tr><td>${esc(s.name)}</td><td><input data-ps="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${P.basic}" aria-label="Basic"></td><td><input data-ps="${esc(s.id)}" data-f="incFull" inputmode="decimal" value="${num(s.incFull)||''}" aria-label="Incentive per full working day"></td><td class="r">${rs(P.basic+num(s.incFull)*24)}</td><td class="nw"><input type="time" data-ps="${esc(s.id)}" data-f="start" data-t="1" value="${esc(s.start||'')}" aria-label="Start" style="width:105px"><input type="time" data-ps="${esc(s.id)}" data-f="end" data-t="1" value="${esc(s.end||'')}" aria-label="Finish" style="width:105px"><input type="time" data-ps="${esc(s.id)}" data-f="satEnd" data-t="1" value="${esc(s.satEnd||'')}" aria-label="Saturday finish" style="width:105px"></td><td><input type="checkbox" data-ps="${esc(s.id)}" data-f="epf" ${P.epf?'checked':''} aria-label="EPF"></td></tr>`}).join('')}</tbody></table>
+  <p class="sm mut">Leave a person's own hours empty to use the shop hours. Only you can see this page and the incentive. Payslips show basic, overtime, Poya and EPF only.</p>
+  <h3>The rules in plain words</h3><ol class="sm" style="padding-left:18px">
+   <li><b>Basic</b> is the legal salary. EPF ${r.epfEmp}% (staff) and ${r.epfCo}% + ETF ${r.etf}% (company) are on the basic only, for people ticked EPF.</li>
+   <li><b>Overtime</b>: hours over ${n.weekHours} in a Mon–Sun week, at ${n.otMult} × basic ÷ 240. Hours = clock-in to clock-out, minus 1 hour lunch on days over 6 hours. More than ${n.otMax} h in a week is flagged.</li>
+   <li><b>Poya worked</b>: ${n.poyaMult} × the day rate (basic ÷ ${r.workDays}).</li>
+   <li><b>Incentive</b>: each person's rate × full working days. A full day = stayed to their finish time and not more than ${r.halfAfter/60} h late (or ticked OK). Saturday finish time is used on Saturdays (Anusha's agreed half day counts as full).</li>
+   <li><b>Half day</b>: basic is not cut, no incentive for that day.</li>
+   <li><b>Casual leave</b>: ${n.clYear} a year, ticked on the day – basic paid, no incentive. Other leave not covered: day rate cut from basic.</li>
+   <li><b>Late</b> before ${fmtD(n.lateRuleFrom)}: old fines (${r.bands.map(b=>'≤'+b[0]+' min Rs '+b[1]).join(', ')}; ${r.freeLate} free days) taken from the incentive. From ${fmtD(n.lateRuleFrom)}: clocking in after the start time is late; ${n.lateWeek} or more late days in a week cancels the next week's incentive.</li>
+   <li><b>Fines and mistakes</b> come from the incentive only, never more than the incentive.</li>
+   <li><b>Old method</b> net is shown beside each person to compare.</li></ol>
   <div class="row end"><button class="btn pri" data-pa="saverules">Save rules</button></div></details>`}
 function saveRules(){const r=R(),o={...r};
   document.querySelectorAll('[data-pr]').forEach(i=>{const k=i.dataset.pr,v=i.value.trim();
     if(k==='bands')o.bands=v.split(',').map(x=>x.split(':').map(num)).filter(x=>x.length===2&&x[0]>0).sort((a,b)=>a[0]-b[0]);
     else if(k==='poya')o.poya=(v.match(/\d{4}-\d{2}-\d{2}/g)||[]);
-    else if(['start','end','hStart','hEnd'].includes(k))o[k]=v;else o[k]=num(v)});
+    else if(['start','end','hStart','hEnd','planFrom','lateRuleFrom'].includes(k))o[k]=v;else o[k]=num(v)});
   if(!o.bands.length)o.bands=RDEF.bands;saveSet({payRules:o});
   const list=(S.cfg.staff||[]).map(s=>{const L=[...document.querySelectorAll(`[data-ps="${s.id}"]`)];if(!L.length)return s;const n={...s};for(const i of L){const f=i.dataset.f;n[f]=i.type==='checkbox'?i.checked:i.dataset.t?i.value:num(i.value)}return n});
   put('cfg','staff',{list});toast('Salary rules saved')}
-function savePay(){const m=ui.month,rows={};for(const x of calc(m))rows[x.s.id]={basic:x.P.basic,inc:x.incTotal,incShown:x.incShown,otH:x.otH,otPay:x.otPay,poyaPay:x.poyaPay,leaveCl:x.lCl,gross:x.gross,leaveOk:x.lOk,leaveNo:x.lNo,half:x.half,extra:x.extra,lateFine:x.lateFine,fines:x.fines,mistakes:x.mistakes,over:x.over,unpaid:x.unpaid,ded:x.ded,adv:x.adv,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf,late:x.late};
+function savePay(){const m=ui.month,rows={};if(isNew(m)){if(!isOwner())return;for(const x of calc(m))rows[x.s.id]={v2:1,basic:x.P.basic,incRate:x.incRate,fullDays:x.fullDays,paidDays:x.paidDays,half:x.half,worked:x.worked,otH:x.otH,otPay:x.otPay,poyaPay:x.poyaPay,leaveCl:x.lCl,leaveCut:x.leaveCut,inc:x.incEarned,fines:x.fines,lateFine:x.lateFine,mistakes:x.mistakes,over:x.over,adv:x.adv,epf8:x.epf8,epf12:x.epf12,etf:x.etf,gross:x.gross,legalNet:x.legalNet,incPaid:x.incPaid,net:x.net,oldNet:x.oldNet};put('payroll',m,{...run(m),rows,ts:nowISO(),by:me().id});return toast('Payroll saved')}for(const x of calc(m))rows[x.s.id]={basic:x.P.basic,inc:x.incTotal,incShown:x.incShown,otH:x.otH,otPay:x.otPay,poyaPay:x.poyaPay,leaveCl:x.lCl,gross:x.gross,leaveOk:x.lOk,leaveNo:x.lNo,half:x.half,extra:x.extra,lateFine:x.lateFine,fines:x.fines,mistakes:x.mistakes,over:x.over,unpaid:x.unpaid,ded:x.ded,adv:x.adv,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf,late:x.late};
   put('payroll',m,{...run(m),rows,ts:nowISO(),by:me().id});toast('Payroll saved')}
 function setOk(sid,day,on,val){const m=day.slice(0,7),r=run(m),mk={...(r.marks||{})},p={...(mk[sid]||{})};if(on)p[day]=val||'ok';else delete p[day];mk[sid]=p;put('payroll',m,{...r,marks:mk})}
 function mkList(x){const L=x.F.slice().sort((a,b)=>String(a.ts||a.date).localeCompare(String(b.ts||b.date))),lates=x.days.filter(d=>d.late>0);if(!L.length&&!lates.length)return'';const nw=L.filter(f=>f.warn).length;
   return`<h3 style="margin-top:14px">Mistakes, warnings &amp; late arrivals this month</h3>${nw?`<p><b>⚠ ${nw} warning${nw>1?'s':''} this month.</b></p>`:''}<table><thead><tr><th>Date &amp; time</th><th>What happened</th><th></th></tr></thead><tbody>${L.map(f=>`<tr><td class="nw">${f.ts?fmtDT(f.ts):fmtD(f.date)}</td><td>${esc(f.reason||'')}${num(f.amt)>0?' · fine '+rs(f.amt):''}</td><td>${f.warn?'<b>⚠ WARNING</b>':''}</td></tr>`).join('')}${lates.map(d=>`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}</td><td>Late by ${d.late} min${d.fine?' · fine '+rs(d.fine):''}</td><td></td></tr>`).join('')}</tbody></table>`}
-function slipHtml(x,m){const L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
+function slipLegal(x,m){const r=NR(),L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
+  return`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(x.s.name)}</b>${x.s.position?' · '+esc(x.s.position):''}</p><table>
+  ${L('Basic salary',rs(x.P.basic))}${x.otPay?L('Overtime '+x.otH+' h × '+rs2(x.otRate)+' ('+r.otMult+' × basic ÷ 240)',rs(x.otPay)):''}${x.poyaPay?L('Poya day worked × '+x.poyaDays+' ('+r.poyaMult+' × day rate)',rs(x.poyaPay)):''}
+  ${x.leaveCut?L('Unpaid leave × '+(x.lOk+x.lNo),'− '+rs(x.leaveCut)):''}${L('Gross',rs(x.legalGross),1)}${x.epf8?L('EPF employee '+r.epfEmp+'%','− '+rs(x.epf8)):''}${L('NET PAY',rs(x.legalNet),1)}</table>
+  ${x.epf8?`<p class="sm">Company contributions: EPF ${r.epfCo}% ${rs(x.epf12)} · ETF ${r.etf}% ${rs(x.etf)}</p>`:''}<p class="sm">Days worked ${x.worked}${x.lCl?' · casual leave '+x.lCl:''}</p><p class="sm" style="margin-top:40px">Received by: ______________________ &nbsp; Date: ____________</p>`}
+function slipHtml(x,m){if(x.v2)return slipLegal(x,m);const L=(a,b,c)=>`<tr><td>${a}</td><td class="r">${c?'<b>':''}${b}${c?'</b>':''}</td></tr>`;
   return`<h2>PAYSLIP — ${esc(monL(m))}</h2><p><b>${esc(x.s.name)}</b>${x.s.position?' · '+esc(x.s.position):''}</p><table>
   ${L('Basic salary (with allowances)',rs(x.P.basic))}${x.otPay?L('Overtime '+x.otH+' h × '+rs(Math.round(x.otRate))+' (1.5 × basic ÷ 240)',rs(x.otPay)):''}${x.poyaPay?L('Poya worked × '+x.poyaDays+' (extra ½ day)',rs(x.poyaPay)):''}${x.extraPay?L('Days off worked × '+x.extra,rs(x.extraPay)):''}${x.incShown?L('Incentive',rs(x.incShown)):''}${L('Gross',rs(x.gross),1)}
   ${x.lCl?L('Casual leave × '+x.lCl+' (basic paid; incentive for the day)','− '+rs(Math.round(x.lCl*x.P.inc))):''}${x.lOk?L('Leave (approved) × '+x.lOk,'− '+rs(Math.round(x.lOk*(x.dayBasic+x.P.inc)))):''}${x.lNo?L('Leave (not approved) × '+x.lNo,'− '+rs(Math.round(x.lNo*(x.dayBasic+x.P.inc*R().unappMult)))):''}${x.half?L('Half days × '+x.half,'− '+rs(Math.round(x.half*(x.dayBasic/2+x.P.inc)))):''}
@@ -251,7 +355,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!
   const A={
     sel:()=>{ui.paySel=ui.paySel===id?null:id;X.render()},
     slip:()=>{const m=ui.month,x=calc(m).find(r=>r.s.id===id);if(x)printDoc(`Payslip ${x.s.name} ${monL(m)}`,slipHtml(x,m))},
-    printall:()=>{const m=ui.month,rows=calc(m);printDoc('Salaries '+m,`<h2>Salaries — ${esc(monL(m))}</h2><table><thead><tr><th>Staff</th><th class="r">Gross</th><th class="r">Days</th><th class="r">Leave ok/not</th><th class="r">Half</th><th class="r">Late fines</th><th class="r">Fines+mistakes</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.gross)}</td><td class="r">${x.worked}</td><td class="r">${x.lOk}/${x.lNo}</td><td class="r">${x.half}</td><td class="r">${rs(x.lateFine)}</td><td class="r">${rs(x.manual+x.mistakes)}</td><td class="r">${rs(x.adv)}</td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.gross))}</td><td colspan="7"></td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td></tr></tbody></table>`+rows.map(x=>'<div style="page-break-before:always"></div>'+slipHtml(x,m)).join(''))},
+    printwork:()=>{if(!isOwner())return;const m=ui.month,rows=calc(m);printDoc('Salary working '+m,`<h2>Salary working — ${esc(monL(m))}</h2><p class="sm">Owner only. Not for staff.</p>`+rows.map((x,i)=>(i?'<div style="page-break-before:always"></div>':'')+'<h2>'+esc(x.s.name)+'</h2>'+workingHtml(x,m)).join(''))},
+    printall:()=>{const m=ui.month,rows=calc(m);if(isNew(m))return printDoc('Payslips '+m,rows.map((x,i)=>(i?'<div style="page-break-before:always"></div>':'')+slipLegal(x,m)).join(''));printDoc('Salaries '+m,`<h2>Salaries — ${esc(monL(m))}</h2><table><thead><tr><th>Staff</th><th class="r">Gross</th><th class="r">Days</th><th class="r">Leave ok/not</th><th class="r">Half</th><th class="r">Late fines</th><th class="r">Fines+mistakes</th><th class="r">Advances</th><th class="r">EPF 8%</th><th class="r">Net</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.s.name)}</td><td class="r">${rs(x.gross)}</td><td class="r">${x.worked}</td><td class="r">${x.lOk}/${x.lNo}</td><td class="r">${x.half}</td><td class="r">${rs(x.lateFine)}</td><td class="r">${rs(x.manual+x.mistakes)}</td><td class="r">${rs(x.adv)}</td><td class="r">${rs(x.epf8)}</td><td class="r"><b>${rs(x.net)}</b></td></tr>`).join('')}<tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.gross))}</td><td colspan="7"></td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td></tr></tbody></table>`+rows.map(x=>'<div style="page-break-before:always"></div>'+slipHtml(x,m)).join(''))},
     save:savePay,saverules:saveRules,
     import:()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=()=>i.files[0]&&importFile(i.files[0]);i.click()},
     impsave:impSave,
