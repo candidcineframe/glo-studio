@@ -20,7 +20,7 @@ const isHol=(day,r)=>new Date(day+'T12:00').getDay()===0||r.poya.includes(day);
    plus incentive = person's rate × FULL working days. Half days: basic not cut, no incentive.
    Late fines before lateRuleFrom use the old bands and come out of the incentive;
    from lateRuleFrom, a Mon–Sun week with lateWeek+ late days cancels the next week's incentive. */
-const NDEF={planFrom:'2026-11',lateRuleFrom:'2026-12-06',lateWeek:3,weekHours:45,otMult:1.5,poyaMult:1.5,otMax:12,clYear:7};
+const NDEF={planFrom:'2026-11',lateRuleFrom:'2026-12-06',lateWeek:3,weekHours:45,otMult:1.5,poyaMult:1.5,otMax:12,clYear:7,lunchMax:30,lunchFine:200};
 const NR=()=>({...NDEF,...R()});
 const isNew=m=>m>=NR().planFrom;
 const wkKey=day=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()-((dt.getDay()+6)%7));return dkey(dt)};
@@ -28,13 +28,15 @@ const addDays=(day,n)=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()+
 const dlab=day=>new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 function lateOn(s,day,r){if(onLeave(s.id,day))return false;const a=attState(s.id,day);if(!a.first)return false;if((marks(day.slice(0,7),s.id)[day])==='ok')return false;
   return localMin(a.first.ts)>(isHol(day,r)?hm(r.hStart):hm(s.start||r.start))}
+/* company lunch rule (from lateRuleFrom): lunch-out to back over lunchMax minutes = lunchFine from the incentive. Legal side keeps 1 h. */
+function lunchMins(sid,day){const a=attState(sid,day);let m=0,lo=null;for(const e of (a.ev||[]).slice().sort((x,y)=>String(x.ts).localeCompare(String(y.ts)))){if(e.type==='lunch'){if(!lo)lo=e.ts}else if(lo&&(e.type==='back'||e.type==='out')){m+=(new Date(e.ts)-new Date(lo))/60000;lo=null}}return Math.round(m)}
 function calc(m){return isNew(m)?calcNew(m):calcOld(m)}
 function calcNew(m){const r=NR(),old=calcOld(m),today=todayK();
   return old.map(o=>{const s=o.s,P={basic:num(s.basic)||30000,inc:num(s.incFull),epf:!!s.epf},dayBasic=P.basic/r.workDays;
     const days=o.days.map(d=>{const n={...d,full:false,newLate:false};
       if(['work','late','half','extra'].includes(d.kind)){const sat=new Date(d.day+'T12:00').getDay()===6,en=d.hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
         const st=d.hol?hm(r.hStart):hm(s.start||r.start),lateM=Math.max(0,d.in-st),early=d.out!=null&&d.out<en&&d.day!==today;
-        n.full=d.ok||!(early||lateM>r.halfAfter);n.newLate=!d.ok&&lateM>0&&d.day>=r.lateRuleFrom;n.lateM=lateM;n.early=early}
+        n.full=d.ok||!(early||lateM>r.halfAfter);if(d.day>=r.lateRuleFrom&&!d.ok){const lm=lunchMins(s.id,d.day);if(lm>r.lunchMax)n.longLunch=lm}n.newLate=!d.ok&&lateM>0&&d.day>=r.lateRuleFrom;n.lateM=lateM;n.early=early}
       return n});
     // weeks: hours, overtime, late count, incentive cancelled
     const W={};const wk=k=>W[k]||(W[k]={k,mins:0,full:0,late:0,cancel:false,lateDays:[]});
@@ -57,12 +59,13 @@ function calcNew(m){const r=NR(),old=calcOld(m),today=todayK();
     const leaveCut=Math.round(dayBasic*(o.lOk+o.lNo));
     const incEarned=Math.round(P.inc*paidDays);
     const oldLate=days.filter(d=>d.day<r.lateRuleFrom).reduce((a,d)=>a+(d.fine||0),0);
-    const finesAll=oldLate+o.manual+o.mistakes,fines=Math.min(finesAll,incEarned),over=finesAll-fines;
+    const longLunch=days.filter(d=>d.longLunch).length,lunchFines=longLunch*num(r.lunchFine);
+    const finesAll=oldLate+lunchFines+o.manual+o.mistakes,fines=Math.min(finesAll,incEarned),over=finesAll-fines;
     const epf8=P.epf?Math.round(P.basic*r.epfEmp/100):0,epf12=P.epf?Math.round(P.basic*r.epfCo/100):0,etf=P.epf?Math.round(P.basic*r.etf/100):0;
     const legalGross=P.basic+otPay+poyaPay-leaveCut,legalNet=legalGross-epf8,incPaid=incEarned-fines;
     const gross=P.basic+otPay+poyaPay+incEarned,ded=leaveCut+fines,net=gross-ded-epf8-o.adv;
     return{...o,v2:true,P,days,dayBasic,weeks:keys.map(k=>W[k]),fullDays,paidDays,cancelledDays,half,worked,otH,otRate,otPay,poyaDays,poyaPay,leaveCut,basicDed:leaveCut,
-      incRate:P.inc,incEarned,incTotal:incEarned,incShown:incEarned,incLost:0,extraPay:0,lateFine:oldLate,fines,over,epf8,epf12,etf,legalGross,legalNet,incPaid,gross,ded,net,oldNet:o.net,oldGross:o.gross,
+      incRate:P.inc,incEarned,incTotal:incEarned,incShown:incEarned,incLost:0,extraPay:0,lateFine:oldLate,longLunch,lunchFines,fines,over,epf8,epf12,etf,legalGross,legalNet,incPaid,gross,ded,net,oldNet:o.net,oldGross:o.gross,
       otOver:keys.map(k=>W[k]).filter(w=>w.ot>r.otMax)}});
 }
 function calcOld(m){
@@ -123,7 +126,7 @@ function workingHtml(x,m){const r=NR(),P=x.P,L=(a,b,c)=>`<tr><td>${a}</td><td cl
   ${L('Basic',rs(P.basic))}${x.otPay?L('Overtime: '+x.otH+' h × '+rs2(x.otRate),rs(x.otPay)):''}${x.poyaPay?L('Poya worked: '+x.poyaDays+' × '+r.poyaMult+' × day rate '+rs(x.dayBasic),rs(x.poyaPay)):''}
   ${L('Incentive: '+x.paidDays+' full days × '+rs(P.inc)+(x.cancelledDays?' ('+x.cancelledDays+' full days not paid – late rule)':''),rs(x.incEarned))}${L('Gross',rs(x.gross),1)}
   ${x.leaveCut?L('Leave not covered: '+(x.lOk+x.lNo)+' × day rate '+rs(x.dayBasic),'− '+rs(x.leaveCut)):''}
-  ${x.lateFine?L('Late fines (old rule, before '+fmtD(r.lateRuleFrom)+') – from incentive','− '+rs(x.lateFine)):''}${x.manual?L('Fines – from incentive','− '+rs(x.manual)):''}${x.mistakes?L('Mistakes – from incentive','− '+rs(x.mistakes)):''}${x.over?L('Fines above the incentive (not taken)','+ '+rs(x.over)):''}
+  ${x.lateFine?L('Late fines (old rule, before '+fmtD(r.lateRuleFrom)+') – from incentive','− '+rs(x.lateFine)):''}${x.lunchFines?L('Lunch over '+r.lunchMax+' min × '+x.longLunch+' ('+x.days.filter(d=>d.longLunch).map(d=>dlab(d.day)+' '+d.longLunch+' min').join(', ')+') – from incentive','− '+rs(x.lunchFines)):''}${x.manual?L('Fines – from incentive','− '+rs(x.manual)):''}${x.mistakes?L('Mistakes – from incentive','− '+rs(x.mistakes)):''}${x.over?L('Fines above the incentive (not taken)','+ '+rs(x.over)):''}
   ${x.epf8?L('EPF '+r.epfEmp+'% of basic','− '+rs(x.epf8)):''}${x.adv?L('Salary advances','− '+rs(x.adv)):''}${L('NET PAY',rs(x.net),1)}</table>
   <h3 style="margin:12px 0 6px">4. How it is paid</h3><table>${L('Legal payslip (basic, overtime, Poya, EPF)',rs(x.legalNet))}${L('Incentive paid separately (after fines)',rs(x.incPaid))}${x.adv?L('Less advances','− '+rs(x.adv)):''}${L('Total',rs(x.net),1)}</table>
   ${x.epf8?`<p class="sm mut">Company also pays EPF ${r.epfCo}% ${rs(x.epf12)} and ETF ${r.etf}% ${rs(x.etf)} on the basic.</p>`:''}`}
@@ -205,6 +208,8 @@ function rulesCard(){const r=R(),n=NR();const St=staff().filter(s=>s.role!=='own
    <label>New plan starts (month)<input data-pr="planFrom" type="month" value="${esc(n.planFrom)}"></label>
    <label>Weekly late rule starts<input data-pr="lateRuleFrom" type="date" value="${esc(n.lateRuleFrom)}"></label>
    <label>Late days in a week that cancel next week's incentive<input data-pr="lateWeek" inputmode="numeric" value="${n.lateWeek}"></label>
+   <label>Company lunch time (minutes)<input data-pr="lunchMax" inputmode="numeric" value="${n.lunchMax}"></label>
+   <label>Lunch over that time – from incentive (Rs)<input data-pr="lunchFine" inputmode="numeric" value="${n.lunchFine}"></label>
    <label>Normal hours a week (overtime after)<input data-pr="weekHours" inputmode="decimal" value="${n.weekHours}"></label>
    <label>Overtime × / Poya worked ×<span class="row"><input data-pr="otMult" inputmode="decimal" value="${n.otMult}"><input data-pr="poyaMult" inputmode="decimal" value="${n.poyaMult}"></span></label>
    <label>Legal overtime limit a week (h) / casual leave a year<span class="row"><input data-pr="otMax" inputmode="decimal" value="${n.otMax}"><input data-pr="clYear" inputmode="numeric" value="${n.clYear}"></span></label>
@@ -219,6 +224,7 @@ function rulesCard(){const r=R(),n=NR();const St=staff().filter(s=>s.role!=='own
    <li><b>Half day</b>: basic is not cut, no incentive for that day.</li>
    <li><b>Casual leave</b>: ${n.clYear} a year, ticked on the day – basic paid, no incentive. Other leave not covered: day rate cut from basic.</li>
    <li><b>Late</b> before ${fmtD(n.lateRuleFrom)}: old fines (${r.bands.map(b=>'≤'+b[0]+' min Rs '+b[1]).join(', ')}; ${r.freeLate} free days) taken from the incentive. From ${fmtD(n.lateRuleFrom)}: clocking in after the start time is late; ${n.lateWeek} or more late days in a week cancels the next week's incentive.</li>
+   <li><b>Lunch</b> (company rule, from ${fmtD(n.lateRuleFrom)}): ${n.lunchMax} minutes. Lunch-out to back longer than that = Rs ${n.lunchFine} from the incentive for that day. The legal payslip still counts 1 hour lunch.</li>
    <li><b>Fines and mistakes</b> come from the incentive only, never more than the incentive.</li></ol>
   <div class="row end"><button class="btn pri" data-pa="saverules">Save rules</button></div></details>`}
 function saveRules(){const r=R(),o={...r};
