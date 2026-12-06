@@ -1416,7 +1416,7 @@ function tAtt(){
     const W=[['lunch',T('Lunch out')],['brk',T('Short break')],['out',T('Clock out')]];
     const nxs={null:[['in',T('Clock in')]],in:W,back:W,brkback:W,lunch:[['back',T('Back from lunch')]],brk:[['brkback',T('Back from break')]],out:[]}[a.last]||[];
     return`<div class="card"><div class="row"><b style="font-size:17px">${esc(s.name)}</b><span class="sp"></span>${leave?`<span class="pill">Leave${leaveWhy(s.id,d)?': '+esc(leaveWhy(s.id,d)):' (roster)'}</span>`:`<span class="pill ${a.last==='in'||a.last==='back'?'p-ready':a.last==='lunch'?'p-supplier':''}">${AST[a.last]}</span>`}</div>
-    <div class="sm mut">${a.ev.map(e=>`${ATL[e.type]||e.type} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchE.length?' · lunch '+mins(lunchM):''}${brkM?' · breaks '+mins(brkM):''}</div>
+    <div class="sm mut">${a.ev.map(e=>`${ATL[e.type]||e.type} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchM?' · lunch '+mins(lunchM):''}${brkM?' · breaks '+mins(brkM):''}</div>
     ${isToday&&nxs.length?`<div class="row" style="margin-top:8px">${nxs.map(nx=>`<button class="btn ${nx[0]==='in'?'pri':''}" data-a="clock" data-id="${esc(s.id)}" data-v="${nx[0]}">${esc(nx[1])}</button>`).join('')}</div>`:''}</div>`}).join('');
   return`<div class="row" style="margin-bottom:12px"><input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date"><span class="mut sm">Start time ${esc(st)} · late after 10 minutes</span></div><div class="att">${cards}</div>`;
 }
