@@ -129,6 +129,7 @@ function flags(j){
   const ad=albumDue(j);if(ad&&!done(j,'albumDone')&&ad<t)f.push(['late','Album late']);
   if(j.kind!=='out'&&lastDate(j)&&lastDate(j)<t&&!done(j,'backup'))f.push(['late','No backup']);
   if(done(j,'backup')&&!done(j,'backup2')&&j.kind!=='out')f.push(['soon','Only 1 copy']);
+  {const bw=bkWhat(j);if(done(j,'backup')&&bw==='photo'&&j.video)f.push(['late','Video not backed up']);if(done(j,'backup')&&bw==='video'&&j.photo)f.push(['late','Photos not backed up'])}
   const n=(j.steps||{}).notified;if(n&&!done(j,'selected')&&(Date.now()-new Date(n.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting selection '+Math.floor((Date.now()-new Date(n.ts))/864e5)+' days']);
   const pr=(j.steps||{}).preview;if(pr&&!done(j,'confirmed')&&(Date.now()-new Date(pr.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting confirmation']);
   if(j.hold)f.push(['wait','Messages on hold']);
@@ -220,6 +221,7 @@ function strip(){
   return`<button class="chip c-red" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week">● ${soon} event${soon===1?'':'s'} this week</button><button class="chip c-gry" data-ca="jf" data-v="waiting">${wait} waiting on customer</button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy">${one} with only 1 backup</button>`:''}`;
 }
 const JF4=['active','week','waiting','late'];
+const bkWhat=j=>((j.steps||{}).backup||{}).what||'both';
 const JF=[['active','Active'],['upcoming','Upcoming'],['week','This week'],['backup','Needs backup'],['onecopy','1 backup only'],['waiting','Waiting on customer'],['photo','Photos & albums'],['video','Video'],['late','Late'],['imported','Old / imported'],['tochk','⚠ To confirm'],['done','Completed'],['all','All']];
 function vJobs(){
   const t=today(),wk=addD(t,7),q=ui.q.trim().toLowerCase();
@@ -297,7 +299,7 @@ function stepModal(id,k){
   let j=C.jobs.find(x=>x.id===id);if(!j)return;
   if(k==='printing'&&!(money(j)||{}).final){G.modal(`<h2>🧾 Finalise the bill first · ${esc(jobLabel(j))}</h2><p>The customer has approved the design. Before sending to the printer, the bill must be made final with the <b>final number of sheets</b>.</p>${canInv()?`<div class="row end"><button class="btn" data-a="close">Later</button><button class="btn pri" data-ca="invedit" data-id="${esc(j.id)}">Open bill</button></div>`:'<p class="sm mut">Ask Vasanth to finalise the bill in the app.</p><div class="row end"><button class="btn" data-a="close">OK</button></div>'}`);return}const r=set().rates,mid=me()?me().id:'';
   const f=[];
-  if(k==='backup'||k==='backup2'){const ev=(j.events||[])[0]||{};f.push(`<label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+(ev.name||'')+' '+(j.title||'').replace(/^.*?–\s*/,''))}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label>`)}
+  if(k==='backup'||k==='backup2'){const ev=(j.events||[])[0]||{};f.push(`<label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+(ev.name||'')+' '+(j.title||'').replace(/^.*?–\s*/,''))}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label><label>What was backed up<select id="sw"><option value="both"${j.photo&&j.video?' selected':''}>Photos &amp; video</option><option value="photo"${j.photo&&!j.video?' selected':''}>Photos only (RAW &amp; JPG)</option><option value="video"${j.video&&!j.photo?' selected':''}>Video only</option></select></label>`)}
   if(['notified','preview','vpreview','vdelivered','pdeliver','selected','edited'].includes(k))f.push(`<label style="grid-column:1/-1">${k==='selected'?'Google Drive link of the selected photos (optional)':k==='edited'?'Google Drive link of the edited photos (optional)':'Link for the customer (optional — leave empty if not needed)'}<input id="sl" placeholder="https://"></label>`);
   if(k==='selected')f.push(`<label>Photos selected (optional)<input id="sc" inputmode="numeric"></label><label>Selection done by<select id="sb">${teamOpts(mid,true)}</select></label><label>Selection pay (Rs.)<input id="sa" inputmode="decimal" value="${j.kind==='out'?0:r.selection}"></label>`);
   if(k==='edited')f.push(`<label>Edited by<select id="sb">${teamOpts(mid)}</select></label><label>Editing level<select id="sx"><option>Silver</option><option>Gold</option></select></label><label>Editing pay (Rs.)<input id="sa" inputmode="decimal" value="${r.editSilver}"></label>`);
@@ -317,7 +319,7 @@ function stepModal(id,k){
     if(k==='design')delete st.amt;
     if(k==='printing'||k==='qc'){delete st.sheets;delete st.mini;const amt=st.amt;delete st.amt;const d0=(j.steps||{}).design;if(d0){j={...j,steps:{...j.steps,design:{...d0,by:v('#sdb')||d0.by,sheets:num(v('#ss'))||d0.sheets,mini:v('#sm')==='mini'||undefined,...(k==='qc'?{amt}:{})}}}}}
     let nj={...j,steps:{...(j.steps||{}),[k]:st},log:[...(j.log||[]),{ts:st.ts,by:mid,s:k}]};
-    if(k==='backup'||k==='backup2'){st.drive=v('#sd');nj.drives=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,ts:st.ts}]}
+    if(k==='backup'||k==='backup2'){st.drive=v('#sd');st.what=v('#sw')||'both';nj.drives=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),what:st.what,photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,ts:st.ts}]}
     if(allDoneAfter(nj))nj.status='done';
     put('jobs',j.id,nj);G.closeModal();
     const text=msgFor(nj,k,st);if(text&&nj.phone&&!nj.hold)setTimeout(()=>sendMsg(C.jobs.find(x=>x.id===j.id)||nj,k,text,true),150);else{if(text&&nj.phone)sendMsg(nj,k,text);G.toast(STEPS[k].l+' ✓');setTimeout(()=>jobModal(j.id),120)}
@@ -621,8 +623,8 @@ function driveModal(id){
   $q('#dgo').onclick=()=>{const v=s=>$q(s).value.trim();if(!v('#dn'))return;put('drives',id||'d'+G.uid(),{...d,name:v('#dn'),sizeTB:num(v('#ds'))||null,usedTB:num(v('#du'))||null,freeGB:num(v('#df'))||null,place:v('#dl'),other:v('#do'),kind:v('#dk')||null,updated:today()});G.closeModal()};
 }
 function addDriveModal(jid){const j=C.jobs.find(x=>x.id===jid);
-  G.modal(`<h2>Add drive copy · ${esc(jobLabel(j))}</h2><div class="g2"><label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+((j.events||[])[0]||{}).name||'')}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Add</button></div>`);
-  $q('#sgo').onclick=()=>{const v=s=>$q(s).value.trim();const isSel=(C.drives.find(x=>x.id===v('#sd'))||{}).kind==='selection';const dr=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,kind:isSel?'selection':null,ts:G.nowISO()}];const st={...(j.steps||{})};const by=me().id;if(isSel){}else if(!st.backup)st.backup={ts:G.nowISO(),by,drive:v('#sd')};else if(!st.backup2&&new Set(dr.filter(x=>x.kind!=='selection').map(x=>x.drive)).size>=2)st.backup2={ts:G.nowISO(),by,drive:v('#sd')};put('jobs',j.id,{...j,drives:dr,steps:st});setTimeout(()=>jobModal(j.id),120)}}
+  G.modal(`<h2>Add drive copy · ${esc(jobLabel(j))}</h2><div class="g2"><label>Drive<select id="sd">${driveOpts()}</select></label><label>Folder name<input id="sf" value="${esc(ddmmyyyy(firstDate(j))+' '+((j.events||[])[0]||{}).name||'')}"></label><label>Photo size (GB)<input id="sp" inputmode="decimal"></label><label>Video size (GB)<input id="sv" inputmode="decimal"></label><label>What was backed up<select id="sw"><option value="both"${j.photo&&j.video?' selected':''}>Photos &amp; video</option><option value="photo"${j.photo&&!j.video?' selected':''}>Photos only (RAW &amp; JPG)</option><option value="video"${j.video&&!j.photo?' selected':''}>Video only</option></select></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Add</button></div>`);
+  $q('#sgo').onclick=()=>{const v=s=>$q(s).value.trim();const isSel=(C.drives.find(x=>x.id===v('#sd'))||{}).kind==='selection';const w=v('#sw')||'both';const dr=[...(j.drives||[]),{drive:v('#sd'),folder:v('#sf'),what:isSel?null:w,photoGB:num(v('#sp'))||null,videoGB:num(v('#sv'))||null,kind:isSel?'selection':null,ts:G.nowISO()}];const st={...(j.steps||{})};const by=me().id;if(isSel){}else if(!st.backup)st.backup={ts:G.nowISO(),by,drive:v('#sd'),what:w};else if(st.backup.what&&st.backup.what!=='both'&&w!==st.backup.what){st.backup={...st.backup,what:'both'}}else if(!st.backup2&&new Set(dr.filter(x=>x.kind!=='selection').map(x=>x.drive)).size>=2)st.backup2={ts:G.nowISO(),by,drive:v('#sd')};put('jobs',j.id,{...j,drives:dr,steps:st});setTimeout(()=>jobModal(j.id),120)}}
 
 /* ---------- commissions ---------- */
 function earnings(sid){
@@ -715,7 +717,7 @@ const wxFor=d=>{const w=C.wx&&C.wx[d];return w?`<span class="wx" title="Colombo 
 function tasksFor(sid){
   const T=[];for(const j of C.jobs){if(j.status!=='active'||j.imported&&!j.team)continue;const tm=j.team||{};
     const add=(trk,keys,due)=>{if(tm[trk]!==sid)return;const k=keys.find(x=>!done(j,x));if(!k)return;
-      const prev=keys.indexOf(k)?keys[keys.indexOf(k)-1]:null;const ready=trk==='video'?!!done(j,'backup'):trk==='photo'?(!!done(j,'backup')||j.kind==='out'):(done(j,'selected')||k!=='design');
+      const prev=keys.indexOf(k)?keys[keys.indexOf(k)-1]:null;const ready=trk==='video'?(!!done(j,'backup')&&bkWhat(j)!=='photo'):trk==='photo'?((!!done(j,'backup')&&bkWhat(j)!=='video')||j.kind==='out'):(done(j,'selected')||k!=='design');
       T.push({j,k,due:due||'9999',ready})};
     add('photo',j.kind==='out'?['received','selected']:['notified','selected','edited','pdeliver'].filter(x=>j.album?x!=='pdeliver':true),albumDue(j));
     if(j.album)add('album',['design','preview','confirmed','printing','qc','albumDone'],albumDue(j));
