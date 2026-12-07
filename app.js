@@ -604,7 +604,7 @@ function orderModal(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return;const b=oBal(o);
   const refs=S.refunds.filter(r=>r.oid===id);
   modal(`<div class="row"><h2 style="margin:0">${esc(o.no)}</h2><span class="pill p-${o.status}">${SLBL[o.status]}</span></div>
-  <div class="sm mut">${fmtDT(o.ts)} · billed by ${esc(sname(o.by))} · assigned to ${esc(sname(o.assignee))}</div>
+  <div class="sm mut">${fmtDT(o.ts)} · billed by ${esc(sname(o.by))} · assigned to ${esc(sname(o.assignee))}</div>${o.ccf?`<div class="card" style="border:1px solid var(--amb);margin:8px 0"><b>🎬 Candid Cine Frame order</b> · ${esc(o.ccf.label||'')} · billed to GLO STUDIO (monthly)${o.ccf.dueSet?` · ready by <b>${fmtDT(o.due)}</b>`:` · <b style="color:var(--red)">ready date not set</b>`} ${o.status!=='cancelled'?`<button class="btn sm pri" data-a="ccfdue" data-id="${esc(o.id)}">${o.ccf.dueSet?'Change':'Set'} ready date</button>`:''}</div>`:''}
   <div>${o.walkin?'Walk-in customer':`<b>${esc(o.name||'')}</b> ${esc(o.phone)}${o.email?' · '+esc(o.email):''}${o.noWa?' · no WhatsApp':''}`}</div>
   ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}
   <table><tbody>${o.lines.map(l=>`<tr><td>${esc(l.name)}${l.qty>1?' ×'+l.qty:''}${l.free?' <b style="color:var(--grn)">FREE</b>':''}</td><td class="r">${rs(l.price*l.qty)}</td></tr>`).join('')}${o.disc?`<tr><td>Discount ${o.disc.pct}% (${esc(sname(o.disc.by))})</td><td class="r">− ${rs(o.disc.amt)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="r"><b>${rs(o.total)}</b></td></tr>${(o.pays||[]).map(p=>`<tr class="mut"><td>Paid ${fmtDT(p.ts)} · ${esc(p.method)} · ${esc(sname(p.by))}</td><td class="r">${rs(p.amt)}</td></tr>`).join('')}${b>0?`<tr><td><b>Balance</b></td><td class="r"><b style="color:var(--gold)">${rs(b)}</b></td></tr>`:''}</tbody></table>
@@ -1676,6 +1676,7 @@ document.addEventListener('click',e=>{
     mine:()=>{ui.jmine=!ui.jmine;render()},
     st:()=>setStatus(id,b.dataset.s),
     delay:()=>delayModal(id),order:()=>orderModal(id),
+    ccfdue:()=>{const o=S.orders.find(x=>x.id===id);if(!o)return;modal(`<h2>Ready date · ${esc(o.no)}</h2><p class="sm mut">Candid Cine Frame sees this on their job page.</p><label>Ready by<input id="cdn" type="datetime-local" value="${toLocalInput(new Date(o.due||Date.now()))}"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="cdgo">Save</button></div>`);$('#cdgo').onclick=()=>{const v=$('#cdn').value;if(!v)return toast('Choose a date');const nd=new Date(v).toISOString();upd(o,{due:nd,due0:o.ccf.dueSet?o.due0:nd,ccf:{...o.ccf,dueSet:true}},o.status,'ready date set');closeModal();toast('Saved')}},
     pay:()=>payModal(id),refund:()=>refundModal(id),cancel:()=>cancelModal(id),
     waste:wasteModal,buy:buyModal,count:countModal,cnt1202:count1202,sckopen:()=>{closeModal();stockCheckModal(v||'all')},
     cntok:()=>{const x=S.moves.find(m=>m.id===id);if(!x)return;put('moves',id,{...x,type:'count',status:'accepted',accBy:me.id,accTs:nowISO()});toast('Accepted · stock corrected')},
@@ -1934,7 +1935,17 @@ function myPinModal(){
 
 /* ================= shared with ccf.js ================= */
 const API={Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
-window.GLOAPP={...API,isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
+/* CCF → GLO DIGITAL: a CCF job orders prints / frames from the GLO Digital studio. Billed to GLO STUDIO (Pvt) Ltd, settled monthly between companies. */
+function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.max(1,num(l.qty)||1)})).filter(x=>x.it);if(!L.length)return null;
+  const p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
+  const lines=L.map(({it,qty})=>({iid:it.id,name:it.name,price:num(it.price),listPrice:num(it.price),free:false,qty,kind:it.kind,cost:unitCost(it),use:recipeOf(it)}));
+  const tot=sum(lines,l=>l.price*l.qty);const due=q.due?new Date(q.due).toISOString():addDays(new Date(),2,17).toISOString();
+  const o={no:p+pad(seq,4),series:p,seq,ts,phone:'',name:'CCF · '+(q.label||''),email:'',noWa:true,walkin:true,lang:'en',lines,sub:tot,disc:null,vch:null,pts:null,total:tot,pays:[],status:'new',due,due0:due,
+    assignee:defaultAssignee(lines),details:String(q.details||'').trim(),frame:lines.some(l=>l.kind==='frame')?{type:'',supplier:'',src:''}:null,
+    by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
+  const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:'',st:'todo',ts});if(ext.length)o.ext=ext;
+  put('orders',id,o);return o}
+window.GLOAPP={...API,ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();

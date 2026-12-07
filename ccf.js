@@ -266,6 +266,7 @@ function jobModal(id){
   ${(j.msgq||[]).length?`<div class="card">${j.msgq.length} message${j.msgq.length>1?'s':''} on hold. <button class="btn sm pri" data-ca="release" data-id="${esc(j.id)}">Send held messages</button></div>`:''}
   ${mgr()&&m?`<h3>Money ${canInv()?`<button class="btn sm" data-ca="invedit" data-id="${esc(j.id)}">✎ Edit invoice lines</button>`:''}</h3><div class="sm">Package ${rs(num(m.total)-num(m.pkgDisc))}${num(m.disc)?' · discount '+rs(m.disc):''}${(m.extras||[]).length?' + extras '+rs(G.sum(m.extras,x=>x.amt)):''}${extraSheets(j)?` + ${extraSheets(j)} extra sheets × ${rs(s.extraSheet)}`:''} = <b>${rs(moneyTotal(j,m))}</b> · paid ${rs(moneyPaid(m))} · <b style="color:var(--gold)">balance ${rs(moneyTotal(j,m)-moneyPaid(m))}</b></div>${paysList(j,m)}<div class="row"><button class="btn sm" data-ca="pay" data-id="${esc(j.id)}">Add payment</button><button class="btn sm" data-ca="invoice" data-id="${esc(j.id)}">🧾 Invoice PDF</button>${j.phone?`<button class="btn sm ok" data-ca="invwa" data-id="${esc(j.id)}">📲 Send invoice on WhatsApp</button>`:''}</div>`:''}
   <label style="margin-top:12px">Notes<textarea data-ch="notes" data-id="${esc(j.id)}">${esc(j.notes||'')}</textarea></label>
+  ${gdBlock(j)}
   <h3>Team messages for this job</h3><div class="chatbox" id="jchat">${chatList('job~'+j.id)}</div>${quickBar('jmsg')}<div class="row" style="flex-wrap:nowrap"><input id="jmsg" placeholder="Write to the team about this job…" style="flex:1"><label class="ck sm"><input type="checkbox" id="jimp"> ⚠️</label><label class="btn" title="Send a screenshot or photo" style="cursor:pointer">📷<input type="file" accept="image/*" id="jimg" hidden></label><button class="btn pri" data-ca="jsend" data-id="${esc(j.id)}">Send</button></div>
   ${mgr()?`<div class="row"><button class="btn" data-ca="invoice" data-id="${esc(j.id)}">Invoice PDF</button></div>`:''}
   <div class="row end">${mgr()&&j.status==='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="done">Mark completed</button><button class="btn dang" data-ca="jstatus" data-id="${esc(j.id)}" data-v="cancelled">Cancel job</button>`:''}${G.me()&&G.me().role==='owner'?`<button class="btn dang" data-ca="jdel" data-id="${esc(j.id)}" title="For test or wrong jobs. The number becomes free again.">Delete job</button>`:''}${mgr()&&j.status!=='active'?`<button class="btn" data-ca="jstatus" data-id="${esc(j.id)}" data-v="active">Re-open</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
@@ -982,10 +983,28 @@ function runImport(d){if(!d)return;let n=0;
   saveSet({packages:P,jobFloor:Math.max(num(s.jobFloor),num(d.jobFloor||0)),imports:[...((C.settings&&C.settings.imports)||[]),d.file]});G.toast(n+' items imported');
 }
 
+/* ---------- prints & frames ordered from GLO DIGITAL (billed to GLO STUDIO, settled monthly) ---------- */
+const GDST={new:'Waiting',progress:'Being made',ready:'Ready at studio',delivered:'Collected',cancelled:'Cancelled'};
+function gdBlock(j){const A=window.GLOAPP;if(!A||!A.ccfOrders)return'';const L=A.ccfOrders(j.id).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  return`<h3>Prints &amp; frames from GLO Digital <button class="btn sm pri" data-ca="gdord" data-id="${esc(j.id)}">🖨 Order from GLO Digital</button></h3>${L.length?`<div class="card">${L.map(o=>`<div class="row sm" style="border-bottom:1px solid var(--line);padding:4px 0"><b>${esc(o.no)}</b><span>${esc(o.lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join(', '))}</span><span class="sp"></span><span class="mut">${o.ccf&&o.ccf.dueSet?'ready by '+G.fmtDT(o.due):'date not set yet'}</span><span class="chip ${o.status==='ready'?'c-grn':o.status==='delivered'?'c-gry':'c-amb'}">${esc(GDST[o.status]||o.status)}</span>${mgr()?`<span class="mut">${rs(o.total)}</span>`:''}</div>`).join('')}</div>`:'<p class="sm mut">Nothing ordered yet.</p>'}`}
+function gdOrderModal(j){const A=window.GLOAPP,IT=A.gdItems().filter(i=>['print','frame','service','photo'].includes(i.kind)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const opts=IT.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');const row=()=>`<div class="row gdl" style="flex-wrap:nowrap"><select class="gdi" style="flex:1" aria-label="Item"><option value="">— choose —</option>${opts}</select><input class="gdq" inputmode="numeric" value="1" style="width:64px" aria-label="Quantity"></div>`;
+  const d=new Date(Date.now()+2*864e5);const dd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  G.modal(`<h2>🖨 Order from GLO Digital · ${esc(jobLabel(j))}</h2><p class="sm mut">Goes straight to the GLO Digital studio's orders. Billed to GLO STUDIO, settled every month.</p><div id="gdl">${row()}</div><button class="btn sm" id="gdadd">+ Another item</button>
+  <label>Which photos? (photo numbers or Drive link)<textarea id="gdd" placeholder="e.g. Family photo IMG_2045 – 12×18 · Girl IMG_2101 – 10×15 · https://drive…"></textarea></label><p class="sm mut">The GLO Digital counter will set the ready date and you will see it here.</p>
+  <div class="row end"><button class="btn" data-ca="mclose">Cancel</button><button class="btn pri" id="gdgo">Send order</button></div>`);
+  $q('#gdadd').onclick=()=>$q('#gdl').insertAdjacentHTML('beforeend',row());
+  $q('#gdgo').onclick=()=>{const lines=[...document.querySelectorAll('.gdl')].map(r=>({iid:r.querySelector('.gdi').value,qty:r.querySelector('.gdq').value})).filter(l=>l.iid);const det=$q('#gdd').value.trim();
+    if(!lines.length)return G.toast('Choose at least one item');if(!det)return G.toast('Write which photos (numbers or Drive link)');
+    const o=A.ccfOrder({job:j.id,label:jobLabel(j),lines,details:det,by:myCid()});if(!o)return G.toast('Could not create the order');
+    put('chat','job~'+j.id+'~'+G.uid(),{ch:'job~'+j.id,from:myCid(),text:'🖨 Ordered from GLO Digital: '+o.no+' – '+o.lines.map(l=>l.name+(l.qty>1?' ×'+l.qty:'')).join(', ')+'\n'+det,ts:G.nowISO()});
+    G.closeModal();G.toast('Sent to GLO Digital · '+o.no);G.render()}}
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-ca]');if(!b||!G)return;const a=b.dataset.ca,id=b.dataset.id,v=b.dataset.v;
   const A={
+    gdord:()=>{const j=C.jobs.find(x=>x.id===id);if(j)gdOrderModal(j)},mclose:()=>G.closeModal(),
     tab:()=>{ui.tab=v;G.render()},
     jf:()=>{ui.tab='jobs';ui.jf=v;ui.q='';G.render()},
     job:()=>jobModal(id),step:()=>stepModal(id,b.dataset.k),
