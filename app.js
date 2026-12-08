@@ -1500,6 +1500,22 @@ function tLate(){
   ${ready.length?`<h3>Late jobs</h3>${ready.map(o=>`<div class="sm">${esc(o.no)} · ${esc(sname(o.late.by))} · late ${mins(o.late.mins)} · ${esc(o.lines.map(l=>l.name).join(', '))}</div>`).join('')}`:''}`;
 }
 
+
+/* dashboard: tap "items short" / wastage to see the details */
+function gapsModal(){
+  const m=mkey(new Date());
+  const L=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m).sort((a,b)=>b.ts.localeCompare(a.ts));
+  const r1=v=>Math.round(num(v)*10)/10,val=x=>-num(x.gap)*matCost(x.mat),tot=sum(L,val);
+  modal(`<h2>Stock gaps · this month</h2><p class="sm mut">Counted less than the app expected. ${L.length} count${L.length===1?'':'s'} short · about <b>${rs(tot)}</b> at cost. If it isn't recorded as wastage, it is charged to the person in charge of that section.</p>
+  <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">App</th><th class="r">Counted</th><th class="r">Short</th><th class="r">Value</th><th>Counted by</th></tr></thead><tbody>${L.map(x=>`<tr><td class="nw">${fmtDT(x.ts)}</td><td><b>${esc(matName(x.mat))}</b>${x.check?` <span class="mut sm">· ${esc(x.check)}</span>`:''}${x.note?`<div class="sm mut">${esc(x.note)}</div>`:''}</td><td class="r">${r1(x.expected)}</td><td class="r">${r1(x.qty)}</td><td class="r" style="color:var(--red)"><b>${r1(-num(x.gap))}</b></td><td class="r">${rs(val(x))}</td><td>${esc(sname(x.by))}</td></tr>`).join('')}</tbody></table>
+  <div class="row end"><button class="btn" data-a="close">Close</button></div>`)}
+function wasteModal(){
+  const m=mkey(new Date());
+  const L=S.moves.filter(x=>x.type==='waste'&&mkey(x.ts)===m).sort((a,b)=>b.ts.localeCompare(a.ts));
+  modal(`<h2>Wastage · this month</h2><p class="sm mut">${L.length} entr${L.length===1?'y':'ies'} · ${rs(sum(L,w=>num(w.qty)*matCost(w.mat)))} at cost.</p>
+  <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">Qty</th><th class="r">Value</th><th>Reason</th><th>Who</th><th>Order</th></tr></thead><tbody>${L.map(w=>`<tr><td class="nw">${fmtDT(w.ts)}</td><td>${esc(matName(w.mat))}</td><td class="r">${w.qty}</td><td class="r">${rs(num(w.qty)*matCost(w.mat))}</td><td>${esc(w.reason||'')}${w.fault==='studio'?' · <b>our mistake</b>':''}</td><td>${esc(sname(w.who))}</td><td>${esc(w.no||'')}</td></tr>`).join('')}</tbody></table>
+  <div class="row end"><button class="btn" data-a="close">Close</button></div>`)}
+
 /* ================= dashboard ================= */
 function vDash(){
   const t=todayK(),m=mkey(new Date()),tk=takings(t);
@@ -1525,7 +1541,7 @@ function vDash(){
   <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers this month</h3>${top.map(([n,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><div style="flex:1"><div class="bar" style="width:${v/tmx*100}%"></div></div><span class="r" style="width:100px">${rs(v)}</span></div>`).join('')||'<p class="mut">No sales yet.</p>'}
   <h3>Discounts & free items this month</h3><div class="sm">${discs.length} discount${discs.length===1?'':'s'} · ${rs(sum(discs,o=>o.disc.amt))}<br>${free.length} free item${free.length===1?'':'s'} (${[...new Set(free.map(x=>sname(x.o.by)))].map(esc).join(', ')||'—'})</div></div>
   <div class="card"><h3 style="margin-top:0">Team now</h3>${who.map(w=>`<div class="row sm"><span>${esc(w.s.name)}</span><span class="sp"></span><span class="pill ${w.st==='in'||w.st==='back'?'p-ready':w.st==='lunch'?'p-supplier':''}">${onLeave(w.s.id,t)?'Leave':AST[w.st]}</span></div>`).join('')}
-  <h3>Watch</h3><div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(c=>c.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: <b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short</b>`:'none'})()}</div></div></div>`;
+  <h3>Watch</h3><div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(c=>c.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: ${waste.length?`<button class="lnk" style="padding:0;font-size:inherit;color:inherit;font-weight:400;text-decoration:underline" data-a="wastelist"><b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))} ›</button>`:'none'}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<button class="lnk" style="padding:0;font-size:inherit;text-decoration:underline" data-a="gaplist"><b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short ›</b></button>`:'none'})()}</div></div></div>`;
 }
 
 /* ================= settings ================= */
@@ -1703,6 +1719,7 @@ document.addEventListener('click',e=>{
     payno:()=>{const o=S.orders.find(x=>x.id===id),k=num(v),p=(o.pays||[])[k];if(!p||!p.pending)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const pays=o.pays.filter((q,i)=>i!==k);upd(o,{pays},o.status,`payment ${p.amt} ${p.method} entered by ${sname(p.by)} NOT received at counter`);logMistake(p.by,`${o.no}: entered ${rs(p.amt)} ${p.method} payment that the counter did not receive`,false);tellOwner(`${o.no}: ${sname(p.by)} entered ${rs(p.amt)} ${p.method} but the counter did not receive it`);toast('Removed · noted as a mistake')},undeliver:()=>{const o=S.orders.find(x=>x.id===id),dl=(o.log||[]).slice().reverse().find(l=>l.s==='delivered');
       modal(`<h2>↩ ${esc(o.no)} not delivered</h2><p>It goes back to <b>Ready</b>. If a wrong payment was entered, fix it next with ✎ Fix payments.</p><label>What happened<input id="udr" placeholder="e.g. marked delivered by mistake"></label>${mistakeFields(dl&&dl.by)}<div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="udgo">Save</button></div>`);
       $('#udgo').onclick=()=>{const r=$('#udr').value.trim()||'marked delivered by mistake';upd(o,{status:'ready',deliveredTs:null},'ready','delivery undone · '+r);const w=$('#mkw').value;if(w)logMistake(w,`${o.no}: ${r}`,$('#mkx').checked);closeModal();toast(o.no+' back to Ready')}},ctools:counterTools,ctbill:()=>billForm(),ctbuy:buyModal,ctitems:()=>itemsModal(ui.iq||''),ctsup:addSupModal,settle:()=>settleModal(id),
+    gaplist:gapsModal,wastelist:wasteModal,
     copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);toast('Copied')}catch(x){toast('Copy not allowed here — select the text instead')}},
     jf:()=>{ui.tab='jobs';ui.jfil=v;location.hash='jobs';render()},
     mine:()=>{ui.jmine=!ui.jmine;render()},
