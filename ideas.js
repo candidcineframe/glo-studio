@@ -73,7 +73,7 @@ function openIdea(id,keep){const x=L.find(y=>y.id===id);if(!x)return;ui.open=id;
   <h3>💬 Ideas, comments & problems</h3>
   ${cm.map(y=>`<div class="cm"><b>${esc(nm(y.by))}</b> <span class="sm mut">${esc(fmtDT(y.ts))}</span><br>${esc(y.text||'')}${y.img?`<br><img src="${y.img}" alt="" data-ib="big">`:''}</div>`).join('')||'<p class="sm mut">No comments yet. Start the discussion.</p>'}
   <label>Your comment<textarea id="ibcm" rows="2" placeholder="Your idea, a problem, a question…">${esc(draft.t)}</textarea></label><label>Photo (optional)<input id="ibcf" type="file" accept="image/*"></label>
-  <div class="row end"><button class="btn${liked?' ok':''}" data-ib="like">👍 ${liked?'Liked':'Like'} ${lk.length||''}</button>${own()?`<button class="lnk sm" data-ib="delidea" style="color:var(--red)">Delete idea</button>`:''}<button class="btn pri" data-ib="cm">Send comment</button></div></div>`;
+  <div class="row end"><button class="btn${liked?' ok':''}" data-ib="like">👍 ${liked?'Liked':'Like'} ${lk.length||''}</button>${own()?`<button class="lnk sm" data-ib="delidea" style="color:var(--red)">Delete idea</button>`:''}<button class="btn pri" data-ib="cm">Send comment</button></div><div class="row end" style="margin-top:6px"><button class="btn" data-a="close">✕ Close</button></div></div>`;
   if(keep&&sh&&sh.querySelector('.idm')){const y=document.querySelector('#modal .sheet,#sheet');const sc=y?y.scrollTop:0;X.modal(h);if(y)y.scrollTop=sc}else X.modal(h);
   const s2=document.querySelector('#ibco');if(s2)s2.onchange=()=>save(id,{...strip(x),co:s2.value})}
 const strip=x=>{const o={...x};delete o.id;return o};

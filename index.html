@@ -122,7 +122,7 @@ tr.warn td{background:var(--ambb)}
 /* modal & toast */
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;justify-content:center;align-items:flex-start;overflow:auto;padding:20px 10px;z-index:20}
 .modal.on{display:flex}.sheet{background:var(--bg);border-radius:18px;width:min(760px,100%);padding:clamp(16px,3vw,24px);display:flex;flex-direction:column;gap:12px;border-top:5px solid var(--gold)}
-.sheet .x{align-self:flex-end;margin-bottom:-36px;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:24px;cursor:pointer}
+.sheet .x{align-self:flex-end;margin-bottom:-36px;position:relative;z-index:5;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:24px;cursor:pointer}
 .sheet img.view{max-width:100%;border-radius:10px}
 #toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;visibility:hidden;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:400;transition:transform .2s,opacity .2s,visibility .2s;width:max-content;max-width:min(92vw,520px);box-shadow:0 6px 20px rgb(0 0 0/.3)}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}#toast.tap{cursor:pointer}
@@ -199,7 +199,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612081117"</script>
+<script>window.APP_BUILD="202612081247"</script>
 <script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="vendor-ai.js?v=20261203a"></script>
@@ -210,7 +210,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261205l"></script>
 <script src="hr-tools.js?v=20261205j"></script>
-<script src="ideas.js?v=20261208a"></script>
+<script src="ideas.js?v=20261208b"></script>
 <script src="plan.js?v=20261202a"></script>
 <script src="help.js?v=20261203q"></script>
 <script>/* version label + "new version" auto-update. Each deploy: run ./bump.sh (updates APP_BUILD here and version.json). */
