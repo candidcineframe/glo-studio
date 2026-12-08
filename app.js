@@ -302,6 +302,7 @@ function render(){
   if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
   if(Store.mode==='supabase'&&devBlocked()){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>This device is blocked</h1><p class="mut">Ask the owner to unblock it in Settings → Devices.</p></main>';return}
   if(!me){app.innerHTML=vLogin();return}
+  if(me.co!=='ccf'&&me.role!=='ccf'&&!isOwner()&&isLocked(me.id)){app.innerHTML=vLocked();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!mySect){const sx=(ls.get('gloMe')||'').split('|')[2];const ok=sx&&staffSects(me).includes(sx);const t0=ui.tab;enterSect(ok?sx:mainSect(me));if(location.hash.length>1)ui.tab=t0;if(mySect==='counter')setTimeout(openCashAsk,800);setTimeout(cleanAsk,2500)}
   setTimeout(deviceBeat,2000);smsInbox();
   const cosw=(me.role==='owner'||me.role==='accountant')?`<div class="lang cosw" role="group" aria-label="Company"><button data-a="co" data-v="gd" class="${coView!=='ccf'?'on':''}">GLO DIGITAL</button><button data-a="co" data-v="ccf" class="${coView==='ccf'?'on':''}">CANDID CINE FRAME</button></div>`:'';
@@ -314,7 +315,7 @@ function render(){
   app.innerHTML=`<header><img class="logo" src="assets/glo-wordmark.png" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
   <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
   ${meBox}</header>
-  <div class="strip" id="strip">${strip(stripCounts())}</div>
+  <div class="strip" id="strip">${nrOwnerChips()}${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
   if(ui.tab==='counter')drawPick();
   if(ui.tab==='orders')drawOrders();
@@ -1574,6 +1575,18 @@ function roleVal(s){return s.role==='studio'?'studio:'+mainSect(s):s.role}
 function sectTab(x){return x==='counter'?'counter':x==='accounts'?'dash':x==='owner'?'counter':'jobs'}
 function enterSect(x){if(!me)return;mySect=x;ls.set('gloMe',me.id+'|'+todayK()+'|'+x);ui.tab=sectTab(x);ui.jsect=['photo','design','frame'].includes(x)?x:'all'}
 function sectSwitch(){const L=staffSects(me);modal(`<h2>${T('Change section')}</h2><div class="grid sects">${L.map(k=>`<button class="ib sect${k===mySect?' on':''}" data-a="gosect" data-v="${k}"><span class="si">${SECTS[k][1]}</span>${esc(T(SECTS[k][0]))}</button>`).join('')}</div>`)}
+/* ===== reply rule: GLO DIGITAL staff must answer the owner's messages within 1 hour; 3 misses in a day = locked until the owner unlocks ===== */
+const NR_MIN=60,NR_MAX=3,NR_FROM='2026-12-08T05:43:00Z';
+function workingAt(sid,ts){const ev=S.att.filter(a=>a.sid===sid&&dkey(a.ts)===dkey(ts)&&a.ts<=ts).sort((a,b)=>a.ts.localeCompare(b.ts));const l=ev[ev.length-1];return!!l&&['in','back','brkback'].includes(l.type)}
+function unlockOf(sid){const r=window.CCF&&CCF.readsOf?CCF.readsOf('vasanth'):null;const u=r&&r.unlock&&r.unlock[sid];return u&&u.day===todayK()?u.at:''}
+function noReply(sid){if(!window.CCF||!CCF.chats)return[];const d=todayK(),ch='dm~'+[sid,'vasanth'].sort().join('~'),L=CCF.chats().filter(m=>m.ch===ch),now=Date.now(),W=NR_MIN*6e4,since=unlockOf(sid);
+  return L.filter(m=>m.from==='vasanth'&&!m.auto&&dkey(m.ts)===d&&m.ts>=NR_FROM&&(!since||m.ts>since)&&now-Date.parse(m.ts)>W&&workingAt(sid,m.ts)&&!L.some(r=>r.from===sid&&r.ts>m.ts&&Date.parse(r.ts)-Date.parse(m.ts)<=W)).sort((a,b)=>a.ts.localeCompare(b.ts))}
+const nrStaff=()=>gdStaff().filter(x=>x.role!=='owner');
+const isLocked=sid=>noReply(sid).length>=NR_MAX;
+function nrWarn(){if(!me||isOwner()||me.co==='ccf'||inCCF())return;const L=noReply(me.id);if(!L.length||L.length>=NR_MAX)return;const k='gloNrW|'+me.id+'|'+todayK();if(Number(ls.get(k)||0)>=L.length)return;if($('#modal').classList.contains('on')){setTimeout(nrWarn,5000);return}ls.set(k,String(L.length));
+  modal(`<h2 style="color:var(--red)">⚠️ Warning ${L.length} of ${NR_MAX}</h2><p>${esc(me.name)}, you did not reply to Vasanth's message within 1 hour.</p><p class="sm" style="background:var(--golds);padding:8px 10px;border-radius:10px">${esc(String(L[L.length-1].text||'').slice(0,200))}</p><p>Always reply with your status, even short: <b>"Working on it"</b>, <b>"Waiting for …"</b>, <b>"Give me 1 hour"</b>, <b>"Nothing yet"</b>.<br>After ${NR_MAX} missed replies in a day, the app locks for you until Vasanth unlocks it.</p><p class="sm">Vasanth message-ku 1 mani nerathukkul reply pannunga – "Working on it", "Give me 1 hour" maadhiri. Oru naalil ${NR_MAX} thadavai reply illaiyendraal app lock aagum.</p><div class="row end"><button class="btn pri" data-a="nrchat">Reply now</button></div>`)}
+function vLocked(){const L=noReply(me.id);return`<main class="login"><img class="round" src="assets/glo-badge.png" alt=""><h1>🔒 App locked</h1><p>${esc(me.name)}, ${NR_MAX} messages from Vasanth today were not answered within 1 hour.</p><p class="mut">Contact Vasanth. He will unlock the app for you.<br>Vasanth-ai contact pannunga. Avar unlock pannuvaar.</p><div style="text-align:left;max-width:460px;margin:12px auto">${L.map(m=>`<p class="sm" style="background:var(--golds);padding:6px 10px;border-radius:10px;margin:4px 0">${fmtDT(m.ts)} · ${esc(String(m.text||'').slice(0,140))}</p>`).join('')}<label>Message to Vasanth<textarea id="nrtx" rows="3" placeholder="Why I could not reply, and my status now"></textarea></label><div class="row end" style="margin-top:8px"><button class="btn" data-a="logout">Switch user</button><button class="btn pri" data-a="nrsend">Send to Vasanth</button></div></div></main>`}
+function nrOwnerChips(){if(!isOwner()||!window.CCF||!CCF.chats)return'';return nrStaff().map(x=>{const n=noReply(x.id).length;return n>=NR_MAX?`<span class="chip c-red">🔒 ${esc(x.name)} locked (${n} no reply) <button class="lnk sm" data-a="nrunlock" data-v="${esc(x.id)}">Unlock</button></span>`:n?`<span class="chip c-amb">⚠️ ${esc(x.name)}: ${n} no reply</span>`:''}).join('')}
 function cleanAsk(n){n=n||0;if(!me||isOwner()||inCCF())return;const C=cleanToday().filter(c=>c.sid===me.id&&!c.done);if(!C.length)return;if($('#modal').classList.contains('on')){if(n<20)setTimeout(()=>cleanAsk(n+1),4000);return}
   modal(`<h2>🧹 ${T('Your cleaning today')}</h2><p>${esc(me.name)}, ${T('please do these today and press Done when finished.')}</p><div class="sm" style="margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:var(--golds)">💬 ${esc(cleanQuote()[0])}</div>${C.map(c=>`<div class="row" id="cla${c.i}" style="padding:8px 0;border-top:1px solid var(--line)"><b>⬜ ${esc(T(c.job))}</b><span class="sp"></span><button class="btn ok" data-cla="${c.i}">✓ ${T('Done')}</button></div>`).join('')}<div class="row end" style="margin-top:10px"><button class="btn" data-a="close">${T('Later')}</button></div>`);
   $('#sheet').querySelectorAll('[data-cla]').forEach(b=>b.onclick=()=>{const c=cleanToday().find(x=>x.i===num(b.dataset.cla));if(!c)return;put('tasks',c.id,{kind:'clean',title:c.job,date:todayK(),to:[c.sid],st:'done',ts:nowISO(),doneTs:nowISO(),doneBy:me.id,photo:null});const r=$('#cla'+c.i);if(r)r.innerHTML=`<b style="color:var(--grn)">✅ ${esc(T(c.job))}</b><span class="sp"></span><span class="sm" style="color:var(--grn)">${T('Done')}</span>`;toast(T('Cleaning done ✓'));if(!cleanToday().some(x=>x.sid===me.id&&!x.done))setTimeout(closeModal,900)})}
@@ -1640,6 +1653,9 @@ document.addEventListener('click',e=>{
     pick:()=>askPin(id,null,()=>{me=staffById(id);const sx=ui.lsect&&ui.lsect!=='owner'&&staffSects(me).includes(ui.lsect)?ui.lsect:mainSect(me);ui.lsect=null;enterSect(sx);autoClockIn(me);render();if(sx==='counter')setTimeout(openCashAsk,400);setTimeout(cleanAsk,1800)}),
     pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);const go=()=>{if(String($('#pin').value)===String(m.pin||'')){closeModal();me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()}else{toast('Wrong PIN');$('#pin').value=''}};$('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50)},
     co:()=>{coView=v;ls.set('gloCo',v);render()},
+    nrchat:()=>{closeModal();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
+    nrsend:()=>{const t=($('#nrtx')||{}).value||'';if(!t.trim()){toast('Write a message first');return}CCF.dmOwner(me.id,'🔒 (app locked) '+t.trim());$('#nrtx').value='';toast('Sent to Vasanth ✓')},
+    nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
     logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
     signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
     cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
@@ -1960,6 +1976,7 @@ async function afterAuth(){
   if(started)return;started=true;
   if(Store.mode==='supabase'&&Store.session&&Store.session.user.email!==CFG.ownerEmail){try{const {data}=await Store.sb.from('restricted_users').select('staff_id,company').eq('email',Store.session.user.email.toLowerCase()).maybeSingle();if(data&&data.staff_id)restrictedSid=data.staff_id}catch(e){}}
   if(window.CCF)CCF.start(API);
+  setInterval(()=>{try{if(!me||isOwner())return;if(isLocked(me.id)&&!$('#nrtx'))render();else nrWarn()}catch(e){}},60000);
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
   const since=d=>new Date(Date.now()-d*864e5).toISOString();
   let firstCfg=true;
