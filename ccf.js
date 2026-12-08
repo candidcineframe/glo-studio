@@ -210,7 +210,7 @@ function tabs(){
 }
 function view(){
   if(!C.loaded)return'<p class="mut">Loading Candid Cine Frame…</p>';
-  if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
+  if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png?r=2" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
   if(!tabs().find(t=>t[0]===ui.tab.replace(/^aus$/,'money')))ui.tab='home';if(ui.tab==='aus'){ui.tab='money';ui.ptab='sup'}
   return({ideas:()=>window.IDEAS?IDEAS.view():'',gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
 }
@@ -516,7 +516,7 @@ function quoteHTML(q){
   @page{size:A4;margin:16mm}body{font:11pt/1.5 Inter,Helvetica,Arial,sans-serif;color:#111;margin:0}h1{font:300 22pt Helvetica,Arial;letter-spacing:.3em;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px}
   .top img{width:190px}.meta{text-align:right;font-size:10pt}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{padding:7px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:9pt;text-transform:uppercase;letter-spacing:.08em;color:#555}.r{text-align:right}
   .tot td{font-weight:700;border-top:2px solid #111;font-size:12pt}.box{background:#f6f3ec;border-radius:8px;padding:10px 14px;margin-top:14px}.sm{font-size:9pt;color:#555}ul{margin:4px 0 0 18px;padding:0}</style></head><body>
-  <div class="top"><img src="${location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'')}assets/ccf-logo.png" alt="Candid Cine Frame"><div class="meta"><b style="font-size:14pt">QUOTATION</b><br>${esc(q.no)}<br>${G.fmtDY(G.dkey(q.ts))}<br>Valid for 14 days</div></div>
+  <div class="top"><img src="${location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'')}assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><div class="meta"><b style="font-size:14pt">QUOTATION</b><br>${esc(q.no)}<br>${G.fmtDY(G.dkey(q.ts))}<br>Valid for 14 days</div></div>
   <p><b>Prepared for:</b> ${esc(q.client)}${q.phone?' · '+esc(q.phone):''}${q.email?' · '+esc(q.email):''}<br><b>${esc(q.title||'')}</b></p>
   ${(q.events||[]).length?`<table><thead><tr><th>Date</th><th>Event</th><th>Venue</th>${q.events.some(e=>e.incl)?'<th>Included</th>':''}</tr></thead><tbody>${q.events.map(e=>`<tr><td>${G.fmtDY(e.date)}</td><td>${esc(e.name||'')}</td><td>${esc(e.venue||'')}</td>${q.events.some(x=>x.incl)?`<td>${esc(e.incl||'').split('\n').filter(Boolean).join('<br>')}</td>`:''}</tr>`).join('')}</tbody></table>`:''}
   <table><thead><tr><th>Description</th><th class="r">Amount (LKR)</th></tr></thead><tbody>
@@ -543,7 +543,7 @@ function receiptHTML(j,m,p){
   return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt R-${G.pad(p.rno,4)} – ${esc(j.client||'')}</title><style>
   @page{size:A5;margin:12mm}body{font:11pt/1.5 Inter,Helvetica,Arial,sans-serif;color:#111;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px}.top img{width:160px}.meta{text-align:right;font-size:10pt}
   table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px 4px;border-bottom:1px solid #ddd}.r{text-align:right}.big{font-size:16pt;font-weight:700}.box{background:#f6f3ec;border-radius:8px;padding:10px 14px;margin-top:12px}.sm{font-size:9pt;color:#555}</style></head><body>
-  <div class="top"><img src="${location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'')}assets/ccf-logo.png" alt="Candid Cine Frame"><div class="meta"><b style="font-size:14pt">RECEIPT</b><br>R-${G.pad(p.rno,4)}<br>${G.fmtDY(G.dkey(p.ts))}</div></div>
+  <div class="top"><img src="${location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'')}assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><div class="meta"><b style="font-size:14pt">RECEIPT</b><br>R-${G.pad(p.rno,4)}<br>${G.fmtDY(G.dkey(p.ts))}</div></div>
   <p>Received with thanks from <b>${esc(j.client||'')}</b>${j.phone?' · '+esc(j.phone):''}</p>
   <div class="box"><div class="big">LKR ${num(p.amt).toLocaleString('en-LK')}</div>${esc(p.method||'')}${p.note?' · '+esc(p.note):''}</div>
   <table><tbody><tr><td>Job</td><td class="r">${esc(j.no)} · ${esc(j.title||'')}</td></tr>
@@ -732,7 +732,7 @@ function vHome(){
   const bal=mgr()?C.jobs.filter(j=>j.status!=='cancelled').map(j=>{const mm=money(j);if(!mm)return null;const b=moneyTotal(j,mm)-moneyPaid(mm);return b>0?{j,b,due:firstDate(j)?addD(firstDate(j),-s.balanceDays):''}:null}).filter(Boolean).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')):[];
   const notices=(C.settings&&C.settings.notices)||[];
   const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
-  return`<section class="hhero"><img src="assets/ccf-logo.png" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+  return`<section class="hhero"><img src="assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
   <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>
   ${notices.length||mgr()?`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`:''}
   ${clockCard()}
@@ -837,7 +837,7 @@ function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRea
 function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.chat.filter(x=>x.ch===ch&&x.from!==myCid()&&x.ts>since).length}
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
 let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch));seenTs=mx;
-  if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/icon-192.png'})}catch(e){}}
+  if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/icon-192.png?r=2'})}catch(e){}}
   if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,60)+' · tap to open',()=>{fui.open=true;fui.ch=x.ch;floatChat(true)})}}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
 /* clear chat: hides older messages for me only (saved in my reads, so phone + PC match); delete: own message within 15 minutes, owner any time */
