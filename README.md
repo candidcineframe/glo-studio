@@ -169,3 +169,34 @@ Upload everything (drag all files and folders). Run **setup-v6b.sql** once in Su
 - **Booking details**: main contact + other contacts with roles, WhatsApp group, venue Maps link and other places per event, "Included for this event", invitation/reference photos, advance proof; payment proof on every payment.
 - **Jobs**: Delete job (owner, no payments), upcoming jobs show no tick buttons, crew rows fixed, "What's included for this client".
 - **Job 731** (Dharanya & Prem, 6 Dec) ready under Jobs → Import now (delete the test 731 first).
+
+## Version 7.1 — fixes (9 Dec 2026)
+Upload: `index.html`, `app.js`, `ccf.js`. No database step.
+
+- **Wastage can be entered again.** "Log wastage / redo / own use" (Jobs page and Stock → Wastage) opened the read-only monthly list instead of the entry form, so nothing could be saved. Two different functions had been given the same name in `app.js`; the second one replaced the first. The list view is now `wasteListModal` and the dashboard link points at it.
+- **A payment can be corrected or removed** (Candid Cine Frame). Each line under "Payments so far" now has **✎ Edit** and **✕**. Editing keeps the same receipt number, asks why it is being corrected, and shows "corrected by … · was Rs …" under the line from then on. Both actions write a note into the job chat and message the owner. Allowed for the owner and anyone ticked in CCF Settings → "Who can change prices & invoices".
+
+## Version 7.2 — the counter freeze and the lost PIN (10 Dec 2026)
+Upload: `index.html`, `app.js`. No database step.
+
+One missing line caused both problems reported on 10 December.
+
+`S` (the app's in-memory store, top of `app.js`) listed every collection except **`tasks`** and **`voice`**. Both are read during the very first render — `myTasks()` and `myVoice()` run on the Jobs screen — but they only become arrays later, when their Supabase subscription answers. In that gap they are `undefined`, so the render throws *"Cannot read properties of undefined (reading 'filter')"*, stops half-way, and the screen appears stuck. The activity log shows this hitting the counter PCs several times a day since at least 9 December.
+
+The lost PIN follows from the same throw. `put()` ran `applyLocal(...)` and then `schedule()` **before** `await Store.write(...)`. When `schedule()` threw, the function exited and the record never reached Supabase — it existed only in that computer's memory. After the restart the app re-read the server copy and the old PIN came back.
+
+Three changes:
+- `tasks:[]` and `voice:[]` added to `S`, so nothing is ever `undefined` during a render.
+- `applyLocal` now creates a missing collection (`S[coll]||(S[coll]=[])`) instead of silently discarding the record.
+- `put()` wraps `schedule()` in try/catch, so a failed redraw can never stop a record being saved.
+
+## Version 7.3 — the owner is told when someone else changes money (10 Dec 2026)
+Upload: `index.html`, `ccf.js`. No database step.
+
+Anusha is now ticked under CCF Settings → "Who can change prices & invoices", so she can fix a total or correct a payment without waiting. So that a price change is never silent, three things now message the owner the moment they happen, as an **⚠️ Important** chat message that pops up in the middle of the screen until it is marked Seen:
+
+- **Bill changed** — names what moved: total, package price, discount, number of extra lines, and whether the bill was marked final. It ends with the balance after the change.
+- **Payment corrected** — the old amount, the new amount and the reason that was typed in.
+- **Payment removed** — the amount and its receipt number.
+
+Each one says who did it, and the activity log still records it separately. Nothing is sent when the owner makes the change himself.

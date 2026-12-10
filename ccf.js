@@ -85,7 +85,17 @@ function invEdit(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;if(!canInv()
   sh.oninput=e=>{const t=e.target;if(t.dataset.il!=null){L[+t.dataset.il][t.dataset.f]=t.value;tot()}if(t.id==='ivd')tot()};
   sh.onclick=e=>{const b=e.target.closest('[data-ca]');if(!b)return;const a=b.dataset.ca;if(a!=='iladd'&&a!=='ildel')return;e.stopPropagation();if(a==='iladd'){const x=PRE[+b.dataset.v];L.push({desc:x[0]==='Other item'?'':x[0],qty:1,rate:x[1]||'',disc:''})}else L.splice(+b.dataset.v,1);draw();const ins=document.querySelectorAll('#ivl input[data-f="desc"]');if(a==='iladd'&&ins.length)ins[ins.length-1].focus()};
   $q('#ivgo').onclick=()=>{const m=money(j)||m0,pk=L[0];const ex=L.slice(1).filter(x=>String(x.desc).trim()||num(x.rate)).map(x=>({desc:String(x.desc).trim()||'Extra',qty:num(x.qty)||1,rate:num(x.rate),disc:num(x.disc),amt:lineT({...x,qty:num(x.qty)||1})}));
-    put('money',j.id,{...m,pays:m.pays||[],total:num(pk.rate),pkgName:String(pk.desc).trim(),pkgDisc:num(pk.disc),extras:ex,disc:num($q('#ivd').value),invNote:$q('#ivn').value.trim(),edited:G.nowISO(),editedBy:me().id,...($q('#ivfin')?{final:$q('#ivfin').checked,...($q('#ivfin').checked&&!m.final?{finalTs:G.nowISO(),finalBy:me().id}:{})}:{})});G.closeModal();G.toast('Invoice saved');setTimeout(()=>jobModal(j.id),100)}}
+    const nmv={...m,pays:m.pays||[],total:num(pk.rate),pkgName:String(pk.desc).trim(),pkgDisc:num(pk.disc),extras:ex,disc:num($q('#ivd').value),invNote:$q('#ivn').value.trim(),edited:G.nowISO(),editedBy:me().id,...($q('#ivfin')?{final:$q('#ivfin').checked,...($q('#ivfin').checked&&!m.final?{finalTs:G.nowISO(),finalBy:me().id}:{})}:{})};
+    const was=moneyTotal(j,m),now=moneyTotal(j,nmv);
+    put('money',j.id,nmv);
+    if(!(me()&&me().role==='owner')){const ch=[];
+      if(was!==now)ch.push('total '+rs(was)+' \u2192 '+rs(now));
+      if(num(m.total)!==num(pk.rate))ch.push('package '+rs(num(m.total))+' \u2192 '+rs(num(pk.rate)));
+      if(num(m.disc)!==num($q('#ivd').value))ch.push('discount '+rs(num(m.disc))+' \u2192 '+rs(num($q('#ivd').value)));
+      if((m.extras||[]).length!==ex.length)ch.push('extra lines '+(m.extras||[]).length+' \u2192 '+ex.length);
+      if(nmv.final&&!m.final)ch.push('bill marked FINAL');
+      if(ch.length)notifyOwner('\u270e '+me().name+' changed the bill for '+jobLabel(j)+': '+ch.join(' \u00b7 ')+'\nBalance now '+rs(now-moneyPaid(nmv)),true);}
+    G.closeModal();G.toast('Invoice saved');setTimeout(()=>jobModal(j.id),100)}}
 const nextJobNo=()=>Math.max(num(set().jobFloor),0,...C.jobs.map(j=>num(j.no)))+1;
 const nextQuoteNo=()=>Math.max(num(set().quoteFloor),0,...C.quotes.map(q=>num(q.seq)))+1;
 const pkgById=id=>set().packages.find(p=>p.id===id);
@@ -569,7 +579,31 @@ async function saveFile(f){if(!f)return null;try{if(!G.restrictedSid())return aw
   G.toast('Could not save this file here — send a photo instead');return null}
 const saveProof=saveFile;
 const fileBtn=(f,label)=>f?(f.ref?`<button class="lnk" data-a="viewfile" data-ref="${esc(f.ref)}" data-type="${esc(f.type||'')}">${label}</button>`:f.data?`<img class="cthumb" src="${esc(f.data)}" alt="${esc(f.name||'Photo')}" data-ca="cimgview">`:''):'';
-function paysList(j,m){return(m.pays||[]).map((p,i)=>`<div class="row sm"><span>${G.fmtDT(p.ts)} · ${esc(p.method)} · <b>${rs(p.amt)}</b>${p.note?' · '+esc(p.note):''}${p.proof?' · '+fileBtn(p.proof,'📎 Proof'):''}${p.into==='gd'?' · <b>held by GLO DIGITAL</b>':p.into==='owner'?' · with owner':''}${p.rno?' · R-'+G.pad(p.rno,4):''}</span><span class="sp"></span><button class="btn sm" data-ca="rcpt" data-id="${esc(j.id)}" data-v="${i}">Receipt PDF</button>${j.phone?`<button class="btn sm ok" data-ca="rcptwa" data-id="${esc(j.id)}" data-v="${i}">WhatsApp</button>`:''}</div>`).join('')}
+function paysList(j,m){return(m.pays||[]).map((p,i)=>`<div class="row sm"><span>${G.fmtDT(p.ts)} · ${esc(p.method)} · <b>${rs(p.amt)}</b>${p.note?' · '+esc(p.note):''}${p.proof?' · '+fileBtn(p.proof,'📎 Proof'):''}${p.into==='gd'?' · <b>held by GLO DIGITAL</b>':p.into==='owner'?' · with owner':''}${p.rno?' · R-'+G.pad(p.rno,4):''}${p.editedBy?`<div class="sm mut">✎ corrected by ${esc(tname(p.editedBy))} ${G.fmtDT(p.editedTs)}${p.wasAmt!=null?' · was '+rs(p.wasAmt):''}</div>`:''}</span><span class="sp"></span><button class="btn sm" data-ca="rcpt" data-id="${esc(j.id)}" data-v="${i}">Receipt PDF</button>${j.phone?`<button class="btn sm ok" data-ca="rcptwa" data-id="${esc(j.id)}" data-v="${i}">WhatsApp</button>`:''}${canInv()?`<button class="btn sm" data-ca="payedit" data-id="${esc(j.id)}" data-v="${i}">✎ Edit</button><button class="btn sm bad" data-ca="paydel" data-id="${esc(j.id)}" data-v="${i}">✕</button>`:''}</div>`).join('')}
+
+/* Correct or remove a payment that was entered wrongly. Owner, plus anyone
+   ticked in CCF Settings -> "Who can change prices & invoices". */
+function payEditModal(id,i){
+  const j=C.jobs.find(x=>x.id===id);if(!j)return;
+  if(!canInv()){G.toast('Only the owner (or someone he allows) can change a payment');return}
+  const m=money(j);if(!m||!(m.pays||[])[i])return;
+  const p=m.pays[i],meth=['Bank transfer','Cash','Card'],into=[['ccf','Candid Cine Frame bank / cash'],['gd','GLO DIGITAL bank'],['gdcash','GLO DIGITAL counter drawer (cash)'],['owner','Owner (personal)']];
+  const dtv=String(p.ts||'').slice(0,16);
+  G.modal(`<h2>Correct this payment · ${esc(jobLabel(j))}</h2><p class="sm mut">Entered ${G.fmtDT(p.ts)}${p.by?' by '+esc(tname(p.by)):''}${p.rno?' · receipt R-'+G.pad(p.rno,4):''}. The receipt number stays the same.</p>
+  <div class="g2"><label>Amount received (Rs.)<input id="pea" inputmode="decimal" value="${esc(p.amt)}"></label><label>Method<select id="pem">${meth.map(x=>`<option${x===p.method?' selected':''}>${x}</option>`).join('')}</select></label><label>Money went into<select id="pei">${into.map(([k,t])=>`<option value="${k}"${k===(p.into||'ccf')?' selected':''}>${t}</option>`).join('')}</select></label><label>Date &amp; time<input id="ped" type="datetime-local" value="${esc(dtv)}"></label><label style="grid-column:1/-1">Note<input id="pen" value="${esc(p.note||'')}" placeholder="Advance, balance, extra pages…"></label><label style="grid-column:1/-1">Why is it being corrected?<input id="per" placeholder="e.g. typed 8,800 instead of 88,000"></label></div>
+  <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pego">Save correction</button></div>`);
+  $q('#pego').onclick=()=>{
+    const a=num($q('#pea').value);if(!(a>0))return G.toast('Enter the amount');
+    const why=$q('#per').value.trim();if(!why)return G.toast('Please write why it is being corrected');
+    const d=$q('#ped').value,ts=d?new Date(d).toISOString():p.ts;
+    const q={...p,amt:a,method:$q('#pem').value,into:$q('#pei').value,note:$q('#pen').value.trim(),ts,
+      wasAmt:p.wasAmt!=null?p.wasAmt:num(p.amt),editedBy:me().id,editedTs:G.nowISO(),editWhy:why};
+    const pays=m.pays.map((x,k)=>k===i?q:x);
+    put('money',j.id,{...m,pays});
+    put('chat','job~'+j.id+'~'+G.uid(),{ch:'job~'+j.id,from:me().id,text:'✎ Payment corrected on '+jobLabel(j)+': '+rs(num(p.amt))+' → '+rs(a)+' · '+why,ts:G.nowISO()});
+    if(!(me()&&me().role==='owner'))notifyOwner(`✎ ${me().name} corrected a payment on ${jobLabel(j)}: ${rs(num(p.amt))} → ${rs(a)} · ${why}`,true);
+    G.closeModal();G.toast('Payment corrected');setTimeout(()=>payModal(j.id),100)};
+}
 
 /* ---------- payments ---------- */
 function vMoney(){
@@ -1024,6 +1058,14 @@ document.addEventListener('click',e=>{
     clearq:()=>{const j=C.jobs.find(x=>x.id===id);put('jobs',id,{...j,msgq:[]});G.closeModal()},
     copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);G.toast('Copied')}catch(x){G.toast('Select the text to copy')}},
     pay:()=>payModal(id),rcpt:()=>receipt(id,+v),rcptwa:()=>receiptWA(id,+v),invwa:()=>invoiceWA(id),
+    payedit:()=>payEditModal(id,+v),
+    paydel:()=>{const j=C.jobs.find(x=>x.id===id);if(!j)return;if(!canInv())return G.toast('Only the owner (or someone he allows) can remove a payment');
+      const m=money(j),p=m&&(m.pays||[])[+v];if(!p)return;
+      if(!b.dataset.c){b.dataset.c=1;b.textContent='Remove '+rs(p.amt)+'? Tap again';return}
+      const pays=m.pays.filter((_,k)=>k!==+v);put('money',j.id,{...m,pays});
+      put('chat','job~'+j.id+'~'+G.uid(),{ch:'job~'+j.id,from:me().id,text:'\u2715 Payment removed from '+jobLabel(j)+': '+rs(p.amt)+(p.rno?' (receipt R-'+G.pad(p.rno,4)+')':''),ts:G.nowISO()});
+      if(!(me()&&me().role==='owner'))notifyOwner(`\u2715 ${me().name} removed a payment of ${rs(p.amt)} from ${jobLabel(j)}`,true);
+      G.toast('Payment removed');setTimeout(()=>payModal(j.id),100)},
     newquote:()=>quoteForm(),qedit:()=>quoteForm(id),qprint:()=>printQuote(id),qwa:()=>quoteWA(id),
     qbook:()=>{const q=C.quotes.find(x=>x.id===id);jobForm(null,'event',q)},
     qlost:()=>{const q=C.quotes.find(x=>x.id===id);put('quotes',id,{...q,status:'lost'})},
@@ -1109,7 +1151,7 @@ function tickStep(id,k,extra){
 const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tick:tickStep,saveSet:ch=>saveSet(ch),stepDone:(id,k)=>{const j=C.jobs.find(x=>x.id===id);return!!(j&&done(j,k))}};
 
 /* ---------- public ---------- */
-function notifyOwner(text){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true})}
+function notifyOwner(text,imp){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true,...(imp?{imp:true}:{})})}
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
 return{chats:()=>C.chat,readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,

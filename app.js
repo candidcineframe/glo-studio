@@ -46,7 +46,7 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],cheques:[],plan:[],plantick:[]};
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],cheques:[],plan:[],plantick:[]};
 const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','cheques'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
@@ -125,13 +125,13 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
 function applyLocal(coll,id,data){
   if(coll==='cfg'){S.cfg[id]=(id==='settings'||id==='feedback')?data:(data?data.list||[]:[]);return}
-  const a=S[coll];if(!a)return;const i=a.findIndex(x=>x.id===id);
+  const a=S[coll]||(S[coll]=[]);const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
 }
 async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
-  applyLocal(coll,id,clean);schedule();if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
+  applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
   const path=BASE+coll+'/'+id;
   try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
 }
@@ -1509,7 +1509,7 @@ function gapsModal(){
   modal(`<h2>Stock gaps · this month</h2><p class="sm mut">Counted less than the app expected. ${L.length} count${L.length===1?'':'s'} short · about <b>${rs(tot)}</b> at cost. If it isn't recorded as wastage, it is charged to the person in charge of that section.</p>
   <table class="stack"><thead><tr><th>When</th><th>Item</th><th class="r">App</th><th class="r">Counted</th><th class="r">Short</th><th class="r">Value</th><th>Counted by</th></tr></thead><tbody>${L.map(x=>`<tr><td class="nw">${fmtDT(x.ts)}</td><td><b>${esc(matName(x.mat))}</b>${x.check?` <span class="mut sm">· ${esc(x.check)}</span>`:''}${x.note?`<div class="sm mut">${esc(x.note)}</div>`:''}</td><td class="r">${r1(x.expected)}</td><td class="r">${r1(x.qty)}</td><td class="r" style="color:var(--red)"><b>${r1(-num(x.gap))}</b></td><td class="r">${rs(val(x))}</td><td>${esc(sname(x.by))}</td></tr>`).join('')}</tbody></table>
   <div class="row end"><button class="btn" data-a="close">Close</button></div>`)}
-function wasteModal(){
+function wasteListModal(){
   const m=mkey(new Date());
   const L=S.moves.filter(x=>x.type==='waste'&&mkey(x.ts)===m).sort((a,b)=>b.ts.localeCompare(a.ts));
   modal(`<h2>Wastage · this month</h2><p class="sm mut">${L.length} entr${L.length===1?'y':'ies'} · ${rs(sum(L,w=>num(w.qty)*matCost(w.mat)))} at cost.</p>
@@ -1719,7 +1719,7 @@ document.addEventListener('click',e=>{
     payno:()=>{const o=S.orders.find(x=>x.id===id),k=num(v),p=(o.pays||[])[k];if(!p||!p.pending)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const pays=o.pays.filter((q,i)=>i!==k);upd(o,{pays},o.status,`payment ${p.amt} ${p.method} entered by ${sname(p.by)} NOT received at counter`);logMistake(p.by,`${o.no}: entered ${rs(p.amt)} ${p.method} payment that the counter did not receive`,false);tellOwner(`${o.no}: ${sname(p.by)} entered ${rs(p.amt)} ${p.method} but the counter did not receive it`);toast('Removed · noted as a mistake')},undeliver:()=>{const o=S.orders.find(x=>x.id===id),dl=(o.log||[]).slice().reverse().find(l=>l.s==='delivered');
       modal(`<h2>↩ ${esc(o.no)} not delivered</h2><p>It goes back to <b>Ready</b>. If a wrong payment was entered, fix it next with ✎ Fix payments.</p><label>What happened<input id="udr" placeholder="e.g. marked delivered by mistake"></label>${mistakeFields(dl&&dl.by)}<div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="udgo">Save</button></div>`);
       $('#udgo').onclick=()=>{const r=$('#udr').value.trim()||'marked delivered by mistake';upd(o,{status:'ready',deliveredTs:null},'ready','delivery undone · '+r);const w=$('#mkw').value;if(w)logMistake(w,`${o.no}: ${r}`,$('#mkx').checked);closeModal();toast(o.no+' back to Ready')}},ctools:counterTools,ctbill:()=>billForm(),ctbuy:buyModal,ctitems:()=>itemsModal(ui.iq||''),ctsup:addSupModal,settle:()=>settleModal(id),
-    gaplist:gapsModal,wastelist:wasteModal,
+    gaplist:gapsModal,wastelist:wasteListModal,
     copy:async()=>{try{await navigator.clipboard.writeText(b.dataset.t);toast('Copied')}catch(x){toast('Copy not allowed here — select the text instead')}},
     jf:()=>{ui.tab='jobs';ui.jfil=v;location.hash='jobs';render()},
     mine:()=>{ui.jmine=!ui.jmine;render()},
