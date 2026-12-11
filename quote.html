@@ -166,7 +166,7 @@ function render(){
   const P=(O.packages||[]).filter(p=>groupOf(p)===S.group);
   const groups=GROUPS.filter(g=>(O.packages||[]).some(p=>groupOf(p)===g[0]));
   const q=quote();const sel=q&&q.p;
-  const ex=(O.web.extras||[]).filter(e=>!(e.only&&e.only!==S.group));
+  const hasDrone=sel&&/drone/i.test(sel.includes||'');const ex=(O.web.extras||[]).filter(e=>!(e.only&&e.only!==S.group)&&!(hasDrone&&/drone/i.test(e.id+' '+e.name)));if(hasDrone)for(const e of (O.web.extras||[]))if(/drone/i.test(e.id+' '+e.name))S.qty[e.id]=0;
   $('#app').innerHTML=`
   <section><div class="sec-h"><span class="n">1</span><h2>Your event</h2></div>
     <div class="card">
