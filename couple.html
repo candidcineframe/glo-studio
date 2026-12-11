@@ -3,74 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Our wedding · Candid Cine Frame</title>
+<title>Our Wedding · Candid Cine Frame</title>
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Our wedding planner · Candid Cine Frame">
-<meta property="og:description" content="Your private planning page. Open it and type your PIN.">
+<meta property="og:title" content="Our wedding · Candid Cine Frame">
+<meta property="og:description" content="Your private wedding page. Open it and type your PIN.">
 <meta property="og:image" content="assets/ccf-logo.jpg">
-<meta name="theme-color" content="#5B1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Wedding">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="apple-touch-icon" href="assets/ccf-logo.png">
 <link rel="icon" href="assets/ccf-logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF7EE;--card:#fff;--ink:#1A1614;--mute:#6B625A;--line:#E8E0D2;--maroon:#5B1220;--gold:#C9A227;--gold2:#F4E7BF;--green:#1E7B4A;--greenb:#E3F2E9;--amber:#9A5B00;--r:18px}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif}
-h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0}
-a{color:var(--maroon)}
-.wrap{max-width:820px;margin:0 auto;padding:0 18px}
-header{background:#0E0B0A;color:#F6EEDC;padding:18px 0 22px}
-header .wrap{display:flex;align-items:center;gap:14px}
-header img{width:92px;border-radius:10px;background:#fff;padding:4px 6px;flex:none}
-header h1{font-size:clamp(21px,4.5vw,30px);line-height:1.2}
-header p{margin:2px 0 0;color:#D9CDB4;font-size:14px}
-nav.tabs{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
-nav.tabs button{border:0;background:none;border-radius:10px;padding:9px 13px;font:600 14.5px Inter;color:var(--mute);white-space:nowrap;cursor:pointer}
-nav.tabs button.on{background:var(--maroon);color:#fff}
-section{padding:20px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
-.card h2{font-size:21px;margin-bottom:8px}
-.mut{color:var(--mute)}.sm{font-size:13.5px}
-.ev{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0}
-.ev .d{flex:none;width:62px;text-align:center;background:var(--gold2);border-radius:12px;padding:6px 0;color:#5A460E}
-.ev .d b{display:block;font-size:22px;line-height:1}.ev .d small{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-.steps{list-style:none;margin:0;padding:0}
-.steps li{display:flex;gap:10px;align-items:center;padding:7px 0}
-.steps .c{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:14px;color:#fff}
-.steps li.ok .c{background:var(--green);border-color:var(--green)}
-.steps li.now{font-weight:600}.steps li.now .c{border-color:var(--gold)}
-.money div{display:flex;justify-content:space-between;padding:4px 0}.money .b{font-weight:700;font-size:18px;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
-.paid{color:var(--green);font-weight:700}
-.btn{border:0;border-radius:14px;padding:12px 16px;font:600 15px Inter;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;color:var(--ink);background:#fff;border:1px solid var(--line)}
-.btn.pri{background:var(--maroon);color:#fff;border-color:var(--maroon)}
-.btn.wa{background:#1FA855;color:#fff;border-color:#1FA855}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
-.it .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:560px){.it .g{grid-template-columns:1fr}}
-.it label,.fl{display:block;font-size:12.5px;color:var(--mute);font-weight:500}
-.it input,.it select,.it textarea,.fl input,.fl select,.fl textarea{display:block;width:100%;margin-top:3px;font:16px Inter;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.it textarea,.fl textarea{min-height:64px;resize:vertical}
-.it .x{margin-top:8px;font:500 13px Inter;background:none;border:0;color:#A3332E;cursor:pointer;padding:4px 0}
-.lock{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:6px}
-.it label.lock{display:flex}.lock input{width:auto;margin:0}
-.it.locked{border:2px solid var(--gold);background:#FFFBEF}
-.save{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0E0B0A;color:#fff;border-radius:99px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-.save.on{opacity:.92}
-.save.ok{background:var(--green)}
-.pin{max-width:360px;margin:50px auto;text-align:center}
-.pin img{width:150px;border-radius:12px}
-.pin input{font:700 28px Inter;letter-spacing:.4em;text-align:center;width:100%;padding:12px;border:2px solid var(--line);border-radius:14px;margin:16px 0 10px}
-.err{color:#A3332E;font-size:14px;min-height:20px}
-.tip{background:var(--gold2);border-radius:12px;padding:10px 14px;font-size:14px;color:#5A460E;margin-bottom:14px}
-.who{font-size:12.5px;color:var(--mute);margin-top:6px}
-footer{padding:26px 0 60px;text-align:center;color:var(--mute);font-size:13.5px}
+:root{color-scheme:light dark;
+  --bg:light-dark(#F2F2F7,#000);--cell:light-dark(#fff,#1C1C1E);--ink:light-dark(#000,#fff);--sec:light-dark(#8A8A8E,#98989F);
+  --sep:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.55));--fill:light-dark(#E9E9EB,#2C2C2E);
+  --tint:light-dark(#8E1B2E,#FF6B81);--green:light-dark(#34C759,#30D158);--red:light-dark(#FF3B30,#FF453A);--gold:light-dark(#B8860B,#FFD60A);
+  --bar:light-dark(rgba(249,249,249,.94),rgba(22,22,24,.94))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--tint);text-decoration:none}
+.app{max-width:680px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* nav bar */
+.nav{position:sticky;top:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  padding:calc(8px + env(safe-area-inset-top)) 16px 8px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;border-bottom:.5px solid transparent}
+.nav.s{border-bottom-color:var(--sep)}
+.nav .l{justify-self:start}.nav .r{justify-self:end}.nav .t{font-weight:600;font-size:17px;opacity:0;transition:opacity .15s}
+.nav.s .t{opacity:1}
+.nbtn{background:none;border:0;color:var(--tint);font-size:17px;padding:6px 0;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
+.nbtn svg{width:22px;height:22px}
+.big{padding:2px 16px 6px}.big h1{font-size:34px;font-weight:700;letter-spacing:.01em;margin:0;line-height:1.15}
+.big p{margin:4px 0 0;color:var(--sec);font-size:15px}
+/* grouped list */
+.gh{margin:22px 32px 7px;color:var(--sec);font-size:13px;text-transform:uppercase;letter-spacing:.02em}
+.gf{margin:7px 32px 0;color:var(--sec);font-size:13px;line-height:1.35}
+.grp{margin:0 16px;background:var(--cell);border-radius:10px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 16px;background:none;border:0;text-align:left;position:relative;cursor:default}
+button.row{cursor:pointer}button.row:active{background:var(--fill)}
+.row+.row:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row.ic+.row:before,.row.ic+.row.ic:before{left:58px}
+.row .m{flex:1;min-width:0}.row .m b{font-weight:400;display:block}.row .m small{display:block;color:var(--sec);font-size:15px;margin-top:1px}
+.row .v{color:var(--sec);text-align:right;white-space:nowrap}
+.chev{width:8px;height:14px;flex:none;color:var(--sec);opacity:.6}
+.ico{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none;font-size:17px;color:#fff}
+.date{width:46px;flex:none;text-align:center;line-height:1.05}.date b{display:block;font-size:22px;font-weight:600;color:var(--tint)}.date small{font-size:11px;color:var(--sec);text-transform:uppercase;font-weight:600}
+.tick{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid var(--sep)}
+.tick.ok{background:var(--green);border-color:var(--green);color:#fff}
+.tick.now{border-color:var(--tint);border-width:2px}
+.tick svg{width:13px;height:13px}
+.pill{font-size:13px;font-weight:600;color:var(--green)}
+.lockb{display:inline-block;font-size:12px;font-weight:600;color:var(--gold);margin-left:6px}
+.total{font-weight:600}
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{max-width:680px;margin:0 auto;display:flex}
+.tabbar button{flex:1;background:none;border:0;padding:7px 0 5px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--sec);cursor:pointer}
+.tabbar button svg{width:26px;height:26px}
+.tabbar button.on{color:var(--tint)}
+/* sheet */
+.dim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;opacity:0;transition:opacity .25s}
+.dim.on{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:92vh;background:var(--bg);border-radius:12px 12px 0 0;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;max-width:680px;margin:0 auto}
+.sheet.on{transform:none}
+.sheet .sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 16px;border-bottom:.5px solid var(--sep)}
+.sheet .sh .t{font-weight:600}.sheet .sh .r{justify-self:end}.sheet .done{font-weight:600}
+.sheet .sb{overflow:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:6px auto 0}
+.fld{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:44px;position:relative}
+.fld+.fld:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.fld>span{width:38%;flex:none;font-size:17px}
+.fld input,.fld select{flex:1;min-width:0;border:0;background:none;padding:11px 0;font-size:17px;text-align:right;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
+.fld select{direction:rtl;color:var(--sec)}.fld select option{direction:ltr}
+.fld.area{display:block;padding:10px 16px}.fld.area>span{display:block;width:auto;color:var(--sec);font-size:13px;margin-bottom:2px}
+.fld textarea{width:100%;border:0;background:none;outline:none;resize:none;min-height:66px;font-size:17px;padding:0}
+.sw{position:relative;width:51px;height:31px;flex:none;margin-left:auto}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:16px;background:var(--fill);transition:background .2s;pointer-events:none}
+.sw i:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+i{background:var(--green)}.sw input:checked+i:after{transform:translateX(20px)}
+.del{color:var(--red);justify-content:center}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-20px);background:var(--cell);color:var(--ink);border-radius:99px;padding:9px 16px;font-size:15px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.18);opacity:0;transition:all .25s;z-index:30;pointer-events:none;display:flex;align-items:center;gap:6px}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:16px;height:16px;color:var(--green)}
+.empty{padding:40px 30px;text-align:center;color:var(--sec)}
+.empty .e{font-size:44px;margin-bottom:6px}
+.bigbtn{display:block;margin:16px;padding:14px;border-radius:12px;border:0;background:var(--tint);color:#fff;font-size:17px;font-weight:600;text-align:center;width:calc(100% - 32px);cursor:pointer}
+.bigbtn.wa{background:#25D366}
+.bigbtn.plain{background:var(--cell);color:var(--tint)}
+/* PIN */
+.lock{max-width:360px;margin:0 auto;padding:calc(60px + env(safe-area-inset-top)) 24px 40px;text-align:center}
+.lock img{width:84px;height:84px;object-fit:contain;border-radius:20px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.lock h1{font-size:22px;font-weight:600;margin:16px 0 4px}.lock p{color:var(--sec);margin:0 0 26px;font-size:15px}
+.dots{display:flex;justify-content:center;gap:18px;margin-bottom:10px}
+.dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink)}.dots i.f{background:var(--ink)}
+.dots.shake{animation:sh .4s}@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.perr{color:var(--red);font-size:15px;min-height:22px;margin-bottom:12px}
+.pad{display:grid;grid-template-columns:repeat(3,78px);gap:14px 22px;justify-content:center}
+.pad button{width:78px;height:78px;border-radius:50%;border:0;background:var(--fill);font-size:32px;font-weight:400;cursor:pointer}
+.pad button:active{background:var(--sep)}
+.pad button.t{background:none;font-size:16px;color:var(--tint)}
+.pad button span{display:block;font-size:10px;letter-spacing:.15em;margin-top:-4px;color:var(--sec)}
+.hidden-in{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<div class="save" id="save">Saving…</div>
+<div class="dim" id="dim"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
 <script src="config.js?v=20261202a"></script>
 <script>
 (()=>{
@@ -80,120 +121,179 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-LK');
 const code=(new URLSearchParams(location.search).get('c')||'').trim();
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let pin=LS.get('ccf-pin-'+code)||'',me=LS.get('ccf-name')||'',D=null,tab='home';
+let pin=LS.get('ccf-pin-'+code)||'',me=LS.get('ccf-name')||'',D=null,tab='home',page=null,typed='';
+
+const SVG={
+  chev:'<svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  back:'<svg viewBox="0 0 12 22"><path d="M10 2L2 11l8 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  check:'<svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  home:'<svg viewBox="0 0 28 28"><path d="M4 13L14 4l10 9v10a1 1 0 01-1 1h-6v-7h-6v7H5a1 1 0 01-1-1z" fill="currentColor"/></svg>',
+  plan:'<svg viewBox="0 0 28 28"><rect x="5" y="4" width="18" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 10h10M9 14.5h10M9 19h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  share:'<svg viewBox="0 0 28 28"><path d="M14 3v15M9 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 13H6a1 1 0 00-1 1v10a1 1 0 001 1h16a1 1 0 001-1V14a1 1 0 00-1-1h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'};
 
 async function rpc(fn,args){
   const r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});
-  if(!r.ok)throw new Error('Could not reach the studio ('+r.status+')');return r.json();
+  if(!r.ok)throw new Error('No connection. Please check your internet.');return r.json();
 }
-const ERR={wrongpin:'That PIN is not right. Please check the WhatsApp message from us.',locked:'Too many wrong tries. Please wait 15 minutes, or message us on WhatsApp.',notfound:'This link is no longer active. Please ask us for the new link.'};
+const ERR={wrongpin:'Wrong PIN. Please try again.',locked:'Too many tries. Please wait 15 minutes.',notfound:'This link has changed. Please ask us for the new one.'};
 
-/* ---------- sections the family fills in ---------- */
+/* ---------- what the family fills in ---------- */
 const SEC={
-  people:{t:'Our people',icon:'👪',tip:'Who matters most on the day? Parents, grandparents, siblings, close cousins and friends. Our photographers look for them, so nobody important is missed.',
-    f:[['name','Name'],['rel','Relation (e.g. bride’s mother)'],['side','Side','sel',['Bride’s side','Groom’s side','Both']],['phone','Phone (optional)'],['note','Anything special? (e.g. very close to grandma, travelling from London)','area']]},
-  places:{t:'Places',icon:'📍',tip:'Homes, the hall or temple, hotel rooms. Add a Google Maps link so the crew reaches on time.',
-    f:[['label','Place','sel',['Bride’s home','Groom’s home','Hall / temple','Hotel / getting-ready room','Photo shoot location','Other']],['addr','Address or Google Maps link'],['room','Room / floor (optional)'],['contact','Contact person & phone'],['note','Notes (parking, gate, lift…)','area']]},
-  vendors:{t:'Vendors',icon:'💄',tip:'Your makeup artist, decorator, melam and others. We send each of them their own photos after the wedding, and agree timings with them.',
-    f:[['role','Role','sel',['Makeup artist','Saree draping','Manavarai / decoration','Melam / nadaswaram','Priest (Iyer)','Event management','Catering','Car','Mehendi','Other']],['name','Name'],['insta','Instagram (e.g. @makeup_by_x)'],['phone','Phone']]},
-  schedule:{t:'Wedding-day times',icon:'⏰',tip:'Add the times you know. Tick “Fixed auspicious time” for times that can never move, like the thali time. We plan everything else around them.',
-    f:[['date','Date','date'],['time','Time','time'],['item','What happens (e.g. bride makeup starts, thali)'],['where','Where'],['lock','Fixed auspicious time (cannot move)','chk']]},
-  style:{t:'Style & songs',icon:'🎵',tip:'Instagram pages, photos or videos you like, and songs you would love in your film.',
-    f:[['kind','Type','sel',['Photo or video I like','Instagram page I like','Song for our film','Mood / colours','Other']],['link','Link (optional)'],['note','What do you like about it?','area']]},
-};
-const STEPS=[['booked','Booked',j=>true],['shot','Wedding day done',j=>j.steps.shot],['backup','Your photos & videos safely backed up',j=>j.steps.backup],
-  ['notified','Photos ready for you to choose',j=>j.steps.notified,j=>j.photo!==false],['selected','Your photo selection received',j=>j.steps.selected,j=>j.photo!==false],
-  ['preview','Album design ready to check',j=>j.steps.preview,j=>j.album],['confirmed','Album confirmed',j=>j.steps.confirmed,j=>j.album],['printing','Album being printed',j=>j.steps.printing,j=>j.album],['albumDone','Album ready',j=>j.steps.albumDone,j=>j.album],
-  ['vpreview','Film preview ready',j=>j.steps.vpreview,j=>j.video],['vdelivered','Final film delivered',j=>j.steps.vdelivered,j=>j.video]];
+  people:{t:'Our People',one:'Person',icon:'👪',bg:'#FF9500',foot:'Parents, grandparents, siblings, close cousins and friends. Our photographers look for them, so nobody important is missed.',
+    title:x=>x.name,sub:x=>[x.rel,x.side].filter(Boolean).join(' · '),
+    f:[['name','Name'],['rel','Relation','text','e.g. Bride’s mother'],['side','Side','sel',['Bride’s side','Groom’s side','Both']],['phone','Phone','tel'],['note','Anything special?','area','e.g. Very close to grandma, travelling from London']]},
+  places:{t:'Places',one:'Place',icon:'📍',bg:'#34C759',foot:'Homes, the hall or temple, and getting-ready rooms. Add a Google Maps link so the crew arrives on time.',
+    title:x=>x.label,sub:x=>[x.room,x.addr].filter(Boolean).join(' · '),
+    f:[['label','Place','sel',['Bride’s home','Groom’s home','Hall / temple','Getting-ready room','Photo shoot location','Other']],['addr','Address or Maps link'],['room','Room / floor'],['contact','Contact & phone'],['note','Notes','area','Parking, gate, lift…']]},
+  vendors:{t:'Vendors',one:'Vendor',icon:'💄',bg:'#FF2D55',foot:'Makeup, decoration, melam and others. We send each of them their own photos after the wedding.',
+    title:x=>x.name||x.role,sub:x=>[x.name?x.role:'',x.insta].filter(Boolean).join(' · '),
+    f:[['role','Role','sel',['Makeup artist','Saree draping','Manavarai / decoration','Melam / nadaswaram','Priest (Iyer)','Event management','Catering','Car','Mehendi','Other']],['name','Name'],['insta','Instagram','text','@'],['phone','Phone','tel']]},
+  schedule:{t:'Wedding-Day Times',one:'Time',icon:'⏰',bg:'#5856D6',foot:'Add the times you know. Turn on “Fixed time” for auspicious times that can never move, like the thali. We plan everything else around them.',
+    title:x=>x.item,sub:x=>[x.date?fmtS(x.date):'',x.time,x.where].filter(Boolean).join(' · '),badge:x=>x.lock?'<span class="lockb">🔒 Fixed</span>':'',
+    sort:(a,b)=>String(a.date||'9').localeCompare(String(b.date||'9'))||String(a.time||'99').localeCompare(String(b.time||'99')),
+    f:[['item','What happens','text','e.g. Thali tying'],['date','Date','date'],['time','Time','time'],['where','Where'],['lock','Fixed time','sw']]},
+  style:{t:'Style & Songs',one:'Idea',icon:'🎵',bg:'#AF52DE',foot:'Instagram pages, photos or videos you like, and songs you would love in your film.',
+    title:x=>x.note||x.link||x.kind,sub:x=>x.kind,
+    f:[['kind','Type','sel',['Photo or video I like','Instagram page','Song for our film','Mood / colours','Other']],['link','Link'],['note','What do you like about it?','area']]}};
+const STEPS=[['Booked',j=>true],['Wedding day',j=>j.steps.shot],['Photos & videos backed up',j=>j.steps.backup],
+  ['Photos ready to choose',j=>j.steps.notified,j=>j.photo!==false],['Photo selection received',j=>j.steps.selected,j=>j.photo!==false],
+  ['Album design ready',j=>j.steps.preview,j=>j.album],['Album confirmed',j=>j.steps.confirmed,j=>j.album],['Album printing',j=>j.steps.printing,j=>j.album],['Album ready',j=>j.steps.albumDone,j=>j.album],
+  ['Film preview ready',j=>j.steps.vpreview,j=>j.video],['Film delivered',j=>j.steps.vdelivered,j=>j.video]];
 
-/* ---------- PIN ---------- */
-function pinView(msg){
-  $('#root').innerHTML=`<div class="pin wrap"><img src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><h1 style="margin-top:14px">Your wedding page</h1><p class="mut">Type the 6-digit PIN from our WhatsApp message.</p>
-  <form id="pf"><input id="pi" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="PIN" value=""><div class="err" id="pe">${esc(msg||'')}</div><button class="btn pri" style="width:100%;justify-content:center">Open</button></form>
-  <p class="sm mut" style="margin-top:20px">Private to your family. Share it only with people helping you plan.</p></div>`;
-  $('#pi').focus();
-  $('#pf').onsubmit=e=>{e.preventDefault();const v=$('#pi').value.replace(/\D/g,'');if(v.length!==6){$('#pe').textContent='The PIN has 6 numbers.';return}pin=v;open()};
+const fmtS=d=>{try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}catch(e){return d}};
+const fmtL=d=>{try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const waNum=()=>String((D.studio||{}).whatsapp||'+94778889768').replace(/\D/g,'');
+function toast(t){const e=$('#toast');e.innerHTML=SVG.check+esc(t);e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1600)}
+
+/* ---------- PIN (like the iPhone lock screen) ---------- */
+function pinView(msg){typed='';
+  $('#root').innerHTML=`<div class="lock"><img src="assets/ccf-logo.jpg" alt=""><h1>Our Wedding</h1><p>Enter the 6-digit PIN from<br>Candid Cine Frame’s WhatsApp message</p>
+  <div class="dots" id="dots">${'<i></i>'.repeat(6)}</div><div class="perr" id="perr">${esc(msg||'')}</div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<span></span><button data-k="0">0</button><button class="t" data-k="del">Delete</button></div>
+  <input class="hidden-in" id="kb" inputmode="numeric" autocomplete="one-time-code" aria-label="PIN"></div>`;
+  if(msg){const d=$('#dots');d.classList.add('shake')}
+  const kb=$('#kb');kb.addEventListener('input',()=>{const v=kb.value.replace(/\D/g,'').slice(0,6);typed=v;dots();if(v.length===6)go()});
 }
+function dots(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<typed.length))}
+function go(){pin=typed;open()}
 async function open(){
-  if(!code){$('#root').innerHTML='<div class="pin wrap"><h1>Link not complete</h1><p class="mut">Please open the full link we sent you on WhatsApp.</p></div>';return}
+  if(!code){$('#root').innerHTML='<div class="lock"><h1>Link not complete</h1><p>Please open the full link we sent you on WhatsApp.</p></div>';return}
   try{const r=await rpc('couple_open',{p_code:code,p_pin:pin});
-    if(r.error){LS.del('ccf-pin-'+code);pinView(ERR[r.error]||r.error);return}
+    if(r.error){LS.del('ccf-pin-'+code);pinView(ERR[r.error]||'Please try again.');return}
     D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);render();
   }catch(e){pinView(e.message)}
 }
 
-/* ---------- views ---------- */
-const fmtD=d=>{try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
-const waNum=()=>String((D.studio||{}).whatsapp||'+94778889768').replace(/\D/g,'');
+/* ---------- screens ---------- */
 function render(){
-  const j=D.job||{};
-  $('#root').innerHTML=`<header><div class="wrap"><img src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><div><h1>${esc(j.title||'Our wedding')}</h1><p>Job ${esc(j.no||'')} · your private page with Candid Cine Frame</p></div></div></header>
-  <nav class="tabs"><div class="wrap">${[['home','Home'],...Object.entries(SEC).map(([k,s])=>[k,s.icon+' '+s.t]),['social','📣 Sharing'],['family','🔗 Share with family']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${esc(l)}</button>`).join('')}</div></nav>
-  <main class="wrap"><section id="body"></section></main>
-  <footer class="wrap">${esc((D.studio||{}).name||'Candid Cine Frame')} · ${esc((D.studio||{}).address||'')}<br><a href="https://wa.me/${waNum()}" target="_blank" rel="noopener">Message us on WhatsApp</a></footer>`;
-  body();
-}
-function body(){
-  const j=D.job||{},b=$('#body');
-  if(tab==='home'){
-    const ev=(j.events||[]).filter(e=>e.date||e.name);const m=D.money;
-    const S=STEPS.filter(s=>!s[3]||s[3](j));const nx=S.findIndex(s=>!s[2](j));
-    const name=me?`<p style="margin:0 0 12px">Welcome${me?', '+esc(me):''} 🙏</p>`:'';
-    b.innerHTML=`${name}
-    ${!me?`<div class="card"><label class="fl">Your name, so we know who added what<input id="myn" placeholder="e.g. Priya (bride’s mother)"></label></div>`:''}
-    <div class="card"><h2>Your events</h2>${ev.length?ev.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="ev"><div class="d">${d?`<b>${d.getDate()}</b><small>${d.toLocaleDateString('en-GB',{month:'short'})}</small>`:'<b>–</b>'}</div><div><b>${esc(e.name||'Event')}</b><div class="sm mut">${esc(e.time||'')}${e.venue?' · '+esc(e.venue):''}</div></div></div>`}).join(''):'<p class="mut">We will add your event dates here.</p>'}</div>
-    ${m?`<div class="card"><h2>Payments</h2><div class="money"><div><span>Package total</span><span>${rs(m.total)}</span></div><div><span>Paid so far</span><span>${rs(m.paid)}</span></div>
-      <div class="b"><span>Balance</span><span>${m.balance>0?rs(m.balance):'<span class="paid">Fully paid ✓</span>'}</span></div>
-      ${m.balance>0&&m.due?`<div class="sm mut"><span>Please pay the balance by</span><span>${esc(fmtD(m.due))}</span></div>`:''}</div></div>`:''}
-    <div class="card"><h2>Progress</h2><ul class="steps">${S.map((s,i)=>`<li class="${s[2](j)?'ok':i===nx?'now':''}"><span class="c">${s[2](j)?'✓':''}</span>${esc(s[1])}</li>`).join('')}</ul></div>
-    <div class="card"><h2>Help us plan</h2><p class="mut" style="margin-top:0">Add details whenever you have them, a little at a time. Anyone in the family can help.</p>
-      <div class="row">${Object.entries(SEC).map(([k,s])=>{const n=(D.data[k]||[]).length;return`<button class="btn" data-tab="${k}">${s.icon} ${esc(s.t)} <span class="sm ${n?'paid':'mut'}">${n?n+' ✓':'add'}</span></button>`}).join('')}</div></div>`;
-    const n=$('#myn');if(n)n.onchange=()=>{me=n.value.trim();LS.set('ccf-name',me)};
-    return;
+  const j=D.job||{};let nav='',big='',body='';
+  if(page){const s=SEC[page];
+    nav=`<div class="l"><button class="nbtn" data-back>${SVG.back}Plan</button></div><div class="t">${esc(s.t)}</div><div class="r"><button class="nbtn" data-new="${page}" aria-label="Add ${esc(s.one)}">${SVG.plus}</button></div>`;
+    big=`<div class="big"><h1>${esc(s.t)}</h1></div>`;body=listPage(page);
+  }else if(tab==='home'){
+    nav=`<div></div><div class="t">Our Wedding</div><div></div>`;big=`<div class="big"><h1>Our Wedding</h1><p>${esc(j.title||'')}</p></div>`;body=home();
+  }else if(tab==='plan'){
+    nav=`<div></div><div class="t">Plan</div><div></div>`;big=`<div class="big"><h1>Plan</h1><p>Add details whenever you have them</p></div>`;body=plan();
+  }else{
+    nav=`<div></div><div class="t">Share</div><div></div>`;big=`<div class="big"><h1>Share</h1></div>`;body=share();
   }
-  if(tab==='social'){const s=D.data.social||{};
-    b.innerHTML=`<div class="card"><h2>📣 Sharing your photos</h2><p class="mut" style="margin-top:0">We show sample albums at our showroom without asking. For Instagram and Facebook, we follow your choice.</p>
-    <label class="fl">May we post your photos and film on social media?<select data-soc="allow"><option value="">Choose…</option>${['Yes, happily','Yes, but ask us first','No, please keep it private'].map(o=>`<option${s.allow===o?' selected':''}>${o}</option>`).join('')}</select></label>
-    <label class="fl" style="margin-top:10px">Bride’s Instagram<input data-soc="brideIg" value="${esc(s.brideIg||'')}" placeholder="@"></label>
-    <label class="fl" style="margin-top:10px">Groom’s Instagram<input data-soc="groomIg" value="${esc(s.groomIg||'')}" placeholder="@"></label>
-    <label class="fl" style="margin-top:10px">Anything we should not show? (optional)<textarea data-soc="note">${esc(s.note||'')}</textarea></label>${whoLine('social')}</div>`;return}
-  if(tab==='family'){const link=location.href.split('#')[0];const msg=`Our wedding planning page with Candid Cine Frame 💍\n${link}\nPIN: ${pin}\nPlease add our family, places and anything you know. It saves by itself.`;
-    b.innerHTML=`<div class="card"><h2>🔗 Share with family</h2><p class="mut" style="margin-top:0">Send this to parents, siblings or cousins who are helping. They can add people, places, vendors and times too. Everything is saved for us straight away.</p>
-    <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn" id="cp">Copy link & PIN</button></div>
-    <p class="sm mut" style="margin-top:12px">Only share with family. Anyone with the link and PIN can see this page.</p></div>`;
-    $('#cp').onclick=()=>navigator.clipboard.writeText(msg).then(()=>{$('#cp').textContent='Copied ✓'}).catch(()=>{});return}
-  const s=SEC[tab];const L=D.data[tab]||[];
-  b.innerHTML=`<h2 style="font-size:24px;margin-bottom:10px">${s.icon} ${esc(s.t)}</h2><div class="tip">${esc(s.tip)}</div>
-  <div id="items">${L.map((x,i)=>item(tab,x,i)).join('')}</div><button class="btn pri" data-add="${tab}">+ Add ${tab==='people'?'a person':tab==='places'?'a place':tab==='vendors'?'a vendor':tab==='schedule'?'a time':'one'}</button>${whoLine(tab)}`;
+  $('#root').innerHTML=`<div class="app"><div class="nav" id="nav">${nav}</div>${big}${body}</div>
+  <nav class="tabbar"><div class="in">${[['home','Home',SVG.home],['plan','Plan',SVG.plan],['share','Share',SVG.share]].map(([k,l,i])=>`<button data-tab="${k}" class="${(page?'plan':tab)===k?'on':''}">${i}${l}</button>`).join('')}</div></nav>`;
+  onScroll();
 }
-function item(sec,x,i){const s=SEC[sec];
-  return`<div class="it${sec==='schedule'&&x.lock?' locked':''}"><div class="g">${s.f.map(([k,l,t,o])=>{
-    if(t==='chk')return`<label class="lock" style="grid-column:1/-1"><input type="checkbox" data-s="${sec}" data-i="${i}" data-k="${k}" ${x[k]?'checked':''}> ${esc(l)}</label>`;
-    if(t==='sel')return`<label>${esc(l)}<select data-s="${sec}" data-i="${i}" data-k="${k}"><option value="">Choose…</option>${o.map(v=>`<option${x[k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
-    if(t==='area')return`<label style="grid-column:1/-1">${esc(l)}<textarea data-s="${sec}" data-i="${i}" data-k="${k}">${esc(x[k]||'')}</textarea></label>`;
-    return`<label>${esc(l)}<input ${t?`type="${t}"`:''} data-s="${sec}" data-i="${i}" data-k="${k}" value="${esc(x[k]||'')}"></label>`}).join('')}</div>
-    <button class="x" data-del="${sec}" data-i="${i}">Remove</button>${x.by?`<div class="who">Added by ${esc(x.by)}</div>`:''}</div>`}
-function whoLine(sec){return''}
+function home(){
+  const j=D.job||{},m=D.money,ev=(j.events||[]).filter(e=>e.date||e.name);
+  const S=STEPS.filter(s=>!s[2]||s[2](j));const nx=S.findIndex(s=>!s[1](j));
+  let h='';
+  if(!me)h+=`<div class="gh">Welcome</div><div class="grp"><button class="row" data-name><span class="m"><b>Tell us your name</b><small>So we know who added what</small></span>${SVG.chev}</button></div>`;
+  h+=`<div class="gh">Events</div><div class="grp">${ev.length?ev.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="row"><span class="date">${d?`<b>${d.getDate()}</b><small>${d.toLocaleDateString('en-GB',{month:'short'})}</small>`:'<b>–</b>'}</span><span class="m"><b>${esc(e.name||'Event')}</b><small>${esc([e.time,e.venue].filter(Boolean).join(' · '))}</small></span></div>`}).join(''):'<div class="row"><span class="m"><small>We will add your dates here.</small></span></div>'}</div>`;
+  if(m){h+=`<div class="gh">Payments</div><div class="grp"><div class="row"><span class="m">Package</span><span class="v">${rs(m.total)}</span></div><div class="row"><span class="m">Paid</span><span class="v">${rs(m.paid)}</span></div>
+    <div class="row"><span class="m total">Balance</span><span class="v total" style="color:${m.balance>0?'var(--ink)':'var(--green)'}">${m.balance>0?rs(m.balance):'Fully paid'}</span></div></div>
+    ${m.balance>0&&m.due?`<div class="gf">Please pay the balance by ${esc(fmtL(m.due))}.</div>`:''}`}
+  h+=`<div class="gh">Progress</div><div class="grp">${S.map((s,i)=>{const ok=s[1](j);return`<div class="row"><span class="tick ${ok?'ok':i===nx?'now':''}">${ok?SVG.check:''}</span><span class="m"><b${i===nx?' style="font-weight:600"':''}>${esc(s[0])}</b></span>${i===nx?'<span class="v" style="font-size:15px">Next</span>':''}</div>`}).join('')}</div>`;
+  h+=`<div class="gh">Questions?</div><div class="grp"><a class="row" href="https://wa.me/${waNum()}" target="_blank" rel="noopener"><span class="ico" style="background:#25D366">💬</span><span class="m"><b style="color:var(--ink)">Message us on WhatsApp</b></span>${SVG.chev}</a></div>
+  <div class="gf">${esc((D.studio||{}).name||'Candid Cine Frame')} · ${esc((D.studio||{}).address||'')}</div>`;
+  return h;
+}
+function plan(){
+  const count=k=>(D.data[k]||[]).length;const soc=D.data.social||{};
+  return`<div class="gh">Help us plan</div><div class="grp">${Object.entries(SEC).map(([k,s])=>`<button class="row ic" data-page="${k}"><span class="ico" style="background:${s.bg}">${s.icon}</span><span class="m"><b>${esc(s.t)}</b></span><span class="v">${count(k)||''}</span>${SVG.chev}</button>`).join('')}</div>
+  <div class="gf">Anyone in the family can add things here. Everything saves for us straight away.</div>
+  <div class="gh">Social media</div><div class="grp"><button class="row ic" data-social><span class="ico" style="background:#007AFF">📣</span><span class="m"><b>Posting your photos</b></span><span class="v">${esc(soc.allow?soc.allow.split(',')[0]:'')}</span>${SVG.chev}</button></div>
+  <div class="gf">We show sample albums at our showroom. For Instagram and Facebook, we follow your choice.</div>`;
+}
+function listPage(k){const s=SEC[k];let L=(D.data[k]||[]).map((x,i)=>({x,i}));if(s.sort)L.sort((a,b)=>s.sort(a.x,b.x));
+  return L.length?`<div class="grp" style="margin-top:12px">${L.map(({x,i})=>`<button class="row" data-edit="${k}" data-i="${i}"><span class="m"><b>${esc(s.title(x)||'(no name)')}${s.badge?s.badge(x):''}</b>${s.sub(x)?`<small>${esc(s.sub(x))}</small>`:''}</span>${SVG.chev}</button>`).join('')}</div><div class="gf">${esc(s.foot)}</div>`
+    :`<div class="empty"><div class="e">${s.icon}</div><b style="color:var(--ink)">Nothing yet</b><br>${esc(s.foot)}</div><button class="bigbtn" data-new="${k}">Add ${esc(s.one)}</button>`;
+}
+function share(){const link=location.href.split('#')[0];const msg=`Our wedding page with Candid Cine Frame 💍\n${link}\nPIN: ${pin}\nPlease add our family, places and anything you know. It saves by itself.`;
+  return`<div class="gh">Share with family</div><div class="grp"><div class="row"><span class="m"><small style="color:var(--ink);font-size:15px">Send this to parents, brothers, sisters or cousins who are helping. They can add people, places, vendors and times too.</small></span></div></div>
+  <a class="bigbtn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+  ${navigator.share?`<button class="bigbtn plain" data-sys>More ways to share…</button>`:`<button class="bigbtn plain" data-copy>Copy link & PIN</button>`}
+  <div class="gf">Only share with family. Anyone with the link and PIN can see this page.</div>
+  <div class="gh">Your name</div><div class="grp"><button class="row" data-name><span class="m">${esc(me||'Not set')}</span>${SVG.chev}</button></div>`;
+}
 
-/* ---------- saving ---------- */
-let timers={};
-function flash(t,ok){const e=$('#save');e.textContent=t;e.className='save on'+(ok?' ok':'');clearTimeout(flash.h);flash.h=setTimeout(()=>e.className='save',ok?1400:4000)}
-function queue(sec){clearTimeout(timers[sec]);timers[sec]=setTimeout(()=>push(sec),700)}
-async function push(sec){flash('Saving…');
-  try{const r=await rpc('couple_save',{p_code:code,p_pin:pin,p_section:sec,p_data:D.data[sec],p_by:me||''});
-    if(r.error){flash(ERR[r.error]||'Not saved');if(r.error!=='locked')setTimeout(()=>{LS.del('ccf-pin-'+code);pinView(ERR[r.error])},1500);return}
-    flash('Saved ✓',true)}catch(e){flash('Not saved — check your internet. We will try again.');setTimeout(()=>queue(sec),8000)}}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
-  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
-  if(b.dataset.add){const sec=b.dataset.add;const L=D.data[sec]=D.data[sec]||[];L.push(me?{by:me}:{});body();const its=document.querySelectorAll('.it');const last=its[its.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'center'});const f=last.querySelector('input,select');if(f)f.focus()}return}
-  if(b.dataset.del){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}const sec=b.dataset.del;D.data[sec].splice(+b.dataset.i,1);body();queue(sec)}
+/* ---------- edit sheet (Cancel / Done, like iPhone) ---------- */
+let edit=null;
+function sheet(title,inner,right='Done'){
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="sh"><button class="nbtn" data-cancel>Cancel</button><div class="t">${esc(title)}</div><div class="r">${right?`<button class="nbtn done" data-done>${right}</button>`:''}</div></div><div class="sb">${inner}</div>`;
+  $('#dim').style.display='block';requestAnimationFrame(()=>{$('#dim').classList.add('on');$('#sheet').classList.add('on')});
+  const f=$('#sheet input:not([type=checkbox]),#sheet textarea');if(f&&!('ontouchstart' in window))setTimeout(()=>f.focus(),300);
+}
+function closeSheet(){$('#dim').classList.remove('on');$('#sheet').classList.remove('on');setTimeout(()=>{$('#dim').style.display='none'},300);edit=null}
+function form(k,x,isNew){const s=SEC[k];edit={k,i:isNew?-1:x.__i};
+  const plain=s.f.filter(f=>f[2]!=='area'),areas=s.f.filter(f=>f[2]==='area');
+  const fld=([key,l,t,o])=>{const v=x[key]??'';
+    if(t==='sw')return`<label class="fld"><span>${esc(l)}</span><span class="sw"><input type="checkbox" name="${key}" ${v?'checked':''}><i></i></span></label>`;
+    if(t==='sel')return`<label class="fld"><span>${esc(l)}</span><select name="${key}"><option value="">Choose</option>${o.map(q=>`<option${v===q?' selected':''}>${esc(q)}</option>`).join('')}</select></label>`;
+    return`<label class="fld"><span>${esc(l)}</span><input name="${key}" type="${t==='tel'?'tel':t==='date'?'date':t==='time'?'time':'text'}" value="${esc(v)}" placeholder="${esc(o||'')}" ${t==='tel'?'inputmode="tel"':''}></label>`};
+  sheet(isNew?'New '+s.one:s.one,`<div class="grp" style="margin-top:20px">${plain.map(fld).join('')}</div>
+    ${areas.map(([key,l,,ph])=>`<div class="grp" style="margin-top:20px"><label class="fld area"><span>${esc(l)}</span><textarea name="${key}" placeholder="${esc(ph||'')}">${esc(x[key]||'')}</textarea></label></div>`).join('')}
+    ${k==='schedule'?'<div class="gf">Fixed times (like the thali) never move. If something runs late, we shorten the flexible parts instead.</div>':''}
+    ${isNew?'':`<div class="grp" style="margin-top:28px"><button class="row del" data-remove>Delete ${esc(s.one)}</button></div>`}
+    ${x.by?`<div class="gf">Added by ${esc(x.by)}</div>`:''}`);
+}
+function socialForm(){const s=D.data.social||{};edit={k:'social'};
+  sheet('Posting your photos',`<div class="grp" style="margin-top:20px"><label class="fld"><span>Social media</span><select name="allow"><option value="">Choose</option>${['Yes, happily','Yes, but ask us first','No, keep it private'].map(o=>`<option${s.allow===o?' selected':''}>${o}</option>`).join('')}</select></label>
+  <label class="fld"><span>Bride’s Instagram</span><input name="brideIg" value="${esc(s.brideIg||'')}" placeholder="@"></label><label class="fld"><span>Groom’s Instagram</span><input name="groomIg" value="${esc(s.groomIg||'')}" placeholder="@"></label></div>
+  <div class="grp" style="margin-top:20px"><label class="fld area"><span>Anything we should not show?</span><textarea name="note">${esc(s.note||'')}</textarea></label></div>`)}
+function nameForm(){edit={k:'name'};sheet('Your name',`<div class="grp" style="margin-top:20px"><label class="fld"><span>Name</span><input name="me" value="${esc(me)}" placeholder="e.g. Priya (bride’s mother)"></label></div><div class="gf">So we know who added what.</div>`)}
+function readSheet(){const o={};$('#sheet').querySelectorAll('[name]').forEach(e=>{o[e.name]=e.type==='checkbox'?e.checked:e.value.trim()});return o}
+
+async function save(k){
+  try{const r=await rpc('couple_save',{p_code:code,p_pin:pin,p_section:k,p_data:D.data[k],p_by:me||''});
+    if(r.error){LS.del('ccf-pin-'+code);pinView(ERR[r.error]);return false}toast('Saved');return true}
+  catch(e){alert('Not saved. '+e.message);return false}
+}
+
+/* ---------- taps ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('button');
+  if(!D){if(b&&b.dataset.k){const k=b.dataset.k;if(k==='del')typed=typed.slice(0,-1);else if(typed.length<6)typed+=k;dots();$('#perr').textContent='';if(typed.length===6)go()}return}
+  if(e.target.id==='dim'){closeSheet();return}
+  if(!b)return;const d=b.dataset;
+  if(d.tab){tab=d.tab;page=null;render();scrollTo(0,0);return}
+  if(d.page){page=d.page;render();scrollTo(0,0);return}
+  if('back' in d){page=null;tab='plan';render();scrollTo(0,0);return}
+  if(d.new){form(d.new,{},true);return}
+  if(d.edit){const x=D.data[d.edit][+d.i];form(d.edit,{...x,__i:+d.i},false);return}
+  if('social' in d){socialForm();return}
+  if('name' in d){nameForm();return}
+  if('cancel' in d){closeSheet();return}
+  if('copy' in d||'sys' in d){const link=location.href.split('#')[0];const msg=`Our wedding page with Candid Cine Frame 💍\n${link}\nPIN: ${pin}`;
+    if('sys' in d&&navigator.share){navigator.share({title:'Our wedding page',text:msg}).catch(()=>{})}else navigator.clipboard.writeText(msg).then(()=>toast('Copied')).catch(()=>{});return}
+  if('remove' in d){if(!d.c){d.c=1;b.textContent='Tap again to delete';return}const {k,i}=edit;D.data[k].splice(i,1);closeSheet();render();await save(k);return}
+  if('done' in d){const v=readSheet();const {k}=edit;
+    if(k==='name'){me=v.me;LS.set('ccf-name',me);closeSheet();render();toast('Saved');return}
+    if(k==='social'){D.data.social={...v,by:me||''};closeSheet();render();await save('social');return}
+    const s=SEC[k];const key=s.f[0][0];if(!Object.values(v).some(x=>x&&x!==false)){closeSheet();return}
+    const L=D.data[k]=D.data[k]||[];if(edit.i<0)L.push({...v,...(me?{by:me}:{})});else L[edit.i]={...L[edit.i],...v};
+    closeSheet();render();await save(k);return}
 });
-const onEdit=e=>{const t=e.target;if(!D)return;
-  if(t.dataset.soc){D.data.social={...(D.data.social||{}),[t.dataset.soc]:t.value.trim(),by:me||''};queue('social');return}
-  if(!t.dataset.s)return;const sec=t.dataset.s,i=+t.dataset.i,k=t.dataset.k;const x=D.data[sec][i];x[k]=t.type==='checkbox'?t.checked:t.value;if(me&&!x.by)x.by=me;
-  if(t.type==='checkbox')t.closest('.it').classList.toggle('locked',t.checked);queue(sec)};
-document.addEventListener('input',e=>{if(e.target.type!=='checkbox'&&e.target.tagName!=='SELECT')onEdit(e)});
-document.addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')onEdit(e)});
+function onScroll(){const n=$('#nav');if(n)n.classList.toggle('s',scrollY>30)}
+addEventListener('scroll',onScroll,{passive:true});
+addEventListener('keydown',e=>{if(!D&&$('#dots')){if(/^\d$/.test(e.key)&&typed.length<6){typed+=e.key;dots();if(typed.length===6)go()}else if(e.key==='Backspace'){typed=typed.slice(0,-1);dots()}}else if(e.key==='Escape'&&edit)closeSheet()});
 
 if(pin)open();else if(code)pinView();else open();
 })();
