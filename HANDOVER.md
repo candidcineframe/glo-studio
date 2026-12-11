@@ -44,6 +44,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `quote.html` | **CCF client link**: public packages + instant quote + WhatsApp. Reads `ccf_public_offer()` (see `setup-client-link.sql`), which returns only packages with `web` not false plus `settings.web` (extras, films, galleries, reviews) |
 | `couple.html` | **Private couple page** (after booking): `couple.html?c=CODE` + 6-digit PIN. Reads/writes only via `couple_open` / `couple_save` (see `setup-couple.sql`). Link made from the CCF job in GLO Studio (`job.couple = {code, pin, hideMoney}`). Photos: each gallery sub-folder (one per event, e.g. `01 Muhurtham Kaal`) shows as its own row and opens `gallery.html?g=ID&sec=FOLDER` |
 | `setup-couple.sql` | Couple tables and PIN-checked functions (applied 12 Dec 2026); 5 wrong PINs lock 15 min |
+| `setup-watch.sql` | Apple Watch (Shortcuts) for CCF Shoot: `shoot_tap(token, 'next'|'done'|'status')` called by POST `/rest/v1/rpc/shoot_tap?apikey=…` with JSON {p_token, p_action}; keys per crew in `watch_tokens` |
 | `setup-client-link.sql` | The public read function for `quote.html` (already applied 12 Dec 2026) |
 | `shoot/index.html` | CCF Shoot app (large single file). Live day: `liveSched(o, day)` near `const sched=`; schedule step fields `day, dur, lock, prio ('keep'|''|'flex'), min, venue, at, done, doneAt`. iPhone look = the CSS block marked "iPhone look" at the end of the first <style> |
 | `shoot/sb-shim.js` | Makes CCF Shoot save to Supabase instead of the old Claude artifact database |

@@ -650,6 +650,7 @@ const orders=()=>Object.entries(S.orders).map(([id,o])=>({id,...o}));
 const crewList=()=>Object.entries(S.crew).map(([id,c])=>({id,...c})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const cardsOf=oid=>Object.entries(S.cards).map(([id,c])=>({id,...c})).filter(c=>c.orderId===oid).sort((a,b)=>(b.insertedAt||0)-(a.insertedAt||0));
 const sched=o=>arr(o.schedule).slice().sort((a,b)=>String((a.day||o.date||'')+a.time).localeCompare(String((b.day||o.date||'')+b.time)));
+function watchLoad(){try{window.__sb.from('watch_tokens').select('token').eq('crew_id',ui.me).maybeSingle().then(({data})=>{ui.watchTok=data?data.token:null;render()})}catch(e){ui.watchTok=null}}
 /* ---------- live schedule: fixed times never move; flexible items shrink (or grow) around them ---------- */
 const PRIO=[['keep','Keep full time'],['','Normal'],['flex','Shorten first (e.g. photo shoot)']];
 const lvHM=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -799,7 +800,7 @@ function viewSection(o){
  const back='<button class="back" data-act="sec" data-sec="">'+I.left+esc(o.orderNumber)+'</button>';
  const sec=ui.section;
  if(sec==='schedule'){const s=sched(o);
-  const days=liveDays(o);const seg='<div class="toolbar" role="group" aria-label="View"><button class="btn sm'+(ui.schLive?' ghost':' dark')+'" data-act="schLive" data-v="0">Plan</button><button class="btn sm'+(ui.schLive?' dark':' ghost')+'" data-act="schLive" data-v="1">⏱ Live day</button></div>';
+  const days=liveDays(o);const seg='<div class="toolbar" role="group" aria-label="View"><button class="btn sm'+(ui.schLive?' ghost':' dark')+'" data-act="schLive" data-v="0">Plan</button><button class="btn sm'+(ui.schLive?' dark':' ghost')+'" data-act="schLive" data-v="1">⏱ Live day</button><button class="btn sm ghost" data-act="sec" data-sec="watch">⌚ Apple Watch</button></div>';
   if(ui.schLive){const today=ymd(new Date());const day=days.includes(ui.schDay)?ui.schDay:(days.find(d=>d>=today)||days[days.length-1]);
    const lv=day?liveSched(o,day):{rows:[]};const R=lv.rows;
    let h=back+'<h1>Live day</h1>'+seg+(days.length>1?'<div class="toolbar">'+days.map(d=>'<button class="btn sm'+(d===day?' dark':' ghost')+'" data-act="schDay" data-v="'+d+'">'+esc(fmtDate(d))+'</button>').join('')+'</div>':'');
@@ -816,6 +817,27 @@ function viewSection(o){
    h+='<p class="sub" style="margin:12px 4px">Tap <b>Start now</b> when each part begins and <b>Done</b> when it ends. 🔒 Fixed times never move; parts marked “Shorten first” give up time first, and get the spare time when you are early. Set these on each step in Plan (✎).</p>';
    return h}
   return back+'<h1>Schedule</h1>'+seg+'<div class="toolbar"><button class="btn dark" data-act="schAdd">+ Add</button><span class="sub">Tap the coloured tag to set photo + video, photo only, video only or not covered.</span></div>'+(s.length?'<div class="list">'+s.map(x=>'<div class="row"><button class="icon'+(x.done?' ok':'')+'" data-act="schToggle" data-i="'+esc(x.id)+'" aria-label="'+(x.done?'Mark not done':'Mark done')+'">'+(x.done?I.check:I.circle)+'</button><b style="width:68px;flex:none;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px">'+esc(fmtTime(x.time))+'</b><span class="grow'+(x.done?' strike':'')+'">'+esc(x.title)+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'<br><button class="chip '+(COVERS[x.cover||'both']||COVERS.both)[1]+'" style="border:0;cursor:pointer;min-height:30px;margin-top:4px" data-act="cover" data-i="'+esc(x.id)+'" aria-label="Coverage: '+(COVERS[x.cover||'both']||COVERS.both)[0]+'. Tap to change">'+(COVERS[x.cover||'both']||COVERS.both)[0]+'</button></span><button class="icon" data-act="schEdit" data-i="'+esc(x.id)+'" aria-label="Edit">'+I.edit+'</button></div>').join('')+'</div>':'<div class="empty">No schedule yet. Add the rituals and timings.</div>')}
+ if(sec==='watch'){const me=ui.me&&S.crew[ui.me]?S.crew[ui.me]:null;
+  if(!me)return back+'<h1>Apple Watch</h1><div class="empty">Choose who you are on Today (“I am …”) first.</div>';
+  if(ui.watchFor!==ui.me){ui.watchFor=ui.me;ui.watchTok=undefined;watchLoad()}
+  const tok=ui.watchTok,CFGx=window.GLO_CONFIG||{},url=(CFGx.supabaseUrl||'')+'/rest/v1/rpc/shoot_tap?apikey='+(CFGx.supabaseKey||'');
+  let h=back+'<h1>Apple Watch</h1><p class="sub" style="margin:0 4px 12px">Tap from your wrist while holding the camera. Your taps update the Live day on every phone at once.</p>';
+  h+='<h2>Your watch key · '+esc(me.name)+'</h2>';
+  if(tok===undefined)h+='<div class="list"><div class="row"><span class="sub">Loading…</span></div></div>';
+  else if(!tok)h+='<div class="list"><button class="row" data-act="watchMake"><span class="grow" style="color:var(--acc)">Create my watch key</span></button></div>';
+  else h+='<div class="list"><div class="row"><span class="grow" style="font-family:ui-monospace,Menlo,monospace;font-size:15px;word-break:break-all">'+esc(tok)+'</span><button class="btn sm ghost" data-act="copy" data-text="'+esc(tok)+'">Copy</button></div>'+
+    '<button class="row" data-act="watchTest"><span class="grow" style="color:var(--acc)">Test it now</span></button>'+(ui.watchMsg?'<div class="row"><span class="grow">'+esc(ui.watchMsg)+'</span></div>':'')+
+    '<button class="row" data-act="watchMake"><span class="grow sub">Make a new key (the old one stops working)</span></button></div>';
+  if(tok){h+='<h2>Set up once on your iPhone (5 minutes)</h2><div class="list">'+[
+   'Open the <b>Shortcuts</b> app → tap <b>+</b>.',
+   'Add the action <b>Get Contents of URL</b>. Paste this address: <button class="btn sm ghost" data-act="copy" data-text="'+esc(url)+'">Copy address</button>',
+   'Tap the arrow on that action: <b>Method</b> = POST. <b>Request Body</b> = JSON. Add two Text fields: <b>p_token</b> = your key (Copy above) and <b>p_action</b> = <b>next</b>.',
+   'Add the action <b>Speak Text</b> (or <b>Show Result</b>) so you hear what happened.',
+   'Name it <b>Next step</b>. Tap ⓘ → turn on <b>Show on Apple Watch</b>.',
+   'Long-press the shortcut → <b>Duplicate</b> twice. Change <b>p_action</b> to <b>done</b> (name it <b>Done</b>) and <b>status</b> (name it <b>Where are we</b>).',
+   'On the watch: add the <b>Shortcuts</b> button to your watch face, or say “Hey Siri, next step”.'].map((t,i)=>'<div class="row"><b style="width:22px;flex:none;color:var(--acc)">'+(i+1)+'</b><span class="grow">'+t+'</span></div>').join('')+'</div>';
+   h+='<h2>What each button does</h2><div class="list"><div class="row"><span class="grow"><b>Next step</b><br><span class="sub">Finishes what is running and starts the next step. Says if you are late or early.</span></span></div><div class="row"><span class="grow"><b>Done</b><br><span class="sub">Finishes what is running.</span></span></div><div class="row"><span class="grow"><b>Where are we</b><br><span class="sub">What is on now, what is next, and the next 🔒 fixed time.</span></span></div></div>'}
+  return h}
  if(sec==='weather'){const key=PLACES[o.place]?o.place:'colombo',p=PLACES[key],st=p&&o.date?sunTimes(o.date,p[1],p[2]):null;
   const tf=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZone:p[3]});
   let h=back+'<h1>Sun & light</h1><div class="toolbar"><label class="sub" for="place">Place</label><select class="pick" id="place" data-ch="place">'+Object.entries(PLACES).map(([k,v])=>'<option value="'+k+'"'+(k===key?' selected':'')+'>'+esc(v[0])+'</option>').join('')+'</select></div>';
@@ -1006,6 +1028,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'schStart':updItem('schedule',i,x=>({...x,at:Date.now()}));toast('Started — times updated');break;
  case 'schUnstart':updItem('schedule',i,x=>{const y={...x};delete y.at;y.done=false;y.doneAt=null;return y});break;
  case 'schLive':ui.schLive=b.dataset.v==='1';render();break;
+ case 'watchMake':{if(b.dataset.c!=='1'&&ui.watchTok){b.dataset.c='1';b.querySelector('span').textContent='Tap again: the old key will stop working';break}
+  window.__sb.rpc('watch_make',{p_crew:ui.me}).then(({data,error})=>{if(error){toast('Could not make the key: '+error.message);return}ui.watchTok=data;ui.watchMsg='';render();toast('Watch key ready')});break}
+ case 'watchTest':{ui.watchMsg='…';render();window.__sb.rpc('shoot_tap',{p_token:ui.watchTok,p_action:'status'}).then(({data,error})=>{ui.watchMsg=error?('Error: '+error.message):data;render()});break}
  case 'schDay':ui.schDay=b.dataset.v;render();break;
  case 'schAdd':case 'schEdit':{const x=a==='schEdit'?arr(S.orders[ui.orderId].schedule).find(s=>s.id===i):null;
   openForm(x?'Edit':'Add to schedule',[{k:'title',l:'What happens',v:x&&x.title,req:true,p:'e.g. Muhurtham – Thaali'},{k:'time',l:'Time',t:'time',v:x?x.time:'09:00',req:true},{k:'note',l:'Note for the crew',v:x&&x.note,p:'Camera positions, people…'},
