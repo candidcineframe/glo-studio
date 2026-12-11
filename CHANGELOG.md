@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-12 · Claude · CCF Shoot: new jobs with the standard schedule now start with "Set every camera clock to phone time · photo of the phone clock on each camera" (15 min before the first step), so AI Studio can sort all cameras by time. Board item 5.
 - 2026-12-12 · Claude · CCF client link: new public quote.html (packages from GLO Studio, extras, instant quote, WhatsApp to +94 77 888 9768, films with the couple's venue first, galleries, reviews, after-booking steps); Supabase function ccf_public_offer() (setup-client-link.sql) shares only visible packages + web settings; GLO Studio CCF Settings gets a "Couples see it" column and a Client link section; old Platinum (2024–25) hidden from couples. Why: a couple is waiting for the link before 20 Dec.
 - 2026-12-12 · Claude · Added HANDOVER.md, CHANGELOG.md, AGENTS.md and backup branch backup-2026-12-12 (the version before this change) so any AI tool can continue the work; owner's rule that every app keeps a handover, a log and old versions.
 

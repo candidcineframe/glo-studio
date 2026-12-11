@@ -432,6 +432,8 @@ const ROLES=['Photographer','Videographer','Drone','Assistant','Editor','Coordin
 const VROLES=['Makeup artist','Event coordinator','Manavarai','Decoration','Venue','Saree / Jewellery','Other'];
 const CAMS=['Canon C80','Canon C400','Canon R5','Canon R6 Mark II','Drone'];
 const SIZES=['64','128','256','512','1024','2048'];
+function clockFirst(L){if(!L||!L.length)return L;const[h,m]=String(L[0][0]).split(':').map(Number);const t=new Date(2000,0,1,h||0,(m||0)-15);const hh=String(t.getHours()).padStart(2,'0'),mm=String(t.getMinutes()).padStart(2,'0');
+  return[[hh+':'+mm,'Set every camera clock to phone time · shoot a photo of the phone clock on each camera','both','First thing on every card — lets the software sort all cameras by time later'],...L]}
 const TPL={
  'Wedding':[
   ['05:00','Bride getting ready (home / parlour)','both','Bride team'],
@@ -826,7 +828,7 @@ function orderForm(existing){const o=existing||{};
   {k:'notes',l:'Notes for the crew',t:'area',v:o.notes},
   ...(existing?[]:[{k:'tpl',l:'Add standard schedule & gear checklist',t:'chk',v:true}])],
   v=>{if(existing){saveOrder({...cur(),orderNumber:v.orderNumber,clientNames:v.clientNames,kind:v.kind,style:v.style,date:v.date,venue:v.venue,place:v.place,notes:v.notes});return}
-   const id=uid(),steps=v.tpl?(TPL[v.kind]||TPL.other):[];
+   const id=uid(),steps=v.tpl?clockFirst(TPL[v.kind]||TPL.other):[];
    ui.orderId=id;ui.section=null;
    save('orders',id,{orderNumber:v.orderNumber,clientNames:v.clientNames,kind:v.kind,style:v.style,date:v.date,venue:v.venue,place:v.place,notes:v.notes,createdAt:Date.now(),
     schedule:steps.map(([t,title,cover,note])=>({id:uid(),time:t,title,cover:cover||'both',note:note||'',done:false})),venues:[],contacts:[],moves:[],meet:{},about:{},gear:v.tpl?GEAR.map(n=>({id:uid(),name:n,packed:false})):[],batteries:[],faults:[],vendors:[],crew:[]})},
