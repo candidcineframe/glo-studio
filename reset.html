@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLO Studio – New password</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Inter",Segoe UI,sans-serif;background:#f5f5f7;color:#1d1d1f;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:18px;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:28px;max-width:400px;width:100%}
+h1{font-size:22px;margin:0 0 6px}p{color:#6e6e73;font-size:14px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:600;margin-top:14px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #d2d2d7;border-radius:10px;margin-top:6px}
+button{width:100%;margin-top:18px;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:#0071e3;color:#fff}
+button:disabled{opacity:.5}.ok{color:#1e8e3e;font-weight:600}.err{color:#d70015;font-weight:600}
+a.btn{display:block;text-align:center;margin-top:16px;padding:14px;border-radius:12px;background:#1e8e3e;color:#fff;text-decoration:none;font-weight:600}
+</style></head><body><div class="card" id="c"><h1>Checking your link…</h1></div>
+<script src="config.js?v=20261211a"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const CFG=window.GLO_CONFIG,c=document.getElementById('c');
+const sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,detectSessionInUrl:true,storageKey:'glo-auth'}});
+const home='./';
+function bad(msg){c.innerHTML=`<h1>Link not working</h1><p class="err">${msg}</p><p>Ask Vasanth to send a new reset email, then open it once, straight away.</p><a class="btn" href="${home}">Back to GLO Studio</a>`}
+function form(){
+  c.innerHTML=`<h1>Choose a new password</h1><p>For your GLO Studio sign-in.</p>
+  <form id="f"><label>New password<input id="p1" type="password" minlength="6" autocomplete="new-password" required></label>
+  <label>Type it again<input id="p2" type="password" minlength="6" autocomplete="new-password" required></label>
+  <p id="m"></p><button>Save password</button></form>`;
+  document.getElementById('f').onsubmit=async e=>{e.preventDefault();const m=document.getElementById('m'),b=e.target.querySelector('button');
+    const p1=document.getElementById('p1').value,p2=document.getElementById('p2').value;
+    if(p1!==p2){m.className='err';m.textContent='The two passwords are not the same.';return}
+    b.disabled=true;b.textContent='Saving…';
+    const {error}=await sb.auth.updateUser({password:p1});
+    if(error){b.disabled=false;b.textContent='Save password';m.className='err';m.textContent=error.message;return}
+    c.innerHTML=`<h1>✅ Password saved</h1><p class="ok">You are signed in.</p><a class="btn" href="${home}">Open GLO Studio</a>`};
+}
+(async()=>{
+  const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
+  if(h.get('error')||q.get('error'))return bad((h.get('error_description')||q.get('error_description')||'This link has expired.').replace(/\+/g,' '));
+  try{if(q.get('code'))await sb.auth.exchangeCodeForSession(q.get('code'))}catch(e){}
+  for(let i=0;i<20;i++){const {data}=await sb.auth.getSession();if(data.session){history.replaceState(null,'',location.pathname);return form()}await new Promise(r=>setTimeout(r,250))}
+  bad('This link has expired or was already used.');
+})();
+</script></body></html>

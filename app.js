@@ -330,7 +330,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 function vAuth(){
   return`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>GLO Studio</h1><p class="mut">This computer isn't signed in yet.</p>
   <form id="authf" class="card" style="text-align:left;max-width:420px;margin:0 auto"><label>Email<input id="ae" type="email" autocomplete="username" required></label><label style="margin-top:10px">Password<input id="ap" type="password" autocomplete="current-password" required></label>
-  <p class="sm mut">Owner: use your own email — works on any device. Studio computers and the studio phone: the owner signs in once with the <b>studio account</b>; staff then use their PIN.</p><button class="btn pri big">Sign in</button></form></main>`;
+  <p class="sm mut">Owner: use your own email — works on any device. Studio computers and the studio phone: the owner signs in once with the <b>studio account</b>; staff then use their PIN.</p><button class="btn pri big">Sign in</button><p style="text-align:center;margin-top:12px"><button type="button" class="lnk" data-a="forgotpw">Forgot password?</button></p></form></main>`;
 }
 function vLogin(){
   const all=staff().filter(s=>s.active!==false),cc=window.CCF?CCF.team().filter(t=>t.role!=='owner'):[],L=ui.lsect;
@@ -1686,6 +1686,8 @@ document.addEventListener('click',e=>{
     nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
     logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
     signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
+    forgotpw:()=>{const em=($('#ae')&&$('#ae').value||'').trim();if(!em){toast('Type the email first, then tap Forgot password');return}
+      Store.sb.auth.resetPasswordForEmail(em,{redirectTo:new URL('reset.html',location.href).href}).then(({error})=>toast(error?('Could not send: '+error.message):'Reset email sent to '+em+'. Open it on this phone.'))},
     cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
     arrange:()=>{ui.arr=!ui.arr;render()},
     mvg:()=>{e.stopPropagation();const G=groups();saveSet({groups:moveIn(G,G.findIndex(g=>g.id===v),+b.dataset.d)});setTimeout(drawPick,150)},
