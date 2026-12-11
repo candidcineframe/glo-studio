@@ -37,8 +37,8 @@ label.f input,label.f select{display:block;width:100%;margin-top:4px;font:16px I
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 15px;font:500 15px Inter;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
-.tabs{display:flex;gap:6px;background:#EFE6D4;border-radius:14px;padding:4px;margin-bottom:14px;overflow-x:auto}
-.tabs button{flex:1;white-space:nowrap;border:0;background:none;border-radius:10px;padding:10px 12px;font:600 14px Inter;color:var(--mute);cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:#EFE6D4;border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1 1 30%;white-space:nowrap;border:0;background:none;border-radius:10px;padding:10px 12px;font:600 14px Inter;color:var(--mute);cursor:pointer}
 .tabs button.on{background:#fff;color:var(--maroon);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pkgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .pkg{position:relative;text-align:left;background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:16px;cursor:pointer;font:inherit;color:inherit}
@@ -114,13 +114,43 @@ const S={type:qs.get('event')||'Wedding',date:'',venue:'',group:null,pkg:null,qt
 
 /* package groups */
 const groupOf=p=>p.group||(/^po/i.test(p.id)?'photo':/^vo/i.test(p.id)?'video':p.album?'album':'digital');
-const GROUPS=[['album','Photo + video + album'],['digital','Photo + video (digital)'],['photo','Photo only'],['video','Video only']];
+const GROUPS=[['album','Photo + video + album'],['digital','Photo + video (digital)'],['photo','Photo only'],['video','Video only'],['custom','✨ Build your own']];
 const nice=n=>String(n).replace(/\s*\((photo only|video)\)\s*/i,'').replace(/^PO\b/,'Photo').replace(/^VO\b/,'Video');
 const tidy=t=>String(t).replace(/puberty ceremony/ig,'saree ceremony');
 const defGroup=()=>S.type==='Wedding'?'album':'photo';
 
+/* build your own: pick what you want, priced from the nearest package + add-ons */
+const CU={photo:'trad',video:'doc',album:true,sheets:30,hours:9,groom:false,drone:false,teams:0};
+const CUL={photo:[['none','No photos'],['trad','Traditional'],['candid','Traditional + candid'],['two','Traditional + two candid']],video:[['none','No video'],['doc','Documentary'],['candid','Documentary + candid']]};
+const xp=id=>+(((O.web.extras||[]).find(e=>e.id===id)||{}).price)||0;
+function feat(p){const t=String(p.includes||'');return{photo:p.photo!==false,video:!!p.video,album:!!p.album,sheets:+p.sheets||0,hours:+((t.match(/(\d+)\s*hours?/i)||[])[1])||0,
+  candid:p.photo!==false&&/candid photo|two candid|\+ candid photo/i.test(t),two:/two candid/i.test(t),vcandid:!!p.video&&/candid( 4k)? video/i.test(t),groom:/groom/i.test(t),drone:/drone/i.test(t)}}
+function custom(){
+  if(CU.photo==='none'&&CU.video==='none')return null;let best=null;
+  const ok=(O.packages||[]).filter(p=>{const f=feat(p);
+    if(CU.photo!=='none'&&!f.photo)return false;if(CU.photo==='candid'&&!f.candid)return false;if(CU.photo==='two'&&!f.two)return false;
+    if(CU.video!=='none'&&!f.video)return false;if(CU.video==='candid'&&!f.vcandid)return false;
+    if(CU.album&&!f.album)return false;if(!f.hours&&CU.photo!=='none')return false;return true});
+  /* extra hours only go on top of the longest package, so a short package is never stretched below a longer one's price */
+  const cover=ok.filter(p=>feat(p).hours>=CU.hours),maxH=Math.max(0,...ok.map(p=>feat(p).hours));
+  const pool=cover.length?cover:ok.filter(p=>feat(p).hours===maxH);
+  for(const p of pool){const f=feat(p);
+    const L=[[`Based on ${nice(p.name)}`,+p.price]],Rq=[];
+    if(f.hours&&CU.hours>f.hours){const n=CU.hours-f.hours,h=xp('hour');if(h)L.push([`${n} extra hour${n>1?'s':''} (${CU.hours} hours in total)`,n*h]);else Rq.push('Extra hours')}
+    if(CU.album&&CU.sheets>f.sheets)L.push([`${CU.sheets-f.sheets} extra album sheets (${CU.sheets} in total)`,(CU.sheets-f.sheets)*(+O.extraSheet||0)]);
+    if(CU.groom&&!f.groom){const t=xp('crew');if(t)L.push(['Extra team for the groom’s side',t]);else Rq.push('Groom’s side team')}
+    if(CU.drone&&!f.drone){const d=xp('drone');if(d)L.push(['Drone (with flying permission)',d]);else Rq.push('Drone')}
+    if(CU.teams>0){const t=xp('crew');if(t)L.push([`Extra team × ${CU.teams}`,CU.teams*t]);else Rq.push('Extra team')}
+    const total=L.reduce((a,x)=>a+x[1],0);if(!best||total<best.total)best={p,L,Rq,total}}
+  return best;
+}
+function cuText(){return[CUL.photo.find(x=>x[0]===CU.photo)[1]+' photos',CUL.video.find(x=>x[0]===CU.video)[1]+' video',CU.album?`album ${CU.sheets} sheets`:'no album',`${CU.hours} hours`,CU.groom?'groom’s side too':'',CU.drone?'drone':'',CU.teams?`${CU.teams} extra team${CU.teams>1?'s':''}`:''].filter(Boolean).join(' · ').replace('No photos photos','No photos').replace('No video video','No video')}
 /* quote maths */
 function quote(){
+  if(S.group==='custom'){const c=custom();if(!c)return null;const L=c.L.slice(),Rq=c.Rq.slice();
+    for(const e of (O.web.extras||[])){if(+e.price>0||!S.qty[e.id])continue;Rq.push(e.name)}
+    const total=L.reduce((a,x)=>a+x[1],0),A=O.advance||{},pct=groupOf(c.p)==='photo';const adv=pct?Math.round(total*(+A.pct||50)/100):Math.min(+A.amt||50000,total);
+    return{p:c.p,L,R:Rq,total,adv,bal:total-adv,pct,custom:true}}
   const p=(O.packages||[]).find(x=>x.id===S.pkg);if(!p)return null;
   const L=[[nice(p.name)+' package',+p.price]],R=[];
   if(p.album&&S.sheets>0)L.push([`Extra album sheets × ${S.sheets}`,S.sheets*(+O.extraSheet||0)]);
@@ -134,8 +164,8 @@ function quote(){
 function waText(q){
   const lines=[`Hello Candid Cine Frame 🙏`,`I'd like to check availability and book.`,``,
     `*Event:* ${S.type}${S.date?' · '+fmtDate(S.date):''}${S.venue?' · '+S.venue:''}`,
-    `*Package:* ${nice(q.p.name)} (${rs(q.p.price)})`];
-  for(const [n,a] of q.L.slice(1))lines.push(`+ ${n}: ${rs(a)}`);
+    q.custom?`*My own package:* ${cuText()}`:`*Package:* ${nice(q.p.name)} (${rs(q.p.price)})`];
+  for(const [n,a] of (q.custom?q.L:q.L.slice(1)))lines.push(`${q.custom?'':'+ '}${n}: ${rs(a)}`);
   if(q.R.length)lines.push(`Please quote: ${q.R.join(', ')}`);
   lines.push(``,`*Estimated total:* ${rs(q.total)}${q.R.length?' + items to quote':''}`,`Advance to confirm the date: ${rs(q.adv)}`);
   if(S.name)lines.push(``,`Name: ${S.name}`);
@@ -164,8 +194,8 @@ function reviews(){const R=(O.web.reviews||[]).filter(r=>r.text);if(!R.length)re
 function render(){
   if(!S.group)S.group=defGroup();
   const P=(O.packages||[]).filter(p=>groupOf(p)===S.group);
-  const groups=GROUPS.filter(g=>(O.packages||[]).some(p=>groupOf(p)===g[0]));
-  const q=quote();const sel=q&&q.p;
+  const groups=GROUPS.filter(g=>g[0]==='custom'||(O.packages||[]).some(p=>groupOf(p)===g[0]));
+  const q=quote();const sel=S.group==='custom'?null:q&&q.p;const isCu=S.group==='custom';
   const hasDrone=sel&&/drone/i.test(sel.includes||'');const ex=(O.web.extras||[]).filter(e=>!(e.only&&e.only!==S.group)&&!(hasDrone&&/drone/i.test(e.id+' '+e.name)));if(hasDrone)for(const e of (O.web.extras||[]))if(/drone/i.test(e.id+' '+e.name))S.qty[e.id]=0;
   $('#app').innerHTML=`
   <section><div class="sec-h"><span class="n">1</span><h2>Your event</h2></div>
@@ -177,16 +207,16 @@ function render(){
 
   <section><div class="sec-h"><span class="n">2</span><h2>Choose a package</h2></div>
     <div class="tabs" role="tablist">${groups.map(g=>`<button role="tab" class="${S.group===g[0]?'on':''}" data-group="${g[0]}">${g[1]}</button>`).join('')}</div>
-    <div class="pkgs">${P.map((p,i)=>`<button class="pkg${S.pkg===p.id?' on':''}" data-pkg="${esc(p.id)}" aria-pressed="${S.pkg===p.id}">
+    ${isCu?cuForm(q):''}<div class="pkgs"${isCu?' hidden':''}>${P.map((p,i)=>`<button class="pkg${S.pkg===p.id?' on':''}" data-pkg="${esc(p.id)}" aria-pressed="${S.pkg===p.id}">
       <span class="tick">${S.pkg===p.id?'✓':''}</span>
       <h3>${esc(nice(p.name))}</h3><div class="pr">${rs(p.price)}</div>
       <ul>${String(p.includes||'').split('\n').filter(Boolean).map(x=>`<li>${esc(tidy(x))}</li>`).join('')}</ul></button>`).join('')}</div>
   </section>
 
   <section><div class="sec-h"><span class="n">3</span><h2>Make it yours</h2></div>
-    <div class="card">${sel?'':'<p class="mut" style="margin:0 0 8px">Pick a package first, then add anything extra.</p>'}
+    <div class="card">${sel||isCu?'':'<p class="mut" style="margin:0 0 8px">Pick a package first, then add anything extra.</p>'}
       ${sel&&sel.album?`<div class="ex"><div class="t"><b>Extra album sheets</b><small>${rs(O.extraSheet)} per sheet · the package has ${sel.sheets||'—'} sheets</small></div><div class="step"><button data-sh="-1" aria-label="Fewer">−</button><span>${S.sheets}</span><button data-sh="1" aria-label="More">+</button></div></div>`:''}
-      ${ex.map(e=>+e.price>0?`<div class="ex"><div class="t"><b>${esc(e.name)}</b><small>${rs(e.price)}${e.unit?' per '+esc(e.unit):''}</small></div><div class="step"><button data-ex="${esc(e.id)}" data-d="-1" aria-label="Less">−</button><span>${S.qty[e.id]||0}</span><button data-ex="${esc(e.id)}" data-d="1" aria-label="More">+</button></div></div>`
+      ${ex.filter(e=>!isCu||!(+e.price>0)).map(e=>+e.price>0?`<div class="ex"><div class="t"><b>${esc(e.name)}</b><small>${rs(e.price)}${e.unit?' per '+esc(e.unit):''}</small></div><div class="step"><button data-ex="${esc(e.id)}" data-d="-1" aria-label="Less">−</button><span>${S.qty[e.id]||0}</span><button data-ex="${esc(e.id)}" data-d="1" aria-label="More">+</button></div></div>`
         :`<div class="ex"><div class="t"><b>${esc(e.name)}</b><small>Price depends on your plan · we'll quote it</small></div><button class="tog${S.qty[e.id]?' on':''}" data-tog="${esc(e.id)}">${S.qty[e.id]?'✓ Added':'Add'}</button></div>`).join('')}
     </div></section>
 
@@ -198,7 +228,7 @@ function render(){
       <div class="mut"><span>Balance, ${O.balanceDays||14} days before the event</span><span>${rs(q.bal)}</span></div></div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><a class="btn wa" href="${esc(waLink(waText(q)))}" target="_blank" rel="noopener">Check my date on WhatsApp</a><button class="btn ghost" id="copy">Copy quote</button></div>
       <div class="note">This is an estimate. We confirm the final price with you on WhatsApp or at our showroom before you pay anything.</div>`
-      :'<p class="mut" style="margin:0">Choose a package to see your price.</p>'}</div></section>
+      :`<p class="mut" style="margin:0">${isCu?'Choose photos or video to see your price.':'Choose a package to see your price.'}</p>`}</div></section>
 
   ${films()}${galleries()}${reviews()}
 
@@ -213,9 +243,21 @@ function render(){
 
   ${O.notes?`<section style="padding-top:0"><p class="sm mut">${esc(O.notes)}</p></section>`:''}`;
   $('#sum').hidden=!q;
-  if(q){$('#sumT').textContent=rs(q.total)+(q.R.length?' +':'');$('#sumS').textContent=`${nice(q.p.name)} · advance ${rs(q.adv)}`;$('#sumWa').href=waLink(waText(q))}
+  if(q){$('#sumT').textContent=rs(q.total)+(q.R.length?' +':'');$('#sumS').textContent=`${q.custom?'Your own package':nice(q.p.name)} · advance ${rs(q.adv)}`;$('#sumWa').href=waLink(waText(q))}
 }
 
+function cuForm(q){const chips=(k)=>`<div class="chips" style="margin-bottom:4px">${CUL[k].map(([v,l])=>`<button class="chip${CU[k]===v?' on':''}" data-cu="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const step=(k,l,sub,min,max)=>`<div class="ex"><div class="t"><b>${l}</b><small>${sub}</small></div><div class="step"><button data-cus="${k}" data-d="-1" data-min="${min}" data-max="${max}" aria-label="Less">−</button><span>${CU[k]}</span><button data-cus="${k}" data-d="1" data-min="${min}" data-max="${max}" aria-label="More">+</button></div></div>`;
+  const tog=(k,l,sub)=>`<div class="ex"><div class="t"><b>${l}</b><small>${sub}</small></div><button class="tog${CU[k]?' on':''}" data-cut="${k}">${CU[k]?'✓ Yes':'No'}</button></div>`;
+  return`<div class="card"><p class="mut" style="margin:0 0 12px">Choose what you want. We price it from our packages, so you always get the best deal.</p>
+  <label class="f" style="margin-bottom:6px">Photography</label>${chips('photo')}
+  <label class="f" style="margin:10px 0 6px">Video</label>${chips('video')}
+  ${tog('album','Printed album','Our handmade wedding album')}${CU.album?step('sheets','Album sheets','More sheets = more photos in your album',10,80):''}
+  ${step('hours','Hours of coverage','From getting ready to the last photo',2,14)}
+  ${tog('groom','Cover the groom’s side too','A team at the groom’s home as well')}
+  ${tog('drone','Drone','Aerial shots, with flying permission')}
+  ${step('teams','Extra teams','For more angles or a second venue at the same time',0,4)}
+  ${q&&q.custom?`<div class="note" style="margin-top:12px">Your package is built on <b>${esc(nice(q.p.name))}</b>. See the price below.</div>`:CU.photo==='none'&&CU.video==='none'?'':`<div class="note" style="margin-top:12px">No package matches this exactly yet. Send us your choices and we'll quote it.<div style="margin-top:10px"><a class="btn wa" href="${esc(waLink(`Hello Candid Cine Frame 🙏\nI'd like a quote for my own package.\n\n*Event:* ${S.type}${S.date?' · '+fmtDate(S.date):''}${S.venue?' · '+S.venue:''}\n*What I want:* ${cuText()}${S.name?'\n\nName: '+S.name:''}`))}" target="_blank" rel="noopener">Ask for a quote on WhatsApp</a></div></div>`}</div>`}
 /* events */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!O)return;
   if(b.dataset.type){S.type=b.dataset.type;S.group=defGroup();S.pkg=null;S.sheets=0}
@@ -224,6 +266,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(b.dataset.sh){S.sheets=Math.max(0,Math.min(60,S.sheets+ +b.dataset.sh))}
   else if(b.dataset.ex){const id=b.dataset.ex;S.qty[id]=Math.max(0,Math.min(24,(S.qty[id]||0)+ +b.dataset.d))}
   else if(b.dataset.tog){const id=b.dataset.tog;S.qty[id]=S.qty[id]?0:1}
+  else if(b.dataset.cu){CU[b.dataset.cu]=b.dataset.v}
+  else if(b.dataset.cut){CU[b.dataset.cut]=!CU[b.dataset.cut]}
+  else if(b.dataset.cus){const k=b.dataset.cus,st=k==='sheets'?5:1;CU[k]=Math.max(+b.dataset.min,Math.min(+b.dataset.max,CU[k]+st*(+b.dataset.d)))}
   else if(b.id==='copy'){const q=quote();if(q)navigator.clipboard.writeText(waText(q)).then(()=>{b.textContent='Copied ✓'}).catch(()=>{});return}
   else return;
   const y=scrollY;render();scrollTo(0,y);

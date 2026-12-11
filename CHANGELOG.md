@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-12 · Claude · Client link: "✨ Build your own" tab — couple picks photography level, video level, album + sheets, hours, groom's side, drone, extra teams; priced as the cheapest matching package + add-ons (extra hours only beyond the longest matching package, so short packages are never stretched below a longer package's price); no match → "Ask for a quote on WhatsApp". Tabs wrap on phones.
 - 2026-12-12 · Claude · Client link prices from owner: drone (with flying permission) Rs 50,000, extra team Rs 75,000 per team. Drone add-on hidden when the chosen package already includes a drone.
 - 2026-12-12 · Claude · Events can be marked done (event.done): "Mark done / ✓ Done" button on each event in the CCF job; couple page shows a green tick. Job 734 events 1–3 (11 Dec) marked done.
 - 2026-12-12 · Claude · Couple page: Photos section with one row per event (gallery sub-folder = event, with first photo, count) opening gallery.html filtered to that event (new ?sec= parameter); couple_open now returns the job's galleries and their sections.
