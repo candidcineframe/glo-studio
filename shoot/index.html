@@ -1685,7 +1685,6 @@ const hhmm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digi
 /* ---------- gear pictures: drawn, large, no background (or the item's own cut-out photo) ---------- */
 function gearArt(g,cls){
  if(g.img&&/^data:image\/(png|webp|jpeg);base64,/.test(g.img))return '<img class="gart '+(cls||'')+'" src="'+g.img+'" alt="">';
- return ''; /* 11 Dec: only real photos (from ChatGPT); no drawn pictures */
  const k=g.kind||'box',B='#1f1c1a',L='#3a3531',E='stroke="#6d645c" stroke-width="1.5"',Gd='#C9971C',T=(t,x,y,s,c)=>'<text x="'+x+'" y="'+y+'" font-size="'+s+'" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" fill="'+(c||'#E2B84A')+'">'+esc(t)+'</text>';
  const glass=(cx,cy,r)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#0d0c0b" '+E+'/><circle cx="'+cx+'" cy="'+cy+'" r="'+(r*.72)+'" fill="url(#gl)"/><circle cx="'+(cx-r*.25)+'" cy="'+(cy-r*.28)+'" r="'+(r*.16)+'" fill="#fff" opacity=".35"/>';
  let s='';
