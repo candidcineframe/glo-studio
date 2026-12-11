@@ -844,7 +844,7 @@ const visible=ch=>{const id=myCid();return (isTeamCh(ch)&&inCo(id,teamOf(ch)))||
 const lastRead=()=>{let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}const id=myCid(),r=(C.reads||[]).find(x=>x.id===id);if(r)for(const k in r.ch||{}){const kk=id+'|'+k;if(!L[kk]||L[kk]<r.ch[k])L[kk]=r.ch[k]}return L};
 const sharedRead=(pid,ch)=>{const r=(C.reads||[]).find(x=>x.id===pid);return r&&r.ch&&r.ch[ch]||''};
 let readT={};function pushRead(ch){const id=myCid();if(!id)return;const latest=C.chat.filter(x=>x.ch===ch).reduce((a,x)=>x.ts>a?x.ts:a,'');if(!latest||sharedRead(id,ch)>=latest)return;
-  clearTimeout(readT[ch]);readT[ch]=setTimeout(()=>{const r=(C.reads||[]).find(x=>x.id===id)||{};put('reads',id,{...(r.st?{st:r.st}:{}),...(r.clr?{clr:r.clr}:{}),ch:{...(r.ch||{}),[ch]:G.nowISO()}})},800)}
+  clearTimeout(readT[ch]);readT[ch]=setTimeout(()=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,ch:{...(r.ch||{}),[ch]:G.nowISO()}})},800)}
 /* my status: shown next to my name so others know whether to call, chat or wait */
 const STAT={chat:'💬 Chat only – no calls',cust:'🧍 With a customer',busy:'🔴 Busy',lunch:'🍱 At lunch',out:'🚗 Out of the studio'};
 const STEXP={cust:60,lunch:75};   // minutes; the rest last until the end of the day
