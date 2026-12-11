@@ -2,7 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
-- 2026-12-12 · Claude · Added HANDOVER.md, CHANGELOG.md, AGENTS.md and backup tag backup-2026-12-12 so any AI tool can continue the work; owner's rule that every app keeps a handover, a log and old versions.
+- 2026-12-12 · Claude · Added HANDOVER.md, CHANGELOG.md, AGENTS.md and backup branch backup-2026-12-12 (the version before this change) so any AI tool can continue the work; owner's rule that every app keeps a handover, a log and old versions.
 
 ## Earlier changes (from git history)
 - 2026-12-11 · remove temp file

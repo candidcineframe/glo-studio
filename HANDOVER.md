@@ -5,7 +5,7 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 
 ## Rules for whoever works on this project
 1. Read this file and the last entries of `CHANGELOG.md` before changing anything.
-2. Before a big change, make a backup tag (see "Backups"). Never force-push or delete tags.
+2. Before a big change, make a backup branch (see "Backups"). Never force-push, and never delete backup branches.
 3. After every change: bump the `?v=` of each changed script in `index.html`, then run `./bump.sh` (sets the build stamp, so open apps show "New version available").
 4. Add one dated line to `CHANGELOG.md`: date, tool used (Claude / Antigravity / ChatGPT / human), what changed, why.
 5. Never put passwords, the Supabase secret/service_role key or bank details in any file. This repo is public.
@@ -53,8 +53,9 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Undo a bad release: see "Backups".
 
 ## Backups (old versions)
-- Every safe point is a git tag named `backup-YYYY-MM-DD[-note]`. List them: `git tag -l 'backup-*'`.
-- Make one before a big change: `git tag backup-2026-12-12-before-x && git push origin --tags`.
+- Every safe point is a git **branch** named `backup-YYYY-MM-DD[-note]` (branches, not tags, so every tool can push them). List them: `git ls-remote origin 'backup-*'`, or on GitHub open Branches.
+- Make one before a big change: `git push origin HEAD:refs/heads/backup-2026-12-12-before-x`.
+- Never commit to or delete a backup branch.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
 
