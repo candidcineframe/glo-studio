@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our wedding · Candid Cine Frame</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Our wedding planner · Candid Cine Frame">
+<meta property="og:description" content="Your private planning page. Open it and type your PIN.">
+<meta property="og:image" content="assets/ccf-logo.jpg">
+<meta name="theme-color" content="#5B1220">
+<link rel="icon" href="assets/ccf-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF7EE;--card:#fff;--ink:#1A1614;--mute:#6B625A;--line:#E8E0D2;--maroon:#5B1220;--gold:#C9A227;--gold2:#F4E7BF;--green:#1E7B4A;--greenb:#E3F2E9;--amber:#9A5B00;--r:18px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0}
+a{color:var(--maroon)}
+.wrap{max-width:820px;margin:0 auto;padding:0 18px}
+header{background:#0E0B0A;color:#F6EEDC;padding:18px 0 22px}
+header .wrap{display:flex;align-items:center;gap:14px}
+header img{width:92px;border-radius:10px;background:#fff;padding:4px 6px;flex:none}
+header h1{font-size:clamp(21px,4.5vw,30px);line-height:1.2}
+header p{margin:2px 0 0;color:#D9CDB4;font-size:14px}
+nav.tabs{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.tabs button{border:0;background:none;border-radius:10px;padding:9px 13px;font:600 14.5px Inter;color:var(--mute);white-space:nowrap;cursor:pointer}
+nav.tabs button.on{background:var(--maroon);color:#fff}
+section{padding:20px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:21px;margin-bottom:8px}
+.mut{color:var(--mute)}.sm{font-size:13.5px}
+.ev{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.ev:first-of-type{border-top:0}
+.ev .d{flex:none;width:62px;text-align:center;background:var(--gold2);border-radius:12px;padding:6px 0;color:#5A460E}
+.ev .d b{display:block;font-size:22px;line-height:1}.ev .d small{font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;align-items:center;padding:7px 0}
+.steps .c{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:14px;color:#fff}
+.steps li.ok .c{background:var(--green);border-color:var(--green)}
+.steps li.now{font-weight:600}.steps li.now .c{border-color:var(--gold)}
+.money div{display:flex;justify-content:space-between;padding:4px 0}.money .b{font-weight:700;font-size:18px;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
+.paid{color:var(--green);font-weight:700}
+.btn{border:0;border-radius:14px;padding:12px 16px;font:600 15px Inter;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;color:var(--ink);background:#fff;border:1px solid var(--line)}
+.btn.pri{background:var(--maroon);color:#fff;border-color:var(--maroon)}
+.btn.wa{background:#1FA855;color:#fff;border-color:#1FA855}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.it{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.it .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.it .g{grid-template-columns:1fr}}
+.it label,.fl{display:block;font-size:12.5px;color:var(--mute);font-weight:500}
+.it input,.it select,.it textarea,.fl input,.fl select,.fl textarea{display:block;width:100%;margin-top:3px;font:16px Inter;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.it textarea,.fl textarea{min-height:64px;resize:vertical}
+.it .x{margin-top:8px;font:500 13px Inter;background:none;border:0;color:#A3332E;cursor:pointer;padding:4px 0}
+.lock{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:6px}
+.it label.lock{display:flex}.lock input{width:auto;margin:0}
+.it.locked{border:2px solid var(--gold);background:#FFFBEF}
+.save{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0E0B0A;color:#fff;border-radius:99px;padding:8px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.save.on{opacity:.92}
+.save.ok{background:var(--green)}
+.pin{max-width:360px;margin:50px auto;text-align:center}
+.pin img{width:150px;border-radius:12px}
+.pin input{font:700 28px Inter;letter-spacing:.4em;text-align:center;width:100%;padding:12px;border:2px solid var(--line);border-radius:14px;margin:16px 0 10px}
+.err{color:#A3332E;font-size:14px;min-height:20px}
+.tip{background:var(--gold2);border-radius:12px;padding:10px 14px;font-size:14px;color:#5A460E;margin-bottom:14px}
+.who{font-size:12.5px;color:var(--mute);margin-top:6px}
+footer{padding:26px 0 60px;text-align:center;color:var(--mute);font-size:13.5px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="save" id="save">Saving…</div>
+<script src="config.js?v=20261202a"></script>
+<script>
+(()=>{
+const CFG=window.GLO_CONFIG||{};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-LK');
+const code=(new URLSearchParams(location.search).get('c')||'').trim();
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let pin=LS.get('ccf-pin-'+code)||'',me=LS.get('ccf-name')||'',D=null,tab='home';
+
+async function rpc(fn,args){
+  const r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok)throw new Error('Could not reach the studio ('+r.status+')');return r.json();
+}
+const ERR={wrongpin:'That PIN is not right. Please check the WhatsApp message from us.',locked:'Too many wrong tries. Please wait 15 minutes, or message us on WhatsApp.',notfound:'This link is no longer active. Please ask us for the new link.'};
+
+/* ---------- sections the family fills in ---------- */
+const SEC={
+  people:{t:'Our people',icon:'👪',tip:'Who matters most on the day? Parents, grandparents, siblings, close cousins and friends. Our photographers look for them, so nobody important is missed.',
+    f:[['name','Name'],['rel','Relation (e.g. bride’s mother)'],['side','Side','sel',['Bride’s side','Groom’s side','Both']],['phone','Phone (optional)'],['note','Anything special? (e.g. very close to grandma, travelling from London)','area']]},
+  places:{t:'Places',icon:'📍',tip:'Homes, the hall or temple, hotel rooms. Add a Google Maps link so the crew reaches on time.',
+    f:[['label','Place','sel',['Bride’s home','Groom’s home','Hall / temple','Hotel / getting-ready room','Photo shoot location','Other']],['addr','Address or Google Maps link'],['room','Room / floor (optional)'],['contact','Contact person & phone'],['note','Notes (parking, gate, lift…)','area']]},
+  vendors:{t:'Vendors',icon:'💄',tip:'Your makeup artist, decorator, melam and others. We send each of them their own photos after the wedding, and agree timings with them.',
+    f:[['role','Role','sel',['Makeup artist','Saree draping','Manavarai / decoration','Melam / nadaswaram','Priest (Iyer)','Event management','Catering','Car','Mehendi','Other']],['name','Name'],['insta','Instagram (e.g. @makeup_by_x)'],['phone','Phone']]},
+  schedule:{t:'Wedding-day times',icon:'⏰',tip:'Add the times you know. Tick “Fixed auspicious time” for times that can never move, like the thali time. We plan everything else around them.',
+    f:[['date','Date','date'],['time','Time','time'],['item','What happens (e.g. bride makeup starts, thali)'],['where','Where'],['lock','Fixed auspicious time (cannot move)','chk']]},
+  style:{t:'Style & songs',icon:'🎵',tip:'Instagram pages, photos or videos you like, and songs you would love in your film.',
+    f:[['kind','Type','sel',['Photo or video I like','Instagram page I like','Song for our film','Mood / colours','Other']],['link','Link (optional)'],['note','What do you like about it?','area']]},
+};
+const STEPS=[['booked','Booked',j=>true],['shot','Wedding day done',j=>j.steps.shot],['backup','Your photos & videos safely backed up',j=>j.steps.backup],
+  ['notified','Photos ready for you to choose',j=>j.steps.notified,j=>j.photo!==false],['selected','Your photo selection received',j=>j.steps.selected,j=>j.photo!==false],
+  ['preview','Album design ready to check',j=>j.steps.preview,j=>j.album],['confirmed','Album confirmed',j=>j.steps.confirmed,j=>j.album],['printing','Album being printed',j=>j.steps.printing,j=>j.album],['albumDone','Album ready',j=>j.steps.albumDone,j=>j.album],
+  ['vpreview','Film preview ready',j=>j.steps.vpreview,j=>j.video],['vdelivered','Final film delivered',j=>j.steps.vdelivered,j=>j.video]];
+
+/* ---------- PIN ---------- */
+function pinView(msg){
+  $('#root').innerHTML=`<div class="pin wrap"><img src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><h1 style="margin-top:14px">Your wedding page</h1><p class="mut">Type the 6-digit PIN from our WhatsApp message.</p>
+  <form id="pf"><input id="pi" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="PIN" value=""><div class="err" id="pe">${esc(msg||'')}</div><button class="btn pri" style="width:100%;justify-content:center">Open</button></form>
+  <p class="sm mut" style="margin-top:20px">Private to your family. Share it only with people helping you plan.</p></div>`;
+  $('#pi').focus();
+  $('#pf').onsubmit=e=>{e.preventDefault();const v=$('#pi').value.replace(/\D/g,'');if(v.length!==6){$('#pe').textContent='The PIN has 6 numbers.';return}pin=v;open()};
+}
+async function open(){
+  if(!code){$('#root').innerHTML='<div class="pin wrap"><h1>Link not complete</h1><p class="mut">Please open the full link we sent you on WhatsApp.</p></div>';return}
+  try{const r=await rpc('couple_open',{p_code:code,p_pin:pin});
+    if(r.error){LS.del('ccf-pin-'+code);pinView(ERR[r.error]||r.error);return}
+    D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);render();
+  }catch(e){pinView(e.message)}
+}
+
+/* ---------- views ---------- */
+const fmtD=d=>{try{return new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return d}};
+const waNum=()=>String((D.studio||{}).whatsapp||'+94778889768').replace(/\D/g,'');
+function render(){
+  const j=D.job||{};
+  $('#root').innerHTML=`<header><div class="wrap"><img src="assets/ccf-logo.jpg" alt="Candid Cine Frame"><div><h1>${esc(j.title||'Our wedding')}</h1><p>Job ${esc(j.no||'')} · your private page with Candid Cine Frame</p></div></div></header>
+  <nav class="tabs"><div class="wrap">${[['home','Home'],...Object.entries(SEC).map(([k,s])=>[k,s.icon+' '+s.t]),['social','📣 Sharing'],['family','🔗 Share with family']].map(([k,l])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${esc(l)}</button>`).join('')}</div></nav>
+  <main class="wrap"><section id="body"></section></main>
+  <footer class="wrap">${esc((D.studio||{}).name||'Candid Cine Frame')} · ${esc((D.studio||{}).address||'')}<br><a href="https://wa.me/${waNum()}" target="_blank" rel="noopener">Message us on WhatsApp</a></footer>`;
+  body();
+}
+function body(){
+  const j=D.job||{},b=$('#body');
+  if(tab==='home'){
+    const ev=(j.events||[]).filter(e=>e.date||e.name);const m=D.money;
+    const S=STEPS.filter(s=>!s[3]||s[3](j));const nx=S.findIndex(s=>!s[2](j));
+    const name=me?`<p style="margin:0 0 12px">Welcome${me?', '+esc(me):''} 🙏</p>`:'';
+    b.innerHTML=`${name}
+    ${!me?`<div class="card"><label class="fl">Your name, so we know who added what<input id="myn" placeholder="e.g. Priya (bride’s mother)"></label></div>`:''}
+    <div class="card"><h2>Your events</h2>${ev.length?ev.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="ev"><div class="d">${d?`<b>${d.getDate()}</b><small>${d.toLocaleDateString('en-GB',{month:'short'})}</small>`:'<b>–</b>'}</div><div><b>${esc(e.name||'Event')}</b><div class="sm mut">${esc(e.time||'')}${e.venue?' · '+esc(e.venue):''}</div></div></div>`}).join(''):'<p class="mut">We will add your event dates here.</p>'}</div>
+    ${m?`<div class="card"><h2>Payments</h2><div class="money"><div><span>Package total</span><span>${rs(m.total)}</span></div><div><span>Paid so far</span><span>${rs(m.paid)}</span></div>
+      <div class="b"><span>Balance</span><span>${m.balance>0?rs(m.balance):'<span class="paid">Fully paid ✓</span>'}</span></div>
+      ${m.balance>0&&m.due?`<div class="sm mut"><span>Please pay the balance by</span><span>${esc(fmtD(m.due))}</span></div>`:''}</div></div>`:''}
+    <div class="card"><h2>Progress</h2><ul class="steps">${S.map((s,i)=>`<li class="${s[2](j)?'ok':i===nx?'now':''}"><span class="c">${s[2](j)?'✓':''}</span>${esc(s[1])}</li>`).join('')}</ul></div>
+    <div class="card"><h2>Help us plan</h2><p class="mut" style="margin-top:0">Add details whenever you have them, a little at a time. Anyone in the family can help.</p>
+      <div class="row">${Object.entries(SEC).map(([k,s])=>{const n=(D.data[k]||[]).length;return`<button class="btn" data-tab="${k}">${s.icon} ${esc(s.t)} <span class="sm ${n?'paid':'mut'}">${n?n+' ✓':'add'}</span></button>`}).join('')}</div></div>`;
+    const n=$('#myn');if(n)n.onchange=()=>{me=n.value.trim();LS.set('ccf-name',me)};
+    return;
+  }
+  if(tab==='social'){const s=D.data.social||{};
+    b.innerHTML=`<div class="card"><h2>📣 Sharing your photos</h2><p class="mut" style="margin-top:0">We show sample albums at our showroom without asking. For Instagram and Facebook, we follow your choice.</p>
+    <label class="fl">May we post your photos and film on social media?<select data-soc="allow"><option value="">Choose…</option>${['Yes, happily','Yes, but ask us first','No, please keep it private'].map(o=>`<option${s.allow===o?' selected':''}>${o}</option>`).join('')}</select></label>
+    <label class="fl" style="margin-top:10px">Bride’s Instagram<input data-soc="brideIg" value="${esc(s.brideIg||'')}" placeholder="@"></label>
+    <label class="fl" style="margin-top:10px">Groom’s Instagram<input data-soc="groomIg" value="${esc(s.groomIg||'')}" placeholder="@"></label>
+    <label class="fl" style="margin-top:10px">Anything we should not show? (optional)<textarea data-soc="note">${esc(s.note||'')}</textarea></label>${whoLine('social')}</div>`;return}
+  if(tab==='family'){const link=location.href.split('#')[0];const msg=`Our wedding planning page with Candid Cine Frame 💍\n${link}\nPIN: ${pin}\nPlease add our family, places and anything you know. It saves by itself.`;
+    b.innerHTML=`<div class="card"><h2>🔗 Share with family</h2><p class="mut" style="margin-top:0">Send this to parents, siblings or cousins who are helping. They can add people, places, vendors and times too. Everything is saved for us straight away.</p>
+    <div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn" id="cp">Copy link & PIN</button></div>
+    <p class="sm mut" style="margin-top:12px">Only share with family. Anyone with the link and PIN can see this page.</p></div>`;
+    $('#cp').onclick=()=>navigator.clipboard.writeText(msg).then(()=>{$('#cp').textContent='Copied ✓'}).catch(()=>{});return}
+  const s=SEC[tab];const L=D.data[tab]||[];
+  b.innerHTML=`<h2 style="font-size:24px;margin-bottom:10px">${s.icon} ${esc(s.t)}</h2><div class="tip">${esc(s.tip)}</div>
+  <div id="items">${L.map((x,i)=>item(tab,x,i)).join('')}</div><button class="btn pri" data-add="${tab}">+ Add ${tab==='people'?'a person':tab==='places'?'a place':tab==='vendors'?'a vendor':tab==='schedule'?'a time':'one'}</button>${whoLine(tab)}`;
+}
+function item(sec,x,i){const s=SEC[sec];
+  return`<div class="it${sec==='schedule'&&x.lock?' locked':''}"><div class="g">${s.f.map(([k,l,t,o])=>{
+    if(t==='chk')return`<label class="lock" style="grid-column:1/-1"><input type="checkbox" data-s="${sec}" data-i="${i}" data-k="${k}" ${x[k]?'checked':''}> ${esc(l)}</label>`;
+    if(t==='sel')return`<label>${esc(l)}<select data-s="${sec}" data-i="${i}" data-k="${k}"><option value="">Choose…</option>${o.map(v=>`<option${x[k]===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+    if(t==='area')return`<label style="grid-column:1/-1">${esc(l)}<textarea data-s="${sec}" data-i="${i}" data-k="${k}">${esc(x[k]||'')}</textarea></label>`;
+    return`<label>${esc(l)}<input ${t?`type="${t}"`:''} data-s="${sec}" data-i="${i}" data-k="${k}" value="${esc(x[k]||'')}"></label>`}).join('')}</div>
+    <button class="x" data-del="${sec}" data-i="${i}">Remove</button>${x.by?`<div class="who">Added by ${esc(x.by)}</div>`:''}</div>`}
+function whoLine(sec){return''}
+
+/* ---------- saving ---------- */
+let timers={};
+function flash(t,ok){const e=$('#save');e.textContent=t;e.className='save on'+(ok?' ok':'');clearTimeout(flash.h);flash.h=setTimeout(()=>e.className='save',ok?1400:4000)}
+function queue(sec){clearTimeout(timers[sec]);timers[sec]=setTimeout(()=>push(sec),700)}
+async function push(sec){flash('Saving…');
+  try{const r=await rpc('couple_save',{p_code:code,p_pin:pin,p_section:sec,p_data:D.data[sec],p_by:me||''});
+    if(r.error){flash(ERR[r.error]||'Not saved');if(r.error!=='locked')setTimeout(()=>{LS.del('ccf-pin-'+code);pinView(ERR[r.error])},1500);return}
+    flash('Saved ✓',true)}catch(e){flash('Not saved — check your internet. We will try again.');setTimeout(()=>queue(sec),8000)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
+  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+  if(b.dataset.add){const sec=b.dataset.add;const L=D.data[sec]=D.data[sec]||[];L.push(me?{by:me}:{});body();const its=document.querySelectorAll('.it');const last=its[its.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'center'});const f=last.querySelector('input,select');if(f)f.focus()}return}
+  if(b.dataset.del){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}const sec=b.dataset.del;D.data[sec].splice(+b.dataset.i,1);body();queue(sec)}
+});
+const onEdit=e=>{const t=e.target;if(!D)return;
+  if(t.dataset.soc){D.data.social={...(D.data.social||{}),[t.dataset.soc]:t.value.trim(),by:me||''};queue('social');return}
+  if(!t.dataset.s)return;const sec=t.dataset.s,i=+t.dataset.i,k=t.dataset.k;const x=D.data[sec][i];x[k]=t.type==='checkbox'?t.checked:t.value;if(me&&!x.by)x.by=me;
+  if(t.type==='checkbox')t.closest('.it').classList.toggle('locked',t.checked);queue(sec)};
+document.addEventListener('input',e=>{if(e.target.type!=='checkbox'&&e.target.tagName!=='SELECT')onEdit(e)});
+document.addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')onEdit(e)});
+
+if(pin)open();else if(code)pinView();else open();
+})();
+</script>
+</body>
+</html>

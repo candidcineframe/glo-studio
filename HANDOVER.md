@@ -42,6 +42,8 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `gallery.html`, `gallery-admin.js` | Client photo-selection and album-preview gallery |
 | `form.html`, `feedback.html`, `vendor.html`, `card.html`, `catalogue.html`, `frames.html`, `reset.html` | Small public pages (customer forms, feedback, vendor timings, password reset) |
 | `quote.html` | **CCF client link**: public packages + instant quote + WhatsApp. Reads `ccf_public_offer()` (see `setup-client-link.sql`), which returns only packages with `web` not false plus `settings.web` (extras, films, galleries, reviews) |
+| `couple.html` | **Private couple page** (after booking): `couple.html?c=CODE` + 6-digit PIN. Reads/writes only via `couple_open` / `couple_save` (see `setup-couple.sql`). Link made from the CCF job in GLO Studio (`job.couple = {code, pin}`) |
+| `setup-couple.sql` | Couple tables and PIN-checked functions (applied 12 Dec 2026); 5 wrong PINs lock 15 min |
 | `setup-client-link.sql` | The public read function for `quote.html` (already applied 12 Dec 2026) |
 | `shoot/index.html` | CCF Shoot app (large single file) |
 | `shoot/sb-shim.js` | Makes CCF Shoot save to Supabase instead of the old Claude artifact database |
@@ -67,7 +69,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Feature freeze for staff to settle in was agreed in early Dec; check with the owner before large new features.
 
 ## Next planned work
-1. **CCF client link**: first version live 12 Dec 2026 at `quote.html` (managed in GLO Studio → CCF → Settings → Client link). Still to do: owner to add sample films, real reviews and prices for drone / extra crew / pre-shoot; then the private area after booking, opened with a random PIN (not guessable order numbers).
+1. **CCF client link**: first version live 12 Dec 2026 at `quote.html` (managed in GLO Studio → CCF → Settings → Client link). Still to do: owner to add sample films, real reviews and prices for drone / extra crew / pre-shoot; private couple page live 12 Dec 2026 (`couple.html`). Next: live wedding-day schedule that shrinks flexible items around fixed times, vendor slot confirmation, family selfies for face recognition, planning guide, terms & conditions.
 2. Later in the same link: wedding-planning guide, live wedding-day schedule (locked auspicious times, flexible items shrink by priority with minimums and travel buffers), vendor slot confirmation by tap or WhatsApp, family data collector (selfies for face recognition, rooms, contacts, mood board, songs, vendor details).
 3. Staff chat in every app plus one combined inbox for the owner.
 
