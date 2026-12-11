@@ -380,6 +380,55 @@ input[type=search],.field input,.field select,.field textarea,select.pick{border
 .corep{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin:14px auto 0}#callOv .corep button{margin:0;font-size:19px;padding:14px 8px;max-width:none}#callOv .corep button:first-child{grid-column:1/-1;font-size:24px}#callOv .corep small{font-size:14px;font-weight:500}
 .callnames .cn{flex:1 1 30%;min-height:52px;border:0;border-radius:14px;background:#FF9500;color:#fff;font-size:18px;font-weight:700}.callst{font-size:16px;line-height:1.6}
 .fpics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fpics figure{margin:0}.fpics img{width:100%;border-radius:10px;display:block}.fpics figcaption{font-size:13px;color:var(--mute);margin-top:3px}
+
+/* ===== iPhone look (12 Dec 2026): system font, grouped lists, translucent bars, iOS buttons and sheets ===== */
+:root{--bg:light-dark(#F2F2F7,#000);--card:light-dark(#FFFFFF,#1C1C1E);--ink:light-dark(#000,#fff);--mute:light-dark(#8A8A8E,#98989F);
+ --line:light-dark(rgba(60,60,67,.16),rgba(84,84,88,.5));--soft:light-dark(#E9E9EB,#2C2C2E);--acc:light-dark(#8E1B2E,#FF6B81);--green:light-dark(#34C759,#30D158)}
+body{font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,.hero h1,.next .cd,.brand{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,sans-serif}
+h1{font-size:34px;font-weight:700;letter-spacing:.01em;margin:2px 0 12px}
+h2{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--mute);margin:24px 16px 7px}
+h2 .btn,h2 button{text-transform:none;letter-spacing:0}
+.top{background:light-dark(rgba(249,249,249,.92),rgba(22,22,24,.92));color:var(--ink);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand{font-size:17px;font-weight:600;letter-spacing:0}.brand b{color:var(--acc);font-weight:600}
+.sync{color:var(--mute)}
+nav.tabs{background:light-dark(rgba(249,249,249,.94),rgba(22,22,24,.94));backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-color:var(--line)}
+nav.tabs button{color:var(--mute);font-weight:500;font-size:10.5px}
+nav.tabs button[aria-current=true]{color:var(--acc);font-weight:600}
+nav.tabs svg{width:26px;height:26px}
+@media(max-width:699px){nav.tabs{border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}main{padding:8px 16px 110px}}
+.list{border:0;border-radius:10px;background:var(--card)}
+.row{min-height:44px;padding:11px 16px;border-bottom:.5px solid var(--line);position:relative}
+button.row:hover{background:none}button.row:active,.row button:active{background:var(--soft)}
+.sub{font-size:15px;color:var(--mute)}
+.btn{border-radius:12px;min-height:44px;font-weight:600;font-size:17px;background:light-dark(rgba(142,27,46,.1),rgba(255,107,129,.16));color:var(--acc)}
+.btn.dark{background:var(--acc);color:light-dark(#fff,#000)}
+.btn.ghost{background:var(--soft);color:var(--acc)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:15px;border-radius:99px}
+.btn:active{opacity:.7}
+.icon{color:var(--mute)}.icon.ok{color:var(--green)}
+.chip{font-weight:600;border-radius:6px;padding:2px 8px}
+.back{color:var(--acc);font-weight:400;font-size:17px;padding-left:0}
+.tile{border:0;border-radius:14px;font-weight:600;box-shadow:none}
+.tile svg{color:var(--acc)}
+.hero{border-radius:14px}.next{border-radius:14px}
+.kv div{border:0;border-radius:10px}
+.banner{background:var(--card);border-radius:10px;font-size:15px}
+.note{font-size:13px}
+.empty{color:var(--mute)}
+input[type=search],.field input,.field select,.field textarea,select.pick{border:0;background:var(--card);border-radius:10px;font-size:17px}
+input[type=search]{background:var(--soft)}
+.sheetbg{background:rgba(0,0,0,.35)}
+.sheet{background:var(--bg);border-radius:12px 12px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet:before{content:"";display:block;width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{text-transform:none;font-size:17px;font-weight:600;color:var(--ink);text-align:center;margin:4px 0 16px;letter-spacing:0;justify-content:center}
+.field span{font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--mute);margin:0 0 6px 4px}
+.field.chk{background:var(--card);border-radius:10px;padding:10px 14px;justify-content:space-between;flex-direction:row-reverse}
+.field.chk span{text-transform:none;font-size:17px;color:var(--ink);margin:0;letter-spacing:0}
+.field.chk input{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--soft);position:relative;flex:none;transition:background .2s;margin:0}
+.field.chk input:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.field.chk input:checked{background:var(--green)}.field.chk input:checked:after{transform:translateX(20px)}
+.toast{background:var(--card);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.18);font-weight:500;top:max(12px,env(safe-area-inset-top));bottom:auto}
 </style>
 </head>
 <body>
@@ -600,7 +649,48 @@ function captionFor(o){const tags=arr(o.vendors).map(x=>tag(x.handle)).filter(Bo
 const orders=()=>Object.entries(S.orders).map(([id,o])=>({id,...o}));
 const crewList=()=>Object.entries(S.crew).map(([id,c])=>({id,...c})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const cardsOf=oid=>Object.entries(S.cards).map(([id,c])=>({id,...c})).filter(c=>c.orderId===oid).sort((a,b)=>(b.insertedAt||0)-(a.insertedAt||0));
-const sched=o=>arr(o.schedule).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+const sched=o=>arr(o.schedule).slice().sort((a,b)=>String((a.day||o.date||'')+a.time).localeCompare(String((b.day||o.date||'')+b.time)));
+/* ---------- live schedule: fixed times never move; flexible items shrink (or grow) around them ---------- */
+const PRIO=[['keep','Keep full time'],['','Normal'],['flex','Shorten first (e.g. photo shoot)']];
+const lvHM=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const mm=n=>{n=Math.round(n);const h=Math.floor(Math.abs(n)/60),m=Math.abs(n)%60;return (h?h+' h ':'')+(m||!h?m+' min':'')};
+function travelMin(o,a,b){if(!a||!b||a===b)return 0;const va=arr(o.venues).find(v=>v.id===a),vb=arr(o.venues).find(v=>v.id===b),ca=coordsOf(va),cb=coordsOf(vb);if(!ca||!cb)return 0;
+ return Math.ceil(km(ca,cb)*1.35/25*60/5)*5+10}
+function liveDays(o){return[...new Set(sched(o).map(x=>x.day||o.date).filter(Boolean))].sort()}
+function liveSched(o,day){
+ const L=sched(o).filter(x=>(x.day||o.date)===day),now=Date.now(),MS=6e4;
+ const plan=L.map(x=>at(day,x.time).getTime());
+ const trv=L.map((x,i)=>travelMin(o,i?L[i-1].venue:null,x.venue)*MS);
+ const out=L.map((x,i)=>{const ni=plan.findIndex((t,k)=>k>i&&t>plan[i]),nxt=ni>=0?plan[ni]:null;
+  const dur=x.dur?+x.dur*MS:Math.max(5*MS,(nxt?nxt-plan[i]-(trv[ni]||0):30*MS));
+  const min=x.lock||x.prio==='keep'?dur:(+x.min?+x.min*MS:Math.round(dur*(x.prio==='flex'?0.4:0.6)/MS)*MS);
+  return{x,i,planned:plan[i],dur,min,start:null,end:null,change:0,travel:0,warn:''}});
+ let cursor=null,late=0,notes=[];
+ for(let k=0;k<out.length;){const r=out[k];
+  if(r.x.done||r.x.at){r.start=r.x.at||r.planned;r.end=r.x.done?(r.x.doneAt||r.start+r.dur):Math.max(r.start+r.dur,now);cursor=r.end;k++;continue}
+  // segment of not-started items up to (and not including) the next fixed one
+  let e=k;while(e<out.length&&!out[e].x.lock&&!(out[e].x.done||out[e].x.at))e++;
+  const seg=out.slice(k,e),fix=out[e]&&out[e].x.lock&&!(out[e].x.done||out[e].x.at)?out[e]:null;
+  const t=cursor==null?(seg[0]||fix).planned:cursor;
+  const prevVen=k>0?out[k-1].x.venue:null;
+  seg.forEach((r,j)=>{r.travel=travelMin(o,j?seg[j-1].x.venue:prevVen,r.x.venue)*MS});
+  const lay=()=>{let c=t;seg.forEach(r=>{c+=r.travel;r.start=r.x.prio==='flex'?c:Math.max(c,r.planned);r.end=r.start+r.use;c=r.end});
+   /* a flexible part (photo shoot) keeps any free time before the next part */
+   seg.forEach((r,j)=>{if(r.x.prio!=='flex')return;const n=seg[j+1]||fix;if(!n)return;const free=(n===fix?n.planned:n.start)-n.travel-r.end;if(free>=5*MS){r.use+=free;r.end+=free}});
+   return seg.length?seg[seg.length-1].end:c};
+  seg.forEach(r=>r.use=r.dur);let endT=lay();
+  if(fix){const fixTravel=travelMin(o,seg.length?seg[seg.length-1].x.venue:prevVen,fix.x.venue)*MS;fix.travel=fixTravel;
+   let over=endT+fixTravel-fix.planned;
+   if(over>0){for(const want of ['flex','','keep'])for(const r of seg){if(over<=0)break;if((r.x.prio||'')!==want||want==='keep')continue;const cut=Math.min(over,r.use-r.min);if(cut>0){r.use-=cut;over-=cut}}
+    endT=lay();over=endT+fixTravel-fix.planned;
+    if(over>0)fix.warn='Running '+mm(over/MS)+' into the fixed time — act now'}
+   else{}
+   fix.start=fix.planned;fix.end=fix.planned+fix.dur;cursor=fix.end;seg.forEach(r=>r.change=Math.round((r.use-r.dur)/MS));k=e+1}
+  else{seg.forEach(r=>r.change=Math.round((r.use-r.dur)/MS));cursor=endT;k=e}
+ }
+ const nx=out.find(r=>!r.x.done);const shift=nx&&nx.start?Math.round((nx.start-nx.planned)/MS):0;
+ return{rows:out,shift,next:nx}
+}
 const initials=n=>String(n||'?').split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase()||'?';
 function nextItem(o){return sched(o).find(s=>!s.done)}
 
@@ -709,7 +799,23 @@ function viewSection(o){
  const back='<button class="back" data-act="sec" data-sec="">'+I.left+esc(o.orderNumber)+'</button>';
  const sec=ui.section;
  if(sec==='schedule'){const s=sched(o);
-  return back+'<h1>Schedule</h1><div class="toolbar"><button class="btn dark" data-act="schAdd">+ Add</button><span class="sub">Tap the coloured tag to set photo + video, photo only, video only or not covered.</span></div>'+(s.length?'<div class="list">'+s.map(x=>'<div class="row"><button class="icon'+(x.done?' ok':'')+'" data-act="schToggle" data-i="'+esc(x.id)+'" aria-label="'+(x.done?'Mark not done':'Mark done')+'">'+(x.done?I.check:I.circle)+'</button><b style="width:68px;flex:none;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px">'+esc(fmtTime(x.time))+'</b><span class="grow'+(x.done?' strike':'')+'">'+esc(x.title)+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'<br><button class="chip '+(COVERS[x.cover||'both']||COVERS.both)[1]+'" style="border:0;cursor:pointer;min-height:30px;margin-top:4px" data-act="cover" data-i="'+esc(x.id)+'" aria-label="Coverage: '+(COVERS[x.cover||'both']||COVERS.both)[0]+'. Tap to change">'+(COVERS[x.cover||'both']||COVERS.both)[0]+'</button></span><button class="icon" data-act="schEdit" data-i="'+esc(x.id)+'" aria-label="Edit">'+I.edit+'</button></div>').join('')+'</div>':'<div class="empty">No schedule yet. Add the rituals and timings.</div>')}
+  const days=liveDays(o);const seg='<div class="toolbar" role="group" aria-label="View"><button class="btn sm'+(ui.schLive?' ghost':' dark')+'" data-act="schLive" data-v="0">Plan</button><button class="btn sm'+(ui.schLive?' dark':' ghost')+'" data-act="schLive" data-v="1">⏱ Live day</button></div>';
+  if(ui.schLive){const today=ymd(new Date());const day=days.includes(ui.schDay)?ui.schDay:(days.find(d=>d>=today)||days[days.length-1]);
+   const lv=day?liveSched(o,day):{rows:[]};const R=lv.rows;
+   let h=back+'<h1>Live day</h1>'+seg+(days.length>1?'<div class="toolbar">'+days.map(d=>'<button class="btn sm'+(d===day?' dark':' ghost')+'" data-act="schDay" data-v="'+d+'">'+esc(fmtDate(d))+'</button>').join('')+'</div>':'');
+   const warn=R.find(r=>r.warn);
+   h+='<div class="banner" style="margin:10px 0;border:2px solid '+(warn?'#B3261E':lv.shift>4?'var(--gold)':'#1E7B4A')+'">'+(warn?'<b style="color:#B3261E">'+esc(warn.warn)+'</b> ('+esc(warn.x.title)+')':lv.shift>4?'<b>Running '+mm(lv.shift)+' late.</b> Flexible items are shortened so the fixed times stay.':lv.shift<-4?'<b>'+mm(-lv.shift)+' ahead.</b> The spare time goes to the photo shoot.':'<b>On time.</b>')+'</div>';
+   const nxt=lv.next;
+   h+='<div class="list">'+R.map(r=>{const x=r.x,moved=r.start&&Math.abs(r.start-r.planned)>=5*6e4,st=x.done?'done':x.at?'now':'';
+    return (r.travel?'<div class="row" style="min-height:0;padding:4px 12px"><span class="sub">🚗 travel about '+mm(r.travel/6e4)+'</span></div>':'')+
+     '<div class="row"'+(x.lock?' style="border-left:4px solid var(--gold)"':st==='now'?' style="border-left:4px solid #1E7B4A"':'')+'><b style="width:74px;flex:none;font-variant-numeric:tabular-nums;font-size:15px">'+(r.start?esc(fmtTime(lvHM(r.start))):'')+(moved?'<br><s class="sub" style="font-weight:400">'+esc(fmtTime(x.time))+'</s>':'')+'</b>'+
+     '<span class="grow'+(x.done?' strike':'')+'">'+esc(x.title)+(x.lock?' <span class="chip s0" style="background:var(--gold);color:#000">🔒 Fixed</span>':'')+
+     (r.change<0?' <span class="chip" style="background:#FDE7E7;color:#B3261E">−'+mm(-r.change)+'</span>':r.change>0?' <span class="chip" style="background:#E3F2E9;color:#1E7B4A">+'+mm(r.change)+'</span>':'')+
+     '<br><span class="sub">'+(x.done?'Done '+(x.doneAt?fmtTime(lvHM(x.doneAt)):''):x.at?'Started '+fmtTime(lvHM(x.at)):mm((r.use||r.dur)/6e4))+'</span>'+(r.warn?'<br><b style="color:#B3261E">'+esc(r.warn)+'</b>':'')+'</span>'+
+     (x.done?'<button class="btn sm ghost" data-act="schUnstart" data-i="'+esc(x.id)+'">Undo</button>':x.at?'<button class="btn sm dark" data-act="schToggle" data-i="'+esc(x.id)+'">Done</button>':nxt&&nxt.x.id===x.id?'<button class="btn sm dark" data-act="schStart" data-i="'+esc(x.id)+'">Start now</button>':'')+'</div>'}).join('')+'</div>';
+   h+='<p class="sub" style="margin:12px 4px">Tap <b>Start now</b> when each part begins and <b>Done</b> when it ends. 🔒 Fixed times never move; parts marked “Shorten first” give up time first, and get the spare time when you are early. Set these on each step in Plan (✎).</p>';
+   return h}
+  return back+'<h1>Schedule</h1>'+seg+'<div class="toolbar"><button class="btn dark" data-act="schAdd">+ Add</button><span class="sub">Tap the coloured tag to set photo + video, photo only, video only or not covered.</span></div>'+(s.length?'<div class="list">'+s.map(x=>'<div class="row"><button class="icon'+(x.done?' ok':'')+'" data-act="schToggle" data-i="'+esc(x.id)+'" aria-label="'+(x.done?'Mark not done':'Mark done')+'">'+(x.done?I.check:I.circle)+'</button><b style="width:68px;flex:none;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px">'+esc(fmtTime(x.time))+'</b><span class="grow'+(x.done?' strike':'')+'">'+esc(x.title)+(x.note?'<br><span class="sub">'+esc(x.note)+'</span>':'')+'<br><button class="chip '+(COVERS[x.cover||'both']||COVERS.both)[1]+'" style="border:0;cursor:pointer;min-height:30px;margin-top:4px" data-act="cover" data-i="'+esc(x.id)+'" aria-label="Coverage: '+(COVERS[x.cover||'both']||COVERS.both)[0]+'. Tap to change">'+(COVERS[x.cover||'both']||COVERS.both)[0]+'</button></span><button class="icon" data-act="schEdit" data-i="'+esc(x.id)+'" aria-label="Edit">'+I.edit+'</button></div>').join('')+'</div>':'<div class="empty">No schedule yet. Add the rituals and timings.</div>')}
  if(sec==='weather'){const key=PLACES[o.place]?o.place:'colombo',p=PLACES[key],st=p&&o.date?sunTimes(o.date,p[1],p[2]):null;
   const tf=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZone:p[3]});
   let h=back+'<h1>Sun & light</h1><div class="toolbar"><label class="sub" for="place">Place</label><select class="pick" id="place" data-ch="place">'+Object.entries(PLACES).map(([k,v])=>'<option value="'+k+'"'+(k===key?' selected':'')+'>'+esc(v[0])+'</option>').join('')+'</select></div>';
@@ -896,9 +1002,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case 'close':closeForm();break;
  case 'formDel':closeForm();if(formDelete)formDelete();break;
  case 'schDone':updItem('schedule',i,x=>({...x,done:true}));break;
- case 'schToggle':updItem('schedule',i,x=>({...x,done:!x.done}));break;
+ case 'schToggle':updItem('schedule',i,x=>({...x,done:!x.done,doneAt:!x.done?Date.now():null}));break;
+ case 'schStart':updItem('schedule',i,x=>({...x,at:Date.now()}));toast('Started — times updated');break;
+ case 'schUnstart':updItem('schedule',i,x=>{const y={...x};delete y.at;y.done=false;y.doneAt=null;return y});break;
+ case 'schLive':ui.schLive=b.dataset.v==='1';render();break;
+ case 'schDay':ui.schDay=b.dataset.v;render();break;
  case 'schAdd':case 'schEdit':{const x=a==='schEdit'?arr(S.orders[ui.orderId].schedule).find(s=>s.id===i):null;
-  openForm(x?'Edit':'Add to schedule',[{k:'title',l:'What happens',v:x&&x.title,req:true,p:'e.g. Muhurtham – Thaali'},{k:'time',l:'Time',t:'time',v:x?x.time:'09:00',req:true},{k:'note',l:'Note for the crew',v:x&&x.note,p:'Camera positions, people…'},...(x?[{k:'shift',l:'Also move every later step by the same amount',t:'chk',v:true}]:[])],
+  openForm(x?'Edit':'Add to schedule',[{k:'title',l:'What happens',v:x&&x.title,req:true,p:'e.g. Muhurtham – Thaali'},{k:'time',l:'Time',t:'time',v:x?x.time:'09:00',req:true},{k:'note',l:'Note for the crew',v:x&&x.note,p:'Camera positions, people…'},
+   {k:'day',l:'Day',t:'date',v:(x&&x.day)||S.orders[ui.orderId].date},{k:'dur',l:'How long (minutes)',t:'number',v:x&&x.dur,p:'Empty = until the next step'},
+   {k:'lock',l:'🔒 Fixed auspicious time — never moves (e.g. thali)',t:'chk',v:x&&x.lock},{k:'prio',l:'If we run late',t:'select',o:PRIO,v:(x&&x.prio)||''},
+   {k:'min',l:'Can shrink to (minutes)',t:'number',v:x&&x.min,p:'Empty = we decide'},
+   {k:'venue',l:'Where (for travel time)',t:'select',o:[['','—'],...venuesOf(S.orders[ui.orderId]).map(v=>[v.id,(v.label||'')+(v.name?' · '+v.name:'')])],v:(x&&x.venue)||''},
+   ...(x?[{k:'shift',l:'Also move every later step by the same amount',t:'chk',v:true}]:[])],
    v=>{const shift=v.shift;delete v.shift;if(!x){addItem('schedule',{...v,done:false});return}
     const mins=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+(m||0)},fmt=n=>{n=Math.max(0,Math.min(1439,n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
     const d=mins(v.time)-mins(x.time),o=cur();let moved=0;
@@ -1752,6 +1867,7 @@ function callAlert(){try{if(!ui.me)return;const me=ui.me;const f=Object.entries(
  ring();clearInterval(window._callBeep);window._callBeep=setInterval(()=>{if(document.getElementById('callOv'))ring();else{clearInterval(window._callBeep)}},4000);
  try{if(desk&&desk.notification)desk.notification.show({body:(firstName(f.by)||'Vasanth')+' is calling you: '+w[1]}).catch(()=>{})}catch(_){}}catch(e){}}
 setInterval(callAlert,5000);
+setInterval(()=>{if(ui.schLive&&ui.section==='schedule'&&!document.querySelector('.formWrap.open,#form.open'))try{render()}catch(_){}},60000);
 const seenRep=new Set();let repPrimed=false;function callReplies(){try{Object.entries(S.feed).forEach(([id,f])=>{if(f.kind!=='call'||!f.ack)return;const k=id+f.ack.at;if(seenRep.has(k))return;seenRep.add(k);if(repPrimed&&f.by===(ui.me||'vasanth')&&Date.now()-f.ack.at<5*60000){const r=CALLREP.find(x=>x[0]===(f.ack.rep||'coming'))||CALLREP[0];toast(firstName(f.to)+': '+r[1]);try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}});repPrimed=true}catch(_){}}
 const feedOf=oid=>Object.entries(S.feed).map(([id,f])=>({id,...f})).filter(f=>f.orderId===oid).sort((a,b)=>b.at-a.at);
 function awayMates(o,cid){const role=(S.crew[cid]||{}).role;return arr(o.crew).filter(x=>x!==cid&&role&&(S.crew[x]||{}).role===role&&['food','bath'].includes(liveOf(o.id,x).state))}
