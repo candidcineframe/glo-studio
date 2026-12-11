@@ -119,6 +119,7 @@ const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#f3d58a" stroke-width=
 const gid=new URLSearchParams(location.search).get('g')||location.hash.slice(1);
 let sb=null,D=null,picks=new Set(),notes=[],busy=false;
 const ui={tab:null,sec:'all',vid:null,draft:null};
+{const q=new URLSearchParams(location.search).get('sec');if(q){ui.sec=q;ui.tab='photo'}}
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 function fileUrl(p){return p?CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/'+p.split('/').map(encodeURIComponent).join('/'):''}

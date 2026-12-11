@@ -90,6 +90,13 @@ begin
            'status', j->'status'),
     'money', case when m is null or coalesce((j->'couple'->>'hideMoney')::boolean,false) then null else jsonb_build_object('total', tot, 'paid', paid, 'balance', tot - paid,
            'due', case when first_date is null then null else to_char(first_date::date - coalesce((s->>'balanceDays')::int,14), 'YYYY-MM-DD') end) end,
+    'galleries', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title,
+           'sections', coalesce((select jsonb_agg(jsonb_build_object('name', x.sec, 'count', x.n, 'thumb', x.th) order by x.first)
+                         from (select coalesce(i.section,'') sec, count(*) n, min(i.sort) first,
+                                      (array_agg(coalesce(i.thumb,i.path) order by i.sort, i.id))[1] th
+                               from public.gallery_item i where i.gallery_id = g.id and i.kind = 'photo' group by 1) x), '[]'::jsonb))
+           order by g.created_at)
+         from public.gallery g where g.job_id = jid), '[]'::jsonb),
     'studio', jsonb_build_object('name', s->'name', 'whatsapp', s->'whatsapp', 'address', s->'address'),
     'data', d);
 end $$;

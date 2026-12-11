@@ -56,6 +56,8 @@ button.row{cursor:pointer}button.row:active{background:var(--fill)}
 .pill{font-size:13px;font-weight:600;color:var(--green)}
 .lockb{display:inline-block;font-size:12px;font-weight:600;color:var(--gold);margin-left:6px}
 .total{font-weight:600}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:var(--fill)}
+.row.ph+.row:before,.row.ph+.row.ph:before{left:72px}
 /* tab bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .in{max-width:680px;margin:0 auto;display:flex}
@@ -208,6 +210,7 @@ function home(){
   let h='';
   if(!me)h+=`<div class="gh">Welcome</div><div class="grp"><button class="row" data-name><span class="m"><b>Tell us your name</b><small>So we know who added what</small></span>${SVG.chev}</button></div>`;
   h+=`<div class="gh">Events</div><div class="grp">${ev.length?ev.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="row"><span class="date">${d?`<b>${d.getDate()}</b><small>${d.toLocaleDateString('en-GB',{month:'short'})}</small>`:'<b>–</b>'}</span><span class="m"><b>${esc(e.name||'Event')}</b><small>${esc([e.time,e.venue].filter(Boolean).join(' · '))}</small></span></div>`}).join(''):'<div class="row"><span class="m"><small>We will add your dates here.</small></span></div>'}</div>`;
+  h+=photosGroup();
   if(m){h+=`<div class="gh">Payments</div><div class="grp"><div class="row"><span class="m">Package</span><span class="v">${rs(m.total)}</span></div><div class="row"><span class="m">Paid</span><span class="v">${rs(m.paid)}</span></div>
     <div class="row"><span class="m total">Balance</span><span class="v total" style="color:${m.balance>0?'var(--ink)':'var(--green)'}">${m.balance>0?rs(m.balance):'Fully paid'}</span></div></div>
     ${m.balance>0&&m.due?`<div class="gf">Please pay the balance by ${esc(fmtL(m.due))}.</div>`:''}`}
@@ -216,6 +219,15 @@ function home(){
   <div class="gf">${esc((D.studio||{}).name||'Candid Cine Frame')} · ${esc((D.studio||{}).address||'')}</div>`;
   return h;
 }
+function fileUrl(p){return p?CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/'+String(p).split('/').map(encodeURIComponent).join('/'):''}
+const galUrl=(id,sec)=>'gallery.html?g='+encodeURIComponent(id)+(sec?'&sec='+encodeURIComponent(sec):'');
+const secName=n=>String(n||'').replace(/^\s*\d+[\s._-]+/,'')||'More photos';
+function photosGroup(){const G=(D.galleries||[]).filter(g=>g.id);
+  if(!G.length)return`<div class="gh">Photos</div><div class="grp"><div class="row ic"><span class="ico" style="background:#FF9F0A">🖼</span><span class="m"><b>Your photos will appear here</b><small>One gallery for each event, after the wedding</small></span></div></div>`;
+  return G.map(g=>{const S=(g.sections||[]).filter(x=>x.count);const tot=S.reduce((a,x)=>a+x.count,0);
+    const rows=(S.length>1?S:[]).map(x=>`<a class="row ph" href="${esc(galUrl(g.id,x.name))}"><img class="thumb" src="${esc(fileUrl(x.thumb))}" alt="" loading="lazy"><span class="m"><b style="color:var(--ink)">${esc(secName(x.name))}</b><small>${x.count} photo${x.count>1?'s':''}</small></span>${SVG.chev}</a>`).join('');
+    return`<div class="gh">${esc(G.length>1?(g.title||'Photos'):'Photos')}</div><div class="grp">${rows}<a class="row ph" href="${esc(galUrl(g.id))}">${S.length<=1&&S[0]?`<img class="thumb" src="${esc(fileUrl(S[0].thumb))}" alt="" loading="lazy">`:'<span class="ico" style="background:#FF9F0A">🖼</span>'}<span class="m"><b style="color:var(--ink)">${S.length>1?'All photos':'Open gallery'}</b><small>${tot?tot+' photos':'Album and film are here too'}</small></span>${SVG.chev}</a></div>`}).join('')
+   +`<div class="gf">Tap an event to see its photos. Tap ♡ on the ones you love for your album.</div>`}
 function plan(){
   const count=k=>(D.data[k]||[]).length;const soc=D.data.social||{};
   return`<div class="gh">Help us plan</div><div class="grp">${Object.entries(SEC).map(([k,s])=>`<button class="row ic" data-page="${k}"><span class="ico" style="background:${s.bg}">${s.icon}</span><span class="m"><b>${esc(s.t)}</b></span><span class="v">${count(k)||''}</span>${SVG.chev}</button>`).join('')}</div>
