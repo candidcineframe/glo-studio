@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-12 · Claude · Events can be marked done (event.done): "Mark done / ✓ Done" button on each event in the CCF job; couple page shows a green tick. Job 734 events 1–3 (11 Dec) marked done.
 - 2026-12-12 · Claude · Couple page: Photos section with one row per event (gallery sub-folder = event, with first photo, count) opening gallery.html filtered to that event (new ?sec= parameter); couple_open now returns the job's galleries and their sections.
 - 2026-12-12 · Claude · Couple page redesigned like a native iPhone app (owner's request: feel normal, no confusion): lock-screen PIN pad, large titles, grouped lists like Settings, bottom tab bar (Home / Plan / Share), back button, Cancel/Done edit sheets, switches, Saved toast, dark mode, Add to Home Screen. Saves on Done.
 - 2026-12-12 · Claude · Couple page: "Hide payments from the couple" tick per job (job.couple.hideMoney; couple_open returns no money). Turned on for job 734 (owner's friend's wedding). Couple link for 734 made for testing.

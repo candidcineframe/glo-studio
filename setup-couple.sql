@@ -84,7 +84,7 @@ begin
   select coalesce(jsonb_object_agg(section, data), '{}'::jsonb) into d from public.couple_data where code = p_code;
   return jsonb_build_object(
     'job', jsonb_build_object('no', j->'no', 'title', j->'title', 'client', j->'client', 'photo', j->'photo', 'video', j->'video', 'album', j->'album',
-           'events', coalesce((select jsonb_agg(jsonb_build_object('date',e->'date','name',e->'name','time',e->'time','venue',e->'venue') order by e->>'date')
+           'events', coalesce((select jsonb_agg(jsonb_build_object('date',e->'date','name',e->'name','time',e->'time','venue',e->'venue','done',e->'done') order by e->>'date')
                                from jsonb_array_elements(coalesce(j->'events','[]')) e),'[]'::jsonb),
            'steps', coalesce((select jsonb_object_agg(k, true) from jsonb_object_keys(coalesce(j->'steps','{}')) k),'{}'::jsonb),
            'status', j->'status'),
