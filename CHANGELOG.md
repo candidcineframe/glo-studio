@@ -1,0 +1,47 @@
+# CHANGELOG
+
+One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
+
+- 2026-12-12 · Claude · Added HANDOVER.md, CHANGELOG.md, AGENTS.md and backup tag backup-2026-12-12 so any AI tool can continue the work; owner's rule that every app keeps a handover, a log and old versions.
+
+## Earlier changes (from git history)
+- 2026-12-11 · remove temp file
+- 2026-12-11 · temp: ChatGPT gear pictures
+- 2026-12-11 · remove temp gear photo file
+- 2026-12-11 · temp: gear photos from packing pictures
+- 2026-12-11 · CCF Shoot: bring back drawn gear pictures (only packing photos removed)
+- 2026-12-11 · CCF Shoot: remove packing photos section
+- 2026-12-11 · CCF Shoot: show only real gear photos, no drawn pictures
+- 2026-12-11 · CCF Shoot on GitHub + Supabase (shoot/): same app, data in Supabase, GLO Studio sign-in
+- 2026-12-11 · Add Forgot password link and reset page (reset.html) for staff sign-in
+- 2026-12-11 · Keep owner's unlock when chats are marked read
+- 2026-12-10 · Add files via upload
+- 2026-12-08 · Load images from fresh addresses so phones drop the broken cached redirect
+- 2026-12-08 · Dashboard: tap stock gaps or wastage to see the details
+- 2026-12-08 · Money > Refunds: show refunds paid straight on a bill (e.g. GD-0326 Rs 855), not counted twice in profit
+- 2026-12-08 · Pop-up close (X) button clickable above content; Close button on idea cards
+- 2026-12-08 · Boss tasks: Update button, and a status request every 2 working hours without an update (falls under the reply rule)
+- 2026-12-08 · Idea board for both companies: sticky-note board with options, prices, comments, likes and owner approval
+- 2026-12-08 · Reply rule: include accountant in owner's unlock list
+- 2026-12-08 · Reply rule: warn GLO staff after 1h without reply, lock after 3 misses until owner unlocks
+- 2026-12-08 · Cleaning reminder pop-up at staff login
+- 2026-12-07 · CCF jobs: backup can be marked Photos only / Video only / both; flags the missing half until it is backed up
+- 2026-12-07 · Add CLAUDE.md deploy note (run bump.sh)
+- 2026-12-07 · Version label at the top + 'New version available' banner that auto-updates (bump.sh sets the build)
+- 2026-12-07 · Counter cash out: choose company (GLO DIGITAL or CCF); CCF spending from the GLO drawer is recorded as owed between companies
+- 2026-12-07 · CCF jobs can order prints/frames from GLO Digital; counter sets the ready date; billed to GLO STUDIO monthly
+- 2026-12-07 · Orders: supplier required when the work is started/accepted (still optional at billing)
+- 2026-12-07 · Orders: supplier optional at billing, required before marking ready
+- 2026-12-07 · Supplier check: items collected but not billed carry forward to the next month
+- 2026-12-07 · Bump app version
+- 2026-12-07 · Revert "Orders: Supplier / outside work button on every order so counter staff can set or change the supplier after billing"
+- 2026-12-07 · Orders: Supplier / outside work button on every order so counter staff can set or change the supplier after billing
+- 2026-12-06 · Fix Team > Attendance crash (leftover lunchE reference)
+- 2026-12-05 · Salary: per-person EPF start month (epfFrom)
+- 2026-12-05 · Salary: lunch rule calculated silently (no text on the app)
+- 2026-12-05 · Salary: company lunch rule – lunch over 30 min = Rs 200 from incentive (from 6 Dec), editable on the rules page
+- 2026-12-05 · Attendance: lunch time pairs each lunch-out with the next back (double lunch press no longer miscounts)
+- 2026-12-05 · Payslip: attendance section (days worked, full/half days, leave, Poya, overtime hours)
+- 2026-12-05 · Salary: remove old-method column, show take-home (incentive as one amount) on staff view and payslip; remove example from salary letter
+- 2026-12-05 · Chat: GD / CCF / Both switch – separate team channels and people lists for GLO Digital and Candid Cine Frame
+- 2026-12-05 · Chat: Clear chat (hide old messages, Show to view) and delete own message within 15 minutes

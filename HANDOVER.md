@@ -1,0 +1,72 @@
+# HANDOVER — read this first (any AI tool or developer)
+
+Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 12 Dec 2026.
+This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up the work without asking. Keep it current.
+
+## Rules for whoever works on this project
+1. Read this file and the last entries of `CHANGELOG.md` before changing anything.
+2. Before a big change, make a backup tag (see "Backups"). Never force-push or delete tags.
+3. After every change: bump the `?v=` of each changed script in `index.html`, then run `./bump.sh` (sets the build stamp, so open apps show "New version available").
+4. Add one dated line to `CHANGELOG.md`: date, tool used (Claude / Antigravity / ChatGPT / human), what changed, why.
+5. Never put passwords, the Supabase secret/service_role key or bank details in any file. This repo is public.
+6. Keep GLO DIGITAL and Candid Cine Frame separate: staff, salary, messages and notices of one company never show to the other.
+7. Salary, payroll and HR rules: discuss with the owner and get his approval before changing code.
+8. Owner reads English (no Tamil for him); staff screens are English/Tamil. Done = green, so state is obvious at a glance.
+
+## What this is
+Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
+
+| App | Address | Who uses it |
+|---|---|---|
+| **GLO Studio** (root `index.html`) | https://candidcineframe.github.io/glo-studio/ | Counter, staff, accountant, owner. Billing, orders, stock, staff, roster, payroll, chat, plus the Candid Cine Frame (CCF) section: quotations, jobs, drives, commissions, Austriya ledger |
+| **CCF Shoot** (`shoot/`) | https://candidcineframe.github.io/glo-studio/shoot/ | CCF crew on shoot day: job details, ritual timetable, gear and memory-card logs, chat. Moved here from a Claude artifact on 11 Dec 2026 |
+
+## Where things live
+- **Hosting:** GitHub Pages from `main` / root. Push to `main` = live in about a minute.
+- **Database, sign-in, files:** Supabase project `glo-studio` (ref `ajwmbvwpyaojattengty`, Singapore).
+  - Almost all data is JSON in table `docs`, keyed by `path` (e.g. `co/ccf/cfg/settings`, `co/ccf/jobs/<id>`, `co/ccf/shoot/<collection>/<id>`).
+  - Other tables: `forms`, `gallery`, `gallery_item`, `gallery_note`, `gallery_pick`, `plan_feed`, `activity_log`, `restricted_users`.
+  - The `setup*.sql` files are the schema and security rules, in the order they were added.
+- **Config:** `config.js` holds the Supabase URL and the public (publishable) key only. Safe to be public.
+- **Secrets:** Supabase dashboard password, owner sign-in and staff PINs are kept by the owner, not in this repo.
+- **CCF packages and prices:** stored live in GLO Studio, CCF → Settings → Packages (`co/ccf/cfg/settings`). Old-price packages (e.g. "Platinum (2024–25 price)") stay for old orders but must not be shown to new clients.
+
+## Main files
+| File | What it does |
+|---|---|
+| `index.html` | Page shell, styles, script list with `?v=` versions, `APP_BUILD` stamp |
+| `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
+| `ccf.js` | Candid Cine Frame section inside GLO Studio |
+| `pay-tools.js`, `hr-tools.js` | Salary, payslips, letters (owner approval needed for changes) |
+| `studio-tools.js`, `share-tools.js`, `plan.js`, `ideas.js`, `help.js` | Extra screens: tasks, sharing, daily plan, idea board, in-app help |
+| `gallery.html`, `gallery-admin.js` | Client photo-selection and album-preview gallery |
+| `form.html`, `feedback.html`, `vendor.html`, `card.html`, `catalogue.html`, `frames.html`, `reset.html` | Small public pages (customer forms, feedback, vendor timings, password reset) |
+| `shoot/index.html` | CCF Shoot app (large single file) |
+| `shoot/sb-shim.js` | Makes CCF Shoot save to Supabase instead of the old Claude artifact database |
+| `shoot/chat.js` | CCF Shoot team chat |
+| `data/*.json` | Starter and import data |
+| `README.md` | Owner's setup guide and version history |
+
+## How to work on it
+- Test locally: `python3 -m http.server` in this folder, open `http://localhost:8000/`.
+- Deploy: commit and push to `main` (after rule 3 above).
+- Undo a bad release: see "Backups".
+
+## Backups (old versions)
+- Every safe point is a git tag named `backup-YYYY-MM-DD[-note]`. List them: `git tag -l 'backup-*'`.
+- Make one before a big change: `git tag backup-2026-12-12-before-x && git push origin --tags`.
+- Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
+- Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
+
+## Current state (12 Dec 2026)
+- GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
+- CCF Shoot just moved to GitHub + Supabase (staff sign in with GLO Studio PIN).
+- Feature freeze for staff to settle in was agreed in early Dec; check with the owner before large new features.
+
+## Next planned work
+1. **CCF client link** (needed before 20 Dec 2026 for a waiting couple): public page with packages and an instant quote reading prices live from `co/ccf/cfg/settings`, hiding old-price packages; galleries, sample films (couple's own venue first) and reviews. After booking and payment, a private area opened with a random PIN (not guessable order numbers).
+2. Later in the same link: wedding-planning guide, live wedding-day schedule (locked auspicious times, flexible items shrink by priority with minimums and travel buffers), vendor slot confirmation by tap or WhatsApp, family data collector (selfies for face recognition, rooms, contacts, mood board, songs, vendor details).
+3. Staff chat in every app plus one combined inbox for the owner.
+
+## Change log
+See `CHANGELOG.md`. Full older history: `README.md` version sections and `git log`.
