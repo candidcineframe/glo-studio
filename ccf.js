@@ -752,7 +752,8 @@ function coupleBox(j){
   const c=j.couple;
   return`<h3>Couple's private page</h3><div class="card"><div class="row"><span class="sm">PIN <b style="font-size:16px;letter-spacing:.15em">${esc(c.pin)}</b></span><span class="sp"></span>
   ${j.phone?`<a class="btn sm ok" href="${esc(G.waLink(j.phone,coupleMsg(j)))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}<button class="btn sm" data-ca="copy" data-t="${esc(coupleMsg(j))}">Copy message</button><a class="btn sm" href="${esc(coupleUrl(c.code))}" target="_blank" rel="noopener">Open</a>
-  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>`:''}</div></div>`;
+  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>`:''}</div>
+  ${mgr()?`<label class="ck" style="margin-top:8px"><input type="checkbox" data-ca="chide" data-id="${esc(j.id)}" ${c.hideMoney?'checked':''}> Hide payments from the couple (e.g. a friend's wedding)</label>`:''}</div>`;
 }
 function rnd(n,abc){const a=new Uint32Array(n);crypto.getRandomValues(a);return[...a].map(x=>abc[x%abc.length]).join('')}
 async function coupleMake(id,b){
@@ -761,7 +762,7 @@ async function coupleMake(id,b){
   const code=j.couple?j.couple.code:rnd(14,'abcdefghjkmnpqrstuvwxyz23456789'),pin=rnd(6,'0123456789');
   b.disabled=true;
   try{const {error}=await G.Store.sb.rpc('couple_make',{p_job:j.id,p_pin:pin,p_code:code,p_by:(me()||{}).id||''});if(error)throw error;
-    put('jobs',j.id,{...j,couple:{code,pin,ts:G.nowISO()}});G.toast('Couple link ready');setTimeout(()=>jobModal(j.id),150)}
+    put('jobs',j.id,{...j,couple:{...(j.couple||{}),code,pin,ts:G.nowISO()}});G.toast('Couple link ready');setTimeout(()=>jobModal(j.id),150)}
   catch(e){G.toast('Could not make the link: '+(e.message||e));b.disabled=false}
 }
 const CSEC={people:['Our people',['name','rel','side','phone','note']],places:['Places',['label','addr','room','contact','note']],vendors:['Vendors',['role','name','insta','phone']],schedule:['Wedding-day times',['date','time','item','where','lock']],style:['Style & songs',['kind','link','note']]};
@@ -1102,6 +1103,7 @@ document.addEventListener('click',e=>{
     jdel:()=>{const j=C.jobs.find(x=>x.id===id);if(!j)return;const pd=moneyPaid(money(j));if(!b.dataset.c){b.dataset.c=1;b.textContent=pd?'Delete '+(j.no||'')+' and its payments ('+rs(pd)+')? Tap again':'Tap again to delete '+(j.no||'');return}put('jobs',id,null);if(money(j))put('money',id,null);G.closeModal();G.toast('Job '+(j.no||'')+' deleted');G.render()},
     jstatus:()=>{const j=C.jobs.find(x=>x.id===id);if(v==='cancelled'&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to cancel';return}put('jobs',id,{...j,status:v});G.closeModal()},
     cmake:()=>coupleMake(id,b),cseen:()=>coupleSeen(id),
+    chide:()=>{const j=C.jobs.find(x=>x.id===id);if(!j||!j.couple)return;const h=!j.couple.hideMoney;put('jobs',id,{...j,couple:{...j.couple,hideMoney:h}});G.toast(h?'Payments hidden from the couple':'Payments shown to the couple');setTimeout(()=>jobModal(id),120)},
     adddrive:()=>addDriveModal(id),
     rmdrive:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const dr=(j.drives||[]).filter((_,i)=>i!==+v);put('jobs',id,{...j,drives:dr});setTimeout(()=>jobModal(id),100)},
     release:()=>{const j=C.jobs.find(x=>x.id===id);const Q=j.msgq||[];G.modal(`<h2>Held messages · ${esc(jobLabel(j))}</h2>${Q.map(m=>`<div class="card" style="margin-bottom:8px"><pre class="msg">${esc(m.text)}</pre><a class="btn ok sm" href="${esc(G.waLink(j.phone,m.text))}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`).join('')}<div class="row end"><button class="btn" data-ca="clearq" data-id="${esc(j.id)}">All sent — clear the list</button></div>`)},

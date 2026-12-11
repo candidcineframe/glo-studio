@@ -88,7 +88,7 @@ begin
                                from jsonb_array_elements(coalesce(j->'events','[]')) e),'[]'::jsonb),
            'steps', coalesce((select jsonb_object_agg(k, true) from jsonb_object_keys(coalesce(j->'steps','{}')) k),'{}'::jsonb),
            'status', j->'status'),
-    'money', case when m is null then null else jsonb_build_object('total', tot, 'paid', paid, 'balance', tot - paid,
+    'money', case when m is null or coalesce((j->'couple'->>'hideMoney')::boolean,false) then null else jsonb_build_object('total', tot, 'paid', paid, 'balance', tot - paid,
            'due', case when first_date is null then null else to_char(first_date::date - coalesce((s->>'balanceDays')::int,14), 'YYYY-MM-DD') end) end,
     'studio', jsonb_build_object('name', s->'name', 'whatsapp', s->'whatsapp', 'address', s->'address'),
     'data', d);

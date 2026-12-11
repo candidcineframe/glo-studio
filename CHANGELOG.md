@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-12 · Claude · Couple page: "Hide payments from the couple" tick per job (job.couple.hideMoney; couple_open returns no money). Turned on for job 734 (owner's friend's wedding). Couple link for 734 made for testing.
 - 2026-12-12 · Claude · Couple area live: couple.html (PIN screen; home with events, payments, balance due date, progress; family adds people, places, vendors, wedding-day times with fixed auspicious times, style & songs, social media permission; share with family on WhatsApp; autosaves). GLO Studio CCF job → "Couple's private page": Make couple link (random 14-letter code + 6-digit PIN), Send on WhatsApp, What they added, New PIN.
 - 2026-12-12 · Claude · Couple area, database part: tables couple_links / couple_data and PIN-checked functions couple_make, couple_open, couple_save (setup-couple.sql, applied). 5 wrong PINs lock the link for 15 minutes. Page couple.html and the GLO Studio button still to come.
 - 2026-12-12 · Claude · CCF Shoot: new jobs with the standard schedule now start with "Set every camera clock to phone time · photo of the phone clock on each camera" (15 min before the first step), so AI Studio can sort all cameras by time. Board item 5.
