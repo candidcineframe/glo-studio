@@ -68,6 +68,9 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
 - CCF Shoot just moved to GitHub + Supabase (staff sign in with GLO Studio PIN).
 - Feature freeze for staff to settle in was agreed in early Dec; check with the owner before large new features.
+- **Stock use per item ("recipes")** live in data, not code: `co/gd/cfg/items` → each item's `recipe` = list of `{m: stock item id, q: qty}` (Settings → Price list → "Uses stock"). At billing each bill line copies it into `line.use`, and stock on hand = last count + purchases − wastage − sum of `line.use` on bills after the count. So a recipe change only affects new bills; old bills keep what they stored.
+  - 12 Dec 2026: Passport online acknowledgement (`i004`) uses 1 × Envelope long (`mmx68vueb13b0p`), the free envelope given with it. Old `co/gd/cfg/items` saved first in `docs` at `backup/2026-12-12-passport-envelope/co/gd/cfg/items`.
+  - Found 12 Dec 2026: on 8 Dec ~20:27 Colombo time all 111 items lost their recipes (items, staff, suppliers and settings saved together from the owner's Mac, which looks like Settings → Restore from file with an older backup). Since then no bill takes anything off stock. Bills up to GD-0353 still hold their old `line.use`, so the recipes can be rebuilt from them — only with the owner's yes.
 
 ## Next planned work
 1. **CCF client link**: first version live 12 Dec 2026 at `quote.html` (managed in GLO Studio → CCF → Settings → Client link). Still to do: owner to add sample films, real reviews and prices for drone / extra crew / pre-shoot; private couple page live 12 Dec 2026 (`couple.html`). Next: live wedding-day schedule that shrinks flexible items around fixed times, vendor slot confirmation, family selfies for face recognition, planning guide, terms & conditions.
