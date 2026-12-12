@@ -1,0 +1,1 @@
+{"name":"CCF Shoot","short_name":"CCF Shoot","start_url":"./","scope":"./","display":"standalone","background_color":"#7a1f2b","theme_color":"#7a1f2b","icons":[{"src":"../assets/shoot-icon-180.png","sizes":"180x180","type":"image/png"},{"src":"../assets/shoot-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
