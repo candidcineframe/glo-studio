@@ -46,8 +46,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],cheques:[],plan:[],plantick:[]};
-const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','cheques'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[]};
+const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
 let cart=newCart();
@@ -1551,6 +1551,13 @@ function wasteListModal(){
   <div class="row end"><button class="btn" data-a="close">Close</button></div>`)}
 
 /* ================= dashboard ================= */
+/* ---- documents the owner still has to send (owner request 14 Dec 2026) ----
+   Collection `ownerdocs` {title, why, status:'open'|'done', doneTs, ts}. Any AI tool that needs a file from the owner adds one
+   here instead of asking only in chat; it shows on the owner's Dashboard until he taps Done (then green). */
+function ownerDocsCard(){if(!isOwner())return'';const L=(S.ownerdocs||[]).slice().sort((a,b)=>(a.status==='done')-(b.status==='done')||String(a.ts).localeCompare(String(b.ts)));
+  const open=L.filter(x=>x.status!=='done'),done=L.filter(x=>x.status==='done'&&x.doneTs&&Date.now()-Date.parse(x.doneTs)<7*864e5);if(!open.length&&!done.length)return'';
+  return`<div class="card" style="border:2px solid ${open.length?'var(--amb)':'var(--grn)'};margin-bottom:16px"><b>📄 Documents to send (${open.length})</b><div class="sm mut">Send these in the Claude chat. Tap Done when sent.</div>
+  ${[...open,...done].map(x=>`<div class="row sm" style="margin-top:6px;${x.status==='done'?'opacity:.75':''}"><span style="flex:1">${x.status==='done'?'<b style="color:var(--grn)">✅ '+esc(x.title)+'</b>':'<b>'+esc(x.title)+'</b>'}${x.why?'<br><span class="mut">'+esc(x.why)+'</span>':''}</span>${x.status==='done'?`<span class="pill" style="background:#d8f0dc">sent ${fmtD(x.doneTs)}</span>`:`<button class="btn sm ok" data-a="odocdone" data-id="${esc(x.id)}">Done ✓</button>`}</div>`).join('')}</div>`}
 function vDash(){
   const t=todayK(),m=mkey(new Date()),tk=takings(t);
   const mo=S.orders.filter(o=>o.status!=='cancelled'&&mkey(o.ts)===m),to=mo.filter(o=>dkey(o.ts)===t);
@@ -1567,7 +1574,7 @@ function vDash(){
   const free=mo.flatMap(o=>o.lines.filter(l=>l.free).map(l=>({o,l}))),discs=mo.filter(o=>o.disc);
   const who=staff().filter(s=>s.role!=='owner').map(s=>({s,st:attState(s.id).last}));
   return`<h1>${T('Today')} · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1>
-  <div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>
+  ${ownerDocsCard()}<div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>
   ${late.length?`<div class="card" style="background:var(--redb);margin-bottom:16px"><b style="color:var(--red)">${late.length} late job${late.length>1?'s':''}:</b> ${late.map(o=>`<button class="lnk" data-a="order" data-id="${esc(o.id)}">${esc(o.no)} (${esc(sname(o.assignee))})</button>`).join(' ')}</div>`:''}
   <h2>${monL(m)}</h2>
   <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div>${(()=>{const d=plData(m);return`<div class="tile hot"><span>Profit (all costs)</span><b>${rs(d.profit)}</b><span>${d.W.length?'⚠ '+d.W.length+' things missing · ':''}salaries, EPF/ETF, card fees incl.</span></div>`})()}<div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
@@ -1789,7 +1796,7 @@ document.addEventListener('click',e=>{
     newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
     delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
     paysup:()=>payModal2(v),
-    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
     xls:()=>exportXls(v),backup,restore,
     asset:()=>assetModal(id),
     rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
@@ -2064,7 +2071,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('bankstmts');arr('cheques',400);arr('plan',4);arr('plantick',4);
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }

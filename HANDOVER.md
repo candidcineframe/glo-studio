@@ -19,6 +19,8 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 
 12. **Files the owner sends** (bills, statements, photos, receipts): save a copy in Google Drive (bills folder id `1PjEKIdXyQBtKlzN68Jb55Ax1XVadXsE3`, vasanth@candidcineframe.com) with a clear name (what, date, amount), and attach the Drive link to the app record (`files:[{ref:'https://drive…',name,type}]`), so the original can be opened or downloaded from the app. Bank statements: add a `bankstmts` record (Money → Bank → 🏦 Bank statements: company, bank, last 4 digits only, period, lines loaded, what was checked) and load the lines into Bank. Never write full account numbers in this repo.
 
+13. **Need a document from the owner?** Add it to `ownerdocs` (shows on his Dashboard as "📄 Documents to send" until he taps Done → green), not only in chat.
+
 ## What this is
 Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
