@@ -49,7 +49,7 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
 const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[]};
 const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques'];
 let ready=false,me=null,online=true;
-const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc'};
+const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc',fq:'',fkind:'',fsort:'desc'};
 let cart=newCart();
 function newCart(){return{lines:[],phone:'',name:'',email:'',noWa:false,walkin:false,method:'Cash',paid:null,due:'',dueManual:false,details:'',assignee:'',frame:{type:'Glass',model:'',supplier:'',glass:'',orient:'',stand:'',clip:''},disc:'',apprId:null,app:null}}
 const set=()=>{const s=S.cfg.settings||{};return{...DEF_SET,...s,layout:{...DEF_SET.layout,...(s.layout||{})},discount:{...DEF_SET.discount,...(s.discount||{})},policies:{...DEF_SET.policies,...(s.policies||{})},policiesTa:{...DEF_SET.policiesTa,...(s.policiesTa||{})}}};
@@ -1212,9 +1212,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
+  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['files','📁 All documents'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,files:mFiles,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(!p.pending&&dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -1796,7 +1796,7 @@ document.addEventListener('click',e=>{
     newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
     delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
     paysup:()=>payModal2(v),
-    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,bsort:()=>{ui.bsort=ui.bsort==='asc'?'desc':'asc';render()},bdayclr:()=>{ui.bday='';render()},odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,fsort:()=>{ui.fsort=ui.fsort==='asc'?'desc':'asc';render()},bsort:()=>{ui.bsort=ui.bsort==='asc'?'desc':'asc';render()},bdayclr:()=>{ui.bday='';render()},odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
     xls:()=>exportXls(v),backup,restore,
     asset:()=>assetModal(id),
     rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
@@ -1833,6 +1833,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='search'){ui.search=t.value;drawPick();return}
   if(t.id==='oq'){ui.oq=t.value;drawOrders();return}
+  if(t.id==='fq'){ui.fq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#fq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();return}
@@ -1850,7 +1851,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.hero!=null){const H=[...set().heroes];H[+t.dataset.hero]=t.value;saveSet({heroes:H.filter(Boolean)});setTimeout(drawPick,150);return}
   if(t.dataset.lay){saveSet({layout:{...set().layout,[t.dataset.lay]:t.value}});setTimeout(render,150);return}
   if(t.id==='ofil'){ui.ofil=t.value;drawOrders();return}
-  if(t.id==='bacct'||t.id==='bmon'||t.id==='bday'){ui[t.id]=t.value;render();return}
+  if(t.id==='bacct'||t.id==='bmon'||t.id==='bday'||t.id==='fkind'){ui[t.id]=t.value;render();return}
   if(t.id==='cfee'){saveSet({cardFee:num(t.value)});return}
   if(t.id==='bfile'&&t.files[0]){bankFile(t.files[0]);t.value='';return}
   if(t.dataset.bcat){const x=S.bank.find(y=>y.id===t.dataset.bcat);const sp=document.querySelector(`[data-bref="${CSS.escape(t.dataset.bcat)}"]`);if(sp)sp.innerHTML=bankRefSel(x,{cat:t.value});return}
@@ -1963,6 +1964,23 @@ function stmtAddModal(){modal(`<h2>+ Add bank statement</h2><div class="g2"><lab
     if(f){try{toast('Uploading…');files=[await Store.upload(f)]}catch(e){return toast('Upload failed: '+e.message)}}
     put('bankstmts',uid(),{co:$('#sco').value,bank:$('#sbk').value.trim(),acct:$('#sac').value.replace(/\D/g,'').slice(-4),from:fr,to,files,lines:0,checked:'',by:me.id,ts:nowISO()});closeModal();toast('Statement saved');
     if(f&&/\.(xlsx|xls|csv)$/i.test(f.name))bankFile(f)}}
+/* ---- 📁 All documents: one place for every file (owner request 14 Dec 2026) ----
+   Collects files attached anywhere: supplier bills (expenses), payment receipts (payments), bank statements (bankstmts),
+   refunds, assets, cash outs. Originals are Google Drive links or app storage; 📎 opens / downloads. */
+function allDocs(){const out=[],add=(kind,x,date,title,amt)=>{for(const f of x.files||[])if(f&&f.ref)out.push({kind,date:String(date||x.date||x.ts||'').slice(0,10),title,amt,f})};
+  for(const x of S.expenses)add('Bill',x,x.date,[supName(x.sup)||x.from||'',x.invNo?'bill '+x.invNo:'',x.cat||''].filter(Boolean).join(' · ')+(x.status==='unpaid'?' · unpaid':''),x.amt);
+  for(const x of S.payments)add('Payment receipt',x,x.date,[supName(x.sup),x.ref||x.method||''].filter(Boolean).join(' · '),x.amt);
+  for(const x of S.bankstmts||[])add('Bank statement',x,x.to,[x.bank,x.acct?'··'+x.acct:'',fmtD(x.from)+' – '+fmtD(x.to)].filter(Boolean).join(' · '),null);
+  for(const x of S.refunds)add('Refund',x,x.date||x.ts,[x.no||'',x.reason||''].filter(Boolean).join(' · '),x.amt);
+  for(const x of S.assets)add('Asset',x,x.date||x.ts,x.name||x.item||'',x.cost||x.amt);
+  for(const x of S.cashouts)add('Cash out',x,x.ts,x.reason||x.note||'',x.amt);
+  return out}
+function mFiles(){const A=allDocs(),kinds=[...new Set(A.map(d=>d.kind))],q=ui.fq.trim().toLowerCase(),dsc=ui.fsort!=='asc';
+  const L=A.filter(d=>(!ui.fkind||d.kind===ui.fkind)&&(!q||(d.title+' '+d.f.name+' '+d.kind+' '+(d.amt||'')+' '+d.date).toLowerCase().includes(q))).sort((a,b)=>dsc?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+  const ic={'Bill':'🧾','Payment receipt':'✅','Bank statement':'🏦','Refund':'↩️','Asset':'📦','Cash out':'💵'};
+  return`<div class="row" style="margin-bottom:10px"><input id="fq" type="search" placeholder="Search: supplier, bill no., amount, month…" value="${esc(ui.fq)}" style="flex:1 1 240px"><select id="fkind" aria-label="Type"><option value="">All types (${A.length})</option>${kinds.map(k=>`<option${ui.fkind===k?' selected':''}>${esc(k)}</option>`).join('')}</select><button class="btn sm" data-a="fsort">${dsc?'⬇ Newest first':'⬆ Oldest first'}</button></div>
+  <table class="stack"><thead><tr><th>Date</th><th>Type</th><th>What</th><th class="r">Amount</th><th>File</th></tr></thead><tbody>${L.slice(0,500).map(d=>`<tr><td class="nw">${d.date?fmtD(d.date):''}</td><td class="nw">${ic[d.kind]||'📄'} ${esc(d.kind)}</td><td class="sm">${esc(d.title)}</td><td class="r">${d.amt?rs(d.amt):''}</td><td>${fileBtns([d.f])}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Nothing found.</td></tr>'}</tbody></table>
+  <p class="sm mut">Every bill, receipt and statement in one place. Originals are kept in Google Drive or the app; tap 📎 to open or download.</p>`}
 function mBank(){
   const L=S.bank.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),N=L.filter(b=>b.status==='new');
   return`${bankStmtsCard()}<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement as Excel/CSV.</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
