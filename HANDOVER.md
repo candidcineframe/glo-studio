@@ -17,6 +17,8 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 
 11. **Keep every finding in the app, not only in chat** (owner rule, 14 Dec 2026). When any tool checks something (bank statements against bills, stock, attendance, supplier deliveries), write the result into the app record itself: on bills use `note` + `bankCheck` (what was checked, which statement period, result). Before asking the owner for documents, look in the app first. Bank statements are checked up to about 7 Dec 2026; newer ones still to come.
 
+12. **Files the owner sends** (bills, statements, photos, receipts): save a copy in Google Drive (bills folder id `1PjEKIdXyQBtKlzN68Jb55Ax1XVadXsE3`, vasanth@candidcineframe.com) with a clear name (what, date, amount), and attach the Drive link to the app record (`files:[{ref:'https://drive…',name,type}]`), so the original can be opened or downloaded from the app. Bank statements: add a `bankstmts` record (Money → Bank → 🏦 Bank statements: company, bank, last 4 digits only, period, lines loaded, what was checked) and load the lines into Bank. Never write full account numbers in this repo.
+
 ## What this is
 Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 

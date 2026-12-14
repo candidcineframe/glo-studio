@@ -46,8 +46,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],cheques:[],plan:[],plantick:[]};
-const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','cheques'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],cheques:[],plan:[],plantick:[]};
+const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','cheques'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
 let cart=newCart();
@@ -118,6 +118,7 @@ const Store={mode:'none',db:null,sb:null,session:null,
   async fileUrl(ref){
     if(ref.startsWith('sb:')){const {data,error}=await this.sb.storage.from('files').createSignedUrl(ref.slice(3),3600);if(error)throw error;return data.signedUrl}
     if(ref.startsWith('doc:')){const id=ref.slice(4);if(this.mode==='claude'){const d=await this.db.doc(BASE+'files/'+id).get();const v=d&&(typeof d.data==='function'?d.data():d.data||d);return v&&v.data}const all=JSON.parse(ls.get('gloLocal')||'{}');return all[BASE+'files/'+id]?.data}
+    if(/^https:\/\//.test(ref))return ref;
     return null;
   }
 };
@@ -1788,7 +1789,7 @@ document.addEventListener('click',e=>{
     newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
     delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
     paysup:()=>payModal2(v),
-    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,
     xls:()=>exportXls(v),backup,restore,
     asset:()=>assetModal(id),
     rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
@@ -1939,9 +1940,23 @@ function bankGuess(b){
     const o=S.orders.find(o=>oBal(o)>0&&(num(oBal(o))===num(b.amt)||w.some(x=>String(o.name).toUpperCase().includes(x))));if(o)return{cat:'gdorder',ref:o.id}}
   return{};
 }
+/* ---- bank statements kept in the app (owner rule 14 Dec 2026) ----
+   Each statement the owner gives: one record in `bankstmts` {co, bank, acct (last 4), from, to, files:[{ref,name,type}],
+   lines (how many lines were loaded into Bank), checked (what was checked against it), by, ts}. Originals live in Google
+   Drive (ref = Drive link) or app storage (sb:…); the 📎 button downloads them. Claude/any tool adds the record when it reads a statement. */
+function bankStmtsCard(){if(!isMgr())return'';const L=(S.bankstmts||[]).slice().sort((a,b)=>String(b.to).localeCompare(String(a.to)));
+  const coN=c=>c==='ccf'?'Candid Cine Frame':c==='gd'?'GLO DIGITAL':c==='me'?'Personal':c||'';
+  const last=L.length?L.reduce((m,x)=>String(x.to)>m?String(x.to):m,''):'';
+  return`<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🏦 Bank statements</h3><span class="sp"></span>${last?`<span class="pill" style="background:#d8f0dc">checked up to ${fmtD(last)}</span>`:'<span class="pill" style="background:#fde7c2">none yet</span>'}<button class="btn sm pri" data-a="stmtadd">+ Add statement</button></div>
+  ${L.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>Account</th><th>Period</th><th class="r">Lines</th><th>Checked</th><th>Original</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.bank||'')}</b> ${x.acct?'··'+esc(x.acct):''}<div class="sm mut">${esc(coN(x.co))}</div></td><td class="nw">${fmtD(x.from)} – ${fmtD(x.to)}</td><td class="r">${x.lines||'—'}</td><td class="sm">${esc(x.checked||'')}</td><td>${fileBtns(x.files)}</td></tr>`).join('')}</tbody></table>`:'<p class="sm mut">Statements you give Claude, or add here, are listed with their period. Tap 📎 to open or download the original.</p>'}</div>`}
+function stmtAddModal(){modal(`<h2>+ Add bank statement</h2><div class="g2"><label>Company<select id="sco"><option value="gd">GLO DIGITAL</option><option value="ccf">Candid Cine Frame</option><option value="me">Personal</option></select></label><label>Bank<input id="sbk" value="HNB"></label><label>Account (last 4 digits)<input id="sac" inputmode="numeric" maxlength="4"></label><label>From<input type="date" id="sfr"></label><label>To<input type="date" id="sto"></label><label>Statement file (PDF / Excel)<input type="file" id="sfi" accept=".pdf,.xlsx,.xls,.csv,image/*"></label></div><p class="sm mut">Only the last 4 digits of the account. The file is kept so you can download it from here anytime.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Save</button></div>`);
+  $('#sgo').onclick=async()=>{const f=$('#sfi').files[0],fr=$('#sfr').value,to=$('#sto').value;if(!fr||!to)return toast('Enter the period');let files=[];
+    if(f){try{toast('Uploading…');files=[await Store.upload(f)]}catch(e){return toast('Upload failed: '+e.message)}}
+    put('bankstmts',uid(),{co:$('#sco').value,bank:$('#sbk').value.trim(),acct:$('#sac').value.replace(/\D/g,'').slice(-4),from:fr,to,files,lines:0,checked:'',by:me.id,ts:nowISO()});closeModal();toast('Statement saved');
+    if(f&&/\.(xlsx|xls|csv)$/i.test(f.name))bankFile(f)}}
 function mBank(){
   const L=S.bank.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),N=L.filter(b=>b.status==='new');
-  return`<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement as Excel/CSV.</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
+  return`${bankStmtsCard()}<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement as Excel/CSV.</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
   <details class="sm"><summary>iPhone: send bank SMS here automatically</summary><ol><li>Open the <b>Shortcuts</b> app → Automation → + → Message.</li><li>Sender: HNB (choose the bank's SMS sender) → Run Immediately.</li><li>Add action <b>URL</b>: <code>${esc(location.href.replace(/#.*$/,''))}#sms=</code> then insert <b>Message Content</b> (URL-encoded).</li><li>Add action <b>Open URLs</b>.</li></ol>Each new bank SMS then opens GLO Studio and lands in this list.</details></div>
   <div class="card"><h3 style="margin-top:0">Questions for you (${N.length})</h3>${N.slice(0,30).map(b=>{const g=bankGuess(b);return`<div class="appbox" style="margin-bottom:8px"><b>${b.dir==='in'?'+':'−'} ${rs(b.amt)}</b> · ${fmtD(b.date)} ${b.co?'· '+esc((BKACC().find(a=>a.co===b.co)||{}).name||b.co):''}<div class="sm">${esc(b.desc)}</div>
   <div class="row" style="margin-top:6px"><select data-bcat="${esc(b.id)}" aria-label="What is this">${'<option value="">What is this?</option>'+BCAT.map(c=>`<option value="${c[0]}"${g.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select><span data-bref="${esc(b.id)}">${bankRefSel(b,g)}</span><input data-bnote="${esc(b.id)}" placeholder="Note" style="flex:1;min-height:36px"><button class="btn sm ok" data-a="bankok" data-id="${esc(b.id)}">Save</button><button class="lnk" data-a="bankign" data-id="${esc(b.id)}">Ignore</button></div></div>`}).join('')||'<p class="mut">Nothing to answer. 👍</p>'}</div></div>
@@ -2049,7 +2064,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('cheques',400);arr('plan',4);arr('plantick',4);
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('bankstmts');arr('cheques',400);arr('plan',4);arr('plantick',4);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
