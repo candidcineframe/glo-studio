@@ -49,7 +49,7 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
 const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[]};
 const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques'];
 let ready=false,me=null,online=true;
-const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:''};
+const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc'};
 let cart=newCart();
 function newCart(){return{lines:[],phone:'',name:'',email:'',noWa:false,walkin:false,method:'Cash',paid:null,due:'',dueManual:false,details:'',assignee:'',frame:{type:'Glass',model:'',supplier:'',glass:'',orient:'',stand:'',clip:''},disc:'',apprId:null,app:null}}
 const set=()=>{const s=S.cfg.settings||{};return{...DEF_SET,...s,layout:{...DEF_SET.layout,...(s.layout||{})},discount:{...DEF_SET.discount,...(s.discount||{})},policies:{...DEF_SET.policies,...(s.policies||{})},policiesTa:{...DEF_SET.policiesTa,...(s.policiesTa||{})}}};
@@ -1796,7 +1796,7 @@ document.addEventListener('click',e=>{
     newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
     delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
     paysup:()=>payModal2(v),
-    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,bsort:()=>{ui.bsort=ui.bsort==='asc'?'desc':'asc';render()},bdayclr:()=>{ui.bday='';render()},odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
     xls:()=>exportXls(v),backup,restore,
     asset:()=>assetModal(id),
     rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
@@ -1833,6 +1833,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='search'){ui.search=t.value;drawPick();return}
   if(t.id==='oq'){ui.oq=t.value;drawOrders();return}
+  if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();return}
   const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
@@ -1849,6 +1850,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.hero!=null){const H=[...set().heroes];H[+t.dataset.hero]=t.value;saveSet({heroes:H.filter(Boolean)});setTimeout(drawPick,150);return}
   if(t.dataset.lay){saveSet({layout:{...set().layout,[t.dataset.lay]:t.value}});setTimeout(render,150);return}
   if(t.id==='ofil'){ui.ofil=t.value;drawOrders();return}
+  if(t.id==='bacct'||t.id==='bmon'||t.id==='bday'){ui[t.id]=t.value;render();return}
   if(t.id==='cfee'){saveSet({cardFee:num(t.value)});return}
   if(t.id==='bfile'&&t.files[0]){bankFile(t.files[0]);t.value='';return}
   if(t.dataset.bcat){const x=S.bank.find(y=>y.id===t.dataset.bcat);const sp=document.querySelector(`[data-bref="${CSS.escape(t.dataset.bcat)}"]`);if(sp)sp.innerHTML=bankRefSel(x,{cat:t.value});return}
@@ -1967,8 +1969,22 @@ function mBank(){
   <details class="sm"><summary>iPhone: send bank SMS here automatically</summary><ol><li>Open the <b>Shortcuts</b> app → Automation → + → Message.</li><li>Sender: HNB (choose the bank's SMS sender) → Run Immediately.</li><li>Add action <b>URL</b>: <code>${esc(location.href.replace(/#.*$/,''))}#sms=</code> then insert <b>Message Content</b> (URL-encoded).</li><li>Add action <b>Open URLs</b>.</li></ol>Each new bank SMS then opens GLO Studio and lands in this list.</details></div>
   <div class="card"><h3 style="margin-top:0">Questions for you (${N.length})</h3>${N.slice(0,30).map(b=>{const g=bankGuess(b);return`<div class="appbox" style="margin-bottom:8px"><b>${b.dir==='in'?'+':'−'} ${rs(b.amt)}</b> · ${fmtD(b.date)} ${b.co?'· '+esc((BKACC().find(a=>a.co===b.co)||{}).name||b.co):''}<div class="sm">${esc(b.desc)}</div>
   <div class="row" style="margin-top:6px"><select data-bcat="${esc(b.id)}" aria-label="What is this">${'<option value="">What is this?</option>'+BCAT.map(c=>`<option value="${c[0]}"${g.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select><span data-bref="${esc(b.id)}">${bankRefSel(b,g)}</span><input data-bnote="${esc(b.id)}" placeholder="Note" style="flex:1;min-height:36px"><button class="btn sm ok" data-a="bankok" data-id="${esc(b.id)}">Save</button><button class="lnk" data-a="bankign" data-id="${esc(b.id)}">Ignore</button></div></div>`}).join('')||'<p class="mut">Nothing to answer. 👍</p>'}</div></div>
-  <h3>Recent bank lines</h3><table class="stack"><thead><tr><th>Date</th><th>Details</th><th class="r">In</th><th class="r">Out</th><th>Answer</th></tr></thead><tbody>${L.slice(0,120).map(b=>`<tr><td class="nw">${fmtD(b.date)}</td><td class="sm">${esc(b.desc)}</td><td class="r">${b.dir==='in'?rs(b.amt):''}</td><td class="r">${b.dir==='out'?rs(b.amt):''}</td><td class="sm">${b.status==='new'?'<b>?</b>':b.status==='ignored'?'ignored':esc((BCAT.find(c=>c[0]===b.cat)||[])[1]||'')+(b.refLabel?' · '+esc(b.refLabel):'')+(b.note?' · '+esc(b.note):'')}</td></tr>`).join('')}</tbody></table>`;
+  ${bankBook()}`;
 }
+/* ---- bank book: all statement lines, searchable like a bank app (owner request 14 Dec 2026) ----
+   Lines live in `bank` {date, desc, amt, dir:'in'|'out', bal (balance after, optional), acct (last 4), co, ref, stmt (bankstmts id)}.
+   Search matches description, reference, amount and answer; filter by account and month; running balance shown when known. */
+function bankBook(){const dsc=ui.bsort!=='asc',all=S.bank.slice().sort((a,b)=>{const r=String(a.date).localeCompare(String(b.date))||String(a.seq||'').localeCompare(String(b.seq||''),undefined,{numeric:true});return dsc?-r:r});
+  const accts=[...new Set(all.map(b=>b.acct).filter(Boolean))],mons=[...new Set(all.map(b=>String(b.date).slice(0,7)))].sort().reverse();
+  const q=ui.bq.trim().toLowerCase(),qn=num(q.replace(/,/g,''));
+  const L=all.filter(b=>(!ui.bacct||b.acct===ui.bacct)&&(!ui.bmon||String(b.date).startsWith(ui.bmon))&&(!ui.bday||String(b.date)===ui.bday)&&(!q||(String(b.desc)+' '+(b.ref||'')+' '+(b.note||'')+' '+(b.refLabel||'')).toLowerCase().includes(q)||(qn&&Math.abs(num(b.amt)-qn)<1)));
+  const tin=sum(L.filter(b=>b.dir==='in'),b=>num(b.amt)),tout=sum(L.filter(b=>b.dir==='out'),b=>num(b.amt));
+  let lastD='';const rows=L.slice(0,400).map(b=>{const d=String(b.date),hd=d!==lastD?`<tr><td colspan="4" style="background:var(--bg2,#f3eee4);font-weight:700" class="sm">${new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</td></tr>`:'';lastD=d;
+    const ans=b.status==='new'?'':b.status==='ignored'?'':(BCAT.find(c=>c[0]===b.cat)||[])[1]||'';
+    return hd+`<tr><td class="sm" style="width:55%">${esc(b.desc)}${b.ref?' <span class="mut">· '+esc(b.ref)+'</span>':''}${ans||b.refLabel||b.note?`<div class="sm" style="color:var(--grn)">${esc([ans,b.refLabel,b.note].filter(Boolean).join(' · '))}</div>`:''}${b.acct?`<div class="sm mut">··${esc(b.acct)}</div>`:''}</td><td class="r nw" style="color:${b.dir==='in'?'var(--grn)':'var(--red)'}"><b>${b.dir==='in'?'+':'−'} ${rs(b.amt)}</b></td><td class="r nw sm mut">${b.bal!=null&&b.bal!==''?rs(b.bal):''}</td><td class="sm">${b.status==='new'?'<b>?</b>':''}</td></tr>`}).join('');
+  return`<div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">📒 Bank statement</h3><span class="sp"></span><span class="sm mut">${L.length} lines · <span style="color:var(--grn)">in ${rs(tin)}</span> · <span style="color:var(--red)">out ${rs(tout)}</span></span></div>
+  <div class="row" style="margin:8px 0"><input id="bq" type="search" placeholder="Search: name, bill no., amount…" value="${esc(ui.bq)}" style="flex:1 1 220px"><select id="bacct" aria-label="Account"><option value="">All accounts</option>${accts.map(a=>`<option value="${esc(a)}"${ui.bacct===a?' selected':''}>··${esc(a)}</option>`).join('')}</select><select id="bmon" aria-label="Month"><option value="">All months</option>${mons.map(m=>`<option value="${m}"${ui.bmon===m?' selected':''}>${monL(m)}</option>`).join('')}</select><label class="sm">Date <input type="date" id="bday" value="${esc(ui.bday)}"></label>${ui.bday?'<button class="btn sm" data-a="bdayclr">✕ date</button>':''}<button class="btn sm" data-a="bsort">${dsc?'⬇ Newest first':'⬆ Oldest first'}</button></div>
+  ${all.length?`<div style="max-height:70vh;overflow:auto"><table><thead><tr><th>Details</th><th class="r">Amount</th><th class="r">Balance</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="mut">No line matches.</td></tr>'}</tbody></table></div>`:'<p class="sm mut">No statement lines yet. Send the statement to Claude, or upload the Excel/CSV above, and every line shows here.</p>'}</div>`}
 function bankRefSel(b,g){
   const cat=g.cat;if(cat==='gdorder')return`<select data-bsel="${esc(b.id)}" aria-label="Order"><option value="">Order…</option>${S.orders.filter(o=>oBal(o)>0).map(o=>`<option value="${esc(o.id)}"${g.ref===o.id?' selected':''}>${esc(o.no)} · ${esc(o.name||o.phone)} · bal ${rs(oBal(o))}</option>`).join('')}</select>`;
   if(cat==='ccfjob'&&window.CCF)return`<select data-bsel="${esc(b.id)}" aria-label="Job"><option value="">Job…</option>${CCF.jobOptions(g.ref)}</select>`;return'';
@@ -2071,7 +2087,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',120);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
