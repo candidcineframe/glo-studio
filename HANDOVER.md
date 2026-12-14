@@ -12,6 +12,8 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 6. Keep GLO DIGITAL and Candid Cine Frame separate: staff, salary, messages and notices of one company never show to the other.
 7. Salary, payroll and HR rules: discuss with the owner and get his approval before changing code.
 8. Owner reads English (no Tamil for him); staff screens are English/Tamil. Done = green, so state is obvious at a glance.
+9. **Check who is at work before messaging staff** (owner rule, 14 Dec 2026). Before any AI tool or automation sends a staff member a message or task, check today's clock-ins (`co/gd/att`) and the month's roster (`co/gd/roster/YYYY-MM`, `leave` + `leaveNotes`). Staff can only open the app on studio devices, so an app message to someone who is off is never seen that day. If the right person is off or not clocked in, don't send it to them; give the work to someone on duty who covers it, and tell the owner.
+10. **Morning attendance report to the owner** (owner rule, 14 Dec 2026). Every morning, check who has not clocked in or is late, and tell the owner (in English): name, on the roster or not, any leave note. Anyone absent and not on the approved roster is marked in `leaveNotes` as *not approved leave* until the owner decides. Asking a staff member about an absence is an HR matter: only with the owner's approval (rule 7).
 
 ## What this is
 Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
