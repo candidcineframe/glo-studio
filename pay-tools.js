@@ -306,7 +306,7 @@ async function impSave(){impRead();const I=ui.imp,go=I.blocks.filter(b=>b.s);if(
     for(const a of S.att.filter(a=>a.sid===sid&&a.src==='import'&&mos.has(mkey(a.ts))))put('att',a.id,null);
     for(const d of b.days){const mk=(t,type)=>{const ts=new Date(d.day+'T'+tstr(t)+':00').toISOString();put('att',uid(),{sid,type,ts,by:me().id,src:'import'});n++};
       if(d.inT!=null)mk(d.inT,'in');if(d.lo!=null&&d.inT!=null)mk(d.lo,'lunch');if(d.li!=null&&d.inT!=null)mk(d.li,'back');if(d.outT!=null)mk(d.outT,'out')}
-    for(const mo of mos){const offs=b.days.filter(d=>d.off&&d.day.startsWith(mo)).map(d=>d.day);if(!offs.length)continue;const r=S.roster.find(x=>x.id===mo)||{leave:{}};const lv={...(r.leave||{})};lv[sid]=[...new Set([...(lv[sid]||[]),...offs])].sort();put('roster',mo,{...r,id:undefined,leave:lv})}}
+    for(const mo of mos){const offs=b.days.filter(d=>d.off&&d.day.startsWith(mo)).map(d=>d.day);if(!offs.length)continue;if(window.ROSTER)await ROSTER.addDays(mo,sid,offs)}}
   if(window.LOGW)LOGW.add('uploaded attendance',[...months].join(', ')+' · '+go.map(b=>b.s.name).join(', ')+' · '+n+' times');
   ui.imp=null;closeModal();toast(n+' times saved');ui.month=[...months][0]||ui.month;X.render()}
 

@@ -21,6 +21,8 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 
 13. **Need a document from the owner?** Add it to `ownerdocs` (shows on his Dashboard as "📄 Documents to send" until he taps Done → green), not only in chat.
 
+14. **Roster: one change at a time, owner approves** (owner rules, 15 Dec 2026). Change `co/gd/roster/*` ONLY with the Supabase functions `roster_change(month, staff id, day, on true/false, note)` and `roster_flag(month, approved, by)` (`setup-roster.sql`). Any other save to a roster doc (whole-doc upsert, `update docs set data=…`, old app versions, old offline queues) is ignored by the trigger `docs_roster_guard` and logged as "blocked roster overwrite" in `activity_log`. Rules in the app (`roster-tools.js`): a month is *set* once approved or once it has started (December's roster is made at the end of November); after that every leave change except the owner's becomes a request in `leavereq` that he approves or turns down (Team → Roster and his Dashboard). Two staff with the same Role (section) can't be off on the same day: such a tap is blocked and sent to him as a request; he can still give it. Only the owner approves or unlocks a month. Every request or save error is told to the owner. Rule 10's "not approved leave" mark is a leave entry, so add it only through `roster_change` and only with the owner's yes.
+
 ## What this is
 Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
@@ -46,6 +48,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
 | `ccf.js` | Candid Cine Frame section inside GLO Studio |
 | `pay-tools.js`, `hr-tools.js` | Salary, payslips, letters (owner approval needed for changes) |
+| `roster-tools.js` + `setup-roster.sql` | Roster saving (one person + one day per save, server-side), set-month lock, same-section rule, leave requests (`leavereq`) for the owner. See rule 14 |
 | `studio-tools.js`, `share-tools.js`, `plan.js`, `ideas.js`, `help.js` | Extra screens: tasks, sharing, daily plan, idea board, in-app help |
 | `gallery.html`, `gallery-admin.js` | Client photo-selection and album-preview gallery |
 | `form.html`, `feedback.html`, `vendor.html`, `card.html`, `catalogue.html`, `frames.html`, `reset.html` | Small public pages (customer forms, feedback, vendor timings, password reset) |
