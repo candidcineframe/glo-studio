@@ -118,3 +118,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
 ## Change log
 See `CHANGELOG.md`. Full older history: `README.md` version sections and `git log`.
+
+## 15 Dec 2026
+- CCF pay (commission) page is an Excel-style table (payTable/payCell in ccf.js): owner edits all rows, Harishanth/Prakash only their own; auto rows grey; paid rows owner-only.
+- Ticked workflow steps have Edit / Add link (stepEdit in ccf.js): change link, tick "link checked" (st.linkOk), add a note; original by/ts kept, editedBy/editedTs added.
