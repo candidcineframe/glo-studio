@@ -492,10 +492,10 @@ function cashoutModal(){
 function settleModal(id){
   const c=S.cashouts.find(x=>x.id===id);
   modal(`<h2>Close cash out</h2><p>${rs(c.amt)} given to <b>${esc(coName(c.to))}</b> for ${esc(c.purpose)}${c.co==='ccf'?' · <b>for Candid Cine Frame</b>':''} · ${fmtDT(c.ts)}</p><div class="g2"><label>Change returned (Rs.)<input id="scr" inputmode="decimal" value="0"></label><label>Expense category<select id="scc">${set().expCats.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><label style="grid-column:1/-1">Photo of the bill (optional)<input id="scf" type="file" accept="image/*,application/pdf"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="scgo">Close</button></div>`);
-  $('#scgo').onclick=async()=>{const ret=Math.min(num(c.amt),num($('#scr').value));const spent=num(c.amt)-ret;let files=[];const f=$('#scf').files[0];
+  $('#scgo').onclick=async()=>{const scat=$('#scc').value;const ret=Math.min(num(c.amt),num($('#scr').value));const spent=num(c.amt)-ret;let files=[];const f=$('#scf').files[0];
     try{if(f)files=[await Store.upload(f)]}catch(e){toast(e.message);return}
     const eid=uid();put('expenses',eid,{company:c.co==='ccf'?'ccf':CO,paidBy:CO,date:c.date||todayK(),ts:nowISO(),cat:$('#scc').value,sup:'',amt:spent,from:'Cash drawer',status:'paid',note:(c.co==='ccf'?'For Candid Cine Frame – paid from GLO DIGITAL counter · ':'')+c.purpose+' ('+coName(c.to)+')',files,cashout:id,by:me.id});
-    put('cashouts',id,{...c,status:'closed',returned:ret,spent,closedTs:nowISO(),closedBy:me.id,expense:eid,files});closeModal();toast('Cash out closed')};
+    put('cashouts',id,{...c,status:'closed',returned:ret,spent,closedTs:nowISO(),closedBy:me.id,expense:eid,files});closeModal();toast('Cash out closed');if(c.co!=='ccf'&&spent>0)stockAsk(eid,{company:CO,cat:scat,sup:'',files})};
 }
 
 /* ================= jobs ================= */
@@ -783,13 +783,14 @@ function inkAlert(m,left){const ts=nowISO(),sect=matSect(m),who=me?me.name:'Staf
    plus one 'buy' move per line (rcv: parent id, cost = item's cost price) so stock goes up at once. The owner gets one
    message. A later supplier bill (AI paste) shows those lines as "already added when it arrived", so nothing is added twice.
    Opening a new ink when the app shows no spare asks first whether a delivery was missed. */
-Object.assign(TA,{'Stock arrived':'ஸ்டாக் வந்தது','New stock came in? Type how many came for each item, then Save. Stock goes up straight away.':'புதிய ஸ்டாக் வந்ததா? ஒவ்வொரு பொருளுக்கும் எத்தனை வந்தது என்று type செய்து Save அழுத்துங்கள். ஸ்டாக் உடனே கூடும்.','In stock now':'இப்போது ஸ்டாக்','How many came':'எத்தனை வந்தது','Photo of the bill or delivery note (if any)':'பில் / delivery note படம் (இருந்தால்)','Save – add to stock':'Save – ஸ்டாக்கில் சேர்','Type how many came':'எத்தனை வந்தது என்று type செய்யுங்கள்','Added to stock':'ஸ்டாக்கில் சேர்க்கப்பட்டது','Stock now':'இப்போது ஸ்டாக்','Stock in':'ஸ்டாக் வரவு','The app shows no spare bottle of this ink.':'இந்த ink-க்கு spare இல்லை என்று app காட்டுகிறது.','Did new ink come in? Record it first, then open it.':'புதிய ink வந்ததா? முதலில் அதை பதிவு செய்து, பிறகு open செய்யுங்கள்.','Record the ink that came':'வந்த ink-ஐ பதிவு செய்','No new ink came, open anyway':'புதிய ink வரவில்லை, open செய்','items selected':'பொருட்கள் தேர்வு'});
-function rcvModal(pre){const M=S.cfg.materials||[];if(!M.length)return toast('Stock items are not set up yet');
+Object.assign(TA,{'Did stock come in with this bill?':'இந்த பில்லுடன் ஸ்டாக் வந்ததா?','If this bill brought frames, paper, ink, envelopes or other stock, add it now so the app knows it came in.':'இந்த பில்லுடன் frame, paper, ink, envelope அல்லது வேறு ஸ்டாக் வந்திருந்தால், இப்போதே சேருங்கள். அப்போது app-க்கு தெரியும்.','No stock':'ஸ்டாக் இல்லை','Yes, add to stock':'ஆம், ஸ்டாக்கில் சேர்','Linked to the bill you just saved':'நீங்கள் சேமித்த பில்லுடன் இணைக்கப்பட்டது',
+  'Stock arrived':'ஸ்டாக் வந்தது','New stock came in? Type how many came for each item, then Save. Stock goes up straight away.':'புதிய ஸ்டாக் வந்ததா? ஒவ்வொரு பொருளுக்கும் எத்தனை வந்தது என்று type செய்து Save அழுத்துங்கள். ஸ்டாக் உடனே கூடும்.','In stock now':'இப்போது ஸ்டாக்','How many came':'எத்தனை வந்தது','Photo of the bill or delivery note (if any)':'பில் / delivery note படம் (இருந்தால்)','Save – add to stock':'Save – ஸ்டாக்கில் சேர்','Type how many came':'எத்தனை வந்தது என்று type செய்யுங்கள்','Added to stock':'ஸ்டாக்கில் சேர்க்கப்பட்டது','Stock now':'இப்போது ஸ்டாக்','Stock in':'ஸ்டாக் வரவு','The app shows no spare bottle of this ink.':'இந்த ink-க்கு spare இல்லை என்று app காட்டுகிறது.','Did new ink come in? Record it first, then open it.':'புதிய ink வந்ததா? முதலில் அதை பதிவு செய்து, பிறகு open செய்யுங்கள்.','Record the ink that came':'வந்த ink-ஐ பதிவு செய்','No new ink came, open anyway':'புதிய ink வரவில்லை, open செய்','items selected':'பொருட்கள் தேர்வு'});
+function rcvModal(pre,opt){opt=opt||{};const M=S.cfg.materials||[];if(!M.length)return toast('Stock items are not set up yet');
   const sc=mySckSect(),rk=m=>m.id===pre?0:sc&&matSect(m)===sc?1:2,L=M.slice().sort((a,b)=>rk(a)-rk(b)),Q={};if(pre)Q[pre]=1;
   modal(`<h2>📦 ${T('Stock arrived')}</h2><p class="sm">${T('New stock came in? Type how many came for each item, then Save. Stock goes up straight away.')}</p>
   <input id="rvq" type="search" placeholder="${T('Find item')}" aria-label="Find item">
   <div style="max-height:40vh;overflow:auto;margin-top:8px"><table><thead><tr><th>${T('Item')}</th><th class="r">${T('In stock now')}</th><th>${T('How many came')}</th></tr></thead><tbody id="rvl"></tbody></table></div>
-  <div class="g2" style="margin-top:8px"><label>${T('Supplier')}<select id="rvs">${supOpts()}</select></label><label>${T('Photo of the bill or delivery note (if any)')}<input id="rvf" type="file" accept="image/*,application/pdf"></label><label style="grid-column:1/-1">${T('Note')}<input id="rvn" placeholder="e.g. 1 bottle light cyan from Lakdam"></label></div>
+  <div class="g2" style="margin-top:8px"><label>${T('Supplier')}<select id="rvs">${supOpts(opt.sup)}</select></label>${opt.exp?`<p class="sm" style="grid-column:1/-1;color:var(--grn)">✓ ${T('Linked to the bill you just saved')}</p>`:`<label>${T('Photo of the bill or delivery note (if any)')}<input id="rvf" type="file" accept="image/*,application/pdf"></label>`}<label style="grid-column:1/-1">${T('Note')}<input id="rvn" placeholder="e.g. 1 bottle light cyan from Lakdam"></label></div>
   <p class="sm" id="rvt"></p><div class="row end"><button class="btn" data-a="close">${T('Cancel')}</button><button class="btn ok" id="rvgo">✓ ${T('Save – add to stock')}</button></div>`);
   const cnt=()=>{const n=Object.keys(Q).filter(k=>Q[k]>0).length;$('#rvt').innerHTML=n?`<b style="color:var(--grn)">${n} ${T('items selected')}</b>`:''};
   const draw=()=>{const q=nmKey($('#rvq').value||'');$('#rvl').innerHTML=L.filter(m=>!q||nmKey(m.name).includes(q)||Q[m.id]>0).map(m=>`<tr><td${Q[m.id]>0?' style="background:var(--grnb)"':''}>${esc(m.name)}</td><td class="r"${Q[m.id]>0?' style="background:var(--grnb)"':''}>${Math.round(stockOf(m.id)*10)/10} ${esc(m.unit||'')}</td><td style="width:110px${Q[m.id]>0?';background:var(--grnb)':''}"><input data-rv="${esc(m.id)}" inputmode="decimal" value="${Q[m.id]>0?Q[m.id]:''}" aria-label="How many came"></td></tr>`).join('')||`<tr><td colspan="3" class="mut">${T('No item found')}</td></tr>`;cnt()};draw();
@@ -798,14 +799,22 @@ function rcvModal(pre){const M=S.cfg.materials||[];if(!M.length)return toast('St
   if(pre)setTimeout(()=>{const x=document.querySelector(`[data-rv="${pre}"]`);if(x){x.focus();x.select()}},50);
   $('#rvgo').onclick=async()=>{document.querySelectorAll('[data-rv]').forEach(x=>Q[x.dataset.rv]=num(x.value));
     const lines=L.filter(m=>Q[m.id]>0).map(m=>({mat:m.id,qty:Q[m.id]}));if(!lines.length)return toast(T('Type how many came'));
-    let files=[];const f=$('#rvf').files[0];if(f){$('#rvgo').disabled=true;$('#rvgo').textContent='…';try{files=[await Store.upload(f)]}catch(e){toast(e.message);$('#rvgo').disabled=false;$('#rvgo').textContent='✓ '+T('Save – add to stock');return}}
+    let files=(opt.files||[]).slice();const f=$('#rvf')&&$('#rvf').files[0];if(f){$('#rvgo').disabled=true;$('#rvgo').textContent='…';try{files=[await Store.upload(f)]}catch(e){toast(e.message);$('#rvgo').disabled=false;$('#rvgo').textContent='✓ '+T('Save – add to stock');return}}
     const ts=nowISO(),cid=uid(),sup=$('#rvs').value,note=$('#rvn').value.trim();
-    put('moves',cid,{type:'rcv',sup,lines,note,files,by:me.id,ts});
-    for(const l of lines)put('moves',uid(),{type:'buy',mat:l.mat,qty:l.qty,cost:matCost(l.mat)||null,sup,rcv:cid,by:me.id,ts});
+    put('moves',cid,{type:'rcv',sup,lines,note,files,exp:opt.exp||null,by:me.id,ts});
+    for(const l of lines)put('moves',uid(),{type:'buy',mat:l.mat,qty:l.qty,cost:matCost(l.mat)||null,sup,rcv:cid,exp:opt.exp||null,by:me.id,ts});
     tellOwner(`📦 stock arrived${supName(sup)?' from '+supName(sup):''}: ${lines.map(l=>matName(l.mat)+' ×'+l.qty).join(', ')}${note?' · '+note:''}${files.length?' · bill photo attached':''}`);
     modal(`<h2 style="color:var(--grn)">✓ ${T('Added to stock')}</h2><table><thead><tr><th>${T('Item')}</th><th class="r">+</th><th class="r">${T('Stock now')}</th></tr></thead><tbody>${lines.map(l=>`<tr><td style="background:var(--grnb)">${esc(matName(l.mat))}</td><td class="r" style="background:var(--grnb)"><b>+${l.qty}</b></td><td class="r" style="background:var(--grnb)"><b>${Math.round(stockOf(l.mat)*10)/10}</b></td></tr>`).join('')}</tbody></table><div class="row end"><button class="btn ok" data-a="close">${T('Close')}</button></div>`);
     render()}}
 function rcvList(mk){return S.moves.filter(m=>m.type==='rcv'&&(!mk||mkey(m.ts)===mk)).sort((a,b)=>b.ts.localeCompare(a.ts))}
+/* Owner, 15 Dec 2026: "if they're getting a bill then the app should know ... we are getting something from outside".
+   After a GLO bill / expense or a closed cash out in a stock-type category is saved, ask once whether stock came with it,
+   and open Stock arrived linked to that expense (rcv.exp). Candid Cine Frame expenses are never asked. */
+const STOCK_CAT=/frame|paper|ink|stationery/i;
+function stockAsk(eid,rec){try{if(!rec||rec.company!==CO||!STOCK_CAT.test(rec.cat||'')||!(S.cfg.materials||[]).length)return;
+  if(S.moves.some(m=>m.type==='rcv'&&m.exp===eid))return;
+  modal(`<h2>📦 ${T('Did stock come in with this bill?')}</h2><p>${T('If this bill brought frames, paper, ink, envelopes or other stock, add it now so the app knows it came in.')}</p><div class="row end"><button class="btn" data-a="close">${T('No stock')}</button><button class="btn ok" id="skyes">📦 ${T('Yes, add to stock')}</button></div>`);
+  $('#skyes').onclick=()=>{closeModal();rcvModal(null,{sup:rec.sup||'',exp:eid,files:rec.files||[]})}}catch(e){}}
 
 /* ---- weekly-delivery suppliers: order reminder 2 days before (owner rule 14 Dec 2026) ----
    Samanala delivers on Thursday (lead weekday:4), so on Tuesday and Wednesday the frame and counter staff who are
@@ -1316,9 +1325,9 @@ function billForm(e){
     const rec={...e,company:$('#xco').value,paidBy:$('#xpb').value,date:$('#xd').value||todayK(),ts:e.ts||nowISO(),sup:$('#xs').value,invNo:$('#xi').value.trim(),cat:$('#xc').value,amt,status:paid?'paid':'unpaid',due:paid?'':$('#xdue').value,from:paid?$('#xp').value:'',note:$('#xn').value.trim(),files,by:e.by||me.id};delete rec.id;
     const ticked=[...document.querySelectorAll('[data-fo]')].map(i=>({id:i.dataset.fo,on:i.checked}));
     rec.frames=ticked.filter(x=>x.on).map(x=>x.id);
-    put('expenses',id,rec);
+    put('expenses',id,rec);const isNew=!e.id;
     for(const t of ticked){const o=S.orders.find(x=>x.id===t.id);if(!o)continue;const has=o.frame.billId===id;if(t.on&&!has)put('orders',o.id,{...o,frame:{...o.frame,billId:id}});if(!t.on&&has)put('orders',o.id,{...o,frame:{...o.frame,billId:null}})}
-    closeModal();toast('Saved')};
+    closeModal();toast('Saved');if(isNew)stockAsk(id,rec)};
 }
 function mBills(){
   const L=S.expenses.filter(e=>String(e.date).startsWith(ui.month)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
