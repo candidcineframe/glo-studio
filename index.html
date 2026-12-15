@@ -215,18 +215,29 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .dwsc{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:900px){.dwgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dw.w3,.dw.w4{grid-column:1/-1}}
 @media(max-width:600px){.dwgrid{grid-template-columns:1fr}.dw.w1,.dw.w2,.dw.w3,.dw.w4{grid-column:1/-1}}
+#gsb{position:sticky;top:0;z-index:7;background:var(--bg);padding:6px max(2vw,12px);border-bottom:1px solid var(--line)}
+#gsb .gsin{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:999px;padding:0 6px 0 14px;background:var(--card)}
+#gsq{flex:1;border:0;background:none;min-height:40px;font:15px Inter,'Noto Sans Tamil',sans-serif;color:var(--ink);outline:none}
+#gsp{position:absolute;left:50%;transform:translateX(-50%);top:100%;width:min(760px,96vw);max-height:72vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0/.25);padding:8px;z-index:15}
+.gstop{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.gstop .chip{background:var(--card);color:var(--ink)}.gstop .chip.on{background:var(--gold);color:#111}
+.gsf{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:6px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:6px}.gsf label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}.gsf select,.gsf input{min-height:34px}
+.gsg{margin:6px 0}.gsh{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px;padding:4px}.gsh .lnk{margin-left:auto}
+.gsrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px;border-radius:8px;cursor:pointer;font:inherit}.gsrow:hover,.gsrow:focus{background:var(--card);outline:none}.gsrow[disabled]{cursor:default}
+.gsic{width:22px;flex:none;text-align:center}.gsm{display:flex;flex-direction:column;min-width:0}.gsm small{font-size:12px}
+header{top:var(--gsbh,0px)}
+@media print{#gsb{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612151154"</script>
+<script>window.APP_BUILD="202612151208"</script>
 <script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="vendor-ai.js?v=20261203a"></script>
 <script src="gallery-admin.js?v=20261203a"></script>
 <script src="share-tools.js?v=20261203a"></script>
-<script src="ccf.js?v=20261215z"></script>
-<script src="app.js?v=20261215za"></script>
+<script src="ccf.js?v=20261215za"></script>
+<script src="app.js?v=20261215zb"></script>
 <script src="dash.js?v=20261215y"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261215r"></script>
@@ -235,6 +246,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 <script src="ideas.js?v=20261208b"></script>
 <script src="plan.js?v=20261202a"></script>
 <script src="help.js?v=20261203q"></script>
+<script src="search-tools.js?v=20261215a"></script>
 <script>/* version label + "new version" auto-update. Each deploy: run ./bump.sh (updates APP_BUILD here and version.json). */
 (()=>{const B=window.APP_BUILD||'';const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const lab=b=>{const m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(b);return m?`v ${+m[3]} ${MO[+m[2]-1]} ${m[4]}:${m[5]}`:'v '+b};
 const st=document.createElement('style');st.textContent='#verlab{position:fixed;top:2px;right:6px;z-index:60;font:600 10px/1.4 Inter,system-ui,sans-serif;color:var(--mut,#888);background:var(--bg,#fff);border:1px solid var(--line,#ddd);border-radius:99px;padding:1px 7px;opacity:.85;pointer-events:none}#verbar{position:fixed;left:0;right:0;top:0;z-index:999;background:#b8892d;color:#111;font:600 14px/1.3 Inter,system-ui,sans-serif;padding:8px max(12px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}#verbar button{border:0;border-radius:99px;padding:6px 14px;font-weight:700;background:#111;color:#fff;cursor:pointer}';document.head.appendChild(st);
