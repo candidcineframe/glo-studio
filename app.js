@@ -69,6 +69,8 @@ const groups=()=>set().groups||[];
 let Q=[];try{Q=JSON.parse(ls.get('gloQ')||'[]')}catch(e){}
 /* 15 Dec 2026: old whole-month roster saves waiting offline are dropped — they put old leave back. Roster saves now go through roster-tools.js. */
 if(Q.some(w=>w.p&&w.p.includes('/roster/'))){Q=Q.filter(w=>!(w.p&&w.p.includes('/roster/')));try{ls.set('gloQ',JSON.stringify(Q))}catch(e){}}
+/* 15 Dec 2026: a device that had been offline replayed an old whole price list (no stock use, old 4×6 price) plus old staff, suppliers and settings at 9 AM. Old settings saves waiting offline are dropped; new ones carry the time they were made and are dropped if the server copy is newer. */
+if(Q.some(w=>w.p&&w.p.includes('/cfg/')&&!w.q)){Q=Q.filter(w=>!(w.p&&w.p.includes('/cfg/')&&!w.q));try{ls.set('gloQ',JSON.stringify(Q))}catch(e){}}
 const saveQ=()=>ls.set('gloQ',JSON.stringify(Q));
 const Store={mode:'none',db:null,sb:null,session:null,
   async init(){
@@ -89,6 +91,8 @@ const Store={mode:'none',db:null,sb:null,session:null,
     if(this.mode==='claude'){if(data===null)await this.db.doc(path).delete();else await this.db.doc(path).set(data);return}
     const all=JSON.parse(ls.get('gloLocal')||'{}');if(data===null)delete all[path];else all[path]=data;ls.set('gloLocal',JSON.stringify(all));
   },
+  /* true when the server copy changed after `since` (or `since` is missing) — an old offline save must not overwrite it */
+  async newer(path,since){if(!since)return true;if(this.mode!=='supabase')return false;const {data,error}=await this.sb.from('docs').select('updated_at').eq('path',path).maybeSingle();if(error)throw error;return!!(data&&data.updated_at&&new Date(data.updated_at)>new Date(since))},
   subs:{},
   subscribe(coll,since,cb){
     const full=coll.startsWith('co/')?coll:BASE+coll;
@@ -137,15 +141,15 @@ async function put(coll,id,data){
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
   applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
   const path=BASE+coll+'/'+id;
-  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean});saveQ();setOnline(false)}
+  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO()});saveQ();setOnline(false)}
 }
 const del=(coll,id)=>put(coll,id,null);
 async function flushQ(){
   if(!Q.length||Store.mode==='none')return;
-  for(const w of Q.slice()){try{await Store.write(w.p,w.d);Q.shift();saveQ()}catch(e){setOnline(false);return}}
+  for(const w of Q.slice()){try{if(w.p.includes('/cfg/')&&await Store.newer(w.p,w.q)){console.warn('dropped old offline save',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d);Q.shift();saveQ()}catch(e){setOnline(false);return}}
   setOnline(true);toast('Back online — all saved');
 }
-async function writeRaw(path,data){try{await Store.write(path,data);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data});saveQ();setOnline(false)}}
+async function writeRaw(path,data){try{await Store.write(path,data);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO()});saveQ();setOnline(false)}}
 let restrictedSid=null,coView=ls.get('gloCo')||'gd';
 const inCCF=()=>me&&(me.co==='ccf'||(coView==='ccf'&&(me.role==='owner'||me.role==='accountant')));
 function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
@@ -223,17 +227,24 @@ const loy=()=>({per:100,need:100,value:300,...((set()&&set().loyalty)||{})});
 function ptsOf(d){if(!d||d.length<9)return{earned:0,used:0,bal:0};const L=loy(),c=S.customers.find(x=>x.id===d)||{};const earned=sum(S.orders.filter(o=>o.status!=='cancelled'&&digits(o.phone)===d),o=>Math.floor(num(o.total)/L.per));const used=num(c.ptsUsed);return{earned,used,bal:Math.max(0,earned-used)}}
 const cartPts=()=>cart.pts?Math.min(loy().value,Math.max(0,cartSub()-cartDisc()-cartVch())):0;
 const cartTotal=()=>cartSub()-cartDisc()-cartVch()-cartPts();
-const recipeOf=it=>(it&&it.recipe)||[];
-const matCost=mid=>num((S.cfg.materials||[]).find(m=>m.id===mid)?.cost);
+/* 15 Dec 2026 (Vasanth): 6×10 prints are cut from 8×10 paper and 12×12 from 12×15, so those papers are one stock item.
+   Photo paper 16×20 and bigger is printed outside (Maaya, Sayakla, Happy Digital) and costed from their bill, so it is not stock. */
+const MAT_SAME={m4:'m5',m9:'m10'};
+const matById=id=>(S.cfg.materials||[]).find(m=>m.id===id);
+const matTo=id=>{const m=matById(id);return(m&&m.same)||MAT_SAME[id]||id};
+const matOut=m=>{if(!m)return false;if(m.out)return true;const g=/^Photo paper (\d+)×(\d+)/.exec(m.name||'');return!!g&&Math.min(num(g[1]),num(g[2]))>=16};
+const stockMats=()=>(S.cfg.materials||[]).filter(m=>matTo(m.id)===m.id&&!matOut(m));
+const recipeOf=it=>((it&&it.recipe)||[]).map(u=>({...u,m:matTo(u.m)})).filter(u=>!matOut(matById(u.m)));
+const matCost=mid=>num(matById(matTo(mid))?.cost);
 /* ink per in-house print: Epson L18050, 057 ink Rs 3,200/bottle (Lakdam bills). ~Rs 14,500/month ink + waste tanks ÷ ~35,000 sq in printed ≈ Rs 0.40 per sq in (4×6 ≈ Rs 10). */
 function inkCost(r){const k=num(set().inkPerSqIn??0.4);let t=0;for(const u of r){const m=(S.cfg.materials||[]).find(x=>x.id===u.m);const g=m&&/^Photo paper (\d+)×(\d+)/.exec(m.name);if(g){const a=num(g[1])*num(g[2]);if(a<=247)t+=a*k*num(u.q)}}return Math.round(t*100)/100}
-function unitCost(it){if(!it)return null;if(it.cost!=null&&it.cost!=='')return num(it.cost);const r=recipeOf(it);if(!r.length)return null;if(r.some(u=>!(S.cfg.materials||[]).find(m=>m.id===u.m)?.cost))return null;return sum(r,u=>matCost(u.m)*num(u.q))+inkCost(r)}
+function unitCost(it){if(!it)return null;if(it.cost!=null&&it.cost!=='')return num(it.cost);const r=recipeOf(it);if(!r.length)return null;if(r.some(u=>!matCost(u.m)))return null;return sum(r,u=>matCost(u.m)*num(u.q))+inkCost(r)}
 function nextSeq(){const p=set().prefix;return Math.max(num(set().seqFloor&&set().seqFloor[p]),0,...S.orders.filter(o=>o.series===p).map(o=>num(o.seq)))+1}
-function stockOf(mid){
-  const mv=S.moves.filter(m=>m.mat===mid).sort((a,b)=>a.ts.localeCompare(b.ts));
-  let base=0,since='';for(const m of mv)if(m.type==='count'){base=num(m.qty);since=m.ts}
-  let q=base;for(const m of mv){if(m.ts<=since)continue;if(m.type==='buy')q+=num(m.qty);if(m.type==='waste'||m.type==='use')q-=num(m.qty)}
-  for(const o of S.orders){if(o.status==='cancelled'||o.ts<=since)continue;for(const l of o.lines||[])for(const u of l.use||[])if(u.m===mid)q-=num(u.q)*num(l.qty)}
+function stockOf(mid){mid=matTo(mid);const ids=new Set([mid,...(S.cfg.materials||[]).filter(m=>m.id!==mid&&matTo(m.id)===mid).map(m=>m.id)]);
+  const mv=S.moves.filter(m=>ids.has(m.mat)).sort((a,b)=>a.ts.localeCompare(b.ts));
+  let base=0,since='';for(const m of mv)if(m.type==='count'&&m.mat===mid){base=num(m.qty);since=m.ts}
+  let q=base;for(const m of mv){if(m.ts<=since||m.type==='count')continue;if(m.type==='buy')q+=num(m.qty);if(m.type==='waste'||m.type==='use')q-=num(m.qty)}
+  for(const o of S.orders){if(o.status==='cancelled'||o.ts<=since)continue;for(const l of o.lines||[])for(const u of l.use||[])if(ids.has(u.m))q-=num(u.q)*num(l.qty)}
   return q;
 }
 function favorites(){
@@ -728,10 +739,10 @@ function cost1202(){const M=S.cfg.materials||[],find=n=>M.find(m=>nmKey(m.name)=
 const SCK_SECT={frame:'Frames',photo:'Photo paper & ink',design:'Albums',counter:'Counter (envelopes, A4, bags…)'};
 const matSect=m=>m.sect||(/frame/i.test(m.name)?'frame':/album/i.test(m.name)?'design':/paper|ink|epson/i.test(m.name)&&!/^a4 paper$/i.test(m.name)?'photo':'counter');
 const lastCount=mid=>S.moves.filter(x=>x.mat===mid&&(x.type==='count'||(x.type==='countreq'&&x.status==='pending'))).reduce((a,x)=>x.ts>a?x.ts:a,'');
-function sckDue(sect){const cut=new Date(Date.now()-7*864e5).toISOString();return(S.cfg.materials||[]).filter(m=>(sect==='all'||matSect(m)===sect)&&lastCount(m.id)<cut)}
+function sckDue(sect){const cut=new Date(Date.now()-7*864e5).toISOString();return stockMats().filter(m=>(sect==='all'||matSect(m)===sect)&&lastCount(m.id)<cut)}
 const mySckSect=()=>!me?null:mySect==='counter'?'counter':['photo','design','frame'].includes(mySect)?mySect:null;
 const pendingCounts=()=>S.moves.filter(x=>x.type==='countreq'&&x.status==='pending');
-function stockCheckModal(sect){const L=sect==='all'?(S.cfg.materials||[]):(S.cfg.materials||[]).filter(m=>matSect(m)===sect);if(!L.length)return toast('No stock items in this section');
+function stockCheckModal(sect){const L=sect==='all'?stockMats():stockMats().filter(m=>matSect(m)===sect);if(!L.length)return toast('No stock items in this section');
   modal(`<h2>📦 ${T('Stock check')} · ${esc(sect==='all'?'All items':SCK_SECT[sect]||sect)}</h2><p class="sm">${T('Count what is on the shelf. If the number is right, tap ✓. If not, type the real number.')}</p>
   <div style="max-height:56vh;overflow:auto"><table><thead><tr><th>${T('Item')}</th><th class="r">${T('App says')}</th><th></th><th>${T('Real count')}</th></tr></thead><tbody>${L.map(m=>{const q=Math.round(stockOf(m.id)*10)/10;return`<tr><td>${esc(m.name)}</td><td class="r"><b>${q}</b></td><td><button class="btn sm" data-sok="${esc(m.id)}">✓</button></td><td style="width:100px"><input data-sck="${esc(m.id)}" inputmode="decimal" aria-label="Real count"></td></tr>`}).join('')}</tbody></table></div>
   <div class="row end"><button class="btn" data-a="close">${T('Later')}</button><button class="btn pri" id="sckgo">${T('Save')}</button></div>`);
@@ -788,7 +799,7 @@ function inkAlert(m,left){const ts=nowISO(),sect=matSect(m),who=me?me.name:'Staf
    Opening a new ink when the app shows no spare asks first whether a delivery was missed. */
 Object.assign(TA,{'Did stock come in with this bill?':'இந்த பில்லுடன் ஸ்டாக் வந்ததா?','If this bill brought frames, paper, ink, envelopes or other stock, add it now so the app knows it came in.':'இந்த பில்லுடன் frame, paper, ink, envelope அல்லது வேறு ஸ்டாக் வந்திருந்தால், இப்போதே சேருங்கள். அப்போது app-க்கு தெரியும்.','No stock':'ஸ்டாக் இல்லை','Yes, add to stock':'ஆம், ஸ்டாக்கில் சேர்','Linked to the bill you just saved':'நீங்கள் சேமித்த பில்லுடன் இணைக்கப்பட்டது',
   'Stock arrived':'ஸ்டாக் வந்தது','New stock came in? Type how many came for each item, then Save. Stock goes up straight away.':'புதிய ஸ்டாக் வந்ததா? ஒவ்வொரு பொருளுக்கும் எத்தனை வந்தது என்று type செய்து Save அழுத்துங்கள். ஸ்டாக் உடனே கூடும்.','In stock now':'இப்போது ஸ்டாக்','How many came':'எத்தனை வந்தது','Photo of the bill or delivery note (if any)':'பில் / delivery note படம் (இருந்தால்)','Save – add to stock':'Save – ஸ்டாக்கில் சேர்','Type how many came':'எத்தனை வந்தது என்று type செய்யுங்கள்','Added to stock':'ஸ்டாக்கில் சேர்க்கப்பட்டது','Stock now':'இப்போது ஸ்டாக்','Stock in':'ஸ்டாக் வரவு','The app shows no spare bottle of this ink.':'இந்த ink-க்கு spare இல்லை என்று app காட்டுகிறது.','Did new ink come in? Record it first, then open it.':'புதிய ink வந்ததா? முதலில் அதை பதிவு செய்து, பிறகு open செய்யுங்கள்.','Record the ink that came':'வந்த ink-ஐ பதிவு செய்','No new ink came, open anyway':'புதிய ink வரவில்லை, open செய்','items selected':'பொருட்கள் தேர்வு'});
-function rcvModal(pre,opt){opt=opt||{};const M=S.cfg.materials||[];if(!M.length)return toast('Stock items are not set up yet');
+function rcvModal(pre,opt){opt=opt||{};const M=stockMats();if(!M.length)return toast('Stock items are not set up yet');
   const sc=mySckSect(),rk=m=>m.id===pre?0:sc&&matSect(m)===sc?1:2,L=M.slice().sort((a,b)=>rk(a)-rk(b)),Q={};if(pre)Q[pre]=1;
   modal(`<h2>📦 ${T('Stock arrived')}</h2><p class="sm">${T('New stock came in? Type how many came for each item, then Save. Stock goes up straight away.')}</p>
   <input id="rvq" type="search" placeholder="${T('Find item')}" aria-label="Find item">
@@ -1210,7 +1221,7 @@ function vStock(){
   const tabs=[['levels','Stock levels'],['stockin','📦 Stock in'],['waste','Wastage'],['counts','Counts'],...(isMgr()?[['supcheck','Supplier check']]:[])];
   let body='';
   if(!M.length)body=`<div class="empty"><p>No stock items yet. Create them from your price list: one paper item per print size, one frame item per glass and Duro frame size, A4 paper, ink, lamination pouches and envelopes, with recipes so selling an item uses its stock.</p><button class="btn pri" data-a="mkstock">Create stock items from price list</button></div>`;
-  else if(sb==='levels'){const rows=M.map(m=>({m,q:stockOf(m.id)}));
+  else if(sb==='levels'){const rows=stockMats().map(m=>({m,q:stockOf(m.id)}));
     body=`${pendingCountsCard()}${rcvCard()}<div class="row" style="margin-bottom:10px"><button class="btn ok" data-a="rcvopen">📦 Stock arrived</button><button class="btn" data-a="buy">Record purchase (with cost)</button><button class="btn" data-a="waste">Log wastage / own use</button>${inkMats().length?'<button class="btn" data-a="inkopen">🖨 Opened new ink</button>':''}<button class="btn" data-a="count">Stock count</button><button class="btn" data-a="sckopen" data-v="all">📦 Full stock check</button>${set().cnt1202?'':'<button class="btn pri" data-a="cnt1202">📋 Load staff count (2 Dec)</button>'}${set().cst1202!=='v3'||CST1202.some(([g,L])=>L.some(([n])=>{const m=(S.cfg.materials||[]).find(x=>nmKey(x.name)===nmKey(n));return m&&!m.cost}))?'<button class="btn pri" data-a="cst1202">💲 Load cost prices</button>':''}<span class="sp"></span><button class="btn" data-a="stockprint" data-v="list">🖨 Print stock list</button><button class="btn" data-a="stockprint" data-v="sheet">🖨 Print count sheet</button></div>
     <table class="stack"><thead><tr><th>Item</th><th class="r">In stock</th><th class="r">Min</th><th class="r">Cost / unit</th><th class="r">Value</th></tr></thead><tbody>${rows.map(({m,q})=>`<tr${m.min&&q<=num(m.min)?' class="warn"':''}><td>${esc(m.name)}</td><td class="r"><b>${Math.round(q*10)/10}</b> ${esc(m.unit||'')}</td><td class="r">${m.min||''}</td><td class="r">${m.cost?rs(m.cost):'<span class="mut">not set</span>'}</td><td class="r">${m.cost?rs(q*num(m.cost)):''}</td></tr>`).join('')}</tbody></table>
     <p class="sm mut">Stock = last count + purchases − items billed − wastage.</p>`}
@@ -1227,7 +1238,7 @@ function vStock(){
   return`<h1>Stock</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="stock" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 const matName=id=>(S.cfg.materials||[]).find(m=>m.id===id)?.name||'—';
-const matOpts=sel=>(S.cfg.materials||[]).map(m=>`<option value="${esc(m.id)}"${sel===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
+const matOpts=sel=>(S.cfg.materials||[]).filter(m=>m.id===sel||stockMats().includes(m)).map(m=>`<option value="${esc(m.id)}"${sel===m.id?' selected':''}>${esc(m.name)}</option>`).join('');
 const supOpts=sel=>`<option value="">—</option>${(S.cfg.suppliers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${esc(s.id)}"${sel===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}`;
 function buyModal(){
   modal(`<h2>Record purchase (stock in)</h2><div class="g2"><label>Stock item<select id="bm">${matOpts()}</select></label><label>Quantity<input id="bq" inputmode="decimal"></label><label>Cost per unit (Rs.)<input id="bc" inputmode="decimal"></label><label>Supplier<select id="bs">${supOpts()}</select></label></div><p class="sm mut">Stock goes in now. The supplier's bill can be entered later under Money → Bills.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="bgo">Save</button></div>`);
@@ -1650,7 +1661,7 @@ function dTeam(c){const who=staff().filter(s=>s.role!=='owner').map(s=>({s,st:at
   return who.map(w=>`<div class="row sm"><span>${esc(w.s.name)}</span><span class="sp"></span><span class="pill ${w.st==='in'||w.st==='back'?'p-ready':w.st==='lunch'?'p-supplier':''}">${onLeave(w.s.id,c.t)?'Leave':AST[w.st]}</span></div>`).join('')}
 function dWatch(c){const m=c.m;
   const owner=sum(S.cash.filter(x=>x.type==='owner_take'),x=>x.amt)-sum(S.cash.filter(x=>x.type==='owner_return'),x=>x.amt)-sum(S.expenses.filter(e=>e.from==='Owner'),e=>e.amt);
-  const low=(S.cfg.materials||[]).filter(x=>x.min&&stockOf(x.id)<=num(x.min));
+  const low=stockMats().filter(x=>x.min&&stockOf(x.id)<=num(x.min));
   const waste=S.moves.filter(x=>x.type==='waste'&&mkey(x.ts)===m);
   return`<div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(x=>x.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: ${waste.length?`<button class="lnk" style="padding:0;font-size:inherit;color:inherit;font-weight:400;text-decoration:underline" data-a="wastelist"><b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))} ›</button>`:'none'}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<button class="lnk" style="padding:0;font-size:inherit;text-decoration:underline" data-a="gaplist"><b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short ›</b></button>`:'none'})()}</div>`}
 function vDash(){
@@ -1674,6 +1685,10 @@ function gdNeeds(){const it=[],ap=S.approvals.filter(a=>a.status==='pending'),rf
   if(pp.length)it.push({icon:'💵',title:`${pp.length} payment${pp.length>1?'s':''} taken outside the counter`,detail:'Waiting for the counter person to confirm: '+pp.map(x=>x.o.no+' '+rs(x.p.amt)).join(', '),btn:'<button class="btn sm" data-dw="go" data-co="gd" data-v="jobs">Open</button>'});
   if(Q.length)it.push({icon:'☁️',title:`${Q.length} change${Q.length>1?'s':''} on this device not uploaded yet`,detail:'They upload by themselves when the internet is back.'});
   return DASH.needsHtml('gd',it)}
+/* 15 Dec 2026: stock items bought ready from outside that still have no cost. Plastic frames and albums first (Vasanth sets these from the supplier bills). */
+function costToSet(){const L=stockMats().filter(m=>!num(m.cost)&&!/^ink\b/i.test(m.name));const rk=m=>/plastic/i.test(m.name)?0:/album/i.test(m.name)?1:2;L.sort((a,b)=>rk(a)-rk(b)||String(a.name).localeCompare(String(b.name)));
+  if(!L.length)return'<p class="mut sm">Every stock item has a cost.</p>';
+  return`<p class="sm mut" style="margin-top:0">Type the cost per piece from the bill. It saves when you leave the box.</p>${L.map(m=>`<div class="row sm" style="flex-wrap:nowrap;gap:8px;margin:3px 0"><span style="flex:1">${esc(m.name)}${rk(m)<2?'':' <span class="mut">(other)</span>'}</span><input data-mt="${esc(m.id)}" data-f="cost" inputmode="decimal" placeholder="Rs" style="width:90px" aria-label="Cost of ${esc(m.name)}"></div>`).join('')}`}
 function dashDefs(){const c=dctx();
   return{
     needs:{t:'Needs you',icon:'🔔',desc:'Approvals, staff who were blocked, app errors and requests for you',w:4,html:gdNeeds},
@@ -1687,7 +1702,8 @@ function dashDefs(){const c=dctx();
     watch:{t:'Watch',icon:'👀',desc:'Counter, cash outs, owner cash, wastage, low stock, stock gaps',w:2,html:()=>dWatch(c)},
     disc:{t:'Discounts & free items',icon:'🎁',desc:'Discounts and free items given this month',w:2,html:()=>dDisc(c)},
     jobs:{t:'Jobs now',icon:'🧾',desc:'Open orders: late, due soon, ready for pickup, waiting selection',w:2,on:false,html:()=>{const k=stripCounts();return`<div class="tiles" style="margin:0"><div class="tile${k.late?' bad':''}"><span>Late</span><b>${k.late}</b></div><div class="tile"><span>Due soon</span><b>${k.soon}</b></div><div class="tile"><span>Ready for pickup</span><b>${k.ready}</b></div><div class="tile"><span>Waiting selection</span><b>${k.sel}</b></div></div><div class="row end" style="margin-top:8px"><button class="btn sm" data-dw="go" data-co="gd" data-v="jobs">Open Jobs</button></div>`}},
-    low:{t:'Low stock',icon:'📉',desc:'Stock items at or below their minimum',w:1,on:false,html:()=>{const L=(S.cfg.materials||[]).filter(x=>x.min&&stockOf(x.id)<=num(x.min));return L.map(x=>`<div class="row sm"><span>${esc(x.name)}</span><span class="sp"></span><b style="color:var(--red)">${Math.round(stockOf(x.id)*10)/10}</b><span class="mut">/ min ${esc(x.min)}</span></div>`).join('')}},
+    cost:{t:'Price to set',icon:'🏷',desc:'Bought-in stock items with no cost yet (plastic frames, albums and others)',w:2,html:()=>costToSet()},
+    low:{t:'Low stock',icon:'📉',desc:'Stock items at or below their minimum',w:1,on:false,html:()=>{const L=stockMats().filter(x=>x.min&&stockOf(x.id)<=num(x.min));return L.map(x=>`<div class="row sm"><span>${esc(x.name)}</span><span class="sp"></span><b style="color:var(--red)">${Math.round(stockOf(x.id)*10)/10}</b><span class="mut">/ min ${esc(x.min)}</span></div>`).join('')}},
     short:{t:'Shortcuts',icon:'🔗',desc:'Big buttons to Money, Stock, Roster and more',w:2,on:false,html:()=>DASH.shortcuts('gd',[['money','Money','💰'],['stock','Stock','📦','levels'],['team','Roster','🗓','roster'],['team','Attendance','🕘','att'],['orders','Orders','🧾'],['chat','Chat','💬'],['settings','Price list','🏷','items']])},
     note:{t:'My note',icon:'🗒',desc:'A note for yourself, kept on every device',w:2,on:false,html:()=>DASH.noteHtml('gd')}
   }}
@@ -1818,7 +1834,7 @@ document.addEventListener('click',e=>{
     float:()=>{if(b.disabled)return;const a=num($('#flt').value);if($('#flt').value.trim()==='')return;b.disabled=true;const dk=todayK();saveOpening(dk,a);toast(T('Opening cash saved'));setTimeout(redrawBill,120)},
     rmcash:()=>{if(!isMgr())return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}del('cash',id);toast('Removed')},
     lsect:()=>{ui.lsect=v||null;render()},
-    stockprint:()=>{const M=(S.cfg.materials||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))),sheet=v==='sheet',d=fmtDY?fmtDY(todayK()):todayK();
+    stockprint:()=>{const M=stockMats().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))),sheet=v==='sheet',d=fmtDY?fmtDY(todayK()):todayK();
       const rows=M.map(m=>{const q=Math.round(stockOf(m.id)*10)/10;return`<tr><td>${esc(m.name)}</td><td>${esc(m.unit||'')}</td>${sheet?'':`<td class="r">${q}</td>`}${sheet?'<td style="width:28mm"></td><td style="width:40mm"></td>':`<td class="r">${m.min||''}</td><td class="r">${m.cost?rs(m.cost):''}</td><td class="r">${m.cost?rs(q*num(m.cost)):''}</td>`}</tr>`}).join('');
       const tot=sum(M,m=>m.cost?stockOf(m.id)*num(m.cost):0);
       printDoc(sheet?'Stock count sheet '+todayK():'Stock list '+todayK(),`<h2>${sheet?'Stock count sheet':'Stock list'} · ${esc(d)}</h2>${sheet?'<p>Count what is on the shelf and write it in <b>Counted</b>. (Expected numbers are not printed, so the count is honest.) Then enter the numbers in GLO Studio → Stock → Stock count.</p>':''}<table><thead><tr><th>Item</th><th>Unit</th>${sheet?'':'<th class="r">In stock</th>'}${sheet?'<th>Counted</th><th>Note</th>':'<th class="r">Min</th><th class="r">Cost / unit</th><th class="r">Value</th>'}</tr></thead><tbody>${rows}</tbody></table>${sheet?'<p style="margin-top:14px">Counted by: ____________________ &nbsp; Date: ____________ &nbsp; Checked by: ____________________</p>':(tot?`<p><b>Total stock value: ${rs(tot)}</b></p>`:'')}`)},
