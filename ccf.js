@@ -694,6 +694,24 @@ function earnings(sid){
   for(const p of C.pay[sid]||[])if(p.type==='earn')E.push({date:p.date,pm:p.pm||(p.ts?G.mkey(p.ts):String(p.date).slice(0,7)),desc:p.desc,amt:num(p.amt),manual:p.id,job:p.job?C.jobs.find(j=>j.id===p.job):null,flags:p.flags||[]});
   return E.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 }
+/* Excel-style pay table (15 Dec): the owner edits anyone's lines; each crew member only their own. */
+const payCan=sid=>!!me()&&(me().role==='owner'||me().id===sid);
+const payOwner=()=>!!me()&&me().role==='owner';
+function payTable(sid,e,p,m){const ed=payCan(sid),own=payOwner(),cur=m===G.mkey(new Date());
+  const J=C.jobs.filter(j=>j.status!=='cancelled').sort((a,b)=>num(b.no)-num(a.no)).slice(0,120);
+  const jobSel=(id,v,dis)=>`<select class="xc" data-pc="job" data-id="${esc(id)}"${dis?' disabled':''}><option value="">—</option>${J.map(j=>`<option value="${esc(j.id)}"${j.id===v?' selected':''}>${esc(jobLabel(j))}</option>`).join('')}${v&&!J.find(j=>j.id===v)?`<option value="${esc(v)}" selected>${esc(v)}</option>`:''}</select>`;
+  const cell=(id,f,val,dis,type)=>`<input class="xc${f==='amt'?' r':''}" data-pc="${f}" data-id="${esc(id)}" value="${esc(val==null?'':val)}"${type?` type="${type}"`:''}${f==='amt'?' inputmode="decimal"':''}${dis?' disabled':''}>`;
+  const rows=e.map(x=>{if(!x.manual)return`<tr class="xauto"><td>${G.fmtD(x.date)}</td><td>${x.job?esc(jobLabel(x.job)):''}</td><td>${esc(x.desc)} <span class="pill">auto</span></td><td class="r">${rs(x.amt)}</td><td></td></tr>`;
+      const r=(C.pay[sid]||[]).find(y=>y.id===x.manual)||{};return`<tr><td>${cell(x.manual,'date',r.date,!ed,'date')}</td><td>${jobSel(x.manual,r.job,!ed)}</td><td>${cell(x.manual,'desc',r.desc,!ed)}${(x.flags||[]).map(f=>` <b style="color:var(--red)">⚠ ${esc(f)}</b>`).join('')}</td><td>${cell(x.manual,'amt',r.amt,!ed)}</td><td class="r">${ed?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.manual)}" aria-label="Delete line">🗑</button>`:''}</td></tr>`}).join('')
+    +p.map(x=>`<tr class="xpaid"><td>${cell(x.id,'date',x.date,!own,'date')}</td><td>Paid · ${esc(x.method||'')}</td><td>${cell(x.id,'desc',x.desc,!own)}</td><td>${cell(x.id,'amt',x.amt,!own)}</td><td class="r">${own?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.id)}" aria-label="Delete payment">🗑</button>`:''}</td></tr>`).join('');
+  return`<div class="xlwrap"><table class="xl"><thead><tr><th style="width:130px">Date</th><th style="width:28%">Job</th><th>Work</th><th class="r" style="width:110px">Amount (Rs.)</th><th style="width:40px"></th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="mut sm">No lines yet.</td></tr>'}</tbody></table></div>${ed&&cur?`<button class="btn sm" data-ca="payrow" data-id="${esc(sid)}">+ Add a line</button>`:''}`;
+}
+function payCell(t){const sid=ui.who,id=t.dataset.id,f=t.dataset.pc,L=C.pay[sid]||[],r=L.find(x=>x.id===id);if(!r)return;
+  if(r.type==='paid'?!payOwner():!payCan(sid)){G.toast('Only the owner or the person can change this');G.render();return}
+  let v=t.value.trim();if(f==='amt')v=num(v);if(f==='job')v=v||null;if(String(r[f]??'')===String(v??''))return;
+  const d={...r,[f]:v,editedBy:me().id,editedTs:G.nowISO()};delete d.id;put('pay/'+sid,id,d);
+  if(!payOwner())notifyOwner(`✏️ ${tname(sid)} changed a pay line: ${f==='amt'?rs(r.amt)+' → '+rs(v):f==='desc'?'"'+(r.desc||'')+'" → "'+v+'"':f+' changed'}${r.desc&&f!=='desc'?' · '+r.desc:''}`);
+}
 function vPay(){
   const people=restricted()?team().filter(t=>t.id===me().id):team().filter(t=>t.role!=='owner');
   if(!ui.who||!people.find(p=>p.id===ui.who))ui.who=(people[0]||{}).id;
@@ -704,7 +722,9 @@ function vPay(){
   return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">${restricted()?'My pay':'Commissions'}</h1><span class="sp"></span>${restricted()?'<button class="btn pri" data-ca="earn">+ Add my work</button>':''}${!restricted()?`<select id="pw" aria-label="Person">${people.map(p=>`<option value="${esc(p.id)}"${p.id===sid?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="btn" data-ca="earn">Add work / opening balance</button><button class="btn pri" data-ca="paid">Record payment</button>`:''}</div>
   <div class="tiles"><div class="tile"><span>Earned (all time)</span><b>${rs(earned)}</b></div><div class="tile"><span>Paid</span><b>${rs(paid)}</b></div><div class="tile hot"><span>Balance to pay</span><b>${rs(earned-paid)}</b></div></div>
   <p class="sm mut">Commission is added automatically when an event is marked done (crew pay) and when selection, editing or album design is ticked (album design pay counts once the album is <b>back from the printer and quality checked</b>). Other work: tap <b>Add my work</b>. <b>Work is paid by the month it is entered</b>: November work entered in December is paid with December's commission. ⚠ marks an amount different from the usual rate or a possible double entry.</p>
-  ${months.map(m=>{const e=E.filter(x=>pmOf(x)===m),p=P.filter(x=>String(x.date).startsWith(m));const ok=(set().payOk||{})[sid+'~'+m];return`<h3>${G.monL(m)} · to pay ${rs(G.sum(e,x=>x.amt))} ${ok?`<span class="pill p-ready">✅ Approved by owner ${G.fmtD(G.dkey(ok.ts))}</span>`:(me()&&me().role==='owner'?`<button class="btn sm pri" data-ca="payok" data-id="${esc(sid)}" data-v="${m}">Approve ${G.monL(m)}</button>`:'<span class="pill">⏳ Waiting owner approval</span>')}<span class="sm mut"> (paid on the 15th of the next month)</span>${p.length?' · paid '+rs(G.sum(p,x=>x.amt)):''}</h3><table class="stack"><tbody>${e.map(x=>`<tr><td class="nw">${G.fmtD(x.date)}</td><td>${x.job?esc(x.job.no)+' ':''}${esc(x.job?x.job.title||x.job.client||'':'')} · ${esc(x.desc)}${x.pm&&String(x.date).slice(0,7)!==x.pm?` <span class="pill">work ${esc(G.monL(String(x.date).slice(0,7)))}, entered late</span>`:''}${(x.flags||[]).map(f=>` <b style="color:var(--red)">⚠ ${esc(f)}</b>`).join('')}</td><td class="r">${rs(x.amt)}</td><td class="r">${x.manual&&!restricted()?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.manual)}">Remove</button>`:''}</td></tr>`).join('')}${p.map(x=>`<tr class="mut"><td class="nw">${G.fmtD(x.date)}</td><td>Paid · ${esc(x.method||'')} ${esc(x.desc||'')}</td><td class="r">− ${rs(x.amt)}</td><td class="r">${!restricted()?`<button class="lnk" data-ca="rmpay" data-v="${esc(x.id)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table>`}).join('')||'<div class="empty">Nothing yet.</div>'}`;
+  <p class="sm mut">📝 <b>Type straight into the table</b> like Excel — changes save when you leave the cell. ${payCan(sid)?'You can change or delete your own lines.':''} Grey lines come from the job steps automatically and change there.</p>
+  ${(()=>{const cm=G.mkey(new Date());return months.includes(cm)?'':`<h3>${G.monL(cm)} · to pay ${rs(0)}</h3>${payTable(sid,[],[],cm)}`})()}
+  ${months.map(m=>{const e=E.filter(x=>pmOf(x)===m),p=P.filter(x=>String(x.date).startsWith(m));const ok=(set().payOk||{})[sid+'~'+m];return`<h3>${G.monL(m)} · to pay ${rs(G.sum(e,x=>x.amt))} ${ok?`<span class="pill p-ready">✅ Approved by owner ${G.fmtD(G.dkey(ok.ts))}</span>`:(me()&&me().role==='owner'?`<button class="btn sm pri" data-ca="payok" data-id="${esc(sid)}" data-v="${m}">Approve ${G.monL(m)}</button>`:'<span class="pill">⏳ Waiting owner approval</span>')}<span class="sm mut"> (paid on the 15th of the next month)</span>${p.length?' · paid '+rs(G.sum(p,x=>x.amt)):''}</h3>${payTable(sid,e,p,m)}`}).join('')||'<div class="empty">Nothing yet.</div>'}`;
 }
 function payEntry(type){const sid=ui.who;if(type!=='earn')return payEntryOld(type);
   const r=set().rates,KIND=[['full','Event (full day)',r.full],['half','Event (half day)',r.half],['p30','30 photos pack',r.p30],['p100','100 photos pack',r.p100],['album','Album design (per sheet)',r.sheet],['mini','Mini album design (per sheet)',r.sheetMini],['editS','Photo editing · Silver',r.editSilver],['editG','Photo editing · Gold',r.editGold],['sel','Photo selection',r.selection],['out','Outside album (per sheet)',r.sheet],['other','Other (transport, extra hour…)',0]];
@@ -1197,7 +1217,8 @@ document.addEventListener('click',e=>{
     qlost:()=>{const q=C.quotes.find(x=>x.id===id);put('quotes',id,{...q,status:'lost'})},
     drive:()=>driveModal(id),
     earn:()=>payEntry('earn'),paid:()=>payEntry('paid'),
-    rmpay:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('pay/'+ui.who,v,null)},
+    rmpay:()=>{const sid=ui.who,r=(C.pay[sid]||[]).find(x=>x.id===v);if(!r)return;if(r.type==='paid'?!payOwner():!payCan(sid))return G.toast('Only the owner or the person can delete this');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to delete';return}put('pay/'+sid,v,null);if(!payOwner())notifyOwner(`🗑 ${tname(sid)} deleted a pay line: ${r.desc||''} · ${rs(r.amt)}`)},
+    payrow:()=>{const sid=ui.who;if(!payCan(sid))return;const id=G.uid();put('pay/'+sid,id,{type:'earn',date:today(),pm:G.mkey(new Date()),amt:0,kind:'other',job:null,desc:'',flags:[],by:me().id,ts:G.nowISO()});setTimeout(()=>{const n=document.querySelector(`[data-pc=desc][data-id="${id}"]`);if(n)n.focus()},80)},
     aus:()=>ausModal(v,id),
     rmaus:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('aus',id,null)},
     addpkg:()=>saveSet({packages:[...set().packages,{id:'p'+G.uid(),name:'New package',price:0,photo:true}]}),
@@ -1237,12 +1258,15 @@ document.addEventListener('click',e=>{
   if(A[a]){e.preventDefault();A[a]()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cmsg'){e.preventDefault();sendChat(ui.ch,e.target)}if(e.key==='Enter'&&e.target.id==='jmsg'){e.preventDefault();const b=$q('[data-ca=jsend]');if(b)b.click()}});
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pc)window._payFocus=t.dataset.id+'|'+t.dataset.pc});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t&&t.dataset&&t.dataset.pc&&t.tagName==='INPUT'){e.preventDefault();t.blur()}});
 document.addEventListener('input',e=>{const t=e.target;if(!G)return;
   if(t.id==='cq'){ui.q=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{G.render();const n=$q('#cq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},300)}
   if(t.id==='dq'){ui.dq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{G.render();const n=$q('#dq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},300)}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!G)return;
   if(t.id==='pw'){ui.who=t.value;G.render();return}
+  if(t.dataset&&t.dataset.pc){const k=t.dataset.id+'|'+t.dataset.pc;payCell(t);setTimeout(()=>{const nx=document.querySelector(`[data-pc][data-id="${(window._payFocus||'').split('|')[0]}"][data-pc="${(window._payFocus||'').split('|')[1]}"]`);if(nx&&window._payFocus!==k)nx.focus()},60);return}
   if(t.id==='cxm'){ui.month=t.value;G.render();return}
   if(t.id==='jfmore'){if(t.value){ui.jf=t.value;ui.q='';G.render()}return}
   if(t.id==='tdate'){ui.pdate=t.value;G.render();return}
