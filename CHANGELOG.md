@@ -89,3 +89,4 @@ One line per change, newest first: date · tool · what changed and why. Every t
 - 2026-12-05 · Chat: GD / CCF / Both switch – separate team channels and people lists for GLO Digital and Candid Cine Frame
 - 2026-12-05 · Chat: Clear chat (hide old messages, Show to view) and delete own message within 15 minutes
 - 2026-12-15 · Claude · CCF job workflow: ticked steps now have Edit / Add link (link, 'link checked', note); tick, who and when stay · Vasanth could not add or change the Video edited link after ticking
+- 2026-12-15 · Claude · CCF Promised deliveries: ✓ Done button on each row (opens the Delivered / Album done step), Edit once done, shows 'preview/final link sent' · Vasanth could not mark done from that card
