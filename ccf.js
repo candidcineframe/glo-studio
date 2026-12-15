@@ -538,29 +538,30 @@ function quoteHTML(q){
   const inc=String(q.incl??(p&&p.includes)??'').split('\n').filter(Boolean);
   return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(q.no)} – ${esc(q.client)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>
-  @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:10.5pt/1.55 Inter,Helvetica,Arial,sans-serif;color:#2a1a1c;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .serif{font-family:'Cormorant Garamond',Georgia,serif}.hero{background:#5A0F1A;color:#fbf6ee;border-radius:14px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
-  .hero img{width:170px}.hero .meta{text-align:right;font-size:9pt;color:#e9d9b8}.hero .meta b{display:block;font-size:11pt;letter-spacing:.18em;color:#C9A24A}
-  h2{font:600 15pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:18px 0 6px}.hi{font:500 20pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:16px 0 2px}
-  .card{background:#fbf6ee;border:1px solid #eadfca;border-radius:12px;padding:12px 16px}.ev{display:flex;gap:14px;align-items:center}.ev .d{background:#C9A24A;color:#fff;border-radius:10px;padding:6px 10px;text-align:center;font-weight:600;min-width:62px;line-height:1.2}
-  .ev .d small{display:block;font-weight:500;font-size:8pt}ul.t{list-style:none;margin:0;padding:0;columns:2;column-gap:22px}ul.t li{padding:3px 0 3px 20px;position:relative;break-inside:avoid}ul.t li:before{content:'✓';position:absolute;left:0;color:#C9A24A;font-weight:700}
-  table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px dashed #e3d6bd}td.r{text-align:right;white-space:nowrap}.tot td{border:0;font-size:13pt;font-weight:600;color:#5A0F1A;padding-top:10px}
+  html,body{break-inside:avoid}.card,.g2{break-inside:avoid}
+  @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:10pt/1.45 Inter,Helvetica,Arial,sans-serif;color:#2a1a1c;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .serif{font-family:'Cormorant Garamond',Georgia,serif}.hero{background:#5A0F1A;color:#fbf6ee;border-radius:14px;padding:10px 18px;display:flex;justify-content:space-between;align-items:center}
+  .hero img{width:120px}.hero .meta{text-align:right;font-size:9pt;color:#e9d9b8}.hero .meta b{display:block;font-size:11pt;letter-spacing:.18em;color:#C9A24A}
+  h2{font:600 14pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:10px 0 4px}.hi{font:500 18pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:10px 0 0}
+  .card{background:#fbf6ee;border:1px solid #eadfca;border-radius:12px;padding:8px 14px}.ev{display:flex;gap:14px;align-items:center}.ev .d{background:#C9A24A;color:#fff;border-radius:10px;padding:4px 8px;text-align:center;font-weight:600;min-width:62px;line-height:1.2}
+  .ev .d small{display:block;font-weight:500;font-size:8pt}ul.t{list-style:none;margin:0;padding:0;columns:2;column-gap:22px}ul.t li{padding:2px 0 2px 20px;position:relative;break-inside:avoid}ul.t li:before{content:'✓';position:absolute;left:0;color:#C9A24A;font-weight:700}
+  table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px dashed #e3d6bd}td.r{text-align:right;white-space:nowrap}.tot td{border:0;font-size:12.5pt;font-weight:600;color:#5A0F1A;padding-top:6px}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sm{font-size:8.8pt;color:#6b5a5c}.gold{color:#9a7a2c}a{color:#5A0F1A}
-  .foot{margin-top:18px;border-top:2px solid #C9A24A;padding-top:10px;display:flex;justify-content:space-between;font-size:8.8pt;color:#6b5a5c}</style></head><body>
+  .foot{margin-top:10px;border-top:2px solid #C9A24A;padding-top:10px;display:flex;justify-content:space-between;font-size:8.8pt;color:#6b5a5c}</style></head><body>
   <div class="hero"><img src="${base}assets/ccf-logo-white.png?r=2" alt="Candid Cine Frame"><div class="meta"><b>QUOTATION</b>${esc(q.no)} · ${G.fmtDY(G.dkey(q.ts))}<br>Valid for 14 days</div></div>
   <div class="hi">Hello ${esc(q.client)},</div>
   <p style="margin:0">Thank you for thinking of us for your special day. Here is what we have put together for you. If you would like to change anything, just message us and we will happily adjust it.</p>
-  ${(q.events||[]).length?`<h2>Your day</h2><div class="card">${q.events.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="ev" style="margin:4px 0">${d?`<div class="d">${d.getDate()}<small>${d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</small></div>`:''}<div><b>${esc(e.name||'')}</b>${e.time?' · '+esc(e.time):''}<br><span class="sm">${esc(e.venue||'')}</span>${e.incl?`<br><span class="sm">${esc(e.incl).replace(/\n/g,' · ')}</span>`:''}</div></div>`}).join('')}</div>`:''}
+  ${(q.events||[]).length?`<h2>Your day</h2><div class="card" style="display:flex;flex-wrap:wrap;gap:6px 22px">${q.events.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="ev" style="margin:2px 0">${d?`<div class="d">${d.getDate()}<small>${d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</small></div>`:''}<div><b>${esc(e.name||'')}</b>${e.time?' · '+esc(e.time):''}<br><span class="sm">${esc(e.venue||'')}</span>${e.incl?`<br><span class="sm">${esc(e.incl).replace(/\n/g,' · ')}</span>`:''}</div></div>`}).join('')}</div>`:''}
   <h2>What's included${p?` <span class="gold" style="font-size:11pt">· ${esc(p.name)}</span>`:''}</h2><div class="card"><ul class="t">${inc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <h2>Your investment</h2><div class="card"><table>
   <tr><td>${esc(p?p.name+' package':'Package')}</td><td class="r">${lk(q.price)}</td></tr>
   ${(q.items||[]).map(x=>`<tr><td>${esc(x.name)}${num(x.qty)>1?` <span class="sm">(${num(x.qty)} × ${num(x.rate).toLocaleString('en-LK')})</span>`:''}</td><td class="r">${lk(x.amt)}</td></tr>`).join('')}
   ${num(q.disc)?`<tr><td>Discount</td><td class="r">− ${lk(q.disc)}</td></tr>`:''}
   <tr class="tot"><td>Total</td><td class="r">${lk(q.total)}</td></tr></table></div>
-  <div class="g2" style="margin-top:12px"><div class="card"><b class="serif" style="font-size:13pt;color:#5A0F1A">How to book</b><br>Pay the advance of <b>${lk(adv)}</b> to secure your date.<br>Balance <b>${lk(num(q.total)-adv)}</b>, ${s.balanceDays} days before the event${fe?` (by ${G.fmtDY(addD(fe,-s.balanceDays))})`:''}.${s.invoiceBank?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e3d6bd"><b>Bank deposit</b><br>${esc(s.invoiceBank).split(' · ').join('<br>')}</div>`:''}</div>
+  <div class="g2" style="margin-top:10px"><div class="card"><b class="serif" style="font-size:13pt;color:#5A0F1A">How to book</b><br>Pay the advance of <b>${lk(adv)}</b> to secure your date.<br>Balance <b>${lk(num(q.total)-adv)}</b>, ${s.balanceDays} days before the event${fe?` (by ${G.fmtDY(addD(fe,-s.balanceDays))})`:''}.${s.invoiceBank?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e3d6bd"><b>Bank deposit</b><br>${esc(s.invoiceBank).split(' · ').join('<br>')}</div>`:''}</div>
   <div class="card"><b class="serif" style="font-size:13pt;color:#5A0F1A">See our work</b><br>Our latest films and photos:<br>📸 Instagram: <a href="${esc(ig.url)}">@${esc(sh(ig.url).replace(/^instagram\.com\//,''))}</a><br>🌐 Website: <a href="${esc(site)}">${esc(sh(site))}</a><br><span class="sm">Visit our showroom in Wellawatte to see albums and films on the big screen.</span></div></div>
-  <p class="sm" style="margin-top:12px">Extra album sheets beyond the package: ${lk(s.extraSheet)} per sheet (${lk(num(s.extraSheet)/2)} per page), paid on delivery.${q.notes?' '+esc(q.notes).replace(/\n/g,' '):''}<br>${esc(s.notes||'')}</p>
-  <p class="serif" style="font-size:13pt;color:#5A0F1A;margin:10px 0 0">We would love to be part of your story. ✨</p>
+  <p class="sm" style="margin:8px 0 0">Extra album sheets beyond the package: ${lk(s.extraSheet)} per sheet (${lk(num(s.extraSheet)/2)} per page), paid on delivery.${q.notes?' '+esc(q.notes).replace(/\n/g,' '):''}<br>${esc(s.notes||'')}</p>
+  <p class="serif" style="font-size:13pt;color:#5A0F1A;margin:6px 0 0">We would love to be part of your story. ✨</p>
   <div class="foot"><span>${esc(s.name)} · ${esc(s.legal)}<br>${esc(s.address)}</span><span style="text-align:right">${esc(s.phone)}${s.whatsapp?'<br>WhatsApp '+esc(s.whatsapp):''}</span></div>
   <script>window.onload=()=>setTimeout(()=>window.print(),600)<\/script></body></html>`;
 }
