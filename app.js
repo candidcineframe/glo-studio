@@ -1373,7 +1373,7 @@ function mBills(){
 const SUPBK={'Samanala':'SF|Samanala','Yadhu':'Yadhu|Yathu|YF','R. T. Trading':'R\\.? ?T\\b|Y3\\d{3}','Fancy Museum':'FM|Fancy','Thillai':'Thillai','Lakdam':'Lakdam','Digimax':'Digimax','Digital Imaging':'Digital Imaging|DIP'};
 function supWords(sp){if(sp.bk)return sp.bk;const k=Object.keys(SUPBK).find(k=>String(sp.name||'').toLowerCase().startsWith(k.toLowerCase()));return k?SUPBK[k]:String(sp.name||'').split(/\s+/)[0].replace(/[^\w]/g,'')}
 function supBank(sp){let re=null;try{const w=supWords(sp);re=w&&w.length>2?new RegExp('\\b('+w+')','i'):null}catch(e){}const mine=new Set(S.expenses.filter(e=>e.sup===sp.id).map(e=>e.id));
-  return S.bank.filter(b=>b.dir==='out'&&((b.exps||[]).some(id=>mine.has(id))||S.expenses.some(e=>e.bankLine===b.id&&mine.has(e.id))||(re&&re.test(b.desc))))}
+  return S.bank.filter(b=>b.dir==='out'&&((b.exps||[]).some(id=>mine.has(id))||S.expenses.some(e=>e.bankLine===b.id&&mine.has(e.id))||(re&&re.test(b.desc+' '+(b.note||'')))||b.sup===sp.id))}
 function supStats(sp){const E=S.expenses.filter(e=>e.sup===sp.id),B=supBank(sp),P=S.payments.filter(p=>p.sup===sp.id);
   return{E,B,P,billed:sum(E,e=>num(e.amt)),unpaid:sum(E.filter(e=>e.status==='unpaid'),e=>num(e.amt)),bank:sum(B,b=>num(b.amt))}}
 function mSups(){const q=(ui.supq||'').toLowerCase();const R=(S.cfg.suppliers||[]).map(sp=>({sp,...supStats(sp)})).filter(r=>(r.E.length||r.B.length)&&(!q||r.sp.name.toLowerCase().includes(q))).sort((a,b)=>b.unpaid-a.unpaid||b.bank-a.bank);
