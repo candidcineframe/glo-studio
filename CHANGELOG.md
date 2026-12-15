@@ -97,3 +97,4 @@ One line per change, newest first: date · tool · what changed and why. Every t
 - 2026-12-15 · Claude · Suppliers: bank lines also match on the line's note (so 'Epson Printer 03' shows under Lakdam) · printer payment was missing from Lakdam's page
 - 2026-12-15 · Claude · Supplier page: one row per bill (same bill no. merged) with Amount, Paid, Balance and the bank date it was paid; unlinked bank payments shown separately · Vasanth saw bills and payments as two separate entries
 - 2026-12-15 · Claude · Card settlements: 'Match from bank statement' links day-close card totals to the EDC credits (1–4 days paid together, ~3% fee), ✓ links to the bank line · card settlements were not marked from the statements
+- 2026-12-15 · Claude · Money → Utility bills: electricity, water, phone month by month — bills (with unpaid/due) and bank payments found by account number, each tappable · Vasanth asked where the utility bill section is
