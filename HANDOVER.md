@@ -123,3 +123,4 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
 - CCF pay (commission) page is an Excel-style table (payTable/payCell in ccf.js): owner edits all rows, Harishanth/Prakash only their own; auto rows grey; paid rows owner-only.
 - Ticked workflow steps have Edit / Add link (stepEdit in ccf.js): change link, tick "link checked" (st.linkOk), add a note; original by/ts kept, editedBy/editedTs added.
 - Bank lines: co/gd/bank/h9212<ref>[-n] (src 'stmt', status 'stmt', seq = chronological order, exps = linked bill ids). Bills carry bankLine/bankDate. bankLinkModal links more. Parsed from statement PDFs in the browser with pdf.js (lines: date/ref/inst/amount/balance row + particulars row; direction from balance change).
+- Money → Suppliers (mSups/supModal in app.js): bank lines found via bill links + supplier.bk words (defaults in SUPBK); supplier.owes = supplier's stated balance.
