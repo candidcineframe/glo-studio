@@ -69,6 +69,19 @@ async function decide(id,ok){if(!isOwner())return;const q=reqs().find(x=>x.id===
   if(ok){const done=await save(q.day.slice(0,7),q.sid,q.day,q.on,q.note);if(!done)return}
   put('leavereq',id,{...q,status:ok?'approved':'rejected',by2:me().id,ts2:nowISO()});toast(ok?'Approved — roster updated':'Request turned down')}
 
+/* ---------- holidays (owner, 15 Dec 2026) ----------
+   Doc co/gd/holidays/YYYY-MM = {days:{"YYYY-MM-DD":"Poya"}}. A holiday is for all GLO staff, but the studio stays open:
+   staff take turns, and each turn off is a leave request to the owner as usual (same-section rule still applies). */
+/* Sri Lanka's gazetted list (Poya, public, bank, mercantile) is loaded per year from data/holidays-lk.json into these docs
+   (types:{date:['poya','public','bank','mercantile']}). Load next year's list once the gazette is out (usually mid-year). */
+const hdoc=day=>(S.holidays||[]).find(x=>x.id===day.slice(0,7));
+const holidayOf=day=>{const h=hdoc(day);return(h&&h.days&&h.days[day])||''};
+const holidayTypes=day=>{const h=hdoc(day);const t=(h&&h.types&&h.types[day])||[];return t.filter(x=>x!=='bank').map(x=>x==='poya'?'Poya':x).join(', ')};
+function setHoliday(day){if(!isOwner())return;const m=day.slice(0,7),h=(S.holidays||[]).find(x=>x.id===m)||{days:{}};const cur=(h.days||{})[day]||'';
+  const nm=prompt('Holiday name for '+day+' (e.g. Poya, Christmas). Leave empty to clear it:',cur);if(nm===null)return;
+  const days={...(h.days||{})};if(nm.trim())days[day]=nm.trim();else delete days[day];const types={...(h.types||{})};if(!nm.trim())delete types[day];put('holidays',m,{...h,id:undefined,days,types});if(window.LOGW)LOGW.add('roster: holiday',day+' · '+(nm.trim()||'cleared'))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-roh]');if(!b)return;e.preventDefault();e.stopPropagation();setHoliday(b.dataset.roh)},true);
+
 /* ---------- views ---------- */
 function list(title){if(!isMgr())return'';const P=reqs().filter(q=>q.status==='pending').sort((a,b)=>a.day.localeCompare(b.day));
   const D=reqs().filter(q=>q.status!=='pending'&&q.ts2&&Date.now()-Date.parse(q.ts2)<7*864e5).sort((a,b)=>b.ts2.localeCompare(a.ts2));if(!P.length&&!D.length)return'';
@@ -79,5 +92,5 @@ function list(title){if(!isMgr())return'';const P=reqs().filter(q=>q.status==='p
 const dashCard=()=>isOwner()?list('Leave requests'):'';
 const rosterCard=()=>list('Leave requests');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ro]');if(!b)return;e.preventDefault();e.stopPropagation();decide(b.dataset.id,b.dataset.ro==='ok')},true);
-return{cell,flag,addDays,save,locked,clashWith,clashDays,pendingFor,dashCard,rosterCard,flush,reload};
+return{holidayOf,holidayTypes,setHoliday,cell,flag,addDays,save,locked,clashWith,clashDays,pendingFor,dashCard,rosterCard,flush,reload};
 })();

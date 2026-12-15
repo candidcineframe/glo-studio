@@ -1,0 +1,488 @@
+{
+ "note": "Sri Lanka holidays loaded into GLO Studio (co/gd/holidays/YYYY-MM). Reload each year from the new gazette.",
+ "months": {
+  "2026-01": {
+   "days": {
+    "2026-01-03": "Duruthu Full Moon Poya",
+    "2026-01-15": "Tamil Thai Pongal Day"
+   },
+   "types": {
+    "2026-01-03": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2026-01-15": [
+     "public",
+     "bank",
+     "mercantile"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-02": {
+   "days": {
+    "2026-02-01": "Navam Full Moon Poya",
+    "2026-02-04": "Independence Day",
+    "2026-02-15": "Maha Sivarathri Day"
+   },
+   "types": {
+    "2026-02-01": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2026-02-04": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2026-02-15": [
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-03": {
+   "days": {
+    "2026-03-02": "Medin Full Moon Poya",
+    "2026-03-21": "Id-ul-Fitr (Ramazan)"
+   },
+   "types": {
+    "2026-03-02": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2026-03-21": [
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-04": {
+   "days": {
+    "2026-04-01": "Bak Full Moon Poya",
+    "2026-04-03": "Good Friday",
+    "2026-04-13": "Day before Sinhala & Tamil New Year",
+    "2026-04-14": "Sinhala & Tamil New Year Day"
+   },
+   "types": {
+    "2026-04-01": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2026-04-03": [
+     "public",
+     "bank"
+    ],
+    "2026-04-13": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2026-04-14": [
+     "public",
+     "bank",
+     "mercantile"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-05": {
+   "days": {
+    "2026-05-01": "Vesak Full Moon Poya + May Day",
+    "2026-05-02": "Day after Vesak Poya",
+    "2026-05-28": "Id-ul-Alha (Hadji)",
+    "2026-05-30": "Adhi Poson Full Moon Poya"
+   },
+   "types": {
+    "2026-05-01": [
+     "poya",
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2026-05-02": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2026-05-28": [
+     "public",
+     "bank"
+    ],
+    "2026-05-30": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-06": {
+   "days": {
+    "2026-06-29": "Poson Full Moon Poya"
+   },
+   "types": {
+    "2026-06-29": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-07": {
+   "days": {
+    "2026-07-29": "Esala Full Moon Poya"
+   },
+   "types": {
+    "2026-07-29": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-08": {
+   "days": {
+    "2026-08-26": "Milad-un-Nabi",
+    "2026-08-27": "Nikini Full Moon Poya"
+   },
+   "types": {
+    "2026-08-26": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2026-08-27": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-09": {
+   "days": {
+    "2026-09-26": "Binara Full Moon Poya"
+   },
+   "types": {
+    "2026-09-26": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-10": {
+   "days": {
+    "2026-10-25": "Vap Full Moon Poya"
+   },
+   "types": {
+    "2026-10-25": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-11": {
+   "days": {
+    "2026-11-08": "Deepavali",
+    "2026-11-24": "Il Full Moon Poya"
+   },
+   "types": {
+    "2026-11-08": [
+     "public",
+     "bank"
+    ],
+    "2026-11-24": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2026-12": {
+   "days": {
+    "2026-12-23": "Unduvap Full Moon Poya",
+    "2026-12-25": "Christmas Day"
+   },
+   "types": {
+    "2026-12-23": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2026-12-25": [
+     "public",
+     "bank",
+     "mercantile"
+    ]
+   },
+   "src": "Gazette Extraordinary 2438/22 (documents.gov.lk); mercantile list per Commissioner General of Labour (newswire.lk, 10 Apr 2026)",
+   "auto": true
+  },
+  "2027-01": {
+   "days": {
+    "2027-01-15": "Tamil Thai Pongal Day",
+    "2027-01-22": "Duruthu Full Moon Poya"
+   },
+   "types": {
+    "2027-01-15": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-01-22": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-02": {
+   "days": {
+    "2027-02-04": "Independence Day",
+    "2027-02-20": "Navam Full Moon Poya"
+   },
+   "types": {
+    "2027-02-04": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-02-20": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-03": {
+   "days": {
+    "2027-03-06": "Maha Sivarathri Day",
+    "2027-03-10": "Id-ul-Fitr (Ramazan)",
+    "2027-03-22": "Medin Full Moon Poya",
+    "2027-03-26": "Good Friday"
+   },
+   "types": {
+    "2027-03-06": [
+     "public",
+     "bank"
+    ],
+    "2027-03-10": [
+     "public",
+     "bank"
+    ],
+    "2027-03-22": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2027-03-26": [
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-04": {
+   "days": {
+    "2027-04-13": "Day before Sinhala & Tamil New Year",
+    "2027-04-14": "Sinhala & Tamil New Year Day",
+    "2027-04-20": "Bak Full Moon Poya"
+   },
+   "types": {
+    "2027-04-13": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-04-14": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-04-20": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-05": {
+   "days": {
+    "2027-05-01": "May Day",
+    "2027-05-17": "Id-ul-Alha (Hadji)",
+    "2027-05-19": "Vesak Full Moon Poya",
+    "2027-05-20": "Day after Vesak Poya"
+   },
+   "types": {
+    "2027-05-01": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-05-17": [
+     "public",
+     "bank"
+    ],
+    "2027-05-19": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2027-05-20": [
+     "public",
+     "bank",
+     "mercantile"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-06": {
+   "days": {
+    "2027-06-18": "Poson Full Moon Poya"
+   },
+   "types": {
+    "2027-06-18": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-07": {
+   "days": {
+    "2027-07-18": "Esala Full Moon Poya"
+   },
+   "types": {
+    "2027-07-18": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-08": {
+   "days": {
+    "2027-08-15": "Milad-un-Nabi",
+    "2027-08-16": "Nikini Full Moon Poya"
+   },
+   "types": {
+    "2027-08-15": [
+     "public",
+     "bank",
+     "mercantile"
+    ],
+    "2027-08-16": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-09": {
+   "days": {
+    "2027-09-15": "Binara Full Moon Poya"
+   },
+   "types": {
+    "2027-09-15": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-10": {
+   "days": {
+    "2027-10-15": "Vap Full Moon Poya",
+    "2027-10-28": "Deepavali"
+   },
+   "types": {
+    "2027-10-15": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2027-10-28": [
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-11": {
+   "days": {
+    "2027-11-13": "Il Full Moon Poya"
+   },
+   "types": {
+    "2027-11-13": [
+     "poya",
+     "public",
+     "bank"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  },
+  "2027-12": {
+   "days": {
+    "2027-12-13": "Unduvap Full Moon Poya",
+    "2027-12-25": "Christmas Day"
+   },
+   "types": {
+    "2027-12-13": [
+     "poya",
+     "public",
+     "bank"
+    ],
+    "2027-12-25": [
+     "public",
+     "bank",
+     "mercantile"
+    ]
+   },
+   "src": "Gazette Extraordinary 2493/05 as listed by OrbitRemit and officeholidays.com (same dates); mercantile marks to confirm with the Labour Department",
+   "auto": true
+  }
+ }
+}
