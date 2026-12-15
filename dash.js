@@ -54,7 +54,14 @@ function act(b){const a=b.dataset.dw,co=b.dataset.co,id=b.dataset.id;let L=cur(c
   if(a==='edit'){ui.edit[co]=!ui.edit[co];X().render();return}
   if(a==='add'){addModal(co);return}
   if(a==='go'){X().goTab(b.dataset.v,b.dataset.g||undefined);return}
-  if(a==='seen'){seen(co,b.dataset.v);return}
+  if(a==='seen'){const sec=b.dataset.v||'';const ks=(((ui.err[co]||{}).rows)||[]).filter(r=>!clrOf(co,r.k)&&(!sec||r.action===sec)).map(r=>r.k);if(ks.length)setClr(co,ks,true);X().toast(ks.length?'Cleared ✓ '+ks.length+' · undo any of them under Cleared':'Nothing to clear');return}
+  if(a==='nall'){needsModal(co,b.dataset.v||'');return}
+  if(a==='nitem'){itemModal(co,id);return}
+  if(a==='nclr'){setClr(co,[id],true);if(ui.nitem===id)itemModal(co,id);return}
+  if(a==='nunclr'){setClr(co,[id],false);if(ui.nitem===id&&!document.getElementById('nlist'))itemModal(co,id);return}
+  if(a==='ncopy'){copyFor(co,id);return}
+  if(a==='nmsg'){msgAbout(co,id);return}
+  if(a==='nccf'){X().closeModal();const t=document.querySelector('.cosw [data-a="co"][data-v="ccf"]');if(t)t.click();else X().toast('Switch to Candid Cine Frame from the top bar');return}
   if(a==='qdone'){qDone(co,id);return}
   if(a==='note'){noteSave(co,id);return}
   if(!L)return;const i=L.findIndex(x=>x.id===id);
@@ -86,9 +93,21 @@ document.addEventListener('pointercancel',()=>{const d=ui.drag;if(!d)return;ui.d
 const BLOCK=/^(only |not allowed|you can.?t|you cannot|ask the owner|ask anusha|this device is blocked|no permission|over \d+% — owner)|owner only|needs? (the )?owner|not saved online/i;
 function onToast(m){try{const me=X()&&X().me();if(!me||me.role==='owner'||!m||!BLOCK.test(String(m)))return;if(window.LOGW)LOGW.add('blocked',String(m).slice(0,300),me.co==='ccf'||document.querySelector('header.ccfh')?'ccf':'gd')}catch(e){}}
 function block(text,co){try{if(window.LOGW)LOGW.add('blocked',String(text).slice(0,300),co)}catch(e){}}
-const seenKey=co=>'gloDashSeen-'+co;
-function seenTs(co){return localStorage.getItem(seenKey(co))||''}
-function seen(co,ts){localStorage.setItem(seenKey(co),ts||new Date().toISOString());X().render()}
+/* Cleared marks (15 Dec 2026, owner request): each block or error is cleared on its own and the mark is kept on the server,
+   co/<co>/needsclr/<key> {k,ts,by,status:'clear'|'open'}, so every device agrees and a clear can be undone.
+   The old one-device mark (localStorage gloDashSeen-<co>) is no longer used: items it hid show again. */
+const hkey=r=>{const t=[r.ts,r.who,r.action,r.detail].join('|');let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return 'n'+h.toString(36)+String(r.ts||'').replace(/\D/g,'').slice(2,14)};
+const Cs={},Csub={};
+function cSub(co){if(Csub[co])return;const St=X().Store;if(!St||St.mode==='none')return;Csub[co]=1;St.subscribe('co/'+co+'/needsclr',null,L=>{Cs[co]=L;X().schedule()})}
+function clrOf(co,k){cSub(co);return(Cs[co]||[]).find(x=>x.id===k&&x.status!=='open')}
+function setClr(co,keys,on){const me=X().me()||{};Cs[co]=Cs[co]||[];for(const k of keys){const d={k,ts:X().nowISO(),by:me.id||'',status:on?'clear':'open'};Cs[co]=Cs[co].filter(x=>x.id!==k);Cs[co].push({...d,id:k});X().writeRaw('co/'+co+'/needsclr/'+k,d)}X().render();if(document.getElementById('nlist'))needsModal(co,ui.nsec||'');}
+const rowByKey=(co,k)=>(((ui.err[co]||{}).rows)||[]).find(r=>r.k===k);
+/* plain words for what an entry means */
+function meaning(r){const d=String(r.detail||'');
+  if(/promiseCard/.test(d))return'The Candid Cine Frame screen crashed when it opened, because of a mistake in the app. Fixed on 15 Dec at 10:12 AM (Colombo time). If this shows again after that, tell Claude.';
+  if(/failed to fetch|not saved online|networkerror|load failed/i.test(d))return'The internet dropped for a moment on this device, so that save did not reach the server straight away. The app keeps the change on the device and uploads it by itself when the internet is back.';
+  if(r.action==='blocked')return'The app said no to this person. Ask them what they were trying to do, in case they need your OK or a setting changed.';
+  return'Something went wrong on this screen. If it keeps coming, copy it for Claude to fix.'}
 /* Blocks and errors from activity_log, last 3 days, read once for both companies.
    studio-tools logs every error with co 'gd', so a row counts for CCF when co is 'ccf' or the error came from ccf.js. */
 const isCcf=r=>r.co==='ccf'||/ccf\.js/.test(String(r.detail||''));
@@ -97,7 +116,7 @@ async function loadErr(){const St=X().Store;if(!St||St.mode!=='supabase'||!St.se
   try{try{if(window.LOGW&&LOGW.flush)await LOGW.flush()}catch(e){}
   const since=new Date(Date.now()-3*864e5).toISOString();
   const {data,error}=await St.sb.from('activity_log').select('ts,co,who,device,action,detail').in('action',['error','blocked']).gte('ts',since).order('ts',{ascending:false}).limit(150);
-  if(error){ui.err.gd=ui.err.ccf={fail:error.message}}else{const R=data||[];ui.err.ccf={rows:R.filter(isCcf)};ui.err.gd={rows:R.filter(r=>!isCcf(r))}}}
+  if(error){ui.err.gd=ui.err.ccf={fail:error.message}}else{const sk=new Set(),R=(data||[]).map(r=>({...r,k:hkey(r)})).filter(r=>!sk.has(r.k)&&sk.add(r.k));/* the same moment logged twice shows once */ui.err.ccf={rows:R.filter(isCcf)};ui.err.gd={rows:R.filter(r=>!isCcf(r))}}}
   catch(e){ui.err.gd=ui.err.ccf={fail:String(e&&e.message||e)}}
   errBusy=false;X().schedule()}
 const Qs={},Qsub={};
@@ -111,22 +130,59 @@ function ownerAsk(co,o){const id=o.id||X().uid();const me=X().me()||{};const d={
   qWrite(co,id,d);return id}
 function source(co,fn){(SRC[co]=SRC[co]||[]).push(fn)}
 const rowBtn=(label,attrs,cls)=>`<button class="btn sm ${cls||''}" ${attrs}>${label}</button>`;
+const who=r=>esc(r.who||'—')+(r.device?' · '+esc(r.device):'');
+const staffOf=r=>{const L=(X().gloStaff&&X().gloStaff())||[];const n=String(r.who||'').trim().toLowerCase();return L.find(x=>String(x.name||'').trim().toLowerCase()===n||x.id===n)||null};
+/* one entry as a tappable row: tap opens the full detail; Clear ✓ clears just this one */
+function nRow(co,r){const c=clrOf(co,r.k);return`<div class="nrow${c?' ncl':''}"><button class="nrt" data-dw="nitem" data-co="${co}" data-id="${esc(r.k)}"><b>${who(r)}</b> <span class="mut">· ${X().fmtDT(r.ts)}</span><br><span class="sm">${esc(String(r.detail||'').slice(0,140))}</span></button>${c?`<span class="sm" style="color:var(--grn)">✓ Cleared</span>`:rowBtn('Clear ✓',`data-dw="nclr" data-co="${co}" data-id="${esc(r.k)}"`,'ok')}</div>`}
+/* everything in full: tap a count, a section title or "N waiting" */
+function needsModal(co,sec){ui.nsec=sec||'';ui.nitem=null;const rows=((ui.err[co]||{}).rows)||[];
+  const L=rows.filter(r=>sec==='done'?!!clrOf(co,r.k):(!clrOf(co,r.k)&&(!sec||r.action===sec)));
+  const t=sec==='blocked'?'🚫 Staff were stopped':sec==='error'?'⚠️ App errors':sec==='done'?'✅ Cleared':'🔔 Blocks and errors waiting';
+  X().modal(`<h3>${t} (${L.length})</h3><p class="sm mut">Last 3 days. Tap any one to see it in full. Clear them one by one, or all at once.</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['','All waiting'],['blocked','Staff stopped'],['error','App errors'],['done','Cleared']].map(([v,l])=>`<button class="btn sm${(sec||'')===v?' pri':''}" data-dw="nall" data-co="${co}" data-v="${v}">${l}</button>`).join('')}</div>
+  <div id="nlist">${L.length?L.map(r=>sec==='done'?`<div class="nrow ncl"><button class="nrt" data-dw="nitem" data-co="${co}" data-id="${esc(r.k)}"><b>${who(r)}</b> <span class="mut">· ${X().fmtDT(r.ts)}</span><br><span class="sm">${esc(String(r.detail||'').slice(0,140))}</span></button>${rowBtn('Undo',`data-dw="nunclr" data-co="${co}" data-id="${esc(r.k)}"`)}</div>`:nRow(co,r)).join(''):`<p style="color:var(--grn)"><b>✓ Nothing here.</b></p>`}</div>
+  <div class="row end" style="margin-top:10px">${sec!=='done'&&L.length?rowBtn('Mark all clear ✓',`data-dw="seen" data-co="${co}" data-v="${esc(sec||'')}"`,'ok'):''}<button class="btn" data-a="close">Close</button></div>`)}
+/* one entry in full: who, when, device, the whole text, what it means, what they did around then, and what you can do */
+async function itemModal(co,k){const r=rowByKey(co,k);if(!r)return X().toast('That item is no longer in the last 3 days');ui.nsec=null;
+  const c=clrOf(co,r.k),st=staffOf(r),isOwn=st&&(st.role==='owner'||st.id==='owner'),bill=(String(r.detail||'').match(/GD-\d{3,}/)||[])[0];
+  const draw=(near)=>{const nb=bill||((near||[]).map(x=>(String(x.detail||'').match(/GD-\d{3,}/)||[])[0]).find(Boolean));const o=nb&&(X().S.orders||[]).find(x=>x.no===nb);
+    const ok=(near||[]).find(x=>x.ts>r.ts&&!['error','blocked'].includes(x.action));
+    X().modal(`<h3>${r.action==='blocked'?'🚫 Staff stopped':'⚠️ App error'}</h3>
+    <div class="tiles" style="margin:0 0 8px"><div class="tile"><span>Who</span><b>${esc(r.who||'—')}</b></div><div class="tile"><span>When</span><b>${esc(X().fmtDT(r.ts))}</b></div><div class="tile"><span>Device</span><b>${esc(r.device||'—')}</b></div></div>
+    <div class="dwn" style="display:block"><b>What the app showed</b><pre style="white-space:pre-wrap;margin:4px 0 0;font:inherit">${esc(r.detail||'(no text)')}</pre></div>
+    <div class="dwn" style="display:block"><b>What it means</b><div>${esc(meaning(r))}${ok?` Their next step, ${esc(ok.action)}${ok.detail?' '+esc(String(ok.detail).slice(0,60)):''} at ${esc(X().fmtDT(ok.ts))}, saved fine.`:''}</div></div>
+    <div class="dwn" style="display:block"><b>What ${esc(r.who||'they')} did around then</b>${near==null?'<div class="sm mut">Loading…</div>':near.length?near.map(x=>`<div class="sm" style="margin-top:3px${x.ts===r.ts&&x.action===r.action?';font-weight:700':''}">${esc(X().fmtDT(x.ts))} · ${esc(x.action)}${x.detail?' · '+esc(String(x.detail).slice(0,90)):''}</div>`).join(''):'<div class="sm mut">Nothing else saved 10 minutes either side.</div>'}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">
+      ${st&&!isOwn?rowBtn('💬 Message '+esc(st.name),`data-dw="nmsg" data-co="${co}" data-id="${esc(r.k)}"`,'pri'):''}
+      ${o?rowBtn('🧾 Open bill '+esc(nb),`data-a="order" data-id="${esc(o.id)}"`):''}
+      ${/ccf\.js|promiseCard/.test(String(r.detail||''))?rowBtn('🎬 Open Candid Cine Frame',`data-dw="nccf" data-co="${co}"`):''}
+      ${rowBtn('📋 Copy for Claude',`data-dw="ncopy" data-co="${co}" data-id="${esc(r.k)}"`)}
+      <span class="sp"></span>${c?`<span style="color:var(--grn)"><b>✓ Cleared</b> ${esc(X().fmtDT(c.ts))}</span> ${rowBtn('Undo',`data-dw="nunclr" data-co="${co}" data-id="${esc(r.k)}"`)}`:rowBtn('Clear ✓',`data-dw="nclr" data-co="${co}" data-id="${esc(r.k)}"`,'ok')}
+    </div><div class="row end" style="margin-top:8px"><button class="btn sm" data-dw="nall" data-co="${co}" data-v="${esc(r.action)}">‹ Back to the list</button><button class="btn" data-a="close">Close</button></div>`)};
+  draw(null);ui.nitem=k;
+  try{const St=X().Store;if(St&&St.sb){const a=new Date(Date.parse(r.ts)-6e5).toISOString(),b=new Date(Date.parse(r.ts)+6e5).toISOString();
+    const {data}=await St.sb.from('activity_log').select('ts,action,detail').eq('who',r.who||'').gte('ts',a).lte('ts',b).order('ts').limit(40);if(ui.nitem===k)draw(data||[])}else draw([])}catch(e){if(ui.nitem===k)draw([])}}
+function copyFor(co,k){const r=rowByKey(co,k);if(!r)return;const t=`GLO Studio ${r.action==='blocked'?'staff stopped':'app error'}\nWho: ${r.who||'—'} (${r.device||'—'})\nWhen: ${X().fmtDT(r.ts)} (${r.ts})\nText: ${r.detail||''}`;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>X().toast('Copied ✓ Paste it to Claude')).catch(()=>{X().modal(`<h3>Copy this for Claude</h3><textarea style="min-height:140px" readonly>${esc(t)}</textarea><div class="row end"><button class="btn" data-a="close">Close</button></div>`)})}
+/* open the staff member's GLO Studio chat with the matter written in the box, ready for you to edit and send */
+function msgAbout(co,k){const r=rowByKey(co,k),st=r&&staffOf(r);if(!st)return;const cid=st.id;const t=`Hi ${st.name}, about the app message at ${X().fmtDT(r.ts)}: "${String(r.detail||'').slice(0,160)}". What were you doing then, and is it sorted now?`;
+  X().closeModal();if(window.CCF&&CCF.ui)CCF.ui.ch='dm~'+[cid,'vasanth'].sort().join('~');X().goTab('chat');
+  let n=0;const fill=()=>{const b=document.getElementById('cmsg');if(b){b.value=t;b.focus();X().toast('Your message is in the box. Edit it and press Send.')}else if(n++<20)setTimeout(fill,150)};setTimeout(fill,120)}
 /* items: [{icon,title,detail,btn}] from the company's own checks (approvals etc.) */
 function needsHtml(co,items){
   const err=ui.err[co];loadErr();
-  const s=seenTs(co),rows=(err&&err.rows)||[],nw=rows.filter(r=>r.ts>s),blk=nw.filter(r=>r.action==='blocked'),er=nw.filter(r=>r.action==='error');
+  const rows=(err&&err.rows)||[],nw=rows.filter(r=>!clrOf(co,r.k)),blk=nw.filter(r=>r.action==='blocked'),er=nw.filter(r=>r.action==='error'),done=rows.filter(r=>{const c=clrOf(co,r.k);return c&&Date.now()-Date.parse(c.ts)<2*864e5});
   const Q=qList(co).filter(x=>x.status!=='done').sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
   const Qd=qList(co).filter(x=>x.status==='done'&&x.doneTs&&Date.now()-Date.parse(x.doneTs)<2*864e5);
   let ext=[];for(const f of SRC[co]||[]){try{ext=ext.concat(f()||[])}catch(e){}}
   const all=[...(items||[]),...ext];
   const n=all.length+Q.length+blk.length+er.length;
-  const who=r=>esc(r.who||'—')+(r.device?' · '+esc(r.device):'');const t=r=>X().fmtDT(r.ts);
-  const grp=L=>{const m=new Map();for(const r of L){const k=r.who+'|'+r.detail;if(!m.has(k))m.set(k,{r,n:0});m.get(k).n++}return[...m.values()]};
-  return`<div class="row" style="margin-bottom:6px"><b style="font-size:22px;color:${n?'var(--amb)':'var(--grn)'}">${n?n+' waiting':'✓ All clear'}</b><span class="sp"></span>${nw.length?rowBtn('Mark blocks & errors seen ✓',`data-dw="seen" data-co="${co}" data-v="${esc(rows[0].ts)}"`,'ok'):''}</div>
+  return`<div class="row" style="margin-bottom:6px"><button class="nhd" data-dw="nall" data-co="${co}" title="Show everything in full"><b style="font-size:22px;color:${n?'var(--amb)':'var(--grn)'}">${n?n+' waiting':'✓ All clear'}</b></button><span class="sp"></span>${nw.length?rowBtn('Mark all clear ✓',`data-dw="seen" data-co="${co}"`,'ok'):''}</div>
   ${all.map(x=>`<div class="dwn"><span>${x.icon||'🔔'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}</span>${x.btn||''}</div>`).join('')}
   ${Q.map(x=>`<div class="dwn"><span>${x.kind==='leave'?'🗓':x.kind==='error'?'⚠️':'📝'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}<br><span class="sm mut">${x.byName||x.by?esc(x.byName||x.by)+' · ':''}${X().fmtDT(x.ts)}</span></span>${x.tab?rowBtn('Open',co==='ccf'?`data-ca="tab" data-v="${esc(x.tab)}"`:`data-dw="go" data-co="${co}" data-v="${esc(x.tab)}" data-g="${esc(x.sub||'')}"`):''}${rowBtn('Done ✓',`data-dw="qdone" data-co="${co}" data-id="${esc(x.id)}"`,'ok')}</div>`).join('')}
-  ${blk.length?`<div class="dwn" style="display:block"><b>🚫 Staff were stopped (${blk.length})</b><div class="sm mut">The app said no to them. Check if they need your help or a setting changed.</div>${grp(blk).slice(0,8).map(({r,n})=>`<div class="sm" style="margin-top:4px">• <b>${who(r)}</b>: ${esc(r.detail||'')} ${n>1?`<span class="mut">×${n}</span>`:''} <span class="mut">· ${t(r)}</span></div>`).join('')}</div>`:''}
-  ${er.length?`<div class="dwn" style="display:block"><b>⚠️ App errors (${er.length})</b><div class="sm mut">Something went wrong on these screens. Send them to Claude to fix if they keep coming.</div>${grp(er).slice(0,6).map(({r,n})=>`<div class="sm" style="margin-top:4px">• <b>${who(r)}</b>: <span class="mut">${esc(String(r.detail||'').slice(0,160))}</span> ${n>1?`×${n}`:''} <span class="mut">· ${t(r)}</span></div>`).join('')}</div>`:''}
+  ${blk.length?`<div class="dwn" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="blocked"><b>🚫 Staff were stopped (${blk.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">The app said no to them. Tap one to see it in full, message them about it or clear it.</div>${blk.map(r=>nRow(co,r)).join('')}</div>`:''}
+  ${er.length?`<div class="dwn" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="error"><b>⚠️ App errors (${er.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">Something went wrong on these screens. Tap one to see it in full, copy it for Claude or clear it.</div>${er.map(r=>nRow(co,r)).join('')}</div>`:''}
+  ${done.length?`<div class="sm" style="margin-top:6px;color:var(--grn)">✅ ${done.length} cleared in the last 2 days · <button class="lnk" data-dw="nall" data-co="${co}" data-v="done">see or undo</button></div>`:''}
   ${Qd.map(x=>`<div class="dwn" style="opacity:.75"><span>✅</span><span style="flex:1;color:var(--grn)"><b>${esc(x.title)}</b> <span class="sm">done ${X().fmtDT(x.doneTs)}</span></span></div>`).join('')}
   ${err&&err.fail?`<p class="sm mut">Couldn't read blocks and errors right now (${esc(err.fail)}).</p>`:''}`;
 }
