@@ -91,3 +91,4 @@ One line per change, newest first: date · tool · what changed and why. Every t
 - 2026-12-15 · Claude · CCF job workflow: ticked steps now have Edit / Add link (link, 'link checked', note); tick, who and when stay · Vasanth could not add or change the Video edited link after ticking
 - 2026-12-15 · Claude · CCF Promised deliveries: ✓ Done button on each row (opens the Delivered / Album done step), Edit once done, shows 'preview/final link sent' · Vasanth could not mark done from that card
 - 2026-12-15 · Claude · Promised deliveries: 'Mark done' button and 'link sent' no longer green (amber/plain); green only after the tick · Vasanth: green must mean done
+- 2026-12-15 · Claude · Mark done pre-fills the link already saved on the job (final/preview/edit link) and video edit/final steps take a link · Vasanth was asked for the delivery link again after pasting it; job 699 Delivered got its preview link
