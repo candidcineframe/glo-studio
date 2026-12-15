@@ -532,23 +532,37 @@ function quoteForm(id,pre){
 }
 function quoteHTML(q){
   const s=set(),p=pkgById(q.pkg),adv=advanceOf(q),fe=(q.events||[]).map(e=>e.date).filter(Boolean).sort()[0];
-  return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(q.no)} – ${esc(q.client)}</title><style>
-  @page{size:A4;margin:16mm}body{font:11pt/1.5 Inter,Helvetica,Arial,sans-serif;color:#111;margin:0}h1{font:300 22pt Helvetica,Arial;letter-spacing:.3em;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px}
-  .top img{width:190px}.meta{text-align:right;font-size:10pt}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{padding:7px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:9pt;text-transform:uppercase;letter-spacing:.08em;color:#555}.r{text-align:right}
-  .tot td{font-weight:700;border-top:2px solid #111;font-size:12pt}.box{background:#f6f3ec;border-radius:8px;padding:10px 14px;margin-top:14px}.sm{font-size:9pt;color:#555}ul{margin:4px 0 0 18px;padding:0}</style></head><body>
-  <div class="top"><img src="${location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'')}assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><div class="meta"><b style="font-size:14pt">QUOTATION</b><br>${esc(q.no)}<br>${G.fmtDY(G.dkey(q.ts))}<br>Valid for 14 days</div></div>
-  <p><b>Prepared for:</b> ${esc(q.client)}${q.phone?' · '+esc(q.phone):''}${q.email?' · '+esc(q.email):''}<br><b>${esc(q.title||'')}</b></p>
-  ${(q.events||[]).length?`<table><thead><tr><th>Date</th><th>Event</th><th>Venue</th>${q.events.some(e=>e.incl)?'<th>Included</th>':''}</tr></thead><tbody>${q.events.map(e=>`<tr><td>${G.fmtDY(e.date)}</td><td>${esc(e.name||'')}</td><td>${esc(e.venue||'')}</td>${q.events.some(x=>x.incl)?`<td>${esc(e.incl||'').split('\n').filter(Boolean).join('<br>')}</td>`:''}</tr>`).join('')}</tbody></table>`:''}
-  <table><thead><tr><th>Description</th><th class="r">Amount (LKR)</th></tr></thead><tbody>
-  <tr><td><b>${esc(p?p.name:'Package')}</b>${(q.incl??(p&&p.includes))?`<ul>${String(q.incl??p.includes).split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</td><td class="r">${num(q.price).toLocaleString('en-LK')}</td></tr>
-  ${(q.items||[]).map(x=>`<tr><td>${esc(x.name)}${num(x.qty)>1?` <span class="sm">(${num(x.qty)} × ${num(x.rate).toLocaleString('en-LK')})</span>`:''}</td><td class="r">${num(x.amt).toLocaleString('en-LK')}</td></tr>`).join('')}
-  ${num(q.disc)?`<tr><td>Discount</td><td class="r">− ${num(q.disc).toLocaleString('en-LK')}</td></tr>`:''}
-  <tr class="tot"><td>Total</td><td class="r">LKR ${num(q.total).toLocaleString('en-LK')}</td></tr></tbody></table>
-  <div class="box"><b>Payment</b><br>Advance to confirm the booking: <b>LKR ${adv.toLocaleString('en-LK')}</b>${q.advance&&q.advance.type==='pct'?` (${q.advance.pct}%)`:''}<br>Balance: <b>LKR ${(num(q.total)-adv).toLocaleString('en-LK')}</b>, to be paid ${s.balanceDays} days before the event${fe?` (by ${G.fmtDY(addD(fe,-s.balanceDays))})`:''}.<br>Extra album sheets beyond the package are charged at LKR ${num(s.extraSheet).toLocaleString('en-LK')} per sheet on delivery.</div>
-  ${q.notes?`<p>${esc(q.notes).replace(/\n/g,'<br>')}</p>`:''}
-  <p class="sm">${esc(s.notes||'Out-of-Colombo travel and accommodation are quoted separately. Delivery timelines depend on photo selection and music choices. Video: one round of corrections included.')}</p>
-  <p class="sm" style="border-top:1px solid #ddd;padding-top:8px">${esc(s.name)} · ${esc(s.legal)} · ${esc(s.address)} · ${esc(s.phone)}</p>
-  <script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
+  const base=location.href.replace(/[^/]*(\?.*)?(#.*)?$/,''),lk=n=>'LKR '+num(n).toLocaleString('en-LK');
+  const ig=((s.web||{}).galleries||[]).find(g=>/instagram/i.test(g.url||''))||{url:'https://www.instagram.com/candidcineframe/'};
+  const site=s.website||'https://candidcineframe.com',sh=u=>String(u).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');
+  const inc=String(q.incl??(p&&p.includes)??'').split('\n').filter(Boolean);
+  return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(q.no)} – ${esc(q.client)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><style>
+  @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:10.5pt/1.55 Inter,Helvetica,Arial,sans-serif;color:#2a1a1c;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .serif{font-family:'Cormorant Garamond',Georgia,serif}.hero{background:#5A0F1A;color:#fbf6ee;border-radius:14px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+  .hero img{width:170px}.hero .meta{text-align:right;font-size:9pt;color:#e9d9b8}.hero .meta b{display:block;font-size:11pt;letter-spacing:.18em;color:#C9A24A}
+  h2{font:600 15pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:18px 0 6px}.hi{font:500 20pt 'Cormorant Garamond',Georgia,serif;color:#5A0F1A;margin:16px 0 2px}
+  .card{background:#fbf6ee;border:1px solid #eadfca;border-radius:12px;padding:12px 16px}.ev{display:flex;gap:14px;align-items:center}.ev .d{background:#C9A24A;color:#fff;border-radius:10px;padding:6px 10px;text-align:center;font-weight:600;min-width:62px;line-height:1.2}
+  .ev .d small{display:block;font-weight:500;font-size:8pt}ul.t{list-style:none;margin:0;padding:0;columns:2;column-gap:22px}ul.t li{padding:3px 0 3px 20px;position:relative;break-inside:avoid}ul.t li:before{content:'✓';position:absolute;left:0;color:#C9A24A;font-weight:700}
+  table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px dashed #e3d6bd}td.r{text-align:right;white-space:nowrap}.tot td{border:0;font-size:13pt;font-weight:600;color:#5A0F1A;padding-top:10px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sm{font-size:8.8pt;color:#6b5a5c}.gold{color:#9a7a2c}a{color:#5A0F1A}
+  .foot{margin-top:18px;border-top:2px solid #C9A24A;padding-top:10px;display:flex;justify-content:space-between;font-size:8.8pt;color:#6b5a5c}</style></head><body>
+  <div class="hero"><img src="${base}assets/ccf-logo-white.png?r=2" alt="Candid Cine Frame"><div class="meta"><b>QUOTATION</b>${esc(q.no)} · ${G.fmtDY(G.dkey(q.ts))}<br>Valid for 14 days</div></div>
+  <div class="hi">Hello ${esc(q.client)},</div>
+  <p style="margin:0">Thank you for thinking of us for your special day. Here is what we have put together for you. If you would like to change anything, just message us and we will happily adjust it.</p>
+  ${(q.events||[]).length?`<h2>Your day</h2><div class="card">${q.events.map(e=>{const d=e.date?new Date(e.date+'T00:00'):null;return`<div class="ev" style="margin:4px 0">${d?`<div class="d">${d.getDate()}<small>${d.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</small></div>`:''}<div><b>${esc(e.name||'')}</b>${e.time?' · '+esc(e.time):''}<br><span class="sm">${esc(e.venue||'')}</span>${e.incl?`<br><span class="sm">${esc(e.incl).replace(/\n/g,' · ')}</span>`:''}</div></div>`}).join('')}</div>`:''}
+  <h2>What's included${p?` <span class="gold" style="font-size:11pt">· ${esc(p.name)}</span>`:''}</h2><div class="card"><ul class="t">${inc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <h2>Your investment</h2><div class="card"><table>
+  <tr><td>${esc(p?p.name+' package':'Package')}</td><td class="r">${lk(q.price)}</td></tr>
+  ${(q.items||[]).map(x=>`<tr><td>${esc(x.name)}${num(x.qty)>1?` <span class="sm">(${num(x.qty)} × ${num(x.rate).toLocaleString('en-LK')})</span>`:''}</td><td class="r">${lk(x.amt)}</td></tr>`).join('')}
+  ${num(q.disc)?`<tr><td>Discount</td><td class="r">− ${lk(q.disc)}</td></tr>`:''}
+  <tr class="tot"><td>Total</td><td class="r">${lk(q.total)}</td></tr></table></div>
+  <div class="g2" style="margin-top:12px"><div class="card"><b class="serif" style="font-size:13pt;color:#5A0F1A">How to book</b><br>Pay the advance of <b>${lk(adv)}</b> to secure your date.<br>Balance <b>${lk(num(q.total)-adv)}</b>, ${s.balanceDays} days before the event${fe?` (by ${G.fmtDY(addD(fe,-s.balanceDays))})`:''}.${s.invoiceBank?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e3d6bd"><b>Bank deposit</b><br>${esc(s.invoiceBank).split(' · ').join('<br>')}</div>`:''}</div>
+  <div class="card"><b class="serif" style="font-size:13pt;color:#5A0F1A">See our work</b><br>Our latest films and photos:<br>📸 Instagram: <a href="${esc(ig.url)}">@${esc(sh(ig.url).replace(/^instagram\.com\//,''))}</a><br>🌐 Website: <a href="${esc(site)}">${esc(sh(site))}</a><br><span class="sm">Visit our showroom in Wellawatte to see albums and films on the big screen.</span></div></div>
+  <p class="sm" style="margin-top:12px">Extra album sheets beyond the package: ${lk(s.extraSheet)} per sheet (${lk(num(s.extraSheet)/2)} per page), paid on delivery.${q.notes?' '+esc(q.notes).replace(/\n/g,' '):''}<br>${esc(s.notes||'')}</p>
+  <p class="serif" style="font-size:13pt;color:#5A0F1A;margin:10px 0 0">We would love to be part of your story. ✨</p>
+  <div class="foot"><span>${esc(s.name)} · ${esc(s.legal)}<br>${esc(s.address)}</span><span style="text-align:right">${esc(s.phone)}${s.whatsapp?'<br>WhatsApp '+esc(s.whatsapp):''}</span></div>
+  <script>window.onload=()=>setTimeout(()=>window.print(),600)<\/script></body></html>`;
 }
 function printQuote(id){const q=C.quotes.find(x=>x.id===id);const w=window.open('','_blank');if(!w){G.toast('Allow pop-ups to make the PDF');return}w.document.write(quoteHTML(q));w.document.close();if(q.status==='draft')put('quotes',q.id,{...q,status:'sent'})}
 function quoteWA(id){const q=C.quotes.find(x=>x.id===id),s=set(),adv=advanceOf(q);

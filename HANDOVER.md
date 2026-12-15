@@ -82,6 +82,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
 - CCF Shoot just moved to GitHub + Supabase (staff sign in with GLO Studio PIN).
 - Feature freeze for staff to settle in was agreed in early Dec; check with the owner before large new features.
+- 15 Dec: CCF quotation PDF (quoteHTML in ccf.js) is the friendly maroon/gold design with bank details (Settings → Bank details printed on invoices) and Instagram/website. Package wording: no 'traditional', 'documentary-style' or 'no artificial effects'; films 'delivered via Drive link'. Extra sheet Rs 3,000 (page = half).
 - **Stock use per item ("recipes")** live in data, not code: `co/gd/cfg/items` → each item's `recipe` = list of `{m: stock item id, q: qty}` (Settings → Price list → "Uses stock"). At billing each bill line copies it into `line.use`, and stock on hand = last count + purchases − wastage − sum of `line.use` on bills after the count. So a recipe change only affects new bills; old bills keep what they stored.
   - 12 Dec 2026: Passport online acknowledgement (`i004`) uses 1 × Envelope long (`mmx68vueb13b0p`), the free envelope given with it. Old `co/gd/cfg/items` saved first in `docs` at `backup/2026-12-12-passport-envelope/co/gd/cfg/items`.
   - 12 Dec 2026 (owner's choice): the billed Envelope item (`i100`, added with every NIC acknowledgement) also uses Envelope long, not the plain Envelope (`m66`). Backup at `backup/2026-12-12-nic-envelope/co/gd/cfg/items`.
