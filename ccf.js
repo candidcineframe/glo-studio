@@ -28,7 +28,7 @@ const restricted=()=>{const m=me();return!!(m&&m.co==='ccf')&&!mgr()};
 
 /* ---------- data ---------- */
 function apply(coll,id,data){
-  if(coll==='cfg'){if(id==='settings')C.settings=data;if(id==='team')C.team=data?data.list||[]:[];return}
+  if(coll==='cfg'){if(id==='settings')C.settings=data;if(id==='team')C.team=data?data.list||[]:[];if(id==='dash')C.dash=data?data.list||[]:[];return}
   if(coll.startsWith('pay/')){const sid=coll.slice(4);const a=C.pay[sid]=C.pay[sid]||[];const i=a.findIndex(x=>x.id===id);if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});return}
   const a=C[coll];if(!a)return;const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
@@ -37,7 +37,7 @@ function put(coll,id,data){const d=data===null?null:JSON.parse(JSON.stringify(da
 function sub(coll,cb){G.Store.subscribe(B+coll,null,cb)}
 function start(api){
   G=api;if(started)return;started=true;
-  sub('cfg',L=>{for(const d of L){if(d.id==='settings')C.settings=d;if(d.id==='team')C.team=d.list||[];if(d.id==='leave')C.leave=d.list||[]}C.loaded=true;subPay();G.schedule()});
+  sub('cfg',L=>{for(const d of L){if(d.id==='settings')C.settings=d;if(d.id==='team')C.team=d.list||[];if(d.id==='leave')C.leave=d.list||[];if(d.id==='dash')C.dash=d.list||[];if(d.id==='dashnote')C.dashnote=d.list||[]}C.loaded=true;subPay();G.schedule()});
   for(const c of ['jobs','drives','chat','presence','reads'])sub(c,L=>{C[c]=L;if(c==='chat'){chatNotify();liveChat()}if(c==='chat'||c==='reads')popCheck();G.schedule()});
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
@@ -130,13 +130,22 @@ function tracks(j){
 const done=(j,k)=>!!(j.steps&&j.steps[k]);
 const nextOf=(j,list)=>list.find(k=>!done(j,k));
 function allDone(j){return tracks(j).every(([,L])=>L.every(k=>done(j,k)))}
-function videoDue(j){const d=lastDate(j);return j.video&&d?addD(d,set().videoDays):''}
-function albumDue(j){const s=(j.steps||{}).selected;return j.album&&s?addD(G.dkey(s.ts),set().albumDays):''}
+function videoDue(j){if(j.video&&j.vpromise)return j.vpromise;const d=lastDate(j);return j.video&&d?addD(d,set().videoDays):''}
+function albumDue(j){if(j.album&&j.apromise)return j.apromise;const s=(j.steps||{}).selected;return j.album&&s?addD(G.dkey(s.ts),set().albumDays):''}
+/* promised delivery dates (job.vpromise / job.apromise, YYYY-MM-DD). Rebuilt 15 Dec 2026: the 12 Dec commit called promiseCard() but never saved it, so CCF Home and Jobs stopped loading for the owner. */
+function promises(){const t=today(),wk=addD(t,-7),R=[];
+  for(const j of C.jobs){if(j.status==='cancelled')continue;
+    if(j.video&&j.vpromise){const dn=done(j,'vdelivered'),dt=dn?G.dkey(j.steps.vdelivered.ts||t):'';if(!dn||dt>=wk)R.push({j,k:'Video',date:j.vpromise,note:j.vpromiseNote||'',dn})}
+    if(j.album&&j.apromise){const dn=done(j,'albumDone'),dt=dn?G.dkey(j.steps.albumDone.ts||t):'';if(!dn||dt>=wk)R.push({j,k:'Album',date:j.apromise,note:j.apromiseNote||'',dn})}}
+  return R.sort((a,b)=>(a.dn-b.dn)||a.date.localeCompare(b.date))}
+function promiseTone(x){const t=today();if(x.dn)return['var(--grn)','✓ delivered'];if(x.date<t)return['var(--red)','late'];if(x.date<=addD(t,3))return['var(--amb)',x.date===t?'due today':x.date===addD(t,1)?'due tomorrow':'due in '+Math.round((new Date(x.date)-new Date(t))/864e5)+' days'];return['var(--mut)','due '+G.fmtD(x.date)]}
+function promiseRows(){return promises().map(x=>{const [c,l]=promiseTone(x);return`<div class="row sm" style="border-left:4px solid ${c};padding:4px 8px;margin:4px 0"><b style="width:62px">${G.fmtD(x.date)}</b><span style="flex:1">${esc(x.k)} · <button class="lnk" data-ca="job" data-id="${esc(x.j.id)}">${esc(jobLabel(x.j))}</button>${x.note?` <span class="mut">· ${esc(x.note)}</span>`:''}</span><b style="color:${c}">${esc(l)}</b></div>`}).join('')}
+function promiseCard(){const r=promiseRows();return r?`<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">⏰ Promised deliveries</h3>${r}</div>`:''}
 function flags(j){
-  const f=[];if(j.status!=='active')return f;const t=today();if(toChk(j))f.push(['soon','⚠ '+toChk(j)+' to confirm']);
+  const f=[];if(j.status!=='active')return f;const t=today();if(toChk(j))f.push(['soon','⚠ '+toChk(j)+' to confirm']);for(const[k,p,dk]of[['Video','vpromise','vdelivered'],['Album','apromise','albumDone']]){const d=j[p];if(!d||done(j,dk))continue;if(d<t)f.push(['late',k+' promised '+G.fmtD(d)+' – late']);else if(d<=addD(t,1))f.push(['soon',k+' due '+(d===t?'today':'tomorrow')])}
   if(j.imported){const w=[...f];const n0=(j.steps||{}).notified;if(n0&&!done(j,'selected'))w.push(['wait','Waiting selection since '+G.fmtDY(G.dkey(n0.ts))]);const p0=(j.steps||{}).preview;if(p0&&!done(j,'confirmed'))w.push(['wait','Waiting confirmation since '+G.fmtDY(G.dkey(p0.ts))]);if(!w.length)w.push(['soon','Imported – check steps']);return w}
-  const vd=videoDue(j);if(vd&&!done(j,'vdelivered')&&vd<t)f.push(['late','Video late']);
-  const ad=albumDue(j);if(ad&&!done(j,'albumDone')&&ad<t)f.push(['late','Album late']);
+  const vd=videoDue(j);if(vd&&!j.vpromise&&!done(j,'vdelivered')&&vd<t)f.push(['late','Video late']);
+  const ad=albumDue(j);if(ad&&!j.apromise&&!done(j,'albumDone')&&ad<t)f.push(['late','Album late']);
   if(j.kind!=='out'&&lastDate(j)&&lastDate(j)<t&&!done(j,'backup'))f.push(['late','No backup']);
   if(done(j,'backup')&&!done(j,'backup2')&&j.kind!=='out')f.push(['soon','Only 1 copy']);
   {const bw=bkWhat(j);if(done(j,'backup')&&bw==='photo'&&j.video)f.push(['late','Video not backed up']);if(done(j,'backup')&&bw==='video'&&j.photo)f.push(['late','Photos not backed up'])}
@@ -808,29 +817,60 @@ function tasksFor(sid){
     if(j.video)add('video',['vedit','vpreview','vfinal','vdelivered'],videoDue(j));}
   return T.sort((a,b)=>(b.ready-a.ready)||String(a.due).localeCompare(String(b.due)));
 }
-function vHome(){
-  loadWx();const t=today(),to=addD(t,14),s=set(),m=me();
+/* CCF Home pieces (15 Dec 2026). vHome() = classic home for the team and Anusha; the owner gets widgets (dash.js, layout in co/ccf/cfg/dash). */
+function hctx(){const t=today(),to=addD(t,14),s=set(),m=me();
   const ev=C.jobs.filter(j=>j.status!=='cancelled').flatMap(j=>(j.events||[]).filter(e=>e.date>=t&&e.date<=to).map(e=>({j,e}))).sort((a,b)=>a.e.date.localeCompare(b.e.date));
   const focus=C.jobs.filter(j=>flags(j).some(f=>f[0]==='late')).slice(0,8);
   const ppl=team().filter(x=>x.role!=='freelancer'&&(mgr()||x.id===m.id));
   const bal=mgr()?C.jobs.filter(j=>j.status!=='cancelled').map(j=>{const mm=money(j);if(!mm)return null;const b=moneyTotal(j,mm)-moneyPaid(mm);return b>0?{j,b,due:firstDate(j)?addD(firstDate(j),-s.balanceDays):''}:null}).filter(Boolean).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')):[];
-  const notices=(C.settings&&C.settings.notices)||[];
-  const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  return{t,s,m,ev,focus,ppl,bal}}
+function hHero(c){const m=c.m,hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   return`<section class="hhero"><img src="assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
-  <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>
-  ${notices.length||mgr()?`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`:''}
+  <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>`}
+function hNotices(){const notices=(C.settings&&C.settings.notices)||[];if(!notices.length&&!mgr())return'';
+  return`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`}
+function hPlan(c){return window.PLAN?PLAN.ccfBlock(c.m,tasksFor(c.m.id).map(x=>({text:STEPS[x.k].l+' · '+jobLabel(x.j),id:x.j.id}))):''}
+function hEvents(c){return c.ev.map(({j,e})=>`<div class="hev"><div class="hd"><b>${new Date(e.date+'T00:00').getDate()}</b><span>${new Date(e.date+'T00:00').toLocaleDateString('en-GB',{month:'short'})}</span></div><div style="flex:1"><b>${esc(e.name||'')}</b> · ${esc(j.title||j.client||'')}<div class="sm mut">${esc(e.venue||'')} ${e.time?'· '+esc(e.time):''} · crew: ${(e.crew||[]).map(x=>esc(tname(x.who)||x.name)).join(', ')||'<b style="color:var(--amb)">none yet</b>'}</div></div>${wxFor(e.date)}</div>`).join('')||'<p class="mut">No events in the next 2 weeks.</p>'}
+function hTeam(c){return c.ppl.map(p=>{const T=tasksFor(p.id);return`<div class="tb"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><span class="sm mut">${T.length} task${T.length===1?'':'s'}</span></div>${T.length?`<div class="now">▶ ${esc(STEPS[T[0].k].l)} · <button class="lnk" data-ca="job" data-id="${esc(T[0].j.id)}">${esc(jobLabel(T[0].j))}</button>${T[0].due!=='9999'?' <span class="sm mut">due '+G.fmtD(T[0].due)+'</span>':''}</div>${T.slice(1,3).map(x=>`<div class="sm mut">Next: ${esc(STEPS[x.k].l)} · ${esc(jobLabel(x.j))}</div>`).join('')}`:'<div class="sm mut">Nothing assigned. Set "Who does what" on a job.</div>'}</div>`}).join('')}
+function hFocus(c){return c.focus.map(j=>`<div class="row sm"><span>⚠️ <button class="lnk" data-ca="job" data-id="${esc(j.id)}">${esc(jobLabel(j))}</button> · ${flags(j).filter(f=>f[0]==='late').map(f=>esc(f[1])).join(', ')}</span></div>`).join('')||'<p class="mut">Nothing late. 👍</p>'}
+function hBal(c){return c.bal.slice(0,6).map(x=>`<div class="row sm"><span>${esc(jobLabel(x.j))}</span><span class="sp"></span><b>${rs(x.b)}</b>${x.due&&x.due<c.t?' <span class="pill p-cancelled">overdue</span>':''}</div>`).join('')||'<p class="mut">All paid.</p>'}
+function hTodo(){return`${C.todo.slice().sort((a,b)=>(a.done-b.done)||String(b.ts).localeCompare(String(a.ts))).slice(0,15).map(x=>`<label class="ck"><input type="checkbox" data-ca="todox" data-id="${esc(x.id)}" ${x.done?'checked':''}> <span${x.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(x.text)}</span></label>`).join('')}<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="todoin" placeholder="Add a to-do"><button class="btn sm" data-ca="todo">Add</button></div>`}
+function vHome(){
+  loadWx();const c=hctx();
+  if(c.m&&c.m.role==='owner'&&window.DASH)return DASH.board({co:'ccf',defs:dashDefs(c),stored:C.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{C.dash=L}});
+  return`${hHero(c)}
+  ${hNotices()}
   ${clockCard()}
-  ${window.PLAN?PLAN.ccfBlock(m,tasksFor(m.id).map(x=>({text:STEPS[x.k].l+' · '+jobLabel(x.j),id:x.j.id}))):''}
+  ${hPlan(c)}
   <div class="hgrid">
   ${window.SHARE?SHARE.leadsCard():''}
-  <div class="card"><h3>Next 2 weeks</h3>${ev.map(({j,e})=>`<div class="hev"><div class="hd"><b>${new Date(e.date+'T00:00').getDate()}</b><span>${new Date(e.date+'T00:00').toLocaleDateString('en-GB',{month:'short'})}</span></div><div style="flex:1"><b>${esc(e.name||'')}</b> · ${esc(j.title||j.client||'')}<div class="sm mut">${esc(e.venue||'')} ${e.time?'· '+esc(e.time):''} · crew: ${(e.crew||[]).map(c=>esc(tname(c.who)||c.name)).join(', ')||'<b style="color:var(--amb)">none yet</b>'}</div></div>${wxFor(e.date)}</div>`).join('')||'<p class="mut">No events in the next 2 weeks.</p>'}</div>
-  <div class="card"><h3>Team board</h3>${ppl.map(p=>{const T=tasksFor(p.id);return`<div class="tb"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><span class="sm mut">${T.length} task${T.length===1?'':'s'}</span></div>${T.length?`<div class="now">▶ ${esc(STEPS[T[0].k].l)} · <button class="lnk" data-ca="job" data-id="${esc(T[0].j.id)}">${esc(jobLabel(T[0].j))}</button>${T[0].due!=='9999'?' <span class="sm mut">due '+G.fmtD(T[0].due)+'</span>':''}</div>${T.slice(1,3).map(x=>`<div class="sm mut">Next: ${esc(STEPS[x.k].l)} · ${esc(jobLabel(x.j))}</div>`).join('')}`:'<div class="sm mut">Nothing assigned. Set "Who does what" on a job.</div>'}</div>`}).join('')}</div>
-  <div class="card"><h3>Focus</h3>${focus.map(j=>`<div class="row sm"><span>⚠️ <button class="lnk" data-ca="job" data-id="${esc(j.id)}">${esc(jobLabel(j))}</button> · ${flags(j).filter(f=>f[0]==='late').map(f=>esc(f[1])).join(', ')}</span></div>`).join('')||'<p class="mut">Nothing late. 👍</p>'}
-  ${mgr()?`<h3>Balances to collect</h3>${bal.slice(0,6).map(x=>`<div class="row sm"><span>${esc(jobLabel(x.j))}</span><span class="sp"></span><b>${rs(x.b)}</b>${x.due&&x.due<t?' <span class="pill p-cancelled">overdue</span>':''}</div>`).join('')||'<p class="mut">All paid.</p>'}`:''}</div>
+  <div class="card"><h3>Next 2 weeks</h3>${hEvents(c)}</div>
+  <div class="card"><h3>Team board</h3>${hTeam(c)}</div>
+  <div class="card"><h3>Focus</h3>${hFocus(c)}
+  ${mgr()?`<h3>Balances to collect</h3>${hBal(c)}`:''}</div>
   ${mgr()?promiseCard():''}
-  ${mgr()?`<div class="card"><h3>To do</h3>${C.todo.slice().sort((a,b)=>(a.done-b.done)||String(b.ts).localeCompare(String(a.ts))).slice(0,15).map(x=>`<label class="ck"><input type="checkbox" data-ca="todox" data-id="${esc(x.id)}" ${x.done?'checked':''}> <span${x.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(x.text)}</span></label>`).join('')}<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="todoin" placeholder="Add a to-do"><button class="btn sm" data-ca="todo">Add</button></div></div>`:''}
+  ${mgr()?`<div class="card"><h3>To do</h3>${hTodo()}</div>`:''}
   </div>`;
 }
+/* Owner widgets for Candid Cine Frame (kept apart from GLO DIGITAL's). */
+function ccfNeeds(){const it=[],J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
+  if(J.length)it.push({icon:'☑️',title:`${J.length} job${J.length>1?'s':''} with steps or payments to confirm`,detail:J.slice(0,6).map(jobLabel).join(', ')+(J.length>6?' …':''),btn:'<button class="btn sm pri" data-ca="jf" data-v="tochk">Open</button>'});
+  return DASH.needsHtml('ccf',it)}
+function dashDefs(c){return{
+  hero:{t:'Greeting & quick buttons',icon:'👋',desc:'New invoice, payment, quotation, new job, share our details',w:4,bare:1,html:()=>hHero(c)},
+  needs:{t:'Needs you',icon:'🔔',desc:'Steps and payments to confirm, staff who were blocked, app errors and requests for you',w:4,html:ccfNeeds},
+  notices:{t:'Notices for the team',icon:'📢',desc:'Notices the CCF team sees on their Home',w:4,bare:1,html:hNotices},
+  promise:{t:'Promised deliveries',icon:'⏰',desc:'Dates you promised clients for videos and albums',w:2,html:promiseRows},
+  events:{t:'Next 2 weeks',icon:'📅',desc:'Events with venue, time, crew and weather',w:2,html:()=>hEvents(c)},
+  team:{t:'Team board',icon:'👥',desc:'What each person is on now and next',w:2,html:()=>hTeam(c)},
+  focus:{t:'Focus (late)',icon:'⚠️',desc:'Jobs that are late',w:2,html:()=>hFocus(c)},
+  bal:{t:'Balances to collect',icon:'💰',desc:'Client balances, overdue first',w:2,html:()=>hBal(c)},
+  leads:{t:'Enquiries',icon:'📇',desc:'New enquiries from the last 60 days',w:2,bare:1,html:()=>window.SHARE?SHARE.leadsCard():''},
+  todo:{t:'To do',icon:'✅',desc:'Your CCF to-do list',w:2,html:hTodo},
+  plan:{t:"Today's plan",icon:'🗓',desc:"Your plan for today",w:4,on:false,bare:1,html:()=>hPlan(c)},
+  short:{t:'Shortcuts',icon:'🔗',desc:'Big buttons to Jobs, Calendar, Payments and more',w:2,on:false,html:()=>DASH.shortcuts('ccf',[['jobs','Jobs','🎬'],['cal','Calendar','📅'],['quotes','Quotations','📝'],['money','Payments','💳'],['gal','Galleries','🖼'],['pay','Commissions','🧮'],['now','Working now','🟢']])},
+  note:{t:'My note',icon:'🗒',desc:'A note for yourself, kept on every device',w:2,on:false,html:()=>DASH.noteHtml('ccf')}
+}}
 function noticeModal(){G.modal(`<h2>Notice for the team</h2><label>Message<textarea id="ntx"></textarea></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="ngo">Post</button></div>`);
   $q('#ngo').onclick=()=>{const t=$q('#ntx').value.trim();if(!t)return;saveSet({notices:[{id:G.uid(),text:t,by:myCid(),byName:me().name,ts:G.nowISO()},...((C.settings&&C.settings.notices)||[])].slice(0,10)});G.closeModal()}}
 /* ---------- v3: payments, expenses, invoices ---------- */
@@ -1208,7 +1248,7 @@ const galApi={job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tic
 function notifyOwner(text,imp){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true,...(imp?{imp:true}:{})})}
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
-return{chats:()=>C.chat,readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
+return{dashnote:()=>C.dashnote||[],chats:()=>C.chat,readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,setPin,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
   member:id=>(C.team||[]).find(t=>t.id===id),

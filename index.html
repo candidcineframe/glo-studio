@@ -195,18 +195,37 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 .btile{display:flex;flex-direction:column;gap:2px}.bimg{position:relative;border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer}.bimg img{width:100%;aspect-ratio:1;display:block}
 .bimg:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.bout .bimg img{opacity:.35;filter:grayscale(1)}.bbadge{position:absolute;left:6px;top:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
 .bzoom{position:fixed;inset:0;z-index:95;background:rgb(0 0 0/.8);display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}.bzoom>div{background:#fff;border-radius:14px;padding:16px;max-width:95vw;max-height:92vh;overflow:auto;text-align:center;color:#111}.bzoom img{display:block;max-width:100%;margin:0 auto 10px}
+/* Owner dashboard widgets (dash.js, 15 Dec 2026): light cards on a 4-column grid; Arrange mode shows move/size buttons */
+.dwbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dwbar .sp{flex:1}
+.dwgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start;grid-auto-flow:row dense}
+.dw{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04);position:relative;overflow:hidden}
+.dw.w1{grid-column:span 1}.dw.w2{grid-column:span 2}.dw.w3{grid-column:span 3}.dw.w4{grid-column:1/-1}
+.dw.hs .dwb{max-height:220px;overflow:auto}.dw.hm .dwb{max-height:420px;overflow:auto}.dw.hl .dwb{max-height:700px;overflow:auto}
+.dwhd{margin:0 0 10px;font-size:16px;display:flex;gap:6px;align-items:center}
+.dwb>.card{background:none;padding:0;border-radius:0}.dwb>.card>h3:first-child{margin-top:0}.dwb>section.hhero{margin:0}
+.dw.ed{outline:2px dashed var(--gold);outline-offset:-2px}.dw.ed .dwb{opacity:.55;pointer-events:none;max-height:180px;overflow:hidden}
+.dwt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 10px}.dwt b{flex:1;font-size:14px}
+.dwt button{min-width:40px;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}
+.dwt .dwh{cursor:grab;touch-action:none;font-size:20px}.dwt .dwsz{font-size:12px;color:var(--mut);padding:0 2px}.dwt .dang{color:var(--red)}
+.dw.drag{z-index:5;box-shadow:0 18px 40px rgba(0,0,0,.18);opacity:.95;cursor:grabbing}.dw.over{outline:3px solid var(--grn)}
+.dwn{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:6px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.dwn>span:first-child{font-size:18px}
+.dwadd{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}.dwadd>span:first-child{font-size:22px}
+.dwsc{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:900px){.dwgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dw.w3,.dw.w4{grid-column:1/-1}}
+@media(max-width:600px){.dwgrid{grid-template-columns:1fr}.dw.w1,.dw.w2,.dw.w3,.dw.w4{grid-column:1/-1}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612151011"</script>
+<script>window.APP_BUILD="202612151012"</script>
 <script src="config.js?v=20261202a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="vendor-ai.js?v=20261203a"></script>
 <script src="gallery-admin.js?v=20261203a"></script>
 <script src="share-tools.js?v=20261203a"></script>
-<script src="ccf.js?v=20261212e"></script>
-<script src="app.js?v=20261215d"></script>
+<script src="ccf.js?v=20261215w"></script>
+<script src="app.js?v=20261215w"></script>
+<script src="dash.js?v=20261215w"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261215r"></script>
 <script src="roster-tools.js?v=20261215a"></script>

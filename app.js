@@ -25,7 +25,7 @@ const waNum=p=>{let d=digits(p);if(d.startsWith('00'))d=d.slice(2);if(d.length==
 const mins=m=>m<60?Math.round(m)+' min':m<1440?(m/60).toFixed(m%60?1:0)+' h':(m/1440).toFixed(1)+' days';
 const sum=(a,f)=>a.reduce((s,x)=>s+num(f(x)),0);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-function toast(m,fn){const t=$('#toast');t.textContent=m;t.classList.toggle('tap',!!fn);t.onclick=()=>{t.classList.remove('on');clearTimeout(toast.h);if(fn)fn()};t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),fn?6000:2800)}
+function toast(m,fn){try{window.DASH&&DASH.onToast(m)}catch(e){}const t=$('#toast');t.textContent=m;t.classList.toggle('tap',!!fn);t.onclick=()=>{t.classList.remove('on');clearTimeout(toast.h);if(fn)fn()};t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),fn?6000:2800)}
 function addDays(d,n,h){d=new Date(d);d.setDate(d.getDate()+n);if(h!=null)d.setHours(h,0,0,0);return d}
 const fyOf=d=>{d=new Date(d);const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y};
 const fyLabel=y=>`${y}/${String(y+1).slice(2)} (1 Apr ${y} – 31 Mar ${y+1})`;
@@ -153,7 +153,7 @@ window.addEventListener('online',flushQ);setInterval(flushQ,20000);
 let rt=null,pending=false;
 function schedule(){clearTimeout(rt);rt=setTimeout(()=>{if(editing()||$('#modal').classList.contains('on')&&!modalLive){pending=true;return}render()},120)}
 let modalLive=false;
-const editing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','button','radio','file'].includes(a.type)};
+const editing=()=>{if(window.DASH&&DASH.dragging())return true;const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','button','radio','file'].includes(a.type)};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing()&&!$('#modal').classList.contains('on')){pending=false;render()}},250));
 
 /* ================= derived ================= */
@@ -1624,32 +1624,73 @@ function ownerDocsCard(){if(!isOwner())return'';const L=(S.ownerdocs||[]).slice(
   const open=L.filter(x=>x.status!=='done'),done=L.filter(x=>x.status==='done'&&x.doneTs&&Date.now()-Date.parse(x.doneTs)<7*864e5);if(!open.length&&!done.length)return'';
   return`<div class="card" style="border:2px solid ${open.length?'var(--amb)':'var(--grn)'};margin-bottom:16px"><b>📄 Documents to send (${open.length})</b><div class="sm mut">Send these in the Claude chat. Tap Done when sent.</div>
   ${[...open,...done].map(x=>`<div class="row sm" style="margin-top:6px;${x.status==='done'?'opacity:.75':''}"><span style="flex:1">${x.status==='done'?'<b style="color:var(--grn)">✅ '+esc(x.title)+'</b>':'<b>'+esc(x.title)+'</b>'}${x.why?'<br><span class="mut">'+esc(x.why)+'</span>':''}</span>${x.status==='done'?`<span class="pill" style="background:#d8f0dc">sent ${fmtD(x.doneTs)}</span>`:`<button class="btn sm ok" data-a="odocdone" data-id="${esc(x.id)}">Done ✓</button>`}</div>`).join('')}</div>`}
-function vDash(){
+/* Dashboard pieces (15 Dec 2026). vDash() = the classic screen (Anusha), dashDefs() = the owner's widgets (dash.js). */
+function dctx(){
   const t=todayK(),m=mkey(new Date()),tk=takings(t);
   const mo=S.orders.filter(o=>o.status!=='cancelled'&&mkey(o.ts)===m),to=mo.filter(o=>dkey(o.ts)===t);
-  const sales=sum(mo,o=>o.total),cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),noCost=new Set(mo.flatMap(o=>o.lines.filter(l=>l.cost==null).map(l=>l.name)));
-  const ex=S.expenses.filter(e=>String(e.date).startsWith(m)&&(e.company||CO)===CO&&e.cat!=='Renovation & equipment');const exps=sum(ex,e=>e.amt);
+  return{t,m,tk,mo,to};
+}
+function dToday(c){const {t,tk,to}=c;
   const bal=sum(S.orders.filter(o=>OPEN.includes(o.status)),o=>oBal(o));
   const owed=sum(S.expenses.filter(e=>e.status==='unpaid'),e=>e.amt);
   const del=S.orders.filter(o=>o.deliveredTs&&dkey(o.deliveredTs)===t&&Math.max(0,...o.lines.map(l=>num(itemById(l.iid)?.ta)))<=60);const avg=del.length?sum(del,o=>(new Date(o.deliveredTs)-new Date(o.ts))/60000)/del.length:0;
-  const cnt={};mo.forEach(o=>o.lines.forEach(l=>{cnt[l.name]=(cnt[l.name]||0)+num(l.price)*l.qty}));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8),tmx=top[0]?top[0][1]:1;
-  const owner=sum(S.cash.filter(c=>c.type==='owner_take'),c=>c.amt)-sum(S.cash.filter(c=>c.type==='owner_return'),c=>c.amt)-sum(S.expenses.filter(e=>e.from==='Owner'),e=>e.amt);
+  return`<div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>`}
+function dLate(){const late=S.orders.filter(o=>urgency(o)==='late');if(!late.length)return'';
+  return`<div class="card" style="background:var(--redb);margin-bottom:16px"><b style="color:var(--red)">${late.length} late job${late.length>1?'s':''}:</b> ${late.map(o=>`<button class="lnk" data-a="order" data-id="${esc(o.id)}">${esc(o.no)} (${esc(sname(o.assignee))})</button>`).join(' ')}</div>`}
+function dMonth(c){const {m,mo}=c;
+  const sales=sum(mo,o=>o.total),cost=sum(mo,o=>sum(o.lines,l=>num(l.cost)*l.qty)),noCost=new Set(mo.flatMap(o=>o.lines.filter(l=>l.cost==null).map(l=>l.name)));
+  const ex=S.expenses.filter(e=>String(e.date).startsWith(m)&&(e.company||CO)===CO&&e.cat!=='Renovation & equipment');const exps=sum(ex,e=>e.amt);
+  return`<div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div>${(()=>{const d=plData(m);return`<div class="tile hot"><span>Profit (all costs)</span><b>${rs(d.profit)}</b><span>${d.W.length?'⚠ '+d.W.length+' things missing · ':''}salaries, EPF/ETF, card fees incl.</span></div>`})()}<div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
+  ${noCost.size?`<p class="sm" style="color:var(--amb)"><b>${noCost.size} item${noCost.size>1?'s':''} sold this month ${noCost.size>1?'have':'has'} no cost price yet</b>, so the item margin is overstated.</p>`:''}`}
+function dBest(c){const cnt={};c.mo.forEach(o=>o.lines.forEach(l=>{cnt[l.name]=(cnt[l.name]||0)+num(l.price)*l.qty}));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,8),tmx=top[0]?top[0][1]:1;
+  return top.map(([n,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><div style="flex:1"><div class="bar" style="width:${v/tmx*100}%"></div></div><span class="r" style="width:100px">${rs(v)}</span></div>`).join('')||'<p class="mut">No sales yet.</p>'}
+function dDisc(c){const free=c.mo.flatMap(o=>o.lines.filter(l=>l.free).map(l=>({o,l}))),discs=c.mo.filter(o=>o.disc);
+  return`<div class="sm">${discs.length} discount${discs.length===1?'':'s'} · ${rs(sum(discs,o=>o.disc.amt))}<br>${free.length} free item${free.length===1?'':'s'} (${[...new Set(free.map(x=>sname(x.o.by)))].map(esc).join(', ')||'—'})</div>`}
+function dTeam(c){const who=staff().filter(s=>s.role!=='owner').map(s=>({s,st:attState(s.id).last}));
+  return who.map(w=>`<div class="row sm"><span>${esc(w.s.name)}</span><span class="sp"></span><span class="pill ${w.st==='in'||w.st==='back'?'p-ready':w.st==='lunch'?'p-supplier':''}">${onLeave(w.s.id,c.t)?'Leave':AST[w.st]}</span></div>`).join('')}
+function dWatch(c){const m=c.m;
+  const owner=sum(S.cash.filter(x=>x.type==='owner_take'),x=>x.amt)-sum(S.cash.filter(x=>x.type==='owner_return'),x=>x.amt)-sum(S.expenses.filter(e=>e.from==='Owner'),e=>e.amt);
   const low=(S.cfg.materials||[]).filter(x=>x.min&&stockOf(x.id)<=num(x.min));
   const waste=S.moves.filter(x=>x.type==='waste'&&mkey(x.ts)===m);
-  const late=S.orders.filter(o=>urgency(o)==='late');
-  const free=mo.flatMap(o=>o.lines.filter(l=>l.free).map(l=>({o,l}))),discs=mo.filter(o=>o.disc);
-  const who=staff().filter(s=>s.role!=='owner').map(s=>({s,st:attState(s.id).last}));
+  return`<div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(x=>x.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: ${waste.length?`<button class="lnk" style="padding:0;font-size:inherit;color:inherit;font-weight:400;text-decoration:underline" data-a="wastelist"><b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))} ›</button>`:'none'}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<button class="lnk" style="padding:0;font-size:inherit;text-decoration:underline" data-a="gaplist"><b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short ›</b></button>`:'none'})()}</div>`}
+function vDash(){
+  if(isOwner()&&window.DASH)return`<h1>${T('Today')} · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1>`+DASH.board({co:'gd',defs:dashDefs(),stored:S.cfg.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{S.cfg.dash=L}});
+  const c=dctx();
   return`<h1>${T('Today')} · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</h1>
-  ${ownerDocsCard()}${window.ROSTER?ROSTER.dashCard():''}<div class="tiles"><div class="tile hot"><span>Today's sales</span><b>${rs(sum(to,o=>o.total))}</b><span>${to.length} orders</span></div><div class="tile"><span>Money in today</span><b>${rs(tk.Cash+tk.Card+tk.Transfer)}</b><span>Cash ${rs(tk.Cash)} · Card ${rs(tk.Card)}</span></div><div class="tile"><span>Customers still owe</span><b>${rs(bal)}</b></div><div class="tile${owed?' bad':''}"><span>We owe suppliers</span><b>${rs(owed)}</b></div><div class="tile"><span>Avg. walk-in wait today</span><b>${avg?mins(avg):'—'}</b><span>billing → delivered</span></div></div>
-  ${late.length?`<div class="card" style="background:var(--redb);margin-bottom:16px"><b style="color:var(--red)">${late.length} late job${late.length>1?'s':''}:</b> ${late.map(o=>`<button class="lnk" data-a="order" data-id="${esc(o.id)}">${esc(o.no)} (${esc(sname(o.assignee))})</button>`).join(' ')}</div>`:''}
-  <h2>${monL(m)}</h2>
-  <div class="tiles"><div class="tile"><span>Sales</span><b>${rs(sales)}</b></div><div class="tile"><span>Running expenses</span><b>${rs(exps)}</b><span>excl. renovation & equipment</span></div>${(()=>{const d=plData(m);return`<div class="tile hot"><span>Profit (all costs)</span><b>${rs(d.profit)}</b><span>${d.W.length?'⚠ '+d.W.length+' things missing · ':''}salaries, EPF/ETF, card fees incl.</span></div>`})()}<div class="tile"><span>Cost of stock used</span><b>${rs(cost)}</b><span>${sales?Math.round((sales-cost)/sales*100)+'% margin on items':''}</span></div></div>
-  ${noCost.size?`<p class="sm" style="color:var(--amb)"><b>${noCost.size} item${noCost.size>1?'s':''} sold this month ${noCost.size>1?'have':'has'} no cost price yet</b>, so the item margin is overstated.</p>`:''}
-  <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers this month</h3>${top.map(([n,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><div style="flex:1"><div class="bar" style="width:${v/tmx*100}%"></div></div><span class="r" style="width:100px">${rs(v)}</span></div>`).join('')||'<p class="mut">No sales yet.</p>'}
-  <h3>Discounts & free items this month</h3><div class="sm">${discs.length} discount${discs.length===1?'':'s'} · ${rs(sum(discs,o=>o.disc.amt))}<br>${free.length} free item${free.length===1?'':'s'} (${[...new Set(free.map(x=>sname(x.o.by)))].map(esc).join(', ')||'—'})</div></div>
-  <div class="card"><h3 style="margin-top:0">Team now</h3>${who.map(w=>`<div class="row sm"><span>${esc(w.s.name)}</span><span class="sp"></span><span class="pill ${w.st==='in'||w.st==='back'?'p-ready':w.st==='lunch'?'p-supplier':''}">${onLeave(w.s.id,t)?'Leave':AST[w.st]}</span></div>`).join('')}
-  <h3>Watch</h3><div class="sm">Counter now: <b>${esc(counterPerson()?sname(counterPerson()):'free')}</b><br>Open cash outs: <b>${S.cashouts.filter(c=>c.status==='open').length}</b><br>Owner is holding: <b>${rs(owner)}</b><br>Wastage this month: ${waste.length?`<button class="lnk" style="padding:0;font-size:inherit;color:inherit;font-weight:400;text-decoration:underline" data-a="wastelist"><b>${waste.length}</b> entries, ${rs(sum(waste,w=>num(w.qty)*matCost(w.mat)))} ›</button>`:'none'}<br>Low stock: ${low.length?low.map(x=>esc(x.name)).join(', '):'none'}<br>Stock gaps (this month's counts): ${(()=>{const g=S.moves.filter(x=>x.type==='count'&&num(x.gap)<0&&mkey(x.ts)===m);return g.length?`<button class="lnk" style="padding:0;font-size:inherit;text-decoration:underline" data-a="gaplist"><b style="color:var(--red)">${g.length} item${g.length>1?'s':''} short ›</b></button>`:'none'})()}</div></div></div>`;
+  ${ownerDocsCard()}${window.ROSTER?ROSTER.dashCard():''}${dToday(c)}
+  ${dLate()}
+  <h2>${monL(c.m)}</h2>
+  ${dMonth(c)}
+  <div class="two"><div class="card"><h3 style="margin-top:0">Best sellers this month</h3>${dBest(c)}
+  <h3>Discounts & free items this month</h3>${dDisc(c)}</div>
+  <div class="card"><h3 style="margin-top:0">Team now</h3>${dTeam(c)}
+  <h3>Watch</h3>${dWatch(c)}</div></div>`;
 }
+/* Owner widgets for GLO DIGITAL. Add a widget: give it an id, title (t), icon, desc, default width w (1–4) and html(). */
+function gdNeeds(){const it=[],ap=S.approvals.filter(a=>a.status==='pending'),rf=S.refunds.filter(r=>r.status==='requested'),pc=pendingCounts(),pp=pendingPays();
+  if(ap.length)it.push({icon:'🏷',title:`${ap.length} discount${ap.length>1?'s':''} waiting for approval`,detail:ap.map(a=>a.pct+'% · '+sname(a.by)).join(', '),btn:'<button class="btn sm pri" data-a="approvals">Open</button>'});
+  if(rf.length)it.push({icon:'↩️',title:`${rf.length} refund request${rf.length>1?'s':''}`,detail:rf.map(r=>(r.no||'')+' '+rs(r.amt)).join(', '),btn:'<button class="btn sm pri" data-dw="go" data-co="gd" data-v="money" data-g="refunds">Open</button>'});
+  if(pc.length)it.push({icon:'📦',title:`${pc.length} stock count${pc.length>1?'s':''} to accept`,detail:pc.map(x=>matName(x.mat)+' '+(num(x.gap)>0?'+':'')+Math.round(num(x.gap)*10)/10).join(', '),btn:'<button class="btn sm pri" data-dw="go" data-co="gd" data-v="stock" data-g="levels">Open</button>'});
+  if(pp.length)it.push({icon:'💵',title:`${pp.length} payment${pp.length>1?'s':''} taken outside the counter`,detail:'Waiting for the counter person to confirm: '+pp.map(x=>x.o.no+' '+rs(x.p.amt)).join(', '),btn:'<button class="btn sm" data-dw="go" data-co="gd" data-v="jobs">Open</button>'});
+  if(Q.length)it.push({icon:'☁️',title:`${Q.length} change${Q.length>1?'s':''} on this device not uploaded yet`,detail:'They upload by themselves when the internet is back.'});
+  return DASH.needsHtml('gd',it)}
+function dashDefs(){const c=dctx();
+  return{
+    needs:{t:'Needs you',icon:'🔔',desc:'Approvals, staff who were blocked, app errors and requests for you',w:4,html:gdNeeds},
+    leave:{t:'Leave requests',icon:'🗓',desc:'Staff leave changes waiting for your OK (from the roster)',w:4,bare:1,html:()=>window.ROSTER?ROSTER.dashCard():''},
+  docs:{t:'Documents to send',icon:'📄',desc:'Files Claude asked you for',w:4,bare:1,html:()=>ownerDocsCard()},
+    today:{t:'Today',icon:'☀️',desc:"Today's sales, money in, balances, wait time",w:4,html:()=>dToday(c)},
+    late:{t:'Late jobs',icon:'⏰',desc:'Jobs past their promised time',w:4,html:()=>dLate().replace('margin-bottom:16px','margin:0')},
+    month:{t:monL(c.m),icon:'📈',desc:'Sales, expenses, profit and stock cost this month',w:4,html:()=>dMonth(c)},
+    best:{t:'Best sellers this month',icon:'🏆',desc:'Top 8 items by sales',w:2,html:()=>dBest(c)},
+    team:{t:'Team now',icon:'👥',desc:'Who is working, on lunch or on leave',w:2,html:()=>dTeam(c)},
+    watch:{t:'Watch',icon:'👀',desc:'Counter, cash outs, owner cash, wastage, low stock, stock gaps',w:2,html:()=>dWatch(c)},
+    disc:{t:'Discounts & free items',icon:'🎁',desc:'Discounts and free items given this month',w:2,html:()=>dDisc(c)},
+    jobs:{t:'Jobs now',icon:'🧾',desc:'Open orders: late, due soon, ready for pickup, waiting selection',w:2,on:false,html:()=>{const k=stripCounts();return`<div class="tiles" style="margin:0"><div class="tile${k.late?' bad':''}"><span>Late</span><b>${k.late}</b></div><div class="tile"><span>Due soon</span><b>${k.soon}</b></div><div class="tile"><span>Ready for pickup</span><b>${k.ready}</b></div><div class="tile"><span>Waiting selection</span><b>${k.sel}</b></div></div><div class="row end" style="margin-top:8px"><button class="btn sm" data-dw="go" data-co="gd" data-v="jobs">Open Jobs</button></div>`}},
+    low:{t:'Low stock',icon:'📉',desc:'Stock items at or below their minimum',w:1,on:false,html:()=>{const L=(S.cfg.materials||[]).filter(x=>x.min&&stockOf(x.id)<=num(x.min));return L.map(x=>`<div class="row sm"><span>${esc(x.name)}</span><span class="sp"></span><b style="color:var(--red)">${Math.round(stockOf(x.id)*10)/10}</b><span class="mut">/ min ${esc(x.min)}</span></div>`).join('')}},
+    short:{t:'Shortcuts',icon:'🔗',desc:'Big buttons to Money, Stock, Roster and more',w:2,on:false,html:()=>DASH.shortcuts('gd',[['money','Money','💰'],['stock','Stock','📦','levels'],['team','Roster','🗓','roster'],['team','Attendance','🕘','att'],['orders','Orders','🧾'],['chat','Chat','💬'],['settings','Price list','🏷','items']])},
+    note:{t:'My note',icon:'🗒',desc:'A note for yourself, kept on every device',w:2,on:false,html:()=>DASH.noteHtml('gd')}
+  }}
 
 /* ================= settings ================= */
 function vSettings(){
