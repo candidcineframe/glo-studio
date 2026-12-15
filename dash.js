@@ -61,11 +61,11 @@ function act(b){const a=b.dataset.dw,co=b.dataset.co,id=b.dataset.id;let L=cur(c
   if(a==='nunclr'){setClr(co,[id],false);if(ui.nitem===id&&!document.getElementById('nlist'))itemModal(co,id);return}
   if(a==='ncopy'){copyFor(co,id);return}
   if(a==='ngclr'||a==='ngun'){const r=rowByKey(co,id);if(!r)return;const ks=sameAs(co,r).map(x=>x.k);setClr(co,ks,a==='ngclr');X().toast(a==='ngclr'?`Cleared ✓ all ${ks.length} like this`:`Brought back all ${ks.length}`);if(ui.nitem===id)itemModal(co,id);return}
-  if(a==='smsg'){msgModal(id);return}
-  if(a==='sclr'||a==='sun'){setClr('gd',[mkey(id)],a==='sclr');if(ui.smsg===id)msgModal(id);return}
-  if(a==='sgclr'){const L=staffMsgs().filter(m=>m.from===b.dataset.v&&!clrOf('gd',mkey(m.id)));setClr('gd',L.map(m=>mkey(m.id)),true);X().toast('Cleared ✓ '+L.length+' from '+(window.CCF?CCF.pname(b.dataset.v):b.dataset.v));return}
+  if(a==='smsg'){msgModal(id,co||'gd');return}
+  if(a==='sclr'||a==='sun'){setClr(co||'gd',[mkey(id)],a==='sclr');if(ui.smsg===id)msgModal(id,co||'gd');return}
+  if(a==='sgclr'){const c0=co||'gd',L=staffMsgs(c0).filter(m=>m.from===b.dataset.v&&!clrOf(c0,mkey(m.id)));setClr(c0,L.map(m=>mkey(m.id)),true);X().toast('Cleared ✓ '+L.length+' from '+(window.CCF?CCF.pname(b.dataset.v):b.dataset.v));return}
   if(a==='sopen'){X().closeModal();if(window.CCF&&CCF.openChat)CCF.openChat(b.dataset.v);return}
-  if(a==='ssend'){sendReply(id);return}
+  if(a==='ssend'){sendReply(id,co||'gd');return}
   if(a==='nmsg'){msgAbout(co,id);return}
   if(a==='nccf'){X().closeModal();const t=document.querySelector('.cosw [data-a="co"][data-v="ccf"]');if(t)t.click();else X().toast('Switch to Candid Cine Frame from the top bar');return}
   if(a==='qdone'){qDone(co,id);return}
@@ -180,25 +180,25 @@ function msgAbout(co,k){const r=rowByKey(co,k),st=r&&staffOf(r);if(!st)return;co
    Last 2 days of messages staff sent to Vasanth in GLO Studio chat (dm~<sid>~vasanth). "Waiting" = you haven't written in that chat since.
    Tap = full message (text, photo), Reply right there, Open chat, Clear ✓ (green, Undo). Clear marks use co/gd/needsclr/m<msg id>. */
 const mkey=id=>'m'+String(id||'').replace(/[^\w~-]/g,'').slice(-60);
-function staffMsgs(){if(!window.CCF||!CCF.chats)return[];const since=new Date(Date.now()-2*864e5).toISOString();
-  return(CCF.chats()||[]).filter(m=>m&&m.ch&&m.ch.startsWith('dm~')&&m.ch.split('~').includes('vasanth')&&m.from&&m.from!=='vasanth'&&m.ts>=since).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))}
+function staffMsgs(co){co=co||'gd';if(!window.CCF||!CCF.chats)return[];const since=new Date(Date.now()-2*864e5).toISOString(),gd=new Set((X().S.cfg.staff||[]).map(s=>s.id));
+  return(CCF.chats()||[]).filter(m=>m&&m.ch&&m.ch.startsWith('dm~')&&m.ch.split('~').includes('vasanth')&&m.from&&m.from!=='vasanth'&&m.ts>=since&&(co==='gd')===gd.has(m.from)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))}
 function replied(m){return(CCF.chats()||[]).some(x=>x.ch===m.ch&&x.from==='vasanth'&&x.ts>m.ts)}
 const mtext=m=>(m.text||'')+(m.img?(m.text?' ':'')+'📷 Photo':'')+(m.aud?' 🎤 Voice message':'');
-function msgRow(m){const c=clrOf('gd',mkey(m.id)),r=replied(m);return`<div class="nrow${c?' ncl':''}"><button class="nrt" data-dw="smsg" data-co="gd" data-id="${esc(m.id)}"><b>${esc(CCF.pname(m.from))}</b> <span class="mut">· ${X().fmtDT(m.ts)}</span>${r?' <span class="sm" style="color:var(--grn)">↩ you replied</span>':' <span class="sm" style="color:var(--amb)">waiting for you</span>'}<br><span class="sm">${esc(mtext(m).slice(0,140))||'—'}</span></button>${c?'<span class="sm" style="color:var(--grn)">✓ Cleared</span>':rowBtn('Clear ✓',`data-dw="sclr" data-co="gd" data-id="${esc(m.id)}"`,'ok')}</div>`}
-function msgSection(){const L=staffMsgs().filter(m=>!clrOf('gd',mkey(m.id)));if(!L.length)return'';const by=new Map();for(const m of L){if(!by.has(m.from))by.set(m.from,[]);by.get(m.from).push(m)}
+function msgRow(m,co){co=co||'gd';const c=clrOf(co,mkey(m.id)),r=replied(m);return`<div class="nrow${c?' ncl':''}"><button class="nrt" data-dw="smsg" data-co="${co}" data-id="${esc(m.id)}"><b>${esc(CCF.pname(m.from))}</b> <span class="mut">· ${X().fmtDT(m.ts)}</span>${r?' <span class="sm" style="color:var(--grn)">↩ you replied</span>':' <span class="sm" style="color:var(--amb)">waiting for you</span>'}<br><span class="sm">${esc(mtext(m).slice(0,140))||'—'}</span></button>${c?'<span class="sm" style="color:var(--grn)">✓ Cleared</span>':rowBtn('Clear ✓',`data-dw="sclr" data-co="${co}" data-id="${esc(m.id)}"`,'ok')}</div>`}
+function msgSection(co){co=co||'gd';const L=staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id)));if(!L.length)return'';const by=new Map();for(const m of L){if(!by.has(m.from))by.set(m.from,[]);by.get(m.from).push(m)}
   const w=L.filter(m=>!replied(m)).length;
   return`<div class="dwn" style="display:block"><b>💬 Staff messages (${L.length})</b>${w?` <span class="sm" style="color:var(--amb)">· ${w} waiting for your reply</span>`:''}<div class="sm mut">Tap one to see it in full and reply. They stay here until you clear them.</div>
-  ${[...by].map(([sid,M])=>`<div class="row" style="margin-top:8px"><b class="sm">${esc(CCF.pname(sid))}</b><span class="sp"></span><button class="btn sm" data-dw="sopen" data-co="gd" data-v="${esc(M[0].ch)}">Open chat</button>${M.length>1?rowBtn(`Clear all ${M.length} ✓`,`data-dw="sgclr" data-co="gd" data-v="${esc(sid)}"`,'ok'):''}</div>${M.map(msgRow).join('')}`).join('')}</div>`}
-function msgModal(id){const m=(window.CCF&&CCF.chats()||[]).find(x=>x.id===id);if(!m)return X().toast('That message is no longer here');ui.smsg=id;ui.nitem=null;
-  const c=clrOf('gd',mkey(m.id)),T=(CCF.chats()||[]).filter(x=>x.ch===m.ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))),i=T.findIndex(x=>x.id===id),ctx=T.slice(Math.max(0,i-3),i+4);
+  ${[...by].map(([sid,M])=>`<div class="row" style="margin-top:8px"><b class="sm">${esc(CCF.pname(sid))}</b><span class="sp"></span><button class="btn sm" data-dw="sopen" data-co="${co}" data-v="${esc(M[0].ch)}">Open chat</button>${M.length>1?rowBtn(`Clear all ${M.length} ✓`,`data-dw="sgclr" data-co="${co}" data-v="${esc(sid)}"`,'ok'):''}</div>${M.map(m=>msgRow(m,co)).join('')}`).join('')}</div>`}
+function msgModal(id,co){co=co||'gd';const m=(window.CCF&&CCF.chats()||[]).find(x=>x.id===id);if(!m)return X().toast('That message is no longer here');ui.smsg=id;ui.nitem=null;
+  const c=clrOf(co,mkey(m.id)),T=(CCF.chats()||[]).filter(x=>x.ch===m.ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))),i=T.findIndex(x=>x.id===id),ctx=T.slice(Math.max(0,i-3),i+4);
   X().modal(`<h3>💬 ${esc(CCF.pname(m.from))} · ${esc(X().fmtDT(m.ts))}</h3>
   <div class="cp-list" style="max-height:46vh">${ctx.map(x=>`<div class="cp-m"${x.id===id?' style="outline:2px solid var(--gold)"':' style="opacity:.75"'}><div class="sm"><b>${esc(x.from==='vasanth'?'You':CCF.pname(x.from))}</b> · <span class="mut">${esc(X().fmtDT(x.ts))}</span></div>${x.text?`<div>${esc(x.text).replace(/\n/g,'<br>')}</div>`:''}${x.img?`<img src="${esc(x.img)}" alt="Photo from ${esc(CCF.pname(x.from))}" style="max-width:100%;max-height:320px;border-radius:10px;margin-top:4px">`:''}${x.aud?`<audio controls src="${esc(x.aud)}" style="width:100%;margin-top:4px"></audio>`:''}</div>`).join('')}</div>
   <label class="sm">Reply to ${esc(CCF.pname(m.from))}<textarea id="sreply" rows="2" placeholder="Type your reply…"></textarea></label>
-  <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm pri" data-dw="ssend" data-co="gd" data-id="${esc(id)}">Send reply</button><button class="btn sm" data-dw="sopen" data-co="gd" data-v="${esc(m.ch)}">Open chat</button><span class="sp"></span>${c?`<span style="color:var(--grn)"><b>✓ Cleared</b></span> ${rowBtn('Undo',`data-dw="sun" data-co="gd" data-id="${esc(id)}"`)}`:rowBtn('Clear ✓',`data-dw="sclr" data-co="gd" data-id="${esc(id)}"`,'ok')}</div>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm pri" data-dw="ssend" data-co="${co}" data-id="${esc(id)}">Send reply</button><button class="btn sm" data-dw="sopen" data-co="${co}" data-v="${esc(m.ch)}">Open chat</button><span class="sp"></span>${c?`<span style="color:var(--grn)"><b>✓ Cleared</b></span> ${rowBtn('Undo',`data-dw="sun" data-co="${co}" data-id="${esc(id)}"`)}`:rowBtn('Clear ✓',`data-dw="sclr" data-co="${co}" data-id="${esc(id)}"`,'ok')}</div>
   <div class="row end" style="margin-top:8px"><button class="btn" data-a="close">Close</button></div>`)}
-function sendReply(id){const m=(CCF.chats()||[]).find(x=>x.id===id),el=document.getElementById('sreply');if(!m||!el)return;const t=el.value.trim();if(!t)return X().toast('Type your reply first');
+function sendReply(id,co){co=co||'gd';const m=(CCF.chats()||[]).find(x=>x.id===id),el=document.getElementById('sreply');if(!m||!el)return;const t=el.value.trim();if(!t)return X().toast('Type your reply first');
   const k=m.ch+'~'+X().uid(),d={ch:m.ch,from:'vasanth',text:t,ts:X().nowISO()};(CCF.chats()).push({...d,id:k});
-  X().writeRaw('co/ccf/chat/'+k,d).then(()=>{X().toast('Sent ✓ to '+CCF.pname(m.from));try{CCF.markRead(m.ch)}catch(e){}msgModal(id)}).catch(e=>X().toast('Not sent: '+(e&&e.message||e)))}
+  X().writeRaw('co/ccf/chat/'+k,d).then(()=>{X().toast('Sent ✓ to '+CCF.pname(m.from));try{CCF.markRead(m.ch)}catch(e){}msgModal(id,co)}).catch(e=>X().toast('Not sent: '+(e&&e.message||e)))}
 /* items: [{icon,title,detail,btn}] from the company's own checks (approvals etc.) */
 function needsHtml(co,items){
   const err=ui.err[co];loadErr();
@@ -207,10 +207,10 @@ function needsHtml(co,items){
   const Qd=qList(co).filter(x=>x.status==='done'&&x.doneTs&&Date.now()-Date.parse(x.doneTs)<2*864e5);
   let ext=[];for(const f of SRC[co]||[]){try{ext=ext.concat(f()||[])}catch(e){}}
   const all=[...(items||[]),...ext];
-  const nm=co==='gd'?staffMsgs().filter(m=>!clrOf('gd',mkey(m.id))&&!replied(m)).length:0;const n=all.length+Q.length+blk.length+er.length+nm;
+  const nm=staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id))&&!replied(m)).length;const n=all.length+Q.length+blk.length+er.length+nm;
   return`<div class="row" style="margin-bottom:6px"><button class="nhd" data-dw="nall" data-co="${co}" title="Show everything in full"><b style="font-size:22px;color:${n?'var(--amb)':'var(--grn)'}">${n?n+' waiting':'✓ All clear'}</b></button><span class="sp"></span>${nw.length?rowBtn('Mark all clear ✓',`data-dw="seen" data-co="${co}"`,'ok'):''}</div>
-  ${all.map(x=>`<div class="dwn"><span>${x.icon||'🔔'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}</span>${x.btn||''}</div>`).join('')}
-  ${co==='gd'?msgSection():''}
+  ${all.map(x=>`<div class="dwn"><span>${x.icon||'🔔'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}${(x.links||[]).length?`<br>${x.links.map(([l,at])=>`<button class="lnk sm" ${at}>${esc(l)}</button>`).join(' · ')}`:''}</span>${x.btn||''}</div>`).join('')}
+  ${msgSection(co)}
   ${Q.map(x=>`<div class="dwn"><span>${x.kind==='leave'?'🗓':x.kind==='error'?'⚠️':'📝'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}<br><span class="sm mut">${x.byName||x.by?esc(x.byName||x.by)+' · ':''}${X().fmtDT(x.ts)}</span></span>${x.tab?rowBtn('Open',co==='ccf'?`data-ca="tab" data-v="${esc(x.tab)}"`:`data-dw="go" data-co="${co}" data-v="${esc(x.tab)}" data-g="${esc(x.sub||'')}"`):''}${rowBtn('Done ✓',`data-dw="qdone" data-co="${co}" data-id="${esc(x.id)}"`,'ok')}</div>`).join('')}
   ${blk.length?`<div class="dwn" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="blocked"><b>🚫 Staff were stopped (${blk.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">The app said no to them. Tap one to see it in full, message them about it or clear it.</div>${blk.map(r=>nRow(co,r)).join('')}</div>`:''}
   ${er.length?`<div class="dwn" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="error"><b>⚠️ App errors (${er.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">Something went wrong on these screens. Tap one to see it in full, copy it for Claude or clear it.</div>${er.map(r=>nRow(co,r)).join('')}</div>`:''}

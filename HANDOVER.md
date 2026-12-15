@@ -47,6 +47,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `index.html` | Page shell, styles, script list with `?v=` versions, `APP_BUILD` stamp |
 | `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
 | `ccf.js` | Candid Cine Frame section inside GLO Studio |
+| `ccf.js` dashboard boxes | `dashDefs()` widgets are interactive (15 Dec 2026): rows carry `data-ca="job"`, new actions `ptasks` (personModal), `focusall`, `balall`, `balrow` (balModal), `balpay`, `pchat`. Needs you items may carry `links:[[label,attrs]]` (rendered by `DASH.needsHtml`). Staff messages there are split by company: `staffMsgs(co)` = GLO staff ids (`S.cfg.staff`) for gd, everyone else for ccf |
 | `search-tools.js` | Search bar on every screen (`window.SEARCH`), outside `#app` so re-renders keep it. Finds bills (recent from `S.orders`, older from the server), customers, items, staff, suppliers, chats, screens/actions (`GLO_SCREENS`, `ACTIONS` lists: add new screens there), Help, and Help & Get support. Filters `F` = type, date, staff, section, status. CCF view shows only CCF data. Results reuse existing actions (`data-a="order"`, `data-db`, `data-ca`), so new screens just need a line in `GLO_SCREENS` |
 | `dash.js` | Owner dashboard widgets for both companies (`window.DASH`): arrange, add, remove, resize, drag; "Needs you" widget |
 | `pay-tools.js`, `hr-tools.js` | Salary, payslips, letters (owner approval needed for changes) |
