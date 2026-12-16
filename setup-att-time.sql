@@ -1,0 +1,10 @@
+-- Clock-ins use the server's time (16 Dec 2026). Applied in Supabase as migration att_server_time_v2.
+-- On every NEW attendance doc co/<co>/att/* saved from the app by a staff login:
+--   device time within 3 min of the server -> data.ts = server time, devTs = device time, srvTs = server time
+--   more than 3 min off (offline save, or the computer clock changed) -> device time kept, clockOff = minutes,
+--   and an activity_log row (action 'clock') that shows in Needs you on the owner's dashboard.
+-- Not touched: the owner's login (live function checks the owner's email; not written here because this repo is public),
+-- records with by='owner', imports (src='import'), edits of records that already exist, SQL/Claude edits.
+-- Full live definition: select pg_get_functiondef('public.att_server_time'::regproc);
+-- trigger: create trigger docs_att_server_time before insert on public.docs
+--   for each row when (new.path ~ '^co/[^/]+/att/') execute function public.att_server_time();
