@@ -7,25 +7,29 @@
 alter table public.docs add column if not exists base_ver timestamptz;
 
 create or replace function public.cfg_guard() returns trigger language plpgsql security definer set search_path = public as $$
-declare who text := coalesce(auth.jwt() ->> 'email', current_user);
+declare v_who text := coalesce(auth.jwt() ->> 'email', current_user);
 begin
   if coalesce(auth.role(), '') not in ('authenticated', 'anon') then
     new.base_ver := null; return new;
   end if;
-  if new.base_ver is null or new.base_ver < old.updated_at then
+  if new.base_ver is null then
+    -- old app version or old offline copy: keep the server copy (no error, so the log entry is kept), log once per 10 min
     if new.data is distinct from old.data then
       begin
-        if not exists (select 1 from activity_log where action = 'blocked' and who = cfg_guard.who
-                         and detail like new.path || '%' and ts > now() - interval '10 minutes') then
+        if not exists (select 1 from activity_log a where a.action = 'blocked' and a.who = v_who
+                         and a.detail like new.path || '%' and a.ts > now() - interval '10 minutes') then
           insert into activity_log(ts, co, who, device, action, detail)
-          values (now(), split_part(new.path, '/', 2), who, 'server', 'blocked',
-                  new.path || ' · an old copy of these settings tried to save over the newer one. The server kept the newer copy'
-                  || case when new.base_ver is null then ' (old app version or old offline copy; it will reload).' else '; the app merged the change.' end);
+          values (now(), split_part(new.path, '/', 2), v_who, 'server', 'blocked',
+                  new.path || ' · an old copy of these settings (old app version or old offline save) tried to save over the newer one. The server kept the newer copy; the device will reload the new app.');
         end if;
       exception when others then null;
       end;
-      raise exception using errcode = 'GL409', message = 'stale settings copy: ' || new.path;
     end if;
+    new.data := old.data; new.updated_at := old.updated_at; return new;
+  end if;
+  if new.base_ver < old.updated_at and new.data is distinct from old.data then
+    -- the app started from an older version: refuse; the app fetches the latest copy and merges its own change
+    raise exception using errcode = 'GL409', message = 'stale settings copy: ' || new.path;
   end if;
   new.base_ver := null;
   new.updated_at := now();
