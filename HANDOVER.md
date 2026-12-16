@@ -153,6 +153,7 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
 - Settings docs (co/<co>/cfg/*: items, staff with PINs, suppliers, settings…) are guarded on the server (setup-cfg-lock.sql). On top of that, the app now never writes a settings doc it has not loaded from the server first: Store.writeCfg with no known version refuses (code GLLOAD) unless the doc is new, and offline-queued settings saves without a server version are dropped (load + flushQ). Never add a save path that writes a whole cfg list without Store.ver/Store.base.
 - PIN change (myPinModal) saves the staff list through that path, so another device's old copy can no longer put an old PIN back.
 - Never copy, log or repeat PIN values (compare only).
+- Records (orders, payments, cash, cashouts, moves, expenses, refunds, advances; CCF jobs, money, exp, pay/*) are versioned too: Store.writeRec + trigger docs_rec_guard (setup-rec-lock.sql). Any new save path for these must go through put()/writeRaw (which pass the device's old copy as merge base), never a raw upsert with a stale whole record. A save with no base_ver is still allowed (old app versions); once every device runs build 20261216 or later, that could be tightened.
 
 ## 15 Dec 2026
 - CCF pay (commission) page is an Excel-style table (payTable/payCell in ccf.js): owner edits all rows, Harishanth/Prakash only their own; auto rows grey; paid rows owner-only.

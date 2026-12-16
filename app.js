@@ -80,6 +80,10 @@ const saveQ=()=>ls.set('gloQ',JSON.stringify(Q));
    server version this device started from. The server (setup-cfg-lock.sql, trigger docs_cfg_guard) refuses it with code GL409 if the doc
    changed since; then the app fetches the latest copy, re-applies only this device's own changes (merge3) and saves again. */
 const isCfgPath=p=>/^co\/[^/]+\/cfg\//.test(p||'');
+/* 16 Dec 2026 record lock: bills, payments, cash, cash outs, stock moves, supplier bills, refunds, advances (GLO) and CCF jobs, money, expenses, pay
+   are saved with base_ver = the server version this device last saw. The server (setup-rec-lock.sql, trigger docs_rec_guard) refuses a save made
+   from an older copy (GL409); the app then fetches the newest copy, keeps both changes (merge3, base = this device's copy before its change) and saves again. */
+const isRecPath=p=>/^co\/[^/]+\/(orders|payments|cash|cashouts|moves|expenses|refunds|advances|jobs|money|exp|pay\/[^/]+)\//.test(p||'');
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const jclone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&b===undefined)return jclone(m);
@@ -91,10 +95,18 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
       if(ti===undefined){if(bi!==undefined&&jeq(mi,bi))continue;out.push(jclone(mi));continue}
       out.push(merge3(bi,mi,ti))}
     return out}
+  if(Array.isArray(m)&&Array.isArray(t)&&Array.isArray(b)){const pre=a=>a.length>=b.length&&jeq(a.slice(0,b.length),b);if(pre(m)&&pre(t)){const out=jclone(t);for(const x of m.slice(b.length))if(!out.some(y=>jeq(y,x)))out.push(jclone(x));return out}}
   if(isObj(m)&&isObj(t)&&(b===undefined||isObj(b))){const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   return jclone(m)}
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
-  seen(path,data,ver){if(isCfgPath(path)&&ver){this.ver[path]=ver;this.base[path]=jclone(data)}},
+  seen(path,data,ver){if(!ver)return;if(isCfgPath(path)){this.ver[path]=ver;this.base[path]=jclone(data)}else if(isRecPath(path))this.ver[path]=ver},
+  async writeRec(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt?opt.b:undefined,ver=opt&&opt.v||this.ver[path],mine=data,merged=false;
+    for(let n=0;n<4;n++){const {data:r,error}=await this.sb.from('docs').upsert({path,coll,data:mine,ts:mine.ts||mine.date||null,updated_at:nowISO(),base_ver:ver||null}).select('updated_at').maybeSingle();
+      if(!error){if(r&&r.updated_at)this.seen(path,mine,r.updated_at);if(merged){try{const pp=path.split('/');if(path.startsWith(BASE)&&pp.length===4)applyLocal(pp[2],pp[3],mine)}catch(e){}toast('Changed on another device at the same time: both changes kept ✓')}return}
+      if(error.code!=='GL409')throw error;
+      const {data:f,error:e2}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(e2)throw e2;if(!f)throw error;
+      if(base!==undefined&&base!==null&&!jeq(base,f.data)){mine=merge3(base,mine,f.data);merged=true}base=f.data;ver=f.updated_at}
+    throw new Error('Could not save: this record keeps changing on another device. Try again.')},
   async writeCfg(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt&&'b' in opt?opt.b:this.base[path],ver=opt&&opt.v||this.ver[path],mine=data;
     if(!ver){const {data:r,error}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(error)throw error;
       /* 16 Dec 2026 PIN fix: no server version means this device never loaded this settings doc from the server, so its copy may be old.
@@ -119,6 +131,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   },
   async write(path,data,opt){
     if(this.mode==='supabase'&&data!==null&&isCfgPath(path))return this.writeCfg(path,data,opt);
+    if(this.mode==='supabase'&&data!==null&&isRecPath(path))return this.writeRec(path,data,opt);
     if(this.mode==='supabase'){const coll=path.split('/').slice(0,-1).join('/');
       const r=data===null?await this.sb.from('docs').delete().eq('path',path):await this.sb.from('docs').upsert({path,coll,data,ts:data.ts||data.date||null,updated_at:nowISO()});
       if(r.error)throw r.error;return}
@@ -174,16 +187,16 @@ async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
   applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
-  const path=BASE+coll+'/'+id,qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:{};
-  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.code==='GLLOAD'){toast(e.message);try{const r=Store.subs[BASE+coll];r&&r.load&&r.load()}catch(_){}return}if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}
+  const path=BASE+coll+'/'+id,wb=was?(({id:_i,...r})=>r)(was):undefined,qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:isRecPath(path)?{b:wb,v:Store.ver[path]}:{};
+  try{await Store.write(path,clean,isRecPath(path)?{b:wb,v:Store.ver[path]}:undefined);setOnline(true)}catch(e){console.warn(e);if(e&&e.code==='GLLOAD'){toast(e.message);try{const r=Store.subs[BASE+coll];r&&r.load&&r.load()}catch(_){}return}if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}
 }
 const del=(coll,id)=>put(coll,id,null);
 async function flushQ(){
   if(!Q.length||Store.mode==='none')return;
-  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v){console.warn('dropped old offline settings save (no server version)',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d,isCfgPath(w.p)&&w.v?{b:w.b,v:w.v}:undefined);Q.shift();saveQ()}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){Q.shift();saveQ();continue}setOnline(false);return}}
+  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v){console.warn('dropped old offline settings save (no server version)',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d,(isCfgPath(w.p)||isRecPath(w.p))&&w.v?{b:w.b,v:w.v}:undefined);Q.shift();saveQ()}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){Q.shift();saveQ();continue}setOnline(false);return}}
   setOnline(true);toast('Back online — all saved');
 }
-async function writeRaw(path,data){const qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:{};try{await Store.write(path,data);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}}
+async function writeRaw(path,data,was){const qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:isRecPath(path)?{b:was===undefined?undefined:jclone(was),v:Store.ver[path]}:{};try{await Store.write(path,data,isRecPath(path)?{b:qb.b,v:qb.v}:undefined);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}}
 let restrictedSid=null,coView=ls.get('gloCo')||'gd';
 const inCCF=()=>me&&(me.co==='ccf'||(coView==='ccf'&&(me.role==='owner'||me.role==='accountant')));
 function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
