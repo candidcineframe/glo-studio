@@ -114,6 +114,7 @@ const rowByKey=(co,k)=>(((ui.err[co]||{}).rows)||[]).find(r=>r.k===k);
 function meaning(r){const d=String(r.detail||'');
   if(/promiseCard/.test(d))return'The Candid Cine Frame screen crashed when it opened, because of a mistake in the app. Fixed on 15 Dec at 10:12 AM (Colombo time). If this shows again after that, tell Claude.';
   if(/failed to fetch|not saved online|networkerror|load failed/i.test(d))return'The internet dropped for a moment on this device, so that save did not reach the server straight away. The app keeps the change on the device and uploads it by itself when the internet is back.';
+  if(r.action==='clock')return'This clock-in or clock-out was saved with the device\'s time, which was more than 3 minutes away from the server\'s time. If the internet was down then, it is fine. If not, the computer\'s clock may have been changed: check the time on that computer and the staff member\'s late fine for that day.';
   if(r.action==='blocked')return'The app said no to this person. Ask them what they were trying to do, in case they need your OK or a setting changed.';
   return'Something went wrong on this screen. If it keeps coming, copy it for Claude to fix.'}
 /* Blocks and errors from activity_log, last 3 days, read once for both companies.
@@ -123,7 +124,7 @@ let errAt=0,errBusy=false;
 async function loadErr(){const St=X().Store;if(!St||St.mode!=='supabase'||!St.session||errBusy)return;if(errAt&&Date.now()-errAt<120000)return;errAt=Date.now();errBusy=true;
   try{try{if(window.LOGW&&LOGW.flush)await LOGW.flush()}catch(e){}
   const since=new Date(Date.now()-3*864e5).toISOString();
-  const {data,error}=await St.sb.from('activity_log').select('ts,co,who,device,action,detail').in('action',['error','blocked']).gte('ts',since).order('ts',{ascending:false}).limit(150);
+  const {data,error}=await St.sb.from('activity_log').select('ts,co,who,device,action,detail').in('action',['error','blocked','clock']).gte('ts',since).order('ts',{ascending:false}).limit(150);
   if(error){ui.err.gd=ui.err.ccf={fail:error.message}}else{const sk=new Set(),R=(data||[]).map(r=>({...r,k:hkey(r)})).filter(r=>!sk.has(r.k)&&sk.add(r.k));/* the same moment logged twice shows once */ui.err.ccf={rows:R.filter(isCcf)};ui.err.gd={rows:R.filter(r=>!isCcf(r))}}}
   catch(e){ui.err.gd=ui.err.ccf={fail:String(e&&e.message||e)}}
   errBusy=false;X().schedule()}
