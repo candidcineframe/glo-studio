@@ -66,11 +66,15 @@ const supName=id=>(S.cfg.suppliers||[]).find(s=>s.id===id)?.name||'';
 const groups=()=>set().groups||[];
 
 /* ================= storage adapters ================= */
+function isCfgPathQ(p){return /^co\/[^/]+\/cfg\//.test(p||'')}
 let Q=[];try{Q=JSON.parse(ls.get('gloQ')||'[]')}catch(e){}
 /* 15 Dec 2026: old whole-month roster saves waiting offline are dropped — they put old leave back. Roster saves now go through roster-tools.js. */
 if(Q.some(w=>w.p&&w.p.includes('/roster/'))){Q=Q.filter(w=>!(w.p&&w.p.includes('/roster/')));try{ls.set('gloQ',JSON.stringify(Q))}catch(e){}}
 /* 15 Dec 2026: a device that had been offline replayed an old whole price list (no stock use, old 4×6 price) plus old staff, suppliers and settings at 9 AM. Old settings saves waiting offline are dropped; new ones carry the time they were made and are dropped if the server copy is newer. */
 if(Q.some(w=>w.p&&w.p.includes('/cfg/')&&!w.q)){Q=Q.filter(w=>!(w.p&&w.p.includes('/cfg/')&&!w.q));try{ls.set('gloQ',JSON.stringify(Q))}catch(e){}}
+/* 16 Dec 2026 PIN fix: a settings save waiting offline with no server version (made before the settings lock) can't be merged safely: it was made from
+   this device's copy, which may be days old, so replaying it put back the old PIN, price list, suppliers and settings at 9:06 AM. Dropped. */
+if(Q.some(w=>isCfgPathQ(w.p)&&!w.v)){Q=Q.filter(w=>!(isCfgPathQ(w.p)&&!w.v));try{ls.set('gloQ',JSON.stringify(Q))}catch(e){}}
 const saveQ=()=>ls.set('gloQ',JSON.stringify(Q));
 /* 16 Dec 2026 settings lock: every save of a co/<co>/cfg/* doc (price list, stock items, suppliers, staff, settings…) sends base_ver = the
    server version this device started from. The server (setup-cfg-lock.sql, trigger docs_cfg_guard) refuses it with code GL409 if the doc
@@ -92,7 +96,10 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   seen(path,data,ver){if(isCfgPath(path)&&ver){this.ver[path]=ver;this.base[path]=jclone(data)}},
   async writeCfg(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt&&'b' in opt?opt.b:this.base[path],ver=opt&&opt.v||this.ver[path],mine=data;
-    if(!ver){const {data:r,error}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(error)throw error;if(r){ver=r.updated_at;if(base===undefined)base=r.data}}
+    if(!ver){const {data:r,error}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(error)throw error;
+      /* 16 Dec 2026 PIN fix: no server version means this device never loaded this settings doc from the server, so its copy may be old.
+         Saving it whole used to put back old PINs, prices and stock links. Only a brand-new doc may be saved; otherwise refuse (nothing changes). */
+      if(r){if(jeq(r.data,data)){this.seen(path,r.data,r.updated_at);return}const e=new Error('Settings were still loading on this device. Nothing was changed. Please do it again.');e.code='GLLOAD';throw e}}
     for(let n=0;n<4;n++){const {data:r,error}=await this.sb.from('docs').upsert({path,coll,data:mine,ts:mine.ts||mine.date||null,updated_at:nowISO(),base_ver:ver||null}).select('updated_at').maybeSingle();
       if(!error){if(r&&r.updated_at)this.seen(path,mine,r.updated_at);if(n)toast('Someone changed this at the same time: both changes kept ✓');return}
       if(error.code!=='GL409')throw error;
@@ -168,12 +175,12 @@ async function put(coll,id,data){
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
   applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
   const path=BASE+coll+'/'+id,qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:{};
-  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}
+  try{await Store.write(path,clean);setOnline(true)}catch(e){console.warn(e);if(e&&e.code==='GLLOAD'){toast(e.message);try{const r=Store.subs[BASE+coll];r&&r.load&&r.load()}catch(_){}return}if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}
 }
 const del=(coll,id)=>put(coll,id,null);
 async function flushQ(){
   if(!Q.length||Store.mode==='none')return;
-  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v&&await Store.newer(w.p,w.q)){console.warn('dropped old offline save',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d,isCfgPath(w.p)&&w.v?{b:w.b,v:w.v}:undefined);Q.shift();saveQ()}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){Q.shift();saveQ();continue}setOnline(false);return}}
+  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v){console.warn('dropped old offline settings save (no server version)',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d,isCfgPath(w.p)&&w.v?{b:w.b,v:w.v}:undefined);Q.shift();saveQ()}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){Q.shift();saveQ();continue}setOnline(false);return}}
   setOnline(true);toast('Back online — all saved');
 }
 async function writeRaw(path,data){const qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:{};try{await Store.write(path,data);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}}

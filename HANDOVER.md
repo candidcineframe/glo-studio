@@ -149,6 +149,11 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 ## Change log
 See `CHANGELOG.md`. Full older history: `README.md` version sections and `git log`.
 
+## 16 Dec 2026 · settings saves and PINs
+- Settings docs (co/<co>/cfg/*: items, staff with PINs, suppliers, settings…) are guarded on the server (setup-cfg-lock.sql). On top of that, the app now never writes a settings doc it has not loaded from the server first: Store.writeCfg with no known version refuses (code GLLOAD) unless the doc is new, and offline-queued settings saves without a server version are dropped (load + flushQ). Never add a save path that writes a whole cfg list without Store.ver/Store.base.
+- PIN change (myPinModal) saves the staff list through that path, so another device's old copy can no longer put an old PIN back.
+- Never copy, log or repeat PIN values (compare only).
+
 ## 15 Dec 2026
 - CCF pay (commission) page is an Excel-style table (payTable/payCell in ccf.js): owner edits all rows, Harishanth/Prakash only their own; auto rows grey; paid rows owner-only.
 - Ticked workflow steps have Edit / Add link (stepEdit in ccf.js): change link, tick "link checked" (st.linkOk), add a note; original by/ts kept, editedBy/editedTs added.
