@@ -91,7 +91,11 @@ begin
     'picks', coalesce((select jsonb_agg(p.item_id) from public.gallery_pick p where p.gallery_id = p_g), '[]'::jsonb),
     'notes', coalesce((select jsonb_agg(jsonb_build_object('id',n.id,'item',n.item_id,'t',n.t,'x',n.x,'y',n.y,'body',n.body,
                  'author',n.author,'round',n.round,'done',n.done,'ts',n.ts) order by n.id)
-               from public.gallery_note n where n.gallery_id = p_g), '[]'::jsonb));
+               from public.gallery_note n where n.gallery_id = p_g), '[]'::jsonb),
+    -- Drive links saved on the job's steps, shown while the gallery has no files yet (20 Dec 2026)
+    'links', coalesce((select jsonb_object_agg(k, j.data->'steps'->k->>'link')
+               from public.docs j, unnest(array['notified','pdeliver','preview','vpreview','vdelivered']) k
+               where j.path = 'co/ccf/jobs/' || r.job_id and coalesce(j.data->'steps'->k->>'link','') ~* '^https://'), '{}'::jsonb));
 end $$;
 
 -- Heart / un-heart a photo. Returns how many are picked now.

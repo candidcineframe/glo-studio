@@ -166,7 +166,11 @@ const videoLocked=()=>!!(S().video||{}).sent;
 /* ---------------- render ---------------- */
 function render(){
   const T=tabsList(),s=set();
-  if(!T.length){$('#app').innerHTML=head()+'<div class="empty">Your photos are being prepared. We will message you as soon as they are ready.</div>';return}
+  if(!T.length){
+    /* No files here yet: show Drive links the studio saved on the job (job 734, 20 Dec 2026) */
+    const L=D.links||{},LB=[['notified','Open your photos'],['pdeliver','Open your edited photos'],['preview','Open your album design'],['vpreview','Watch your film preview'],['vdelivered','Open your film']];
+    const btns=LB.filter(([k])=>/^https:\/\//i.test(L[k]||'')).map(([k,t])=>`<p><a class="btn pri" style="text-decoration:none" href="${esc(L[k])}" target="_blank" rel="noopener">${esc(t)}</a></p>`).join('');
+    $('#app').innerHTML=head()+(btns?`<div class="empty"><p>Your files are in Google Drive. Tap below to open them.</p>${btns}</div>`:'<div class="empty">Your photos are being prepared. We will message you as soon as they are ready.</div>');return}
   if(!T.includes(ui.tab))ui.tab=T[0];
   const lbl={photos:['Photos',picks.size||''],album:['Album',''],video:['Film','']};
   $('#app').innerHTML=head()+(T.length>1?`<nav class="tabs" aria-label="Sections">${T.map(k=>`<button class="tab${k===ui.tab?' on':''}" data-a="tab" data-v="${k}" aria-current="${k===ui.tab}">${lbl[k][0]}${lbl[k][1]?`<b>${lbl[k][1]}</b>`:''}</button>`).join('')}</nav>`:'')+
