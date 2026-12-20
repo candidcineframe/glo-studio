@@ -87,6 +87,9 @@ begin
            'events', coalesce((select jsonb_agg(jsonb_build_object('date',e->'date','name',e->'name','time',e->'time','venue',e->'venue','done',e->'done') order by e->>'date')
                                from jsonb_array_elements(coalesce(j->'events','[]')) e),'[]'::jsonb),
            'steps', coalesce((select jsonb_object_agg(k, true) from jsonb_object_keys(coalesce(j->'steps','{}')) k),'{}'::jsonb),
+           -- Links the studio saved for the couple when ticking a step (e.g. Google Drive photos), 20 Dec 2026
+           'links', coalesce((select jsonb_object_agg(k, j->'steps'->k->>'link') from unnest(array['notified','pdeliver','preview','vpreview','vdelivered']) k
+                              where coalesce(j->'steps'->k->>'link','') ~* '^https://'),'{}'::jsonb),
            'status', j->'status'),
     'money', case when m is null or coalesce((j->'couple'->>'hideMoney')::boolean,false) then null else jsonb_build_object('total', tot, 'paid', paid, 'balance', tot - paid,
            'due', case when first_date is null then null else to_char(first_date::date - coalesce((s->>'balanceDays')::int,14), 'YYYY-MM-DD') end) end,

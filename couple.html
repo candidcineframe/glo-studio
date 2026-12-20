@@ -222,12 +222,19 @@ function home(){
 function fileUrl(p){return p?CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/'+String(p).split('/').map(encodeURIComponent).join('/'):''}
 const galUrl=(id,sec)=>'gallery.html?g='+encodeURIComponent(id)+(sec?'&sec='+encodeURIComponent(sec):'');
 const secName=n=>String(n||'').replace(/^\s*\d+[\s._-]+/,'')||'More photos';
-function photosGroup(){const G=(D.galleries||[]).filter(g=>g.id);
-  if(!G.length)return`<div class="gh">Photos</div><div class="grp"><div class="row ic"><span class="ico" style="background:#FF9F0A">🖼</span><span class="m"><b>Your photos will appear here</b><small>One gallery for each event, after the wedding</small></span></div></div>`;
+const LINKS=[['notified','Your photos','Open in Google Drive and send us your favourites','#FF9F0A','🖼'],['pdeliver','Edited photos','Open in Google Drive','#FF9F0A','🖼'],
+  ['preview','Album design','Have a look and tell us any changes','#AF52DE','📖'],['vpreview','Film preview','Have a look and tell us any changes','#FF2D55','🎬'],['vdelivered','Your film','Open in Google Drive','#FF2D55','🎬']];
+function linkRows(){const L=(D.job||{}).links||{};
+  return LINKS.filter(x=>/^https:\/\//i.test(L[x[0]]||'')).map(([k,t,sub,bg,ic])=>`<a class="row ic" href="${esc(L[k])}" target="_blank" rel="noopener"><span class="ico" style="background:${bg}">${ic}</span><span class="m"><b style="color:var(--ink)">${esc(t)}</b><small>${esc(sub)}</small></span>${SVG.chev}</a>`).join('')}
+function photosGroup(){
+  /* Only galleries that have photos: an empty one used to show "Open gallery" and open a blank page (job 734, 20 Dec 2026) */
+  const G=(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x.count));const lk=linkRows();
+  if(!G.length)return`<div class="gh">Photos</div><div class="grp">${lk||`<div class="row ic"><span class="ico" style="background:#FF9F0A">🖼</span><span class="m"><b>Your photos will appear here</b><small>One gallery for each event, after the wedding</small></span></div>`}</div>`;
   return G.map(g=>{const S=(g.sections||[]).filter(x=>x.count);const tot=S.reduce((a,x)=>a+x.count,0);
     const rows=(S.length>1?S:[]).map(x=>`<a class="row ph" href="${esc(galUrl(g.id,x.name))}"><img class="thumb" src="${esc(fileUrl(x.thumb))}" alt="" loading="lazy"><span class="m"><b style="color:var(--ink)">${esc(secName(x.name))}</b><small>${x.count} photo${x.count>1?'s':''}</small></span>${SVG.chev}</a>`).join('');
-    return`<div class="gh">${esc(G.length>1?(g.title||'Photos'):'Photos')}</div><div class="grp">${rows}<a class="row ph" href="${esc(galUrl(g.id))}">${S.length<=1&&S[0]?`<img class="thumb" src="${esc(fileUrl(S[0].thumb))}" alt="" loading="lazy">`:'<span class="ico" style="background:#FF9F0A">🖼</span>'}<span class="m"><b style="color:var(--ink)">${S.length>1?'All photos':'Open gallery'}</b><small>${tot?tot+' photos':'Album and film are here too'}</small></span>${SVG.chev}</a></div>`}).join('')
-   +`<div class="gf">Tap an event to see its photos. Tap ♡ on the ones you love for your album.</div>`}
+    return`<div class="gh">${esc(G.length>1?(g.title||'Photos'):'Photos')}</div><div class="grp">${rows}<a class="row ph" href="${esc(galUrl(g.id))}">${S.length<=1&&S[0]?`<img class="thumb" src="${esc(fileUrl(S[0].thumb))}" alt="" loading="lazy">`:'<span class="ico" style="background:#FF9F0A">🖼</span>'}<span class="m"><b style="color:var(--ink)">${S.length>1?'All photos':'Open gallery'}</b><small>${tot+' photos'}</small></span>${SVG.chev}</a></div>`}).join('')
+   +`<div class="gf">Tap an event to see its photos. Tap ♡ on the ones you love for your album.</div>`
+   +(lk?`<div class="gh">Links from us</div><div class="grp">${lk}</div>`:'')}
 function plan(){
   const count=k=>(D.data[k]||[]).length;const soc=D.data.social||{};
   return`<div class="gh">Help us plan</div><div class="grp">${Object.entries(SEC).map(([k,s])=>`<button class="row ic" data-page="${k}"><span class="ico" style="background:${s.bg}">${s.icon}</span><span class="m"><b>${esc(s.t)}</b></span><span class="v">${count(k)||''}</span>${SVG.chev}</button>`).join('')}</div>
