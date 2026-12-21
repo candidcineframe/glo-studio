@@ -9,6 +9,10 @@ on:
       job:
         description: 'Only this job id (e.g. j734). Empty = all recent jobs'
         required: false
+      remake:
+        description: 'Re-make previews bigger than 1600 px at the smaller size'
+        type: boolean
+        default: false
       dry:
         description: 'Dry run (only list what would be copied)'
         type: boolean
@@ -39,6 +43,7 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           ONLY_JOB: ${{ inputs.job }}
           DRY_RUN: ${{ inputs.dry && '1' || '' }}
+          REMAKE: ${{ inputs.remake && '1' || '' }}
         run: |
           if [ -z "$SUPABASE_SERVICE_KEY" ] || [ -z "$GOOGLE_API_KEY" ]; then echo "Secrets not set yet — skipping"; exit 0; fi
           python3 tools/drive_import.py

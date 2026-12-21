@@ -29,6 +29,9 @@ MAX_PER_RUN = int(os.environ.get('MAX_PER_RUN', '600'))   # photos per run; the 
 DAYS = int(os.environ.get('LOOKBACK_DAYS', '120'))         # only jobs sent for selection recently
 ONLY_JOB = os.environ.get('ONLY_JOB', '').strip()          # e.g. j734 for a manual run
 DRY = os.environ.get('DRY_RUN') == '1'
+REMAKE = os.environ.get('REMAKE') == '1'                  # re-make existing previews bigger than PREVIEW_PX (same file paths)
+PREVIEW_PX = int(os.environ.get('PREVIEW_PX', '1600'))     # 21 Dec 2026: 1600 px / 75% to save storage (owner's choice)
+PREVIEW_Q = int(os.environ.get('PREVIEW_Q', '75'))
 LOGO = os.path.join(os.path.dirname(__file__), '..', 'assets', 'ccf-logo-white.png')
 IMG_RE = re.compile(r'\.(jpe?g|png|webp|tiff?|heic|heif)$', re.I)
 
@@ -114,7 +117,7 @@ def fetch_image(p):
     """Get the photo. Prefer Drive's image server at 2000 px (fast, already rotated, not rate-limited
     like file downloads); fall back to the original file."""
     if p.get('tl'):
-        url = re.sub(r'=s\d+(-[a-z0-9-]+)?$', '', p['tl']) + '=s2000'
+        url = re.sub(r'=s\d+(-[a-z0-9-]+)?$', '', p['tl']) + f'=s{PREVIEW_PX}'
         r = requests.get(url, timeout=60)
         if r.status_code == 200 and r.headers.get('content-type', '').startswith('image/'):
             return r.content
@@ -200,18 +203,48 @@ def gallery_for(jid, j):
     return row, True
 
 
+def remake(g, rows, photos, budget):
+    """Write smaller previews over the existing files (same path, so nothing else changes)."""
+    by = {(p['section'] or '') + '|' + p['name']: p for p in photos}
+    wm = (g.get('data') or {}).get('watermark', True) is not False
+    big = [r for r in rows if r.get('path') and max(r.get('w') or 0, r.get('h') or 0) > PREVIEW_PX]
+    log(f"  remake: {len(big)} previews larger than {PREVIEW_PX}px")
+    done = 0
+    for r in big[:budget]:
+        p = by.get((r['section'] or '') + '|' + r['name'])
+        if not p: continue
+        try:
+            im = ImageOps.exif_transpose(Image.open(io.BytesIO(fetch_image(p)))).convert('RGB')
+            pv, w, h = render(im, PREVIEW_PX, PREVIEW_Q, wm)
+            put_file(r['path'], pv)
+            try:
+                rest('PATCH', f"gallery_item?id=eq.{r['id']}", json={'w': w, 'h': h}, headers={'Prefer': 'return=minimal'})
+            except Exception:
+                pass   # size columns are informational; gallery.html reads the image itself
+            done += 1
+            if done % 50 == 0: log(f'  remade {done}')
+        except Blocked as e:
+            log('  Google is limiting downloads; stopping', e); break
+        except Exception as e:
+            log('  remake failed', r['name'], e)
+    log(f'  remade {done}')
+    return done
+
+
 def run_job(jid, j, link, budget):
     g, new = gallery_for(jid, j)
     if (g.get('data') or {}).get('closed'): return 0
     if (g.get('state') or {}).get('photos', {}).get('sent'):
         return 0   # selection already sent: leave the gallery as the couple saw it
-    have_rows = rest('GET', f"gallery_item?select=section,name,sort&gallery_id=eq.{g['id']}&kind=eq.photo&limit=10000")
+    have_rows = rest('GET', f"gallery_item?select=id,section,name,sort,path,w,h&gallery_id=eq.{g['id']}&kind=eq.photo&limit=10000")
     have = {(r['section'] or '') + '|' + r['name'] for r in have_rows}
     sort = max([r['sort'] or 0 for r in have_rows] or [0])
     photos = list_photos(folder_id(link), resource_key(link))
     todo = [p for p in photos if (p['section'] or '') + '|' + p['name'] not in have]
     todo.sort(key=lambda p: (nat(p['section'] or ''), nat(p['name'])))
     log(f"{jid}: gallery {g['id']}{' (new)' if new else ''} · Drive {len(photos)} · in gallery {len(have)} · to copy {len(todo)}")
+    if REMAKE and not DRY:
+        budget -= remake(g, have_rows, photos, budget)
     if not todo or DRY: return 0
     wm = (g.get('data') or {}).get('watermark', True) is not False
     done, errs = 0, []
@@ -219,7 +252,7 @@ def run_job(jid, j, link, budget):
         try:
             raw = fetch_image(p)
             im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB')
-            pv, w, h = render(im, 2000, 80, wm)
+            pv, w, h = render(im, PREVIEW_PX, PREVIEW_Q, wm)
             th, _, _ = render(im, 480, 72, False)
             stem = re.sub(r'\.\w+$', '', p['name'])
             base = f"{g['id']}/photo/{rid(6)}-{safe(stem)}"
