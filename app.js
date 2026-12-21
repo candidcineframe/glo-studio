@@ -1617,7 +1617,7 @@ function vTeam(){
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
 function tAtt(){
-  const d=ui.date||todayK(),isToday=d===todayK(),st=set().startTime;
+  const d=ui.date||todayK(),isToday=d===todayK(),DH=dayHours(d),st=DH.start;
   const cards=staff().filter(s=>s.role!=='owner').map(s=>{const a=attState(s.id,d),leave=onLeave(s.id,d);
     const late=a.first&&fmtHM(a.first.ts)>addMin(st,10);const missing=!a.first&&!leave&&(!isToday||nowHM()>addMin(st,30));
     /* lunch time: pair each lunch-out with the next back; a second lunch press before coming back is ignored */
@@ -1629,7 +1629,7 @@ function tAtt(){
     return`<div class="card"><div class="row"><b style="font-size:17px">${esc(s.name)}</b><span class="sp"></span>${leave?`<span class="pill">Leave${leaveWhy(s.id,d)?': '+esc(leaveWhy(s.id,d)):' (roster)'}</span>`:`<span class="pill ${a.last==='in'||a.last==='back'?'p-ready':a.last==='lunch'?'p-supplier':''}">${AST[a.last]}</span>`}</div>
     <div class="sm mut">${a.ev.map(e=>`${ATL[e.type]||e.type} ${fmtT(e.ts)}`).join(' · ')||(missing?'<b style="color:var(--red)">Rostered but not clocked in</b>':'—')}${late?' · <b style="color:var(--amb)">late</b>':''}${lunchM?' · lunch '+mins(lunchM):''}${brkM?' · breaks '+mins(brkM):''}</div>
     ${isToday&&nxs.length?`<div class="row" style="margin-top:8px">${nxs.map(nx=>`<button class="btn ${nx[0]==='in'?'pri':''}" data-a="clock" data-id="${esc(s.id)}" data-v="${nx[0]}">${esc(nx[1])}</button>`).join('')}</div>`:''}</div>`}).join('');
-  return`<div class="row" style="margin-bottom:12px"><input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date"><span class="mut sm">Start time ${esc(st)} · late after 10 minutes</span></div><div class="att">${cards}</div>`;
+  return`<div class="row" style="margin-bottom:12px"><input type="date" id="adate" value="${d}" style="max-width:200px" aria-label="Date"><span class="mut sm">${DH.short?`<b>${DH.poya?'Poya day':'Sunday'} hours ${esc(DH.start)} to ${esc(DH.end)}</b> · `:''}Start time ${esc(st)} · late after 10 minutes</span></div><div class="att">${cards}</div>`;
 }
 const fmtHM=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const nowHM=()=>fmtHM(new Date());
@@ -1641,7 +1641,13 @@ function clock(sid,type){
 }
 function autoClockIn(p){if(!p||p.role==='owner'||p.role==='accountant')return;const a=attState(p.id);if(!a.ev.length){put('att',uid(),{sid:p.id,type:'in',ts:nowISO(),by:p.id,auto:true});toast(p.name+': '+T('clocked in'))}}
 function breakMins(ev,isToday){let m=0,st=null;for(const e of ev){if(e.type==='brk')st=new Date(e.ts);if(e.type==='brkback'&&st){m+=(new Date(e.ts)-st)/60000;st=null}}if(st&&isToday)m+=(Date.now()-st)/60000;return m}
-function lateMins(sid,day){const a=attState(sid,day);if(!a.first)return 0;const[h,mm]=set().startTime.split(':').map(Number);const d=new Date(a.first.ts);const late=d.getHours()*60+d.getMinutes()-(h*60+mm);return late>10?late:0}
+/* Sunday & Poya hours (owner, 21 Dec 2026: "Sunday and Poya is 10 to 6"; GLO DIGITAL only).
+   Poya days come from the holidays docs (co/gd/holidays/YYYY-MM: types[day] has 'poya', or the name says Poya), which the owner edits
+   in Team → Roster (+ holiday / ✎). The hours are Salary rules hStart/hEnd (default 10:00–18:00), the same ones the salary page uses on Sundays. */
+function isPoyaDay(day){const h=(S.holidays||[]).find(x=>x.id===String(day).slice(0,7));if(!h)return false;const t=(h.types||{})[day];return(Array.isArray(t)&&t.includes('poya'))||/poya/i.test((h.days||{})[day]||'')}
+function dayHours(day){const r=set().payRules||{},poya=isPoyaDay(day),sun=new Date(day+'T12:00').getDay()===0;
+  return poya||sun?{start:r.hStart||'10:00',end:r.hEnd||'18:00',short:true,poya}:{start:set().startTime||'09:00',end:r.end||'19:00',short:false,poya:false}}
+function lateMins(sid,day){const a=attState(sid,day);if(!a.first)return 0;const[h,mm]=dayHours(day).start.split(':').map(Number);const d=new Date(a.first.ts);const late=d.getHours()*60+d.getMinutes()-(h*60+mm);return late>10?late:0}
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const rStaff=()=>staff().filter(s=>s.role!=='owner');
 function rosterCheck(m,r){
@@ -1827,7 +1833,7 @@ function vSettings(){
   return`<h1>Settings</h1><div class="sub">${tabs.map(t=>`<button class="tab${sb===t[0]?' on':''}" data-a="sub" data-g="settings" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${({studio:sStudio,items:sItems,groups:sGroups,mats:sMats,sups:sSups,rec:sRec,staff:sStaff,nums:sNums,dev:sDev,plan:()=>window.PLAN?PLAN.settings():'',log:()=>window.LOGW?LOGW.view():''})[sb]()}`;
 }
 function sStudio(){const s=set();
-  return`<form id="stf" class="card"><div class="g2"><label>Studio name (on bills)<input id="s_studio" value="${esc(s.studio)}"></label><label>Registered company name<input id="s_legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input id="s_address" value="${esc(s.address)}"></label><label>Phone numbers<input id="s_phones" value="${esc(s.phones)}"></label><label>WhatsApp number<input id="s_whatsapp" value="${esc(s.whatsapp)}"></label><label>Email<input id="s_email" value="${esc(s.email)}"></label><label>Owner's phone (day reports)<input id="s_ownerPhone" value="${esc(s.ownerPhone)}"></label><label>Work start time<input id="s_startTime" type="time" value="${esc(s.startTime)}"></label><label>Leave days per month<input id="s_leaveLimit" inputmode="numeric" value="${esc(s.leaveLimit)}"></label><label>Counter staff may give discount up to %<input id="s_dstaff" inputmode="decimal" value="${esc(s.discount.staff)}"></label><label>Anusha may approve up to %<input id="s_dacc" inputmode="decimal" value="${esc(s.discount.accountant)}"></label></div>
+  return`<form id="stf" class="card"><div class="g2"><label>Studio name (on bills)<input id="s_studio" value="${esc(s.studio)}"></label><label>Registered company name<input id="s_legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input id="s_address" value="${esc(s.address)}"></label><label>Phone numbers<input id="s_phones" value="${esc(s.phones)}"></label><label>WhatsApp number<input id="s_whatsapp" value="${esc(s.whatsapp)}"></label><label>Email<input id="s_email" value="${esc(s.email)}"></label><label>Owner's phone (day reports)<input id="s_ownerPhone" value="${esc(s.ownerPhone)}"></label><label>Work start time (Monday to Saturday)<input id="s_startTime" type="time" value="${esc(s.startTime)}"><span class="sm mut">Sundays &amp; Poya days: ${esc(dayHours('2026-12-20').start)} to ${esc(dayHours('2026-12-20').end)} (Team → Salary rules). Poya dates: Team → Roster.</span></label><label>Leave days per month<input id="s_leaveLimit" inputmode="numeric" value="${esc(s.leaveLimit)}"></label><label>Counter staff may give discount up to %<input id="s_dstaff" inputmode="decimal" value="${esc(s.discount.staff)}"></label><label>Anusha may approve up to %<input id="s_dacc" inputmode="decimal" value="${esc(s.discount.accountant)}"></label></div>
   <h3>Policies — added to bills (English)</h3><label>Photos<textarea id="p_photo">${esc(s.policies.photo)}</textarea></label><label>Frames<textarea id="p_frame">${esc(s.policies.frame)}</textarea></label><label>Refunds<textarea id="p_refund">${esc(s.policies.refund)}</textarea></label>
   <h3>Policies — Tamil</h3><label>Photos<textarea id="pt_photo" class="ta">${esc(s.policiesTa.photo)}</textarea></label><label>Frames<textarea id="pt_frame" class="ta">${esc(s.policiesTa.frame)}</textarea></label><label>Refunds<textarea id="pt_refund" class="ta">${esc(s.policiesTa.refund)}</textarea></label>
   <label>Expense categories, one per line<textarea id="s_expCats">${esc(s.expCats.join('\n'))}</textarea></label>

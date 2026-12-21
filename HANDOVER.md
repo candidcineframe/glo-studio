@@ -1,6 +1,6 @@
 # HANDOVER — read this first (any AI tool or developer)
 
-Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 15 Dec 2026.
+Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 21 Dec 2026.
 This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up the work without asking. Keep it current.
 
 ## Rules for whoever works on this project
@@ -70,6 +70,8 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `shoot/chat.js` | CCF Shoot team chat |
 | `data/*.json` | Starter and import data |
 | `README.md` | Owner's setup guide and version history |
+
+16. **Opening hours, GLO DIGITAL** (owner, 21 Dec 2026): Monday to Saturday from Work start time (09:00); **Sundays and Poya days 10:00 to 18:00**. In code use `dayHours(day)` (app.js) for any late or missing check, never `set().startTime` alone. Poya dates = holidays docs (`co/gd/holidays/YYYY-MM`, type `poya`), editable in Team → Roster. Late = first clock-in more than 10 minutes after the start (Attendance page). Morning attendance checks (rule 10) must use these hours too. The salary page (pay-tools.js) has its own Poya list `payRules.poya` (still empty): linking it to the holidays docs changes late fines and adds Poya pay, so it waits for the owner (rule 7).
 
 ## How to work on it
 - Test locally: `python3 -m http.server` in this folder, open `http://localhost:8000/`.
