@@ -86,6 +86,7 @@ async function readOne(id){if(busy.has(id))return;busy.add(id);const x=L().find(
   if(!res&&h)reader='free';res=mergeHnb(res,h);
   busy.delete(id);const cur=L().find(y=>y.id===id)||x;
   if(!res){G().put('inbox',id,{...cur,status:'new',err:why||'Could not read it',readTs:G().nowISO()});return}
+  bankMatch(res);
   if(!res.title)res.title=autoTitle(res,f);
   const rec={...cur,read:res,reader,readNote:reader==='free'&&why?'Claude not available ('+why.slice(0,120)+'), read by the free reader':'',readTs:G().nowISO()};
   const r=fileIt(rec,res);
@@ -93,7 +94,13 @@ async function readOne(id){if(busy.has(id))return;busy.add(id);const x=L().find(
   if(r.filed&&r.filed.coll==='bankstmts'&&h&&h.st&&window.loadStmtLines){try{const k=loadStmtLines(h.st,r.filed.id);const st=(G().S.bankstmts||[]).find(y=>y.id===r.filed.id);if(st)G().put('bankstmts',st.id,{...st,lines:h.st.lines.length,readTs:G().nowISO(),checked:k.skip?k.skip+' lines were already in Bank':''});r.filed.label+=` · ${k.n} new lines in Bank`}catch(e){console.warn('inbox lines',e)}}
   G().put('inbox',id,{...rec,...r});
 }
-function autoTitle(r,f){return[(KINDS[r.kind]||KINDS.other)[1],r.supplier,r.billNo||r.receiptNo,r.kind==='bank_statement'&&r.from?G().fmtD(r.from)+' – '+G().fmtD(r.to):(r.date?G().fmtD(r.date):''),r.amount?rs(r.amount):''].filter(Boolean).join(' · ')||f.name}
+/* payment receipt with no payee or category: find the Bank line with the same amount (±5 days) and take the category from its text,
+   e.g. "0694009148/Electricity Bill Nov" → Electricity (owner, 21 Dec 2026) */
+function bankMatch(r){if(!r||r.kind!=='payment_receipt'||r.category)return r;const amt=num(r.amount);if(!(amt>0))return r;
+  const d0=Date.parse(r.date||'')||Date.now(),B=(G().S.bank||[]).filter(b=>b.dir!=='in'&&Math.abs(num(b.amt)-amt)<0.01&&Math.abs((Date.parse(b.date)||0)-d0)<=5*864e5);
+  if(B.length!==1)return r;const b=B[0],c=catGuess(String(b.desc||'').toLowerCase());
+  r.bankDesc=String(b.desc||'');if(c)r.category=c;r.summary=[r.summary,'bank: '+r.bankDesc].filter(Boolean).join(' · ');return r}
+function autoTitle(r,f){return[(KINDS[r.kind]||KINDS.other)[1],r.supplier||r.category,r.billNo||r.receiptNo,r.kind==='bank_statement'&&r.from?G().fmtD(r.from)+' – '+G().fmtD(r.to):(r.date?G().fmtD(r.date):''),r.amount?rs(r.amount):''].filter(Boolean).join(' · ')||f.name}
 
 /* ---------- filing ---------- */
 function supId(name){if(!name)return'';const n=String(name).toLowerCase().trim(),S=G().S.cfg.suppliers||[];const s=S.find(x=>String(x.name).toLowerCase()===n)||S.find(x=>x.name&&(n.includes(String(x.name).toLowerCase())||String(x.name).toLowerCase().includes(n)));return s?s.id:''}
@@ -103,10 +110,10 @@ function fileIt(x,r){const A=G(),me=A.me()||{},files=(x.files||[]).map(f=>({ref:
   const amt=num(r.amount),date=/^\d{4}-\d\d-\d\d$/.test(r.date)?r.date:A.todayK(),id=A.uid();
   const need=m=>({status:'new',err:m,filed:null});
   if(r.kind==='bill'){if(!(amt>0))return need('No amount found on the bill. Choose where it goes.');const sup=supId(r.supplier),co=coOf(r);
-    A.put('expenses',id,{company:co,paidBy:co,date,ts:A.nowISO(),sup,invNo:r.billNo||'',cat:(A.set().expCats||[]).includes(r.category)?r.category:(A.set().expCats||[])[0]||'',amt,status:'unpaid',due:'',from:'',note:note+(sup||!r.supplier?'':' · supplier on the bill: '+r.supplier),files,by:me.id||'',inbox:x.id});
+    A.put('expenses',id,{company:co,paidBy:co,date,ts:A.nowISO(),sup,invNo:r.billNo||'',cat:(A.set().expCats||[]).includes(r.category)?r.category:((A.set().expCats||[]).includes('Other')?'Other':(A.set().expCats||[]).slice(-1)[0]||''),amt,status:'unpaid',due:'',from:'',note:note+(sup||!r.supplier?'':' · supplier on the bill: '+r.supplier),files,by:me.id||'',inbox:x.id});
     return{status:'filed',err:'',filed:{coll:'expenses',id,label:'Money → Bills & expenses (unpaid bill)'}}}
   if(r.kind==='payment_receipt'){if(!(amt>0))return need('No amount found on the receipt. Choose where it goes.');const sup=supId(r.supplier);
-    A.put('payments',id,{sup,date,ts:A.nowISO(),amt,method:'Bank transfer',ref:r.receiptNo||r.billNo||'',files,bills:[],paidBy:coOf(r),by:me.id||'',note,inbox:x.id});
+    A.put('payments',id,{sup,date,ts:A.nowISO(),amt,method:'Bank transfer',ref:r.receiptNo||r.billNo||'',files,bills:[],paidBy:coOf(r),by:me.id||'',note,inbox:x.id,...(r.category?{cat:r.category}:{})});
     return{status:'filed',err:'',filed:{coll:'payments',id,label:'Money → Payments made'}}}
   if(r.kind==='bank_statement'){if(!r.from||!r.to)return need('The statement period was not found. Choose where it goes.');
     A.put('bankstmts',id,{co:coOf(r),bank:r.bank||'',acct:String(r.acct4||'').replace(/\D/g,'').slice(-4),from:r.from,to:r.to,files,lines:0,checked:'',by:me.id||'',ts:A.nowISO(),note,inbox:x.id});
@@ -132,19 +139,26 @@ function ok(id){const x=L().find(y=>y.id===id);if(x)G().put('inbox',id,{...x,sta
 function undoOk(id){const x=L().find(y=>y.id===id);if(x)G().put('inbox',id,{...x,status:'filed',okTs:''})}
 function recall(id){const x=L().find(y=>y.id===id);if(!x)return;const why=unfile(x);if(why){G().toast(why);return}
   G().put('inbox',id,{...x,status:'recalled',was:x.filed,filed:null,recallTs:G().nowISO()});G().toast('Taken back. Choose where it goes.');setTimeout(()=>chooseModal(id),200)}
+/* 🗑 Remove (owner, 21 Dec 2026: "no option to delete it and do it again"): first tap asks, second tap takes back what it filed
+   (same checks as Recall) and deletes the Inbox record. The file itself stays in app storage. */
+function remove(id,b){const x=L().find(y=>y.id===id);if(!x)return;
+  if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';b.style.color='var(--red,#c00)';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='🗑 Remove';b.style.color=''}},4000);return}
+  const why=unfile(x);if(why){G().toast(why);return}
+  G().put('inbox',id,null);G().toast('Removed from the Inbox')}
 function chooseModal(id){const A=G(),x=L().find(y=>y.id===id);if(!x)return;const r={...(x.read||{kind:'other',company:A.CO})},J=window.CCF?CCF.jobs():[];
   const fld=(k,l,t='text')=>`<label>${l}<input data-ibf="${k}" type="${t}" value="${esc(r[k]??'')}"></label>`;
   A.modal(`<h2>Where does this go?</h2><p class="sm">${(x.files||[]).map(f=>`<button class="btn sm" data-a="viewfile" data-ref="${esc(f.ref)}" data-type="${esc(f.type)}">📎 ${esc(f.name)}</button>`).join(' ')}</p>${x.err?`<p class="sm" style="color:var(--amb)">${esc(x.err)}</p>`:''}
   <div class="g2"><label>Type<select data-ibf="kind">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}"${r.kind===k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label>
   <label>Company<select data-ibf="company">${['gd','ccf'].map(c=>`<option value="${c}"${coOf(r)===c?' selected':''}>${CO_N[c]}</option>`).join('')}</select></label>
   ${fld('date','Date','date')}${fld('amount','Amount (Rs.)')}<label>Supplier<select data-ibf="supplier"><option value="">—</option>${(A.S.cfg.suppliers||[]).map(s=>`<option${supId(r.supplier)===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
-  <label>Category (bills)<select data-ibf="category">${(A.set().expCats||[]).map(c=>`<option${r.category===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+  <label>Category (bills)<select data-ibf="category"><option value="">— choose —</option>${(A.set().expCats||[]).map(c=>`<option${r.category===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
   ${fld('billNo','Bill no.')}${fld('receiptNo','Receipt / reference no.')}${fld('bank','Bank (statements)')}${fld('acct4','Account, last 4 digits')}${fld('from','Statement from','date')}${fld('to','Statement to','date')}
   <label>Candid Cine Frame job<select data-ibf="jobNo"><option value="">—</option>${J.slice().reverse().slice(0,300).map(j=>`<option value="${esc(j.no)}"${String(r.jobNo)===String(j.no)?' selected':''}>${esc(j.no+' · '+(j.title||j.client||''))}</option>`).join('')}</select></label>
   ${fld('title','Name in the list')}</div>
   <div class="row end"><button class="btn" data-a="close">Later</button><button class="btn pri" data-ib="refile" data-id="${esc(id)}">File it ✓</button></div>`)}
 function refile(id){const A=G(),x=L().find(y=>y.id===id);if(!x)return;const r={...(x.read||{})};
   document.querySelectorAll('[data-ibf]').forEach(e=>{r[e.dataset.ibf]=e.value});r.amount=num(r.amount);if(!r.title)r.title=autoTitle(r,(x.files||[])[0]||{});
+  if(r.kind==='bill'&&!r.category){A.toast('Choose a category for the bill');return}
   const res=fileIt(x,r);if(res.status!=='filed'){A.toast(res.err);return}
   /* the owner chose it himself, so it is accepted at once */
   A.put('inbox',id,{...x,read:r,...res,status:'ok',okTs:A.nowISO(),byHand:true,err:''});A.closeModal();A.toast('Filed ✓')}
@@ -159,8 +173,8 @@ function openFiled(id){const A=G(),x=L().find(y=>y.id===id),f=x&&x.filed;if(!f)r
 function row(x,mode){const r=x.read||{},k=KINDS[r.kind]||KINDS.other,f=(x.files||[])[0]||{};
   const where=x.filed?`<div class="sm">→ <b>${esc(x.filed.label)}</b>${r.company&&r.company!=='unknown'?' · '+esc(CO_N[r.company]):''}</div>`:'';
   const who=`<div class="sm mut">${G().fmtDT(x.ts)}${x.byName?' · '+esc(x.byName):''}${x.reader?` · read by ${x.reader==='claude'?'Claude':'the free reader'}`:''}${r.confidence==='low'?' · <b style="color:var(--amb)">not sure</b>':''}</div>`;
-  const btns=mode==='review'?`<button class="btn sm ok" data-ib="ok" data-id="${esc(x.id)}">OK ✓</button><button class="btn sm" data-ib="recall" data-id="${esc(x.id)}">Recall</button>${x.filed&&x.filed.coll!=='kept'?`<button class="lnk sm" data-ib="open" data-id="${esc(x.id)}">Open</button>`:''}`
-    :mode==='new'?`<button class="btn sm pri" data-ib="choose" data-id="${esc(x.id)}">Choose where</button><button class="lnk sm" data-ib="again" data-id="${esc(x.id)}">Read again</button>`
+  const btns=mode==='review'?`<button class="btn sm ok" data-ib="ok" data-id="${esc(x.id)}">OK ✓</button><button class="btn sm" data-ib="recall" data-id="${esc(x.id)}">Recall</button><button class="lnk sm" data-ib="remove" data-id="${esc(x.id)}">🗑 Remove</button>${x.filed&&x.filed.coll!=='kept'?`<button class="lnk sm" data-ib="open" data-id="${esc(x.id)}">Open</button>`:''}`
+    :mode==='new'?`<button class="btn sm pri" data-ib="choose" data-id="${esc(x.id)}">Choose where</button><button class="lnk sm" data-ib="again" data-id="${esc(x.id)}">Read again</button><button class="lnk sm" data-ib="remove" data-id="${esc(x.id)}">🗑 Remove</button>`
     :mode==='ok'?`<span style="color:var(--grn)">✓ accepted</span> <button class="lnk sm" data-ib="undook" data-id="${esc(x.id)}">Undo</button>`:'<span class="sm mut">Reading…</span>';
   return`<div class="dwn" style="${mode==='ok'?'background:var(--grnb)':''}"><span>${x.status==='reading'?'⏳':k[0]}</span><span style="flex:1"><b>${esc(r.title||f.name||'Document')}</b>${where}${x.readNote?`<div class="sm mut">${esc(x.readNote)}</div>`:''}${x.err&&mode==='new'?`<div class="sm" style="color:var(--amb)">${esc(x.err)}</div>`:''}${who}</span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-a="viewfile" data-ref="${esc(f.ref||'')}" data-type="${esc(f.type||'')}">📎</button>${btns}</span></div>`}
 function view(){const A=L().slice().sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
@@ -172,7 +186,7 @@ function view(){const A=L().slice().sort((a,b)=>String(b.ts).localeCompare(Strin
   <h3>🔎 To review (${R.length})</h3>${R.map(x=>row(x,'review')).join('')||'<p class="mut">Nothing to review.</p>'}
   ${N.length?`<h3>Choose where it goes (${N.length})</h3>${N.map(x=>row(x,'new')).join('')}`:''}
   ${O.length?`<h3 style="color:var(--grn)">✓ Accepted</h3>${O.map(x=>row(x,'ok')).join('')}`:''}
-  <p class="sm mut">Claude reads each document; if Claude is not available, the free reader on this computer does it. OK ✓ accepts where it was filed. Recall takes it back out and lets you choose the right place.</p>`}
+  <p class="sm mut">Claude reads each document; if Claude is not available, the free reader on this computer does it. OK ✓ accepts where it was filed. Recall takes it back out and lets you choose the right place. 🗑 Remove takes it back out and deletes it from the Inbox, so you can drop it again.</p>`}
 /* for 📁 All documents */
 function docs(){return L().filter(x=>x.status!=='reading').flatMap(x=>{const r=x.read||{},k=(KINDS[r.kind]||KINDS.other)[1];
   if(x.filed&&x.filed.coll!=='kept'&&x.filed.coll!=='ccfjob')return[];/* already listed under its own record */
@@ -181,7 +195,7 @@ function count(){return L().filter(x=>x.status==='filed'||x.status==='new'||x.st
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ib]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.id;
-  ({ok:()=>ok(id),undook:()=>undoOk(id),recall:()=>recall(id),choose:()=>chooseModal(id),refile:()=>refile(id),open:()=>openFiled(id),again:()=>{const x=L().find(y=>y.id===id);if(x){G().put('inbox',id,{...x,status:'reading',err:''});readOne(id)}},
+  ({ok:()=>ok(id),undook:()=>undoOk(id),recall:()=>recall(id),remove:()=>remove(id,b),choose:()=>chooseModal(id),refile:()=>refile(id),open:()=>openFiled(id),again:()=>{const x=L().find(y=>y.id===id);if(x){G().put('inbox',id,{...x,status:'reading',err:''});readOne(id)}},
     go:()=>G().goTab('money','inbox')})[b.dataset.ib]?.()},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='ibfile'){const fs=e.target.files;add(fs).then(()=>{e.target.value=''})}});
 ['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{const d=e.target.closest&&e.target.closest('#ibdrop');if(d){e.preventDefault();d.style.background='var(--grnb)'}}));
