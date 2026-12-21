@@ -47,8 +47,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[]};
-const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques','leavereq','holidays'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[],inbox:[]};
+const ARR=['voice','tasks','orders','customers','att','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques','leavereq','holidays','inbox'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc',fq:'',fkind:'',fsort:'desc'};
 let cart=newCart();
@@ -1322,9 +1322,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const tabs=[['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['sups','Suppliers'],['util','Utility bills'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['files','📁 All documents'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
+  const ibn=window.INBOX&&isMgr()?INBOX.count():0;const tabs=[...(isMgr()&&window.INBOX?[['inbox','📥 Inbox'+(ibn?` (${ibn})`:'')]]:[]),['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['sups','Suppliers'],['util','Utility bills'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['files','📁 All documents'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({close:mClose,bills:mBills,owed:mOwed,paid:mPaid,sups:mSups,util:mUtil,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,files:mFiles,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({inbox:()=>window.INBOX?INBOX.view():'',close:mClose,bills:mBills,owed:mOwed,paid:mPaid,sups:mSups,util:mUtil,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,files:mFiles,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(!p.pending&&dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -2299,6 +2299,7 @@ function allDocs(){const out=[],add=(kind,x,date,title,amt)=>{for(const f of x.f
   for(const x of S.refunds)add('Refund',x,x.date||x.ts,[x.no||'',x.reason||''].filter(Boolean).join(' · '),x.amt);
   for(const x of S.assets)add('Asset',x,x.date||x.ts,x.name||x.item||'',x.cost||x.amt);
   for(const x of S.cashouts)add('Cash out',x,x.ts,x.reason||x.note||'',x.amt);
+  if(window.INBOX)out.push(...INBOX.docs());
   return out}
 function mFiles(){const A=allDocs(),kinds=[...new Set(A.map(d=>d.kind))],q=ui.fq.trim().toLowerCase(),dsc=ui.fsort!=='asc';
   const L=A.filter(d=>(!ui.fkind||d.kind===ui.fkind)&&(!q||(d.title+' '+d.f.name+' '+d.kind+' '+(d.amt||'')+' '+d.date).toLowerCase().includes(q))).sort((a,b)=>dsc?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
@@ -2454,7 +2455,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);setTimeout(autoRead,20000);setInterval(autoRead,10*60000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
