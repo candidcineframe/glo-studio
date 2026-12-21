@@ -93,7 +93,7 @@ def list_photos(fid, rkey=None, section='', depth=0):
     rk = [f'{fid}/{rkey}'] if rkey else None
     while True:
         params = {'q': f"'{fid}' in parents and trashed=false", 'pageSize': 1000, 'includeItemsFromAllDrives': 'true',
-                  'fields': 'nextPageToken,files(id,name,mimeType,size,resourceKey,shortcutDetails)'}
+                  'fields': 'nextPageToken,files(id,name,mimeType,size,resourceKey,thumbnailLink)'}
         if token: params['pageToken'] = token
         j = gdrive('files', params, rk).json()
         for f in j.get('files', []):
@@ -101,9 +101,29 @@ def list_photos(fid, rkey=None, section='', depth=0):
                 if depth < 2:
                     out += list_photos(f['id'], f.get('resourceKey'), section or f['name'], depth + 1)
             elif (f['mimeType'].startswith('image/') or IMG_RE.search(f['name'])) and not f['name'].startswith('.'):
-                out.append({'id': f['id'], 'name': f['name'], 'section': section or None, 'rk': f.get('resourceKey')})
+                out.append({'id': f['id'], 'name': f['name'], 'section': section or None, 'rk': f.get('resourceKey'), 'tl': f.get('thumbnailLink')})
         token = j.get('nextPageToken')
         if not token: return out
+
+
+class Blocked(Exception):
+    pass
+
+
+def fetch_image(p):
+    """Get the photo. Prefer Drive's image server at 2000 px (fast, already rotated, not rate-limited
+    like file downloads); fall back to the original file."""
+    if p.get('tl'):
+        url = re.sub(r'=s\d+(-[a-z0-9-]+)?$', '', p['tl']) + '=s2000'
+        r = requests.get(url, timeout=60)
+        if r.status_code == 200 and r.headers.get('content-type', '').startswith('image/'):
+            return r.content
+    try:
+        return gdrive(f"files/{p['id']}", {'alt': 'media'}, [f"{p['id']}/{p['rk']}"] if p['rk'] else None).content
+    except RuntimeError as e:
+        if ' 403 ' in str(e) and 'Sorry' in str(e):
+            raise Blocked(str(e)[:80])
+        raise
 
 
 # ---------- images (same sizes as gallery-admin.js addImages) ----------
@@ -197,7 +217,7 @@ def run_job(jid, j, link, budget):
     done, errs = 0, []
     for p in todo[:budget]:
         try:
-            raw = gdrive(f"files/{p['id']}", {'alt': 'media'}, [f"{p['id']}/{p['rk']}"] if p['rk'] else None).content
+            raw = fetch_image(p)
             im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert('RGB')
             pv, w, h = render(im, 2000, 80, wm)
             th, _, _ = render(im, 480, 72, False)
@@ -210,6 +230,8 @@ def run_job(jid, j, link, budget):
                 'path': base + '.jpg', 'thumb': base + '_t.jpg', 'w': w, 'h': h, 'bytes': len(pv) + len(th), 'sort': sort})
             done += 1
             if done % 25 == 0: log(f'  {done}/{min(len(todo), budget)}')
+        except Blocked as e:
+            log('  Google is limiting downloads; stopping this run, the next run continues:', e); break
         except Exception as e:
             errs.append(f"{p['name']}: {e}"); log('  failed', p['name'], e)
     # keep the gallery's photo count up to date, like gallery-admin.js counts()
