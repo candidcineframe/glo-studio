@@ -1,0 +1,44 @@
+# Copies client photos from Google Drive into CCF galleries (tools/drive_import.py).
+# Needs two repository secrets: SUPABASE_SERVICE_KEY and GOOGLE_API_KEY (see HANDOVER.md).
+name: Drive photos to gallery
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Only this job id (e.g. j734). Empty = all recent jobs'
+        required: false
+      dry:
+        description: 'Dry run (only list what would be copied)'
+        type: boolean
+        default: false
+concurrency:
+  group: drive-import
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools
+            assets/ccf-logo-white.png
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow==11.* requests
+      - name: Copy new Drive photos
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          ONLY_JOB: ${{ inputs.job }}
+          DRY_RUN: ${{ inputs.dry && '1' || '' }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_KEY" ] || [ -z "$GOOGLE_API_KEY" ]; then echo "Secrets not set yet — skipping"; exit 0; fi
+          python3 tools/drive_import.py
