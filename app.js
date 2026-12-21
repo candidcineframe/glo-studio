@@ -1373,10 +1373,13 @@ function cashMv(type){
 }
 const coOpts=sel=>Object.entries(COMPANIES).map(([k,v])=>`<option value="${k}"${sel===k?' selected':''}>${esc(v)}</option>`).join('');
 function fileBtns(files){return(files||[]).length?`<span class="files">${files.map(f=>`<button class="btn sm" data-a="viewfile" data-ref="${esc(f.ref)}" data-type="${esc(f.type)}">📎 ${esc(f.name.slice(0,22))}</button>`).join('')}</span>`:''}
+/* 21 Dec 2026: the supplier payment that paid a bill (with its receipt file), shown on the bill, the bills list and the supplier page */
+const payOf=e=>e&&((e.payId&&S.payments.find(p=>p.id===e.payId))||S.payments.find(p=>(p.bills||[]).includes(e.id)))||null;
+const payTag=p=>p?`<span class="sm" style="color:var(--grn)">✅ ${fmtD(p.date)}${p.ref?' · receipt '+esc(p.ref):''}</span> ${fileBtns(p.files)}`:'';
 function billForm(e){
   e=e||{company:CO,paidBy:CO,date:todayK(),status:'unpaid'};const fr=S.orders.filter(o=>o.frame&&o.frame.supplier&&(!o.frame.billId||o.frame.billId===e.id)&&o.status!=='cancelled');
   const bkl=e.bankLine&&S.bank.find(x=>x.id===e.bankLine);
-  modal(`<h2>${e.id?'Edit bill':'New bill / expense'}</h2>${bkl?`<p class="sm" style="background:var(--grnb);padding:8px 10px;border-radius:10px">✓ Paid from the bank on ${fmtD(bkl.date)} · ${rs(bkl.amt)} · ${esc(bkl.desc)} <button class="lnk" data-a="bkopen" data-id="${esc(bkl.id)}">open in Bank</button></p>`:''}<div class="g2">
+  modal(`<h2>${e.id?'Edit bill':'New bill / expense'}</h2>${bkl?`<p class="sm" style="background:var(--grnb);padding:8px 10px;border-radius:10px">✓ Paid from the bank on ${fmtD(bkl.date)} · ${rs(bkl.amt)} · ${esc(bkl.desc)} <button class="lnk" data-a="bkopen" data-id="${esc(bkl.id)}">open in Bank</button></p>`:''}${(()=>{const p=payOf(e);return p?`<p class="sm" style="background:var(--grnb);padding:8px 10px;border-radius:10px">✅ Payment ${fmtD(p.date)} · ${rs(p.amt)} · ${esc(p.method||'')}${p.ref?' · receipt no. '+esc(p.ref):''}${(p.bills||[]).length>1?' · covers '+p.bills.length+' bills':''} ${fileBtns(p.files)}</p>`:''})()}<div class="g2">
   <label>Belongs to company<select id="xco">${coOpts(e.company)}</select></label><label>Date on bill<input id="xd" type="date" value="${esc(e.date)}"></label>
   <label>Supplier<select id="xs">${supOpts(e.sup)}</select></label><label>Invoice / bill no.<input id="xi" value="${esc(e.invNo||'')}"></label>
   <label>Category<select id="xc">${set().expCats.map(c=>`<option${e.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Amount (Rs.)<input id="xa" inputmode="decimal" value="${esc(e.amt||'')}"></label>
@@ -1412,7 +1415,7 @@ function mBills(){
   return`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="newbill2">New bill / expense</button><button class="btn" data-a="billpaste">📋 Paste bill from AI</button>${monthPick()}<span class="sp"></span><b>${rs(sum(L,e=>e.amt))}</b></div>
   ${missing.length?`<div class="card" style="background:var(--ambb);margin-bottom:12px"><b>Monthly bills not entered yet:</b> ${missing.map(r=>esc(r.name)).join(', ')}</div>`:''}
   ${L.length?`<div class="card" style="margin-bottom:12px">${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row sm" style="flex-wrap:nowrap"><span style="width:170px;flex:none">${esc(c)}</span><div style="flex:1"><div class="bar" style="width:${v/mx*100}%"></div></div><span class="r" style="width:110px">${rs(v)}</span></div>`).join('')}</div>
-  <table class="stack"><thead><tr><th>Date</th><th>Supplier / note</th><th>Category</th><th>Company</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td class="nw">${fmtD(e.date)}</td><td>${esc(supName(e.sup)||'')}${e.invNo?' · #'+esc(e.invNo):''}${e.note?`<div class="sm mut">${esc(e.note)}</div>`:''} ${fileBtns(e.files)}</td><td>${esc(e.cat)}</td><td class="sm">${e.company!==CO?esc(COMPANIES[e.company]):''}${e.paidBy&&e.paidBy!==e.company?`<div class="mut">paid by ${esc(COMPANIES[e.paidBy])}</div>`:''}</td><td>${e.status==='unpaid'?`<span class="pill p-unpaid">Unpaid${e.due?' · due '+fmtD(e.due):''}</span>`:`<span class="pill p-paid">Paid</span> <span class="sm mut">${esc(e.from||'')}</span>`}</td><td class="r">${rs(e.amt)}</td><td class="r"><button class="lnk" data-a="editbill" data-id="${esc(e.id)}">Edit</button>${isMgr()&&!e.payId?`<button class="lnk" data-a="delexp" data-id="${esc(e.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No bills or expenses this month.</div>'}`;
+  <table class="stack"><thead><tr><th>Date</th><th>Supplier / note</th><th>Category</th><th>Company</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>${L.map(e=>`<tr><td class="nw">${fmtD(e.date)}</td><td>${esc(supName(e.sup)||'')}${e.invNo?' · #'+esc(e.invNo):''}${e.note?`<div class="sm mut">${esc(e.note)}</div>`:''} ${fileBtns(e.files)}</td><td>${esc(e.cat)}</td><td class="sm">${e.company!==CO?esc(COMPANIES[e.company]):''}${e.paidBy&&e.paidBy!==e.company?`<div class="mut">paid by ${esc(COMPANIES[e.paidBy])}</div>`:''}</td><td>${e.status==='unpaid'?`<span class="pill p-unpaid">Unpaid${e.due?' · due '+fmtD(e.due):''}</span>`:`<span class="pill p-paid">Paid</span> <span class="sm mut">${esc(e.from||'')}</span> ${payTag(payOf(e))}`}</td><td class="r">${rs(e.amt)}</td><td class="r"><button class="lnk" data-a="editbill" data-id="${esc(e.id)}">Edit</button>${isMgr()&&!e.payId?`<button class="lnk" data-a="delexp" data-id="${esc(e.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No bills or expenses this month.</div>'}`;
 }
 /* ---- Suppliers (owner request 15 Dec 2026): one place per supplier — every bill, every payment, every bank line, what is left ----
    Bank lines are found by the bill links (exps / bankLine) and by the words the bank shows for that supplier (supplier.bk,
@@ -1437,7 +1440,7 @@ function supModal(id){const sp=(S.cfg.suppliers||[]).find(x=>x.id===id);if(!sp)r
   modal(`<h2>${esc(sp.name)}</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="pill">Bills ${rows.length} · ${rs(r.billed)}</span><span class="pill" style="background:#d8f0dc">Paid ${rs(r.billed-r.unpaid)}</span><span class="pill" style="background:${r.unpaid?'#fde2e2':'#d8f0dc'}">Still to pay ${rs(r.unpaid)}</span></div>
   ${sp.owes?`<p class="sm">Supplier says we owe: <b>${rs(sp.owes)}</b>${sp.owesDate?' on '+fmtD(sp.owesDate):''}${Math.abs(num(sp.owes)-r.unpaid)>1?` · <b style="color:var(--amb)">differs from the app by ${rs(num(sp.owes)-r.unpaid)}</b>`:''}</p>`:''}
   <div style="max-height:55vh;overflow:auto"><table class="xl"><thead><tr><th>Bill date</th><th>Bill</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Balance</th><th>Paid on</th><th></th></tr></thead><tbody>${L.map(y=>{if(y.k==='bank'){const b=y.b;return`<tr><td class="nw mut">—</td><td class="sm"><button class="lnk" data-a="bkopen" data-id="${esc(b.id)}">🏦 ${esc(b.desc)}</button> <span class="mut">(payment, no bill linked)</span></td><td></td><td class="r nw" style="color:var(--grn)">${rs(b.amt)}</td><td></td><td class="nw sm">${fmtD(b.date)} <button class="lnk sm" data-a="bklink" data-id="${esc(b.id)}">🔗 link bill</button></td><td></td></tr>`}
-    const x=y.x,e0=x.es[0],bal=x.amt-x.paid;return`<tr><td class="nw">${fmtD(x.d)}</td><td class="sm"><button class="lnk" data-a="editbill" data-id="${esc(e0.id)}">🧾 ${esc(e0.invNo||'Bill')}</button> ${esc((e0.note||e0.cat||'').replace(/ — .*$/,'').slice(0,70))}</td><td class="r nw">${rs(x.amt)}</td><td class="r nw" style="color:var(--grn)">${x.paid?rs(x.paid):''}</td><td class="r nw" style="color:${bal>0?'var(--red)':'var(--grn)'}"><b>${bal>0?rs(bal):'✓'}</b></td><td class="sm nw">${x.bks.map(b=>`<button class="lnk" data-a="bkopen" data-id="${esc(b.id)}">🏦 ${fmtD(b.date)}</button>`).join('<br>')||(x.paid?'paid':'')}</td><td>${fileBtns(e0.files)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nothing yet.</td></tr>'}</tbody></table></div>
+    const x=y.x,e0=x.es[0],bal=x.amt-x.paid;return`<tr><td class="nw">${fmtD(x.d)}</td><td class="sm"><button class="lnk" data-a="editbill" data-id="${esc(e0.id)}">🧾 ${esc(e0.invNo||'Bill')}</button> ${esc((e0.note||e0.cat||'').replace(/ — .*$/,'').slice(0,70))}</td><td class="r nw">${rs(x.amt)}</td><td class="r nw" style="color:var(--grn)">${x.paid?rs(x.paid):''}</td><td class="r nw" style="color:${bal>0?'var(--red)':'var(--grn)'}"><b>${bal>0?rs(bal):'✓'}</b></td><td class="sm nw">${[...x.bks.map(b=>`<button class="lnk" data-a="bkopen" data-id="${esc(b.id)}">🏦 ${fmtD(b.date)}</button>`),...[...new Set(x.es.map(payOf).filter(Boolean))].map(payTag)].join('<br>')||(x.paid?'paid':'')}</td><td>${fileBtns(e0.files)}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Nothing yet.</td></tr>'}</tbody></table></div>
   <div class="g2" style="margin-top:10px"><label>Words the bank shows for this supplier<input data-sp="${esc(sp.id)}" data-f="bk" value="${esc(supWords(sp))}" placeholder="e.g. Lakdam or SF|Samanala"></label><label>Supplier says we owe (Rs.)<input data-sp="${esc(sp.id)}" data-f="owes" inputmode="decimal" value="${esc(sp.owes||'')}"></label></div>
   <div class="row end"><button class="btn pri" data-a="newbill2">+ Add a bill</button><button class="btn" data-a="close">Close</button></div>`)}
 /* ---- Utility bills (owner request 15 Dec 2026): electricity, water, phone — one row per month, bill + bank payment together ----
@@ -1463,13 +1466,18 @@ function mOwed(){
 function payModal2(sup){
   const L=S.expenses.filter(e=>e.status==='unpaid'&&(e.sup||'')===sup).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   modal(`<h2>Pay ${esc(supName(sup)||'supplier')}</h2><p class="sm mut">Tick the bills this payment covers. One bank transfer can clear several bills.</p>${L.map(e=>`<label class="ck"><input type="checkbox" data-pb="${esc(e.id)}" checked> ${fmtD(e.date)}${e.invNo?' · #'+esc(e.invNo):''} · ${esc(e.note||e.cat)} · <b>${rs(e.amt)}</b></label>`).join('')}
-  <div class="g2" style="margin-top:8px"><label>Amount paid (Rs.)<input id="pa" inputmode="decimal"></label><label>Date<input id="pd" type="date" value="${todayK()}"></label><label>Method<select id="pm"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option></select></label><label>Paid by company<select id="ppb">${coOpts(L[0]?L[0].paidBy||L[0].company:CO)}</select></label><label>Reference / receipt no.<input id="pr"></label><label>Bank receipt (photo or PDF)<input id="pf" type="file" accept="image/*,application/pdf" multiple></label></div>
+  <div class="g2" style="margin-top:8px"><label>Amount paid (Rs.)<input id="pa" inputmode="decimal"></label><label>Date<input id="pd" type="date" value="${todayK()}"></label><label>Method<select id="pm"><option>Bank transfer</option><option>Cash</option><option>Cheque</option><option>Card</option></select></label><label>Paid by company<select id="ppb">${coOpts(L[0]?L[0].paidBy||L[0].company:CO)}</select></label><label>Bank receipt (PDF from HNB, or photo)<input id="pf" type="file" accept="image/*,application/pdf" multiple></label><label>Reference / receipt no.<input id="pr" placeholder="read from the receipt PDF"></label></div><div id="prh" class="sm" style="margin-top:4px"></div>
   <div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo2">Mark paid</button></div>`);
   const calc=()=>{$('#pa').value=sum([...document.querySelectorAll('[data-pb]:checked')].map(i=>S.expenses.find(e=>e.id===i.dataset.pb)),e=>e.amt)};calc();$('#sheet').onchange=e=>{if(e.target.dataset.pb)calc()};
+  /* 21 Dec 2026: the receipt number, date and amount are read from the HNB receipt PDF (doc-read.js → DOCREAD.readReceipt) */
+  let rc=null;$('#pf').onchange=async e=>{const f=[...e.target.files].find(x=>window.DOCREAD&&DOCREAD.isPdf(x));rc=null;if(!f)return;const h=$('#prh');h.textContent='Reading the receipt…';let r=null;try{r=await DOCREAD.readReceipt(f)}catch(er){console.warn('receipt read',er)}
+    if(!$('#prh'))return;if(!r){h.innerHTML='<span style="color:var(--amb)">Could not read this receipt. Type the receipt no.</span>';return}rc=r;if(r.no)$('#pr').value=r.no;if(r.date)$('#pd').value=r.date;const a=num($('#pa').value);
+    h.innerHTML=`<span style="color:var(--grn)">✓ From the receipt:</span> no. <b>${esc(r.no||'?')}</b> · ${fmtD(r.date)} · ${rs(r.amt)}${r.to?' to '+esc(r.to):''}${r.charges?' (bank charge '+rs(r.charges)+')':''}${r.status&&!/success/i.test(r.status)?` · <b style="color:var(--red)">${esc(r.status)}</b>`:''}${r.amt&&Math.abs(r.amt-a)>0.5?`<div style="color:var(--amb)">The ticked bills add up to ${rs(a)}. <button class="lnk" id="pause">Use ${rs(r.amt)}</button></div>`:''}`;
+    const u=$('#pause');if(u)u.onclick=()=>{$('#pa').value=r.amt}};
   $('#pgo2').onclick=async()=>{const ids=[...document.querySelectorAll('[data-pb]:checked')].map(i=>i.dataset.pb);if(!ids.length)return toast('Tick at least one bill');let files=[];
     try{for(const f of $('#pf').files)files.push(await Store.upload(f))}catch(er){toast(er.message);return}
     const pid=uid(),amt=num($('#pa').value),pb=$('#ppb').value,meth=$('#pm').value;
-    put('payments',pid,{sup,date:$('#pd').value||todayK(),ts:nowISO(),amt,method:meth,ref:$('#pr').value.trim(),files,bills:ids,paidBy:pb,by:me.id});
+    put('payments',pid,{sup,date:$('#pd').value||todayK(),ts:nowISO(),amt,method:meth,ref:$('#pr').value.trim(),files,bills:ids,paidBy:pb,by:me.id,...(rc?{rcpt:rc,readTs:nowISO()}:{})});
     for(const id of ids){const e=S.expenses.find(x=>x.id===id);put('expenses',id,{...e,status:'paid',payId:pid,paidDate:$('#pd').value||todayK(),from:meth==='Cash'?'Cash drawer':'Bank',paidBy:pb})}
     $('#sheet').onchange=null;closeModal();toast('Payment recorded')};
 }
@@ -2053,7 +2061,7 @@ document.addEventListener('click',e=>{
     newbill2:()=>billForm(),editbill:()=>billForm(S.expenses.find(x=>x.id===id)),
     delexp:()=>{if(b.dataset.c){del('expenses',id)}else{b.dataset.c=1;b.textContent='Tap again'}},
     paysup:()=>payModal2(v),
-    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:stmtAddModal,fsort:()=>{ui.fsort=ui.fsort==='asc'?'desc':'asc';render()},bklink:()=>bankLinkModal(id),supopen:()=>supModal(id),bkopen:()=>{ui.tab='money';ui.sub.money='bank';ui.bq='';ui.bmon='';ui.bday='';ui.bhi=id;closeModal();render();setTimeout(()=>{const r=document.getElementById('bk-'+id);if(r)r.scrollIntoView({block:'center'})},150)},bsort:()=>{ui.bsort=ui.bsort==='asc'?'desc':'asc';render()},bdayclr:()=>{ui.bday='';render()},odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
+    viewfile:()=>viewFile(b.dataset.ref,b.dataset.type),stmtadd:()=>stmtAddModal(),stmtfile:()=>stmtAddModal(id),fsort:()=>{ui.fsort=ui.fsort==='asc'?'desc':'asc';render()},bklink:()=>bankLinkModal(id),supopen:()=>supModal(id),bkopen:()=>{ui.tab='money';ui.sub.money='bank';ui.bq='';ui.bmon='';ui.bday='';ui.bhi=id;closeModal();render();setTimeout(()=>{const r=document.getElementById('bk-'+id);if(r)r.scrollIntoView({block:'center'})},150)},bsort:()=>{ui.bsort=ui.bsort==='asc'?'desc':'asc';render()},bdayclr:()=>{ui.bday='';render()},odocdone:()=>{const x=(S.ownerdocs||[]).find(y=>y.id===id);if(x)put('ownerdocs',id,{...x,status:'done',doneTs:nowISO()})},
     xls:()=>exportXls(v),backup,restore,
     asset:()=>assetModal(id),
     rapp:()=>{const r=S.refunds.find(x=>x.id===id);put('refunds',id,{...r,status:'approved',appBy:me.id,appTs:nowISO()})},
@@ -2218,40 +2226,69 @@ function parseSms(t){
   return{amt,dir,date,desc:t.slice(0,240),co:acc?acc.co:'',acct:acc?acc.last4:'',raw:t};
 }
 function addBank(list,src){let n=0;for(const e of list){if(!e||!e.amt)continue;const key=(e.date+'|'+e.amt+'|'+String(e.desc).slice(0,40)).toLowerCase();if(S.bank.some(b=>b.key===key))continue;put('bank',uid(),{...e,key,src,status:'new',ts:nowISO(),by:me?me.id:''});n++}return n}
-async function bankFile(f){
-  if(/\.pdf$/i.test(f.name)){toast('PDF statements cannot be read reliably — please download the Excel/CSV version from HNB TxB');return}
-  try{if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch(e){toast('Could not load the Excel tool');return}
+/* Excel / CSV statement → lines (old path, lines go to "Questions for you") */
+async function xlsxLines(f){
+  try{if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch(e){throw new Error('Could not load the Excel tool')}
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true});
-  const hi=rows.findIndex(r=>r&&r.some(c=>/debit/i.test(String(c)))&&r.some(c=>/credit/i.test(String(c))));if(hi<0){toast('Could not find Debit / Credit columns');return}
+  const hi=rows.findIndex(r=>r&&r.some(c=>/debit/i.test(String(c)))&&r.some(c=>/credit/i.test(String(c))));if(hi<0)throw new Error('Could not find Debit / Credit columns');
   const H=rows[hi].map(c=>String(c||'').toLowerCase()),ix=k=>H.findIndex(h=>h.includes(k));
   const iD=ix('value date')>=0?ix('value date'):ix('date'),iDb=ix('debit'),iCr=ix('credit'),iDs=[ix('detail'),ix('description'),ix('particular'),ix('narration'),ix('remark')].find(i=>i>=0);
   const acc=BKACC().find(a=>JSON.stringify(rows.slice(0,hi)).includes(a.last4));
   const out=[];for(const r of rows.slice(hi+1)){if(!r)continue;const cr=num(r[iCr]),db=num(r[iDb]);if(!cr&&!db)continue;let d=r[iD];if(d instanceof Date)d=dkey(d);else{const m=String(d||'').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);d=m?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):todayK()}
     out.push({amt:cr||db,dir:cr?'in':'out',date:d,desc:String(iDs>=0?r[iDs]:'').trim(),co:acc?acc.co:'',acct:acc?acc.last4:''})}
-  toast(addBank(out,'statement')+' new lines added');
-}
-const BCAT=[['gdorder','GLO DIGITAL customer (order)'],['ccfjob','Candid Cine Frame customer (job)'],['between','Moved between the companies'],['owner','Owner put in / took out'],['loan','Loan, card bill or bank charge'],['expense','Expense / supplier'],['other','Other']];
-function bankGuess(b){
-  if(/loan|interest|sto pay|alert charge|charges|recovery/i.test(b.desc))return{cat:'loan'};
-  if(b.dir==='in'){const w=String(b.desc).toUpperCase().split(/[^A-Z]+/).filter(x=>x.length>3);
-    const j=window.CCF&&CCF.findJobForBank?CCF.findJobForBank(w,b.amt):null;if(j)return{cat:'ccfjob',ref:j};
-    const o=S.orders.find(o=>oBal(o)>0&&(num(oBal(o))===num(b.amt)||w.some(x=>String(o.name).toUpperCase().includes(x))));if(o)return{cat:'gdorder',ref:o.id}}
-  return{};
+  return out}
+async function bankFile(f){
+  /* 21 Dec 2026: a PDF statement opens "Add bank statement", which reads it (doc-read.js) and keeps the file */
+  if(window.DOCREAD&&DOCREAD.isPdf(f))return stmtAddModal(null,f);
+  try{toast(addBank(await xlsxLines(f),'statement')+' new lines added')}catch(e){toast(e.message)}
 }
 /* ---- bank statements kept in the app (owner rule 14 Dec 2026) ----
    Each statement the owner gives: one record in `bankstmts` {co, bank, acct (last 4), from, to, files:[{ref,name,type}],
    lines (how many lines were loaded into Bank), checked (what was checked against it), by, ts}. Originals live in Google
    Drive (ref = Drive link) or app storage (sb:…); the 📎 button downloads them. Claude/any tool adds the record when it reads a statement. */
+/* 21 Dec 2026 (owner: "I uploaded the statement but it's not there"): the file is chosen first and is required; a PDF from HNB
+   internet banking is read in the browser (doc-read.js → DOCREAD.readStatement): account (last 4), period (first and last line
+   date) and every line are filled in by themselves, and on Save the new lines go into Bank (lines already there are skipped).
+   A statement saved without a file shows "file missing" with an Upload button; autoRead() reads saved PDFs that were never read. */
+const coOfAcct=l4=>(BKACC().find(a=>a.last4===l4)||{}).co||'';
+async function readStmtFile(f){
+  if(window.DOCREAD&&DOCREAD.isPdf(f))return await DOCREAD.readStatement(f);
+  if(/\.(xlsx|xls|csv)$/i.test(f.name||'')){const L=await xlsxLines(f),ds=L.map(l=>l.date).sort();return{fmt:'xlsx',last4:(L.find(l=>l.acct)||{}).acct||'',lines:L,from:ds[0]||'',to:ds[ds.length-1]||''}}
+  return null}
+/* statement lines → Bank, same shape as the lines loaded on 15 Dec: id h<last4><ref>[-n], status 'stmt', seq = order */
+function stmtNew(r){const l4=r.last4||'',used=new Set();let n=0;
+  for(const l of r.lines){const m=S.bank.find(b=>!used.has(b.id)&&(b.acct||'')===l4&&b.date===l.date&&Math.abs(num(b.amt)-l.amt)<0.01&&(!b.ref||!l.ref||b.ref===l.ref));if(m)used.add(m.id);else n++}return n}
+function loadStmtLines(r,sid){const l4=r.last4||'',used=new Set();let seq=Math.max(0,...S.bank.map(b=>num(b.seq))),n=0,skip=0;
+  for(const l of r.lines){const m=S.bank.find(b=>!used.has(b.id)&&(b.acct||'')===l4&&b.date===l.date&&Math.abs(num(b.amt)-l.amt)<0.01&&(!b.ref||!l.ref||b.ref===l.ref));if(m){used.add(m.id);skip++;continue}
+    const base='h'+l4+(String(l.ref||'').replace(/[^\w]/g,'')||uid());let id=base,k=1;while(S.bank.some(b=>b.id===id))id=base+'-'+(++k);used.add(id);
+    put('bank',id,{date:l.date,ref:l.ref||'',...(l.inst?{inst:l.inst}:{}),desc:l.desc,amt:l.amt,dir:l.dir,bal:l.bal,acct:l4,co:coOfAcct(l4)||CO,bank:'HNB',src:'stmt',status:'stmt',seq:String(++seq).padStart(4,'0'),stmt:sid,exps:[],by:me?me.id:'',ts:nowISO()});n++}
+  return{n,skip}}
 function bankStmtsCard(){if(!isMgr())return'';const L=(S.bankstmts||[]).slice().sort((a,b)=>String(b.to).localeCompare(String(a.to)));
   const coN=c=>c==='ccf'?'Candid Cine Frame':c==='gd'?'GLO DIGITAL':c==='me'?'Personal':c||'';
-  const last=L.length?L.reduce((m,x)=>String(x.to)>m?String(x.to):m,''):'';
-  return`<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🏦 Bank statements</h3><span class="sp"></span>${last?`<span class="pill" style="background:#d8f0dc">checked up to ${fmtD(last)}</span>`:'<span class="pill" style="background:#fde7c2">none yet</span>'}<button class="btn sm pri" data-a="stmtadd">+ Add statement</button></div>
-  ${L.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>Account</th><th>Period</th><th class="r">Lines</th><th>Checked</th><th>Original</th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.bank||'')}</b> ${x.acct?'··'+esc(x.acct):''}<div class="sm mut">${esc(coN(x.co))}</div></td><td class="nw">${fmtD(x.from)} – ${fmtD(x.to)}</td><td class="r">${x.lines||'—'}</td><td class="sm">${esc(x.checked||'')}</td><td>${fileBtns(x.files)}</td></tr>`).join('')}</tbody></table>`:'<p class="sm mut">Statements you give Claude, or add here, are listed with their period. Tap 📎 to open or download the original.</p>'}</div>`}
-function stmtAddModal(){modal(`<h2>+ Add bank statement</h2><div class="g2"><label>Company<select id="sco"><option value="gd">GLO DIGITAL</option><option value="ccf">Candid Cine Frame</option><option value="me">Personal</option></select></label><label>Bank<input id="sbk" value="HNB"></label><label>Account (last 4 digits)<input id="sac" inputmode="numeric" maxlength="4"></label><label>From<input type="date" id="sfr"></label><label>To<input type="date" id="sto"></label><label>Statement file (PDF / Excel)<input type="file" id="sfi" accept=".pdf,.xlsx,.xls,.csv,image/*"></label></div><p class="sm mut">Only the last 4 digits of the account. The file is kept so you can download it from here anytime.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Save</button></div>`);
-  $('#sgo').onclick=async()=>{const f=$('#sfi').files[0],fr=$('#sfr').value,to=$('#sto').value;if(!fr||!to)return toast('Enter the period');let files=[];
-    if(f){try{toast('Uploading…');files=[await Store.upload(f)]}catch(e){return toast('Upload failed: '+e.message)}}
-    put('bankstmts',uid(),{co:$('#sco').value,bank:$('#sbk').value.trim(),acct:$('#sac').value.replace(/\D/g,'').slice(-4),from:fr,to,files,lines:0,checked:'',by:me.id,ts:nowISO()});closeModal();toast('Statement saved');
-    if(f&&/\.(xlsx|xls|csv)$/i.test(f.name))bankFile(f)}}
+  const ok=L.filter(x=>num(x.lines)>0),last=ok.length?ok.reduce((m,x)=>String(x.to)>m?String(x.to):m,''):'';
+  return`<div class="card" style="margin-bottom:12px"><div class="row"><h3 style="margin:0">🏦 Bank statements</h3><span class="sp"></span>${last?`<span class="pill" style="background:#d8f0dc">loaded up to ${fmtD(last)}</span>`:'<span class="pill" style="background:#fde7c2">none yet</span>'}<button class="btn sm pri" data-a="stmtadd">+ Add statement</button></div>
+  ${L.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>Account</th><th>Period</th><th class="r">Lines</th><th>Checked</th><th>Original</th></tr></thead><tbody>${L.map(x=>{const nf=!(x.files||[]).length;return`<tr${nf?' style="background:#fff3c4"':''}><td><b>${esc(x.bank||'')}</b> ${x.acct?'··'+esc(x.acct):''}<div class="sm mut">${esc(coN(x.co))}</div></td><td class="nw">${fmtD(x.from)} – ${fmtD(x.to)}</td><td class="r">${x.lines||'—'}</td><td class="sm">${esc(x.checked||'')}</td><td>${nf?`<b class="sm" style="color:var(--amb)">⚠ file missing</b> <button class="btn sm pri" data-a="stmtfile" data-id="${esc(x.id)}">Upload file</button>`:fileBtns(x.files)+(!num(x.lines)&&x.readTs?` <button class="btn sm" data-a="stmtfile" data-id="${esc(x.id)}">Read again</button>`:'')}</td></tr>`}).join('')}</tbody></table>`:'<p class="sm mut">Statements you give Claude, or add here, are listed with their period. Tap 📎 to open or download the original.</p>'}</div>`}
+function stmtAddModal(id,file0){const x=id?(S.bankstmts||[]).find(s=>s.id===id):null;let rd=null,pick=file0||null;
+  modal(`<h2>${x?'Statement file':'+ Add bank statement'}</h2>${x?`<p class="sm">${esc(x.bank||'')} ${x.acct?'··'+esc(x.acct):''} · ${fmtD(x.from)} – ${fmtD(x.to)}</p>`:''}
+  <label>Statement file (PDF from HNB internet banking, or Excel / CSV)<input type="file" id="sfi" accept=".pdf,.xlsx,.xls,.csv,application/pdf"></label>
+  <div id="srd" class="sm" style="margin:6px 0 10px">${pick?'Reading '+esc(pick.name)+'…':'<span class="mut">Choose the file: the account, the period and every line are read from it.</span>'}</div>
+  <div class="g2"><label>Company<select id="sco">${[['gd','GLO DIGITAL'],['ccf','Candid Cine Frame'],['me','Personal']].map(([v,t])=>`<option value="${v}"${(x?x.co:CO)===v?' selected':''}>${t}</option>`).join('')}</select></label><label>Bank<input id="sbk" value="${esc(x?x.bank||'HNB':'HNB')}"></label><label>Account (last 4 digits)<input id="sac" inputmode="numeric" maxlength="4" value="${esc(x?x.acct||'':'')}"></label><label>From<input type="date" id="sfr" value="${esc(x?x.from||'':'')}"></label><label>To<input type="date" id="sto" value="${esc(x?x.to||'':'')}"></label></div>
+  <p class="sm mut">The period is filled in from the statement. Only the last 4 digits of the account are kept. The file is kept so you can download it from here anytime.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Save</button></div>`);
+  const show=async f=>{pick=f;rd=null;const h=$('#srd');h.textContent='Reading '+f.name+'…';try{rd=await readStmtFile(f)}catch(e){console.warn('statement read',e)}
+    if(!$('#srd'))return;
+    if(rd&&rd.lines.length){if(rd.last4)$('#sac').value=rd.last4;const c=coOfAcct(rd.last4);if(c)$('#sco').value=c;$('#sfr').value=rd.from;$('#sto').value=rd.to;const nw=rd.fmt==='xlsx'?null:stmtNew(rd);
+      $('#srd').innerHTML=`<span style="color:var(--grn)">✓ Read from the file:</span> <b>${rd.lines.length} lines</b>, ${fmtD(rd.from)} – ${fmtD(rd.to)}${rd.last4?' · account ··'+esc(rd.last4):''}${nw!=null?` · <b>${nw}</b> new, ${rd.lines.length-nw} already in Bank`:''}${rd.warn?`<div style="color:var(--amb)">⚠ ${esc(rd.warn)}</div>`:''}`}
+    else $('#srd').innerHTML='<b style="color:var(--amb)">The lines could not be read from this file</b> (a photo or scan has no text). Enter the period below; the file is still kept.'};
+  let stored=false;$('#sfi').onchange=e=>{const f=e.target.files[0];if(f){stored=false;show(f)}};if(pick)show(pick);
+  else if(x&&window.DOCREAD){const sf=(x.files||[]).find(DOCREAD.isPdf);if(sf){$('#srd').textContent='Reading the saved file…';savedFile(sf).then(f=>{if(!pick){stored=true;show(f)}}).catch(e=>{const h=$('#srd');if(h)h.textContent='Could not open the saved file: '+e.message})}}
+  $('#sgo').onclick=async()=>{const f=pick;if(!f&&!(x&&(x.files||[]).length))return toast('Choose the statement file');const fr=$('#sfr').value,to=$('#sto').value;if(!fr||!to)return toast('Enter the period (it could not be read from the file)');
+    const btn=$('#sgo');btn.disabled=true;btn.textContent='Saving…';let files=x?[...(x.files||[])]:[];
+    if(f&&!stored){try{toast('Uploading…');files.push(await Store.upload(f))}catch(e){btn.disabled=false;btn.textContent='Save';return toast('Upload failed: '+e.message)}}
+    const sid=x?x.id:uid(),l4=$('#sac').value.replace(/\D/g,'').slice(-4);let lines=x?num(x.lines):0,checked=x?x.checked||'':'';
+    if(rd&&rd.lines.length){if(rd.fmt==='xlsx'){const n=addBank(rd.lines,'statement');lines=rd.lines.length;checked=`Excel read ${fmtD(todayK())}: ${n} new lines in Bank → Questions for you`}
+      else{rd.last4=rd.last4||l4;const r=loadStmtLines(rd,sid);lines=rd.lines.length;checked=`Read from the PDF ${fmtD(todayK())}: ${r.n} new lines added to Bank${r.skip?', '+r.skip+' already there':''}${rd.warn?' · '+rd.warn:''}`}}
+    const rec={...(x||{}),co:$('#sco').value,bank:$('#sbk').value.trim(),acct:l4,from:fr,to,files,lines,checked,by:x?x.by:me.id,ts:x?x.ts:nowISO(),...(rd?{readTs:nowISO()}:{})};delete rec.id;
+    put('bankstmts',sid,rec);closeModal();toast(rd&&rd.lines.length?'Statement saved · lines in Bank':'Statement saved')}}
 /* ---- 📁 All documents: one place for every file (owner request 14 Dec 2026) ----
    Collects files attached anywhere: supplier bills (expenses), payment receipts (payments), bank statements (bankstmts),
    refunds, assets, cash outs. Originals are Google Drive links or app storage; 📎 opens / downloads. */
@@ -2271,7 +2308,7 @@ function mFiles(){const A=allDocs(),kinds=[...new Set(A.map(d=>d.kind))],q=ui.fq
   <p class="sm mut">Every bill, receipt and statement in one place. Originals are kept in Google Drive or the app; tap 📎 to open or download.</p>`}
 function mBank(){
   const L=S.bank.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),N=L.filter(b=>b.status==='new');
-  return`${bankStmtsCard()}<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement as Excel/CSV.</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
+  return`${bankStmtsCard()}<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement (PDF from HNB internet banking, or Excel/CSV).</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
   <details class="sm"><summary>iPhone: send bank SMS here automatically</summary><ol><li>Open the <b>Shortcuts</b> app → Automation → + → Message.</li><li>Sender: HNB (choose the bank's SMS sender) → Run Immediately.</li><li>Add action <b>URL</b>: <code>${esc(location.href.replace(/#.*$/,''))}#sms=</code> then insert <b>Message Content</b> (URL-encoded).</li><li>Add action <b>Open URLs</b>.</li></ol>Each new bank SMS then opens GLO Studio and lands in this list.</details></div>
   <div class="card"><h3 style="margin-top:0">Questions for you (${N.length})</h3>${N.slice(0,30).map(b=>{const g=bankGuess(b);return`<div class="appbox" style="margin-bottom:8px"><b>${b.dir==='in'?'+':'−'} ${rs(b.amt)}</b> · ${fmtD(b.date)} ${b.co?'· '+esc((BKACC().find(a=>a.co===b.co)||{}).name||b.co):''}<div class="sm">${esc(b.desc)}</div>
   <div class="row" style="margin-top:6px"><select data-bcat="${esc(b.id)}" aria-label="What is this">${'<option value="">What is this?</option>'+BCAT.map(c=>`<option value="${c[0]}"${g.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select><span data-bref="${esc(b.id)}">${bankRefSel(b,g)}</span><input data-bnote="${esc(b.id)}" placeholder="Note" style="flex:1;min-height:36px"><button class="btn sm ok" data-a="bankok" data-id="${esc(b.id)}">Save</button><button class="lnk" data-a="bankign" data-id="${esc(b.id)}">Ignore</button></div></div>`}).join('')||'<p class="mut">Nothing to answer. 👍</p>'}</div></div>
@@ -2387,6 +2424,23 @@ function purgeOld(){ // delete customers' NIC / passport details 30 days after b
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
   for(const o of S.orders)if(o.app&&(o.app.fields||(o.app.more||[]).some(x=>x.fields))&&o.ts<cut)put('orders',o.id,{...o,app:{...o.app,fields:null,more:(o.app.more||[]).map(x=>({...x,fields:null})),purged:true}});
 }
+/* 21 Dec 2026: receipts and statements saved without being read (before the reader existed, or a photo, or a failed read)
+   are read once in the background on the owner's / accountant's device: payments get their receipt no. (ref), statements
+   their lines in Bank. A file that downloads but can't be read gets readTs so it isn't tried again ("Read again" redoes it). */
+async function savedFile(f){const u=await Store.fileUrl(f.ref);const r=await fetch(u);if(!r.ok)throw new Error('download '+r.status);const b=await r.blob();return new File([b],f.name||'file.pdf',{type:f.type||b.type||'application/pdf'})}
+let autoReadOn=false;
+async function autoRead(){if(autoReadOn||!isMgr()||!window.DOCREAD||Store.mode!=='supabase')return;autoReadOn=true;
+  const get=savedFile;
+  try{
+    for(const p of S.payments.filter(p=>!p.ref&&!p.readTs&&(p.files||[]).some(DOCREAD.isPdf)).slice(0,20)){const f=p.files.find(DOCREAD.isPdf);let r=null;
+      try{r=await DOCREAD.readReceipt(await get(f))}catch(e){console.warn('autoRead receipt',p.id,e);continue}
+      const cur=S.payments.find(x=>x.id===p.id);if(!cur||cur.ref)continue;put('payments',p.id,{...cur,ref:r&&r.no||'',...(r?{rcpt:r}:{}),readTs:nowISO()})}
+    for(const x of (S.bankstmts||[]).filter(x=>!num(x.lines)&&!x.readTs&&(x.files||[]).some(DOCREAD.isPdf)).slice(0,5)){const f=x.files.find(DOCREAD.isPdf);let rd=null;
+      try{rd=await DOCREAD.readStatement(await get(f))}catch(e){console.warn('autoRead statement',x.id,e);continue}
+      const cur=(S.bankstmts||[]).find(y=>y.id===x.id);if(!cur||num(cur.lines))continue;const rec={...cur,readTs:nowISO()};delete rec.id;
+      if(rd&&rd.lines.length){rd.last4=rd.last4||cur.acct||'';const r=loadStmtLines(rd,x.id);Object.assign(rec,{acct:cur.acct||rd.last4,co:coOfAcct(rd.last4)||cur.co,from:rd.from,to:rd.to,lines:rd.lines.length,checked:`Read from the PDF ${fmtD(todayK())}: ${r.n} new lines added to Bank${r.skip?', '+r.skip+' already there':''}${rd.warn?' · '+rd.warn:''}`})}
+      put('bankstmts',x.id,rec)}
+  }finally{autoReadOn=false}}
 let started=false,pendingCcf=null;
 async function afterAuth(){
   if(started)return;started=true;
@@ -2401,7 +2455,7 @@ async function afterAuth(){
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
   arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');
-  Store.realtime();flushQ();setTimeout(purgeOld,15000);
+  Store.realtime();flushQ();setTimeout(purgeOld,15000);setTimeout(autoRead,20000);setInterval(autoRead,10*60000);
   setTimeout(()=>{if(!ready){ready=true;render()}},8000);
 }
 (async()=>{
