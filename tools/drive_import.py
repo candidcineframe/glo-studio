@@ -51,6 +51,16 @@ def rest(method, path, **kw):
     return r.json() if r.text else None
 
 
+def rest_all(path, page=1000):
+    """GET every row: the API returns at most 1000 rows per request, so page with offset."""
+    out, off = [], 0
+    while True:
+        rows = rest('GET', f'{path}&order=id&limit={page}&offset={off}')
+        out += rows
+        if len(rows) < page: return out
+        off += page
+
+
 def put_file(path, data):
     r = S.post(f'{SB_URL}/storage/v1/object/gallery/{path}', data=data, timeout=120,
                headers={'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000'})
@@ -236,7 +246,7 @@ def run_job(jid, j, link, budget):
     if (g.get('data') or {}).get('closed'): return 0
     if (g.get('state') or {}).get('photos', {}).get('sent'):
         return 0   # selection already sent: leave the gallery as the couple saw it
-    have_rows = rest('GET', f"gallery_item?select=id,section,name,sort,path,w,h&gallery_id=eq.{g['id']}&kind=eq.photo&limit=10000")
+    have_rows = rest_all(f"gallery_item?select=id,section,name,sort,path,w,h&gallery_id=eq.{g['id']}&kind=eq.photo")
     have = {(r['section'] or '') + '|' + r['name'] for r in have_rows}
     sort = max([r['sort'] or 0 for r in have_rows] or [0])
     photos = list_photos(folder_id(link), resource_key(link))
@@ -268,7 +278,7 @@ def run_job(jid, j, link, budget):
         except Exception as e:
             errs.append(f"{p['name']}: {e}"); log('  failed', p['name'], e)
     # keep the gallery's photo count up to date, like gallery-admin.js counts()
-    n = rest('GET', f"gallery_item?select=kind&gallery_id=eq.{g['id']}&limit=100000")
+    n = rest_all(f"gallery_item?select=id,kind&gallery_id=eq.{g['id']}")
     cnt = {'photo': 0, 'album': 0, 'video': 0}
     for r in n: cnt[r['kind']] = cnt.get(r['kind'], 0) + 1
     data = dict(g.get('data') or {}, counts=cnt)
