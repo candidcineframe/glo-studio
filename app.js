@@ -98,6 +98,7 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
   if(Array.isArray(m)&&Array.isArray(t)&&Array.isArray(b)){const pre=a=>a.length>=b.length&&jeq(a.slice(0,b.length),b);if(pre(m)&&pre(t)){const out=jclone(t);for(const x of m.slice(b.length))if(!out.some(y=>jeq(y,x)))out.push(jclone(x));return out}}
   if(isObj(m)&&isObj(t)&&(b===undefined||isObj(b))){const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   return jclone(m)}
+const PRIVATE=/^(co\/ccf\/(chat|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs))$/;
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   seen(path,data,ver){if(!ver)return;if(isCfgPath(path)){this.ver[path]=ver;this.base[path]=jclone(data)}else if(isRecPath(path))this.ver[path]=ver},
   async writeRec(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt?opt.b:undefined,ver=opt&&opt.v||this.ver[path],mine=data,merged=false;
@@ -133,6 +134,8 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
     if(this.mode==='supabase'&&data!==null&&isCfgPath(path))return this.writeCfg(path,data,opt);
     if(this.mode==='supabase'&&data!==null&&isRecPath(path))return this.writeRec(path,data,opt);
     if(this.mode==='supabase'){const coll=path.split('/').slice(0,-1).join('/');
+      /* staff can send a voice note or a mistake record but can't read them back (setup-read-limits.sql), so a new one is a plain insert */
+      if(data!==null&&/^co\/gd\/(voice|fines)\//.test(path)&&!isMgr()){const r=await this.sb.from('docs').insert({path,coll,data,ts:data.ts||data.date||null,updated_at:nowISO()});if(r.error&&r.error.code!=='23505')throw r.error;return}
       const r=data===null?await this.sb.from('docs').delete().eq('path',path):await this.sb.from('docs').upsert({path,coll,data,ts:data.ts||data.date||null,updated_at:nowISO()});
       if(r.error)throw r.error;return}
     if(this.mode==='claude'){if(data===null)await this.db.doc(path).delete();else await this.db.doc(path).set(data);return}
@@ -140,17 +143,22 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   },
   /* true when the server copy changed after `since` (or `since` is missing) — an old offline save must not overwrite it */
   async newer(path,since){if(!since)return true;if(this.mode!=='supabase')return false;const {data,error}=await this.sb.from('docs').select('updated_at').eq('path',path).maybeSingle();if(error)throw error;return!!(data&&data.updated_at&&new Date(data.updated_at)>new Date(since))},
-  subs:{},
+  subs:{},busy:new Set(),
+  /* true while bank lines, payments or statements are still loading after a sign-in: nothing may be compared with them or added yet */
+  moneyLoading(){return['bank','payments','bankstmts'].some(c=>this.busy.has(BASE+c))},
   subscribe(coll,since,cb){
     const full=coll.startsWith('co/')?coll:BASE+coll;
     if(this.mode==='claude'){let ref=this.db.collection(full);if(since){try{ref=ref.where('ts','>=',since)}catch(e){}}
       ref.onSnapshot(s=>{const L=(s&&s.docs)||[];cb(L.map(d=>({...(typeof d.data==='function'?d.data():d.data),id:d.id})))},e=>{console.warn(e);setOnline(false)});return}
     if(this.mode==='supabase'){const rows=new Map();this.subs[full]={rows,cb,since};
-      const load=async()=>{rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data,updated_at').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(error){console.warn(error);Store.err=error;setOnline(false);render();return}for(const r of data){rows.set(r.path,r.data);Store.seen(r.path,r.data,r.updated_at)}if(data.length<1000)break}
-        cb([...rows].map(([p,d])=>({...d,id:p.split('/').pop()})));};
+      let gen=0;const load=async()=>{const g=++gen;this.busy.add(full);rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data,updated_at').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(g!==gen)return;if(error){console.warn(error);Store.err=error;setOnline(false);render();return}for(const r of data){rows.set(r.path,r.data);Store.seen(r.path,r.data,r.updated_at)}if(data.length<1000)break}
+        this.busy.delete(full);cb([...rows].map(([p,d])=>({...d,id:p.split('/').pop()})));};
       this.subs[full].load=load;load();return}
     const all=JSON.parse(ls.get('gloLocal')||'{}');cb(Object.entries(all).filter(([p])=>p.startsWith(full+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})));
   },
+  /* the server shows private records only to the person who typed their PIN on this device: load them again after every sign-in and sign-out */
+  reloadPrivate(){if(this.mode!=='supabase')return;const h=S.cfg;delete h.hr;delete h.reviewBonus;delete h.reviewInsights;
+    for(const k in this.subs)if(PRIVATE.test(k))this.subs[k].load()},
   realtime(){
     if(this.mode!=='supabase')return;
     this.sb.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
@@ -183,20 +191,24 @@ function applyLocal(coll,id,data){
   const a=S[coll]||(S[coll]=[]);const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
 }
+/* 42501 = the server doesn't let this person save it (setup-read-limits.sql). It waits on this device until the right person signs in here, up to 7 days, and never holds up other saves. */
+const DENIED='Not saved: this record belongs to someone else’s sign-in. Tap Switch user and sign in again.';
 async function put(coll,id,data){
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
   applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
   const path=BASE+coll+'/'+id,wb=was?(({id:_i,...r})=>r)(was):undefined,qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:isRecPath(path)?{b:wb,v:Store.ver[path]}:{};
-  try{await Store.write(path,clean,isRecPath(path)?{b:wb,v:Store.ver[path]}:undefined);setOnline(true)}catch(e){console.warn(e);if(e&&e.code==='GLLOAD'){toast(e.message);try{const r=Store.subs[BASE+coll];r&&r.load&&r.load()}catch(_){}return}if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}
+  try{await Store.write(path,clean,isRecPath(path)?{b:wb,v:Store.ver[path]}:undefined);setOnline(true)}catch(e){console.warn(e);const no=e&&e.code==='42501';if(e&&e.code==='GLLOAD'){toast(e.message);try{const r=Store.subs[BASE+coll];r&&r.load&&r.load()}catch(_){}return}if(no)toast(DENIED);else if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:clean,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();if(!no)setOnline(false)}
 }
 const del=(coll,id)=>put(coll,id,null);
 async function flushQ(){
   if(!Q.length||Store.mode==='none')return;
-  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v){console.warn('dropped old offline settings save (no server version)',w.p);Q.shift();saveQ();continue}await Store.write(w.p,w.d,(isCfgPath(w.p)||isRecPath(w.p))&&w.v?{b:w.b,v:w.v}:undefined);Q.shift();saveQ()}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){Q.shift();saveQ();continue}setOnline(false);return}}
-  setOnline(true);toast('Back online — all saved');
+  let n=0;const out=w=>{Q=Q.filter(x=>x!==w);saveQ()};
+  for(const w of Q.slice()){try{if(isCfgPath(w.p)&&!w.v){console.warn('dropped old offline settings save (no server version)',w.p);out(w);continue}await Store.write(w.p,w.d,(isCfgPath(w.p)||isRecPath(w.p))&&w.v?{b:w.b,v:w.v}:undefined);out(w);n++}catch(e){if(e&&e.message&&/keep changing/.test(e.message)){out(w);continue}
+    if(e&&e.code==='42501'){if(!w.q||Date.now()-Date.parse(w.q)>7*864e5)out(w);continue}setOnline(false);return}}
+  setOnline(true);if(n)toast('Back online — all saved');
 }
-async function writeRaw(path,data,was){const qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:isRecPath(path)?{b:was===undefined?undefined:jclone(was),v:Store.ver[path]}:{};try{await Store.write(path,data,isRecPath(path)?{b:qb.b,v:qb.v}:undefined);setOnline(true)}catch(e){console.warn(e);if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();setOnline(false)}}
+async function writeRaw(path,data,was){const qb=isCfgPath(path)?{b:jclone(Store.base[path]),v:Store.ver[path]}:isRecPath(path)?{b:was===undefined?undefined:jclone(was),v:Store.ver[path]}:{};try{await Store.write(path,data,isRecPath(path)?{b:qb.b,v:qb.v}:undefined);setOnline(true)}catch(e){console.warn(e);const no=e&&e.code==='42501';if(no)toast(DENIED);else if(e&&e.message&&!put.warned){put.warned=1;toast('Not saved online: '+(e.code?e.code+' ':'')+e.message)}const old=Q.find(w=>w.p===path);Q=Q.filter(w=>w.p!==path);Q.push({p:path,d:data,q:nowISO(),...(old&&old.v?{b:old.b,v:old.v}:qb)});saveQ();if(!no)setOnline(false)}}
 let restrictedSid=null,coView=ls.get('gloCo')||'gd';
 const inCCF=()=>me&&(me.co==='ccf'||(coView==='ccf'&&(me.role==='owner'||me.role==='accountant')));
 function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
@@ -427,8 +439,8 @@ function pinWire(co,sid,login,cb){
   const go=async()=>{if(busy||!i.value)return;busy=true;ok.disabled=true;const v=i.value,r=await pinCheck(co,sid,v,login);busy=false;ok.disabled=false;
     if(!i.isConnected){if(r.ok&&login)pinEnd();return}
     if(!r.ok){toast(pinErr(r.error));i.value='';i.focus();return}
-    if(r.must_change)return pinChange(co,sid,v,cb,()=>{if(login)pinEnd()});
-    closeModal();cb()};
+    if(r.must_change)return pinChange(co,sid,v,()=>{if(login)Store.reloadPrivate();cb()},()=>{if(login)pinEnd()});
+    if(login)Store.reloadPrivate();closeModal();cb()};
   ok.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>i.isConnected&&i.focus(),50);
 }
 /* choose a new PIN: old = the PIN just typed (first sign-in after a reset), or null to ask for it */
@@ -448,7 +460,10 @@ function pinReset(co,sid,name){
     if(!r.ok)return toast(r.error==='not allowed'?'Sign in as the owner again (Switch user), then try once more':pinErr(r.error));if(b.isConnected)closeModal();toast('PIN saved')};
   setTimeout(()=>{const f=$('#p1');if(f)f.focus()},50);
 }
-function pinEnd(){if(Store.mode==='supabase'&&Store.session)Store.sb.rpc('pin_end').then(()=>{},()=>{})}
+function pinEnd(){if(Store.mode==='supabase'&&Store.session)Store.sb.rpc('pin_end').then(()=>Store.reloadPrivate(),()=>{})}
+/* does the server still know who is signed in here? The remembered name is only kept when it matches. Offline or an older server: keep it. */
+async function pinStill(sid){if(Store.mode!=='supabase')return true;
+  try{const {data,error}=await Promise.race([Store.sb.rpc('pin_who'),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);if(error||typeof data!=='string')return true;const [lv,id]=data.split('|');return Store.session.user.email===CFG.ownerEmail||id===(sid==='owner'?'vasanth':sid)}catch(e){return true}}
 
 /* ================= counter ================= */
 function vCounter(){
@@ -2348,6 +2363,14 @@ function mFiles(){const A=allDocs(),kinds=[...new Set(A.map(d=>d.kind))],q=ui.fq
   return`<div class="row" style="margin-bottom:10px"><input id="fq" type="search" placeholder="Search: supplier, bill no., amount, month…" value="${esc(ui.fq)}" style="flex:1 1 240px"><select id="fkind" aria-label="Type"><option value="">All types (${A.length})</option>${kinds.map(k=>`<option${ui.fkind===k?' selected':''}>${esc(k)}</option>`).join('')}</select><button class="btn sm" data-a="fsort">${dsc?'⬇ Newest first':'⬆ Oldest first'}</button></div>
   <table class="stack"><thead><tr><th>Date</th><th>Type</th><th>What</th><th class="r">Amount</th><th>File</th></tr></thead><tbody>${L.slice(0,500).map(d=>`<tr><td class="nw">${d.date?fmtD(d.date):''}</td><td class="nw">${ic[d.kind]||'📄'} ${esc(d.kind)}</td><td class="sm">${esc(d.title)}</td><td class="r">${d.amt?rs(d.amt):''}</td><td>${fileBtns([d.f])}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">Nothing found.</td></tr>'}</tbody></table>
   <p class="sm mut">Every bill, receipt and statement in one place. Originals are kept in Google Drive or the app; tap 📎 to open or download.</p>`}
+const BCAT=[['gdorder','GLO DIGITAL customer (order)'],['ccfjob','Candid Cine Frame customer (job)'],['between','Moved between the companies'],['owner','Owner put in / took out'],['loan','Loan, card bill or bank charge'],['expense','Expense / supplier'],['other','Other']];
+function bankGuess(b){
+  if(/loan|interest|sto pay|alert charge|charges|recovery/i.test(b.desc))return{cat:'loan'};
+  if(b.dir==='in'){const w=String(b.desc).toUpperCase().split(/[^A-Z]+/).filter(x=>x.length>3);
+    const j=window.CCF&&CCF.findJobForBank?CCF.findJobForBank(w,b.amt):null;if(j)return{cat:'ccfjob',ref:j};
+    const o=S.orders.find(o=>oBal(o)>0&&(num(oBal(o))===num(b.amt)||w.some(x=>String(o.name).toUpperCase().includes(x))));if(o)return{cat:'gdorder',ref:o.id}}
+  return{};
+}
 function mBank(){
   const L=S.bank.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),N=L.filter(b=>b.status==='new');
   return`${bankStmtsCard()}<div class="two"><div class="card"><h3 style="margin-top:0">Add bank messages</h3><p class="sm mut">Paste one or more HNB SMS messages (one per line), or upload the statement (PDF from HNB internet banking, or Excel/CSV).</p><textarea id="bsms" rows="4" placeholder="Paste SMS here"></textarea><div class="row"><button class="btn pri" data-a="bankadd">Add</button><label class="btn">Upload statement<input type="file" id="bfile" accept=".xlsx,.xls,.csv,.pdf" hidden></label></div>
@@ -2467,7 +2490,7 @@ function purgeOld(){ // delete customers' NIC / passport details 30 days after b
    their lines in Bank. A file that downloads but can't be read gets readTs so it isn't tried again ("Read again" redoes it). */
 async function savedFile(f){const u=await Store.fileUrl(f.ref);const r=await fetch(u);if(!r.ok)throw new Error('download '+r.status);const b=await r.blob();return new File([b],f.name||'file.pdf',{type:f.type||b.type||'application/pdf'})}
 let autoReadOn=false;
-async function autoRead(){if(autoReadOn||!isMgr()||!window.DOCREAD||Store.mode!=='supabase')return;autoReadOn=true;
+async function autoRead(){if(autoReadOn||Store.moneyLoading()||!isMgr()||!window.DOCREAD||Store.mode!=='supabase')return;autoReadOn=true;
   const get=savedFile;
   try{
     for(const p of S.payments.filter(p=>!p.ref&&!p.readTs&&(p.files||[]).some(DOCREAD.isPdf)).slice(0,20)){const f=p.files.find(DOCREAD.isPdf);let r=null;
@@ -2483,6 +2506,7 @@ let started=false,pendingCcf=null;
 async function afterAuth(){
   if(started)return;started=true;
   if(Store.mode==='supabase'&&Store.session&&Store.session.user.email!==CFG.ownerEmail){try{const {data}=await Store.sb.from('restricted_users').select('staff_id,company').eq('email',Store.session.user.email.toLowerCase()).maybeSingle();if(data&&data.staff_id)restrictedSid=data.staff_id}catch(e){}}
+  {const raw=ls.get('gloMe')||'',id=raw.split('|')[0].replace(/^ccf:/,'');if(!restrictedSid&&Store.mode==='supabase'&&(!id||raw.split('|')[1]!==todayK()||!(await pinStill(id)))){if(raw)ls.set('gloMe',null);if(Store.session&&Store.session.user.email!==CFG.ownerEmail)await Promise.race([Store.sb.rpc('pin_end').then(()=>{},()=>{}),new Promise(r=>setTimeout(r,3000))])}}
   if(window.CCF)CCF.start(API);
   setInterval(()=>{try{if(!me||isOwner())return;if(isLocked(me.id)&&!$('#nrtx'))render();else{nrWarn();taskNudge()}}catch(e){}},60000);
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
@@ -2502,6 +2526,7 @@ async function afterAuth(){
   afterAuth();
 })();
 function smsInbox(){const h=location.hash;if(h.startsWith('#sms=')){try{const t=decodeURIComponent(h.slice(5));const q=JSON.parse(ls.get('gloSms')||'[]');q.push(t);ls.set('gloSms',JSON.stringify(q))}catch(e){}history.replaceState(null,'',location.pathname)}
+  if(Store.moneyLoading()){clearTimeout(smsInbox.t);smsInbox.t=setTimeout(smsInbox,1500);return}
   if(me&&(me.role==='owner'||me.role==='accountant')&&S.cfg.staff.length){const q=JSON.parse(ls.get('gloSms')||'[]');if(q.length){ls.set('gloSms','[]');const n=addBank(q.map(parseSms).filter(Boolean),'sms');if(n)toast(n+' bank message'+(n>1?'s':'')+' added — Money → Bank')}}}
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#sms='))smsInbox()});
 const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h))ui.tab=h;
