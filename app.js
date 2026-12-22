@@ -404,12 +404,51 @@ function vLogin(){
   return head+`<p style="margin:0 0 6px"><button class="lnk" data-a="lsect" data-v="">← ${T('Back')}</button></p><h1>${esc(title)}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
   <div class="grid">${L==='ccf'?cc.map(t=>`<button class="ib who" data-a="pickc" data-id="${esc(t.id)}">${esc(t.name)}<small>Candid Cine Frame</small></button>`).join(''):people.map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${esc(T(SECTS[mainSect(s)][0]))}${mainSect(s)!==L?' · '+T('covering'):''}</small></button>`).join('')}</div>${foot}</main>`;
 }
-function askPin(sid,title,cb){
+function askPin(sid,title,cb,login){
   const s=staffById(sid);
   modal(`<h2>${esc(title||s.name)}</h2><label>PIN for ${esc(s.name)}<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);
-  const go=()=>{if(String($('#pin').value)===String(s.pin||'')){closeModal();cb()}else{toast('Wrong PIN');$('#pin').value='';$('#pin').focus()}};
-  $('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50);
+  pinWire('gd',sid,!!login,cb);
 }
+/* 22 Dec 2026: PINs are checked on the server (setup-pin.sql). The app never holds a PIN; 5 wrong tries lock the person for 15 minutes.
+   login true = this person is signing in on this device (not only clocking in or out). */
+const PINERR={wrong:'Wrong PIN',locked:'Too many wrong tries. Wait 15 minutes, or ask the owner to set a new PIN.',none:'No PIN is set for this person. Ask the owner to set one.',same:'Choose a PIN that is different from the old one',format:'Use 4 to 8 numbers'};
+Object.assign(TA,{'Wrong PIN':'PIN தவறு','Too many wrong tries. Wait 15 minutes, or ask the owner to set a new PIN.':'பல முறை தவறான PIN. 15 நிமிடம் காத்திருக்கவும், அல்லது புதிய PIN அமைக்க உரிமையாளரிடம் கேட்கவும்.','No PIN is set for this person. Ask the owner to set one.':'இவருக்கு PIN இல்லை. உரிமையாளரிடம் கேட்கவும்.','Choose a PIN that is different from the old one':'பழைய PIN அல்லாத வேறு PIN தேர்வு செய்யவும்','Use 4 to 8 numbers':'4 முதல் 8 எண்கள் பயன்படுத்தவும்','The PIN could not be checked. Check the internet and try again.':'PIN-ஐ சரிபார்க்க முடியவில்லை. இணையத்தைப் பார்த்து மீண்டும் முயற்சிக்கவும்.','Choose a new PIN':'புதிய PIN தேர்வு செய்யவும்','Your old PIN can no longer be used. Choose a new one that only you know.':'உங்கள் பழைய PIN இனி வேலை செய்யாது. உங்களுக்கு மட்டும் தெரிந்த புதிய PIN தேர்வு செய்யவும்.','The new PINs do not match':'புதிய PIN-கள் ஒன்றாக இல்லை','Current PIN is wrong':'தற்போதைய PIN தவறு','PIN changed':'PIN மாற்றப்பட்டது'});
+const pinErr=e=>T(PINERR[e]||'The PIN could not be checked. Check the internet and try again.');
+async function pinCheck(co,sid,pin,login){
+  if(Store.mode!=='supabase'){const p=co==='ccf'?CCF.member(sid):staffById(sid);return p&&p.pin&&String(p.pin)===String(pin)?{ok:true}:{ok:false,error:'wrong'}}
+  try{const {data,error}=await Store.sb.rpc('pin_check',{p_co:co,p_sid:sid,p_pin:String(pin),p_login:!!login});if(error)throw error;return data||{ok:false}}catch(e){console.warn('pin_check',e);return{ok:false,error:'net'}}
+}
+async function pinSet(co,sid,old,nw){
+  if(Store.mode!=='supabase')return{ok:false,error:'net'};
+  try{const {data,error}=await Store.sb.rpc('pin_set',{p_co:co,p_sid:sid,p_old:old,p_new:String(nw)});if(error)throw error;return data||{ok:false}}catch(e){console.warn('pin_set',e);return{ok:false,error:'net'}}
+}
+function pinWire(co,sid,login,cb){
+  const i=$('#pin'),ok=$('#pinok');let busy=false;
+  const go=async()=>{if(busy||!i.value)return;busy=true;ok.disabled=true;const v=i.value,r=await pinCheck(co,sid,v,login);busy=false;ok.disabled=false;
+    if(!i.isConnected){if(r.ok&&login)pinEnd();return}
+    if(!r.ok){toast(pinErr(r.error));i.value='';i.focus();return}
+    if(r.must_change)return pinChange(co,sid,v,cb,()=>{if(login)pinEnd()});
+    closeModal();cb()};
+  ok.onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>i.isConnected&&i.focus(),50);
+}
+/* choose a new PIN: old = the PIN just typed (first sign-in after a reset), or null to ask for it */
+function pinChange(co,sid,old,cb,cancel){
+  modal(`<h2>${T(old==null?'Change my PIN':'Choose a new PIN')}</h2>${old==null?'':`<p>${T('Your old PIN can no longer be used. Choose a new one that only you know.')}</p>`}<div class="g2">${old==null?'<label>Current PIN<input id="p0" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><span></span>':''}<label>New PIN (4–8 numbers)<input id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><label>New PIN again<input id="p2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label></div><div class="row end"><button class="btn" id="pno">Cancel</button><button class="btn pri" id="pgo">Change PIN</button></div>`);
+  const b=$('#pgo');$('#pno').onclick=()=>{closeModal();if(cancel)cancel()};
+  b.onclick=async()=>{const a=old==null?$('#p0').value:old,n=$('#p1').value;if(!/^\d{4,8}$/.test(n))return toast(pinErr('format'));if(n!==$('#p2').value)return toast(T('The new PINs do not match'));
+    b.disabled=true;const r=await pinSet(co,sid,a,n);b.disabled=false;if(!r.ok)return toast(r.error==='wrong'?T('Current PIN is wrong'):pinErr(r.error));
+    if(b.isConnected)closeModal();toast(T('PIN changed'));if(cb)cb()};
+  setTimeout(()=>{const f=$('#p0')||$('#p1');if(f)f.focus()},50);
+}
+/* owner: give someone a new PIN; they choose their own at the next sign-in */
+function pinReset(co,sid,name){
+  if(!isOwner())return toast('Only the owner can set a PIN');
+  modal(`<h2>New PIN for ${esc(name)}</h2><p class="sm mut">Tell them this PIN. At the next sign-in the app asks them to choose their own.</p><label>PIN (4–8 numbers)<input id="p1" inputmode="numeric" maxlength="8" autocomplete="off"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo">Save PIN</button></div>`);
+  const b=$('#pgo');b.onclick=async()=>{const n=$('#p1').value;if(!/^\d{4,8}$/.test(n))return toast(pinErr('format'));b.disabled=true;const r=await pinSet(co,sid,null,n);b.disabled=false;
+    if(!r.ok)return toast(r.error==='not allowed'?'Sign in as the owner again (Switch user), then try once more':pinErr(r.error));if(b.isConnected)closeModal();toast('PIN saved')};
+  setTimeout(()=>{const f=$('#p1');if(f)f.focus()},50);
+}
+function pinEnd(){if(Store.mode==='supabase'&&Store.session)Store.sb.rpc('pin_end').then(()=>{},()=>{})}
 
 /* ================= counter ================= */
 function vCounter(){
@@ -1928,8 +1967,8 @@ function openCashAsk(force){if(!me||mySect!=='counter'||inCCF())return;const d=t
   $('#ocok').onclick=go;$('#ocash').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#ocash')?.focus(),50)}
 function jobSect(o){const k=(o.lines||[]).map(l=>l.kind);return o.frame||k.includes('frame')?'frame':k.includes('design')?'design':'photo'}
 function sStaff(){const L=S.cfg.staff||[];const own=isOwner();const co=counterOrder();
-  return`<div class="row" style="margin-bottom:10px">${own?'<button class="btn pri" data-a="addstaff">Add staff</button>':''}</div><p class="sm mut"><b>Role</b> is each person's main section: it opens first when they log in. Ticks add the other sections they can switch to. Skills also decide who can cover each job in the roster. ${own?'Only you can see and change PINs and salaries.':''}</p>
-  <div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${SKILLS.map(k=>`<th>${k[1]}</th>`).join('')}${own?'<th>PIN</th><th class="r">Basic salary</th>':''}<th>Active</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sf="${esc(s.id)}" data-f="name" value="${esc(s.name)}" ${own?'':'disabled'} aria-label="Name"></td><td><select data-sf="${esc(s.id)}" data-f="role" ${own?'':'disabled'} aria-label="Role">${ROLE_OPTS.map(r=>`<option value="${r[0]}"${roleVal(s)===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td>${SKILLS.map(k=>`<td><input type="checkbox" data-sf="${esc(s.id)}" data-sk="${k[0]}" ${(s.skills||[]).includes(k[0])?'checked':''} ${isMgr()?'':'disabled'} aria-label="${k[1]}"></td>`).join('')}${own?`<td style="width:100px"><input data-sf="${esc(s.id)}" data-f="pin" inputmode="numeric" value="${esc(s.pin||'')}" aria-label="PIN"></td><td style="width:130px"><input data-sf="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${esc(s.basic||'')}" aria-label="Basic salary"></td>`:''}<td><input type="checkbox" data-sf="${esc(s.id)}" data-f="active" ${s.active!==false?'checked':''} ${own?'':'disabled'} aria-label="Active"></td></tr>`).join('')}</tbody></table></div>
+  return`<div class="row" style="margin-bottom:10px">${own?'<button class="btn pri" data-a="addstaff">Add staff</button>':''}</div><p class="sm mut"><b>Role</b> is each person's main section: it opens first when they log in. Ticks add the other sections they can switch to. Skills also decide who can cover each job in the roster. ${own?'Only you can set PINs and see salaries. Nobody can see a PIN, not even you.':''}</p>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${SKILLS.map(k=>`<th>${k[1]}</th>`).join('')}${own?'<th>PIN</th><th class="r">Basic salary</th>':''}<th>Active</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sf="${esc(s.id)}" data-f="name" value="${esc(s.name)}" ${own?'':'disabled'} aria-label="Name"></td><td><select data-sf="${esc(s.id)}" data-f="role" ${own?'':'disabled'} aria-label="Role">${ROLE_OPTS.map(r=>`<option value="${r[0]}"${roleVal(s)===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td>${SKILLS.map(k=>`<td><input type="checkbox" data-sf="${esc(s.id)}" data-sk="${k[0]}" ${(s.skills||[]).includes(k[0])?'checked':''} ${isMgr()?'':'disabled'} aria-label="${k[1]}"></td>`).join('')}${own?`<td style="width:100px"><button class="btn sm" data-a="pinreset" data-id="${esc(s.id)}">Set PIN</button></td><td style="width:130px"><input data-sf="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${esc(s.basic||'')}" aria-label="Basic salary"></td>`:''}<td><input type="checkbox" data-sf="${esc(s.id)}" data-f="active" ${s.active!==false?'checked':''} ${own?'':'disabled'} aria-label="Active"></td></tr>`).join('')}</tbody></table></div>
   <h3>Who has the counter</h3><p class="sm mut">Only one person can bill at a time. The first person in this list who is clocked in (and not on lunch) has the counter. When they go for lunch or leave, the next one takes over automatically. Anusha can't bill.</p>
   ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}`}
 function sNums(){const s=set(),n=nextSeq();
@@ -1985,13 +2024,14 @@ document.addEventListener('click',e=>{
     /* 22 Dec 2026: starter data is no longer in the public repo (it held staff PINs). */
     seed:()=>toast('Starter data is not kept online. Restore from a Supabase backup.'),
     lang:()=>{lang=v;ls.set('gloLang',v);render()},
-    pick:()=>askPin(id,null,()=>{me=staffById(id);const sx=ui.lsect&&ui.lsect!=='owner'&&staffSects(me).includes(ui.lsect)?ui.lsect:mainSect(me);ui.lsect=null;enterSect(sx);autoClockIn(me);render();if(sx==='counter')setTimeout(openCashAsk,400);setTimeout(cleanAsk,1800)}),
-    pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);const go=()=>{if(String($('#pin').value)===String(m.pin||'')){closeModal();me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()}else{toast('Wrong PIN');$('#pin').value=''}};$('#pinok').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pin')?.focus(),50)},
+    pick:()=>askPin(id,null,()=>{me=staffById(id);const sx=ui.lsect&&ui.lsect!=='owner'&&staffSects(me).includes(ui.lsect)?ui.lsect:mainSect(me);ui.lsect=null;enterSect(sx);autoClockIn(me);render();if(sx==='counter')setTimeout(openCashAsk,400);setTimeout(cleanAsk,1800)},true),
+    pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);pinWire('ccf',id,true,()=>{me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()})},
+    pinreset:()=>pinReset('gd',id,sname(id)),
     co:()=>{coView=v;ls.set('gloCo',v);render()},
     nrchat:()=>{closeModal();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
     nrsend:()=>{const t=($('#nrtx')||{}).value||'';if(!t.trim()){toast('Write a message first');return}CCF.dmOwner(me.id,'🔒 (app locked) '+t.trim());$('#nrtx').value='';toast('Sent to Vasanth ✓')},
     nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
-    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
+    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');pinEnd();me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
     signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
     forgotpw:()=>{const em=($('#ae')&&$('#ae').value||'').trim();if(!em){toast('Type the email first, then tap Forgot password');return}
       Store.sb.auth.resetPasswordForEmail(em,{redirectTo:new URL('reset.html',location.href).href}).then(({error})=>toast(error?('Could not send: '+error.message):'Reset email sent to '+em+'. Open it on this phone.'))},
@@ -2084,7 +2124,7 @@ document.addEventListener('click',e=>{
     plrec:()=>{const sups=S.cfg.suppliers||[],add=PL_REC.filter(([n,c,re])=>!(set().recurring||[]).some(r=>r.name===n||(re&&r.sup&&re.test(supName(r.sup))))).map(([name,cat,re,day])=>({name,cat,sup:re?(sups.find(s=>re.test(s.name))||{}).id||'':'',day}));saveSet({recurring:[...(set().recurring||[]),...add]});toast(add.length+' reminders added')},
     addrec:()=>saveSet({recurring:[...(set().recurring||[]),{name:'New monthly bill',cat:'Other',sup:'',day:10}]}),
     delrec:()=>saveSet({recurring:(set().recurring||[]).filter((_,k)=>k!==+v)}),
-    addstaff:()=>put('cfg','staff',{list:[...(S.cfg.staff||[]),{id:'u'+uid(),name:'New staff',role:'counter',skills:['counter'],pin:String(Math.floor(1000+Math.random()*9000)),basic:0,active:true}]}),
+    addstaff:()=>put('cfg','staff',{list:[...(S.cfg.staff||[]),{id:'u'+uid(),name:'New staff',role:'counter',skills:['counter'],basic:0,active:true}]}).then(()=>toast('Added. Now press Set PIN for them.')),
     mvco:()=>{const L=counterOrder();saveSet({counterOrder:moveIn(L,L.indexOf(id),+b.dataset.d)})},
     newseries:()=>{const p=$('#np').value.trim();if(!p)return toast('Type the new prefix');if(S.orders.some(o=>o.series===p))return toast('That prefix was used before');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to start '+p+'0001';return}saveSet({prefix:p});toast('New series '+p+' started')}
   };
@@ -2402,14 +2442,10 @@ function outItemModal(){
     cart.lines.push({iid:'_out',name:n,price:p,qty:Math.max(1,num($('#oiq').value)),kind:'outsourced',cost:$('#oic').value.trim()===''?null:num($('#oic').value),sup:$('#ois').value||null});
     const dd=num($('#oid').value);if(dd>0&&!cart.dueManual){cart.due=toLocalInput(addDays(new Date(),dd,17));cart.dueManual=true}closeModal();redrawBill()};
 }
-function myPinModal(){
-  modal(`<h2>${T('Change my PIN')}</h2><div class="g2"><label>Current PIN<input id="p0" type="password" inputmode="numeric" maxlength="8"></label><span></span><label>New PIN (4–8 numbers)<input id="p1" type="password" inputmode="numeric" maxlength="8"></label><label>New PIN again<input id="p2" type="password" inputmode="numeric" maxlength="8"></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pgo">Change PIN</button></div>`);
-  $('#pgo').onclick=()=>{const a=$('#p0').value,b=$('#p1').value,c=$('#p2').value;if(String(a)!==String(me.pin||''))return toast('Current PIN is wrong');if(!/^\d{4,8}$/.test(b))return toast('Use 4 to 8 numbers');if(b!==c)return toast('The new PINs do not match');
-    if(me.co==='ccf'){CCF.setPin(me.id,b)}else put('cfg','staff',{list:(S.cfg.staff||[]).map(x=>x.id===me.id?{...x,pin:b}:x)});me={...me,pin:b};closeModal();toast('PIN changed')};
-}
+function myPinModal(){pinChange(me.co==='ccf'?'ccf':'gd',me.id,null);}
 
 /* ================= shared with ccf.js ================= */
-const API={Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
+const API={pinCheck,pinErr,pinChange,pinReset,Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
 /* CCF → GLO DIGITAL: a CCF job orders prints / frames from the GLO Digital studio. Billed to GLO STUDIO (Pvt) Ltd, settled monthly between companies. */
 function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.max(1,num(l.qty)||1)})).filter(x=>x.it);if(!L.length)return null;
   const p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
