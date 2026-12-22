@@ -54,12 +54,13 @@ language sql stable security definer set search_path = public as $$
 
 create or replace function public._is_private(p text) returns boolean
 language sql immutable as $$
-  select p ~ '^(backup/|co/ccf/(chat/dm~|pay/|payroll/|exp/|aus/|ownerq/)|co/gd/((voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs|owner|hrdraft|intercompany|backup)/|cfg/(hr|reviewBonus|reviewInsights)$))' $$;
+  select p ~ '^(backup/|co/ccf/(chat/dm~|pay/|payroll/|exp/|aus/|ownerq/)|co/gd/((voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs|owner|hrdraft|intercompany|backup)/|cfg/(hr|reviewBonus|reviewInsights|staffpay)$)|co/ccf/cfg/teambank$)' $$;
 
 -- w = pin_who()
 create or replace function public._can_see(p text, d jsonb, w text) returns boolean
 language sql immutable as $$
   select coalesce(case
+    when p = 'co/ccf/cfg/teambank' then split_part(w,'|',1) in ('owner','manager')
     when split_part(w,'|',1) in ('owner','crew') then true
     when split_part(w,'|',2) = '' then false
     when p like 'co/ccf/chat/dm~%' then split_part(w,'|',2) in (split_part(split_part(p,'/',4),'~',2), split_part(split_part(p,'/',4),'~',3))

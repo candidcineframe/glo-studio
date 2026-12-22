@@ -157,7 +157,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
     const all=JSON.parse(ls.get('gloLocal')||'{}');cb(Object.entries(all).filter(([p])=>p.startsWith(full+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})));
   },
   /* the server shows private records only to the person who typed their PIN on this device: load them again after every sign-in and sign-out */
-  reloadPrivate(){if(this.mode!=='supabase')return;const h=S.cfg;delete h.hr;delete h.reviewBonus;delete h.reviewInsights;
+  reloadPrivate(){if(this.mode!=='supabase')return;const h=S.cfg;delete h.hr;delete h.reviewBonus;delete h.reviewInsights;delete h.staffpay;
     for(const k in this.subs)if(PRIVATE.test(k))this.subs[k].load()},
   realtime(){
     if(this.mode!=='supabase')return;
@@ -186,14 +186,23 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
 };
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
+/* 23 Dec 2026: pay details are kept in cfg/staffpay, which only the owner and accounts can open (setup-private-pay.sql). In memory they are laid over
+   the staff list, so every screen still reads s.basic; put('cfg','staff') takes them out again. Everyone else's device never gets them. */
+const PAYF=['basic','incFull','incDay','epf','epfFrom','epfNo'];
+function withPay(){if(!S.cfg.staffpay)return;const P=new Map(S.cfg.staffpay.map(p=>[p.id,p]));S.cfg.staff=(S.cfg.staff||[]).map(s=>P.has(s.id)?{...s,...P.get(s.id)}:s)}
+function splitPay(list){const old=S.cfg.staffpay,P=new Map(old.map(p=>[p.id,p])),pub=list.map(s=>{const o={...s},p={...(P.get(s.id)||{id:s.id})};for(const f of PAYF)if(f in o){p[f]=o[f];delete o[f]}if(Object.keys(p).length>1)P.set(s.id,p);return o});
+  const pay=[...P.values()];return{pub,pay,changed:!jeq(pay,old)}}
+const payReady=()=>Store.mode!=='supabase'||!Store.busy.has(BASE+'cfg');
 function applyLocal(coll,id,data){
-  if(coll==='cfg'){S.cfg[id]=(id==='settings'||id==='feedback')?data:(data?data.list||[]:[]);return}
+  if(coll==='cfg'){S.cfg[id]=(id==='settings'||id==='feedback')?data:(data?data.list||[]:[]);if(id==='staff'||id==='staffpay')withPay();return}
   const a=S[coll]||(S[coll]=[]);const i=a.findIndex(x=>x.id===id);
   if(data===null){if(i>=0)a.splice(i,1)}else if(i>=0)a[i]={...data,id};else a.push({...data,id});
 }
 /* 42501 = the server doesn't let this person save it (setup-read-limits.sql). It waits on this device until the right person signs in here, up to 7 days, and never holds up other saves. */
 const DENIED='Not saved: this record belongs to someone else’s sign-in. Tap Switch user and sign in again.';
 async function put(coll,id,data){
+  if(coll==='cfg'&&id==='staff'&&data){if(isMgr()&&!payReady())return toast('Still loading. Try again in a moment.');
+    if(S.cfg.staffpay){const x=splitPay(data.list||[]);if(x.changed)await put('cfg','staffpay',{list:x.pay});data={...data,list:x.pub}}}
   const clean=data===null?null:JSON.parse(JSON.stringify(data));if(clean)delete clean.id;
   const prev=coll==='cfg'?null:(S[coll]||[]).find(x=>x.id===id);const was=prev?JSON.parse(JSON.stringify(prev)):null;
   applyLocal(coll,id,clean);try{schedule()}catch(e){console.error('render after save',e)}if(window.LOGW)LOGW.put(CO,coll,id,was,clean);try{watchPut(coll,was,clean)}catch(e){}
@@ -2468,7 +2477,7 @@ function outItemModal(){
 function myPinModal(){pinChange(me.co==='ccf'?'ccf':'gd',me.id,null);}
 
 /* ================= shared with ccf.js ================= */
-const API={pinCheck,pinErr,pinChange,pinReset,Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
+const API={payReady,pinCheck,pinErr,pinChange,pinReset,Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
 /* CCF → GLO DIGITAL: a CCF job orders prints / frames from the GLO Digital studio. Billed to GLO STUDIO (Pvt) Ltd, settled monthly between companies. */
 function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.max(1,num(l.qty)||1)})).filter(x=>x.it);if(!L.length)return null;
   const p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
@@ -2512,7 +2521,7 @@ async function afterAuth(){
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
   const since=d=>new Date(Date.now()-d*864e5).toISOString();
   let firstCfg=true;
-  Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=(d.id==='settings'||d.id==='feedback')?d:(d.list||[]);
+  Store.subscribe('cfg',null,L=>{for(const d of L)S.cfg[d.id]=(d.id==='settings'||d.id==='feedback')?d:(d.list||[]);withPay();
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});

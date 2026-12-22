@@ -94,3 +94,33 @@ reset role;
 insert into docs(path,coll,data) select 'co/ccf/chat/dm~a~vasanth~s'||g,'co/ccf/chat','{"text":"x"}' from generate_series(1,20000) g; analyze docs;
 select login('studio@x','s1'); set role authenticated;
 do $$ declare t timestamptz := clock_timestamp(); n int; begin select count(*) into n from docs where coll='co/ccf/chat'; perform ck('20,000 messages read in '||round(extract(epoch from clock_timestamp()-t)*1000)||' ms', clock_timestamp()-t < interval '3 seconds'); end $$;
+
+-- pay details: tests for setup-private-pay.sql
+reset role; select set_config('t.jwt','',false); delete from docs where path like '%~s%';
+update docs set data = '{"list":[{"id":"owner","role":"owner","basic":0},{"id":"acc","role":"accountant","basic":50000,"epf":true,"start":"09:00"},{"id":"a","role":"counter","basic":40000,"incFull":300},{"id":"n","role":"counter"}],"other":1}', updated_at = now() where path = 'co/gd/cfg/staff';
+update docs set data = '{"list":[{"id":"c1","role":"staff","email":"crew@x","bank":{"acct":"1"}},{"id":"c2","role":"staff"}]}', updated_at = now() where path = 'co/ccf/cfg/team';
+create table before_run as select path, data from docs where path in ('co/gd/cfg/staff','co/ccf/cfg/team');
+\i setup-private-pay.sql
+\i setup-private-pay.sql
+select ck('open lists hold no pay or bank details', not exists(select 1 from docs where path in ('co/gd/cfg/staff','co/ccf/cfg/team') and data::text ~ '"(basic|incFull|epf|bank)"'));
+select ck('nothing else lost', (select data->'other' = '1' and data->'list'->1->>'start' = '09:00' and jsonb_array_length(data->'list') = 4 from docs where path='co/gd/cfg/staff'));
+select ck('details moved', (select data->'list' = '[{"id":"owner","basic":0},{"id":"acc","basic":50000,"epf":true},{"id":"a","basic":40000,"incFull":300}]' from docs where path='co/gd/cfg/staffpay') and (select data->'list' = '[{"id":"c1","bank":{"acct":"1"}}]' from docs where path='co/ccf/cfg/teambank'));
+create function cansee() returns text language sql as $$ select coalesce(string_agg(path,' ' order by path collate "C"),'') from docs where path in ('co/gd/cfg/staffpay','co/ccf/cfg/teambank') $$;
+select login('studio@x','s1'); set role authenticated;
+select pin_check('gd','a','3334',true);
+select ck('staff cannot open them', pin_who() = 'staff|a' and cansee() = '');
+select ck('staff cannot save them', refused('co/gd/cfg/staffpay') and refused('co/ccf/cfg/teambank'));
+update docs set data = jsonb_set(data,'{list,2,basic}','99999'), base_ver = updated_at where path='co/gd/cfg/staff';
+select ck('an old app cannot put pay back in the open list', (select not (data->'list'->2 ? 'basic') from docs where path='co/gd/cfg/staff'));
+select pin_check('gd','acc','2223',true);
+select ck('accounts can open them', cansee() = 'co/ccf/cfg/teambank co/gd/cfg/staffpay');
+update docs set data = jsonb_set(data,'{list,2,basic}','41000'), base_ver = updated_at where path='co/gd/cfg/staffpay';
+select ck('accounts save lands', (select data->'list'->2->>'basic' = '41000' from docs where path='co/gd/cfg/staffpay'));
+select login('crew@x','s4');
+select ck('crew home sign-in cannot open them, still opens the team list', cansee() = '' and exists(select 1 from docs where path='co/ccf/cfg/team'));
+reset role; select set_config('t.jwt','',false);
+update docs set data = jsonb_set(data,'{list,2,basic}','40000') where path='co/gd/cfg/staffpay';
+drop trigger docs_pay_strip on docs;
+update public.docs d set updated_at = now(), data = jsonb_set(d.data, '{list}', (select jsonb_agg(o || coalesce((select p from jsonb_array_elements(b.data->'list') p where p->>'id' = o->>'id'), '{}') order by n) from jsonb_array_elements(d.data->'list') with ordinality x(o, n)))
+from public.docs b where (d.path, b.path) in (('co/gd/cfg/staff','co/gd/cfg/staffpay'), ('co/ccf/cfg/team','co/ccf/cfg/teambank'));
+select ck('undo gives back the same lists', (select bool_and((select jsonb_agg(o - 'pin') from jsonb_array_elements(d.data->'list') o) = (select jsonb_agg(o - 'pin') from jsonb_array_elements(b.data->'list') o)) from docs d join before_run b using (path)));
