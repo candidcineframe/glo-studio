@@ -70,7 +70,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `shoot/index.html` | CCF Shoot app (large single file). Live day: `liveSched(o, day)` near `const sched=`; schedule step fields `day, dur, lock, prio ('keep'|''|'flex'), min, venue, at, done, doneAt`. iPhone look = the CSS block marked "iPhone look" at the end of the first <style> |
 | `shoot/sb-shim.js` | Makes CCF Shoot save to Supabase instead of the old Claude artifact database |
 | `shoot/chat.js` | CCF Shoot team chat |
-| `data/*.json` | Starter and import data |
+| `data/holidays-lk.json` | Sri Lanka holidays. Starter and import files were removed 22 Dec 2026: never put staff PINs or client details in this repo |
 | `README.md` | Owner's setup guide and version history |
 
 16. **Opening hours, GLO DIGITAL** (owner, 21 Dec 2026): Monday to Saturday from Work start time (09:00); **Sundays and Poya days 10:00 to 18:00**. In code use `dayHours(day)` (app.js) for any late or missing check, never `set().startTime` alone. Poya dates = holidays docs (`co/gd/holidays/YYYY-MM`, type `poya`), editable in Team → Roster. Late = first clock-in more than 10 minutes after the start (Attendance page). Morning attendance checks (rule 10) must use these hours too. The salary page (pay-tools.js) has its own Poya list `payRules.poya` (still empty): linking it to the holidays docs changes late fines and adds Poya pay, so it waits for the owner (rule 7).
