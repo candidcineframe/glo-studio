@@ -41,7 +41,6 @@ function start(api){
   for(const c of ['jobs','drives','chat','presence','reads'])sub(c,L=>{C[c]=L;if(c==='chat'){chatNotify();liveChat()}if(c==='chat'||c==='reads')popCheck();G.schedule()});
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
-  if(!G.restrictedSid())for(const f of ['ccf-import-721-730.json','ccf-import-2026-11-30.json','ccf-import-wd35.json','ccf-import-731-wedding.json'])fetch('data/'+f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d){d.file=f;C.imports.push(d);G.schedule()}}).catch(()=>{});
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
   if(window.GAL)GAL.start(G,galApi);
   if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
@@ -1299,12 +1298,8 @@ document.addEventListener('submit',e=>{if(e.target.id!=='ccfset')return;e.preven
 /* ---------- starter data ---------- */
 async function seed(e){
   if(C.jobs.length||C.settings){G.toast('CCF already has data');return}
-  try{const d=await (await fetch('data/ccf-seed.json',{cache:'no-store'})).json();
-    put('cfg','settings',d.settings);put('cfg','team',{list:d.team});
-    for(const x of d.drives)put('drives',x.id,x);
-    for(const x of d.jobs){const id=x.id;put('jobs',id,x)}
-    for(const x of d.aus)put('aus',x.id,x);
-    G.toast('Candid Cine Frame data loaded');}catch(x){G.toast('Could not load: '+x.message)}
+  /* 22 Dec 2026: starter data is no longer in the public repo (it held client details). Restore from a Supabase backup instead. */
+  G.toast('Starter data is not kept online. Restore from a Supabase backup.');
 }
 
 /* ---------- client gallery (gallery-admin.js) ---------- */

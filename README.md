@@ -16,7 +16,6 @@ Keep a copy of this whole folder in Google Drive or iCloud. If anything ever goe
 | `config.js` | Your Supabase address and public key (**the only file you edit**) |
 | `form.html` | The page customers open from WhatsApp to fill in their NIC or passport details |
 | `setup.sql` | Creates the database tables and security rules in Supabase (run it once) |
-| `data/seed.json` | Starter data: price list, staff, suppliers, settings and the December roster |
 | `assets/` | Logos |
 
 ## Setting it up (about 30 minutes, once)
@@ -88,7 +87,7 @@ Your main website on Squarespace is not affected.
 Use the **GLO DIGITAL / CANDID CINE FRAME** switch at the top. Only you and Anusha see the switch.
 
 **First time:**
-1. Upload the new files to GitHub: `index.html`, `app.js`, `ccf.js`, `manifest.json`, `sw.js`, `data/ccf-seed.json` and the new pictures in `assets/`.
+1. Upload the new files to GitHub: `index.html`, `app.js`, `ccf.js`, `manifest.json`, `sw.js` and the new pictures in `assets/`.
 2. Switch to CANDID CINE FRAME and press **Load CCF starter data**. This loads:
    - the packages and commission rates
    - the team: Raju PIN 5001, Prakash PIN 5002 (change both in CCF Settings)
