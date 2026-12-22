@@ -42,6 +42,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
   - The `setup*.sql` files are the schema and security rules, in the order they were added.
 - **Config:** `config.js` holds the Supabase URL and the public (publishable) key only. Safe to be public.
 - **Secrets:** Supabase dashboard password, owner sign-in and staff PINs are kept by the owner, not in this repo.
+- **Staff PINs** (`setup-pin.sql`): only a salted hash in `staff_pins`, which no browser can read. The app asks `pin_check` / `pin_set`; 5 wrong tries lock that person for 15 minutes. The staff lists hold the word `checked-on-server` where the PIN was. Only the owner can set someone else's PIN (Settings → Staff, or CCF → Settings → Team → Set PIN); that person must then choose a new one. Signing in needs internet. Never bring back a PIN in a doc, file or browser check. Test: `tests/pin.sh`.
 - **CCF packages and prices:** stored live in GLO Studio, CCF → Settings → Packages (`co/ccf/cfg/settings`). Old-price packages (e.g. "Platinum (2024–25 price)") stay for old orders but must not be shown to new clients.
 
 ## Main files
@@ -156,7 +157,7 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
 
 ## 16 Dec 2026 · settings saves and PINs
 - Settings docs (co/<co>/cfg/*: items, staff with PINs, suppliers, settings…) are guarded on the server (setup-cfg-lock.sql). On top of that, the app now never writes a settings doc it has not loaded from the server first: Store.writeCfg with no known version refuses (code GLLOAD) unless the doc is new, and offline-queued settings saves without a server version are dropped (load + flushQ). Never add a save path that writes a whole cfg list without Store.ver/Store.base.
-- PIN change (myPinModal) saves the staff list through that path, so another device's old copy can no longer put an old PIN back.
+- PINs left the staff list on the switch to `setup-pin.sql`, so an old copy of the list can't put an old PIN back.
 - Never copy, log or repeat PIN values (compare only).
 - Records (orders, payments, cash, cashouts, moves, expenses, refunds, advances; CCF jobs, money, exp, pay/*) are versioned too: Store.writeRec + trigger docs_rec_guard (setup-rec-lock.sql). Any new save path for these must go through put()/writeRaw (which pass the device's old copy as merge base), never a raw upsert with a stale whole record. A save with no base_ver is still allowed (old app versions); once every device runs build 20261216 or later, that could be tightened.
 
