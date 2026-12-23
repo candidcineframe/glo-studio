@@ -6,11 +6,11 @@ The playbook itself (rules R1 to R43) is the owner's Google Doc "Gopal's app pla
 |---|---|---|---|
 | P1 | Languages are English and Tamil. **No Sinhala** (replaces that part of R21) | locked | Owner, 23 Dec 2026 |
 | P2 | GLO DIGITAL and Candid Cine Frame branding never mix: own logo, own theme, own bills | locked | Owner, Dec 2026 |
-| P4 | GLO DIGITAL keeps its old screens; the new look is for Candid Cine Frame only | locked | Owner, 23 Dec 2026 |
+| P4 | Both companies keep the old screens until the owner says yes to the new look | locked | Owner, 23 Dec 2026 |
 | P3 | Design reference for Candid Cine Frame: "Studio maroon" (maroon, off-white, thin lines, serif titles), tokens in `win.css`. The owner approved the CCF design on 23 Dec 2026 | open | Owner, 23 Dec 2026 |
 
 ## Check of the new look (23 Dec 2026)
-The check was made while both companies had the new look. It now applies to Candid Cine Frame only.
+The new look is not live. This check applies to the branch `glo-new-look`.
 
 Has = works this way in the new screens. Only the new screens were checked; the full check of the app was on 22 Dec 2026.
 
