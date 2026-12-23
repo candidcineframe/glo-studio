@@ -3,8 +3,9 @@
 
 Runs every 10 minutes on GitHub Actions (.github/workflows/drive-import.yml).
 The designer's only step: put the photos in a Drive folder shared as
-"Anyone with the link" and paste the folder link when ticking
-"Sent for selection" on the job (job.steps.notified.link).
+"Anyone with the link" and paste the folder link on the job, under
+Client gallery, "Google Drive photos" (job.galDrive.link), or when ticking
+"Sent for selection" (job.steps.notified.link).
 
 For each such job this script:
   * makes the job's gallery if there is none (same defaults as gallery-admin.js create()),
@@ -186,14 +187,17 @@ def nat(s):
 # ---------- main ----------
 def jobs():
     since = (datetime.datetime.utcnow() - datetime.timedelta(days=DAYS)).isoformat()
-    q = 'docs?select=path,data&path=like.co/ccf/jobs/*&data->steps->notified->>link=like.*drive.google.com*'
+    q = 'docs?select=path,data&path=like.co/ccf/jobs/*&data->%s->>link=like.*drive.google.com*'
+    rows = {d['path']: d for f in ('steps->notified', 'galDrive') for d in rest('GET', q % f)}
     out = []
-    for d in rest('GET', q):
-        j = d['data'] or {}; st = j.get('steps') or {}; n = st.get('notified') or {}
-        jid = d['path'].split('/')[-1]
+    for path, d in rows.items():
+        j = d['data'] or {}; st = j.get('steps') or {}
+        # the job's own "Google Drive photos" folder comes first; else the link on "Sent for selection"
+        n = next((x for x in (j.get('galDrive') or {}, st.get('notified') or {}) if folder_id(x.get('link'))), None)
+        jid = path.split('/')[-1]
+        if not n: continue
         if ONLY_JOB and jid != ONLY_JOB: continue
         if not ONLY_JOB and (n.get('ts') or '') < since: continue
-        if not folder_id(n.get('link')): continue
         out.append((jid, j, n['link']))
     return out
 

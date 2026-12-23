@@ -84,6 +84,10 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
 17. **Fix attendance, owner only** (owner, 23 Dec 2026: "only me"; he fixes taps himself, without AI help). Team → Attendance → ✎ Fix (att-fix.js, `window.ATTFIX`), behind the owner PIN. Change type/time keeps `fixedFrom`, `fixedFromTs`, `fixNote`, `fixedBy`, `fixedAt`, `fixes[]`; a missed tap is added with `by:'owner'` + `addedBy`; a removed tap is never deleted outright: it moves to `co/gd/attvoid/<id>` (`voidBy`, `voidAt`, `voidNote`) and Put back returns it. Anything that reads attendance (salary, late marks, routines, Digi) reads `co/gd/att` only, so removed taps no longer count. When an AI tool fixes a tap by hand, follow the same fields. Never give this option to staff or Anusha.
 
+18. **Wrong things linked to a CCF job** (owner, 23 Dec 2026: "I should able to remove myself. Always keep an option for the owner"). In the job window the owner has Remove (tap twice) on old emails, the old order book entry and files, and Put back under "Removed from this job". Nothing is deleted: `co/ccf/mail/<id>` and `co/ccf/oldorders/<id>` get `off:{<jobId>:{by,ts}}`; a file moves from `job.files` to `job.filesOff`. Code: `setLink`, `isOff`, `offList` in ccf.js. Any new screen that shows a job's old emails must use `jobMails(j)`, which leaves removed ones out. New linked lists should offer the owner the same.
+
+19. **Google Drive photos for the client gallery** (23 Dec 2026): `job.galDrive = {link,by,ts}`, set in the job window or gallery window (owner, accounts, Prakash, Harishanth). `tools/drive_import.py` reads it first, else the Drive link on Sent for selection. It is separate because "Send photo link" replaces the link on that step with the gallery's own link, which stopped the copying. The importer is set to every 10 minutes, but GitHub really ran it only every 3 to 8 hours on 22 and 23 Dec; to copy at once: Actions, Drive photos to gallery, Run workflow.
+
 ## How to work on it
 - Test locally: `python3 -m http.server` in this folder, open `http://localhost:8000/`.
 - Deploy: commit and push to `main` (after rule 3 above).

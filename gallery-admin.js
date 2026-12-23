@@ -52,8 +52,8 @@ function jobBlock(j){
   if(!ok)return`<h3>Client gallery</h3><p class="sm" style="color:var(--amb)">The gallery isn't set up in the database yet. Run <b>setup-gallery.sql</b> once in Supabase (see README).</p>`;
   if(j.kind==='out'&&!j.album)return'';
   const g=forJob(j.id);
-  if(!g)return`<h3>Client gallery</h3><div class="row"><span class="sm mut">Photo selection, album preview and film review on one private link.</span><span class="sp"></span><button class="btn sm pri" data-ga="create" data-id="${esc(j.id)}">Create gallery</button></div>`;
-  return`<h3>Client gallery</h3><div class="row sm">${chips(g)}<span class="sp"></span><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy link</button><button class="btn sm pri" data-ga="open" data-id="${esc(g.id)}">Open gallery</button></div>`;
+  if(!g)return`<h3>Client gallery</h3><div class="row"><span class="sm mut">Photo selection, album preview and film review on one private link.</span><span class="sp"></span><button class="btn sm pri" data-ga="create" data-id="${esc(j.id)}">Create gallery</button></div>${X.drv(j)}`;
+  return`<h3>Client gallery</h3><div class="row sm">${chips(g)}<span class="sp"></span><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy link</button><button class="btn sm pri" data-ga="open" data-id="${esc(g.id)}">Open gallery</button></div>${X.drv(j)}`;
 }
 function chips(g){const s=g.state||{},c=(g.data||{}).counts||{},o=[];
   if(c.photo)o.push(s.photos&&s.photos.sent?`<span class="chip c-grn">♥ ${s.photos.count} picked · sent ${G.fmtD(G.dkey(s.photos.sent))}</span>`:`<span class="chip c-gry">${c.photo} photos · waiting for picks</span>`);
@@ -87,6 +87,7 @@ function draw(){
 
   <h3>Photos for selection</h3>
   <div class="row sm">${P.length?`<b>${P.length}</b> photos${secCount(P)}`:'No photos yet.'}<span class="sp"></span>${s.photos&&s.photos.sent?`<span class="chip c-grn">Sent ${G.fmtDT?G.fmtDT(s.photos.sent):G.fmtD(G.dkey(s.photos.sent))} · ${s.photos.count} picked</span>`:P.length?`<span class="chip c-gry">${c.picks.size} picked so far</span>`:''}</div>
+  ${j?X.drv(j):''}
   ${s.photos&&s.photos.sent?'':dropZone('photo')}
   ${c.picks.size?`<div class="row"><button class="btn sm pri" data-ga="picklist">Download picked list</button><button class="btn sm" data-ga="pickcopy">Copy file names</button><button class="btn sm" data-ga="pickcopy" data-v="lr">Copy for Lightroom search</button>${s.photos&&s.photos.sent&&mgr?'<button class="btn sm" data-ga="reopen" data-v="photos">Let client change picks</button>':''}</div>
     <div class="gthumbs">${P.filter(p=>c.picks.has(+p.id)).slice(0,48).map(p=>`<img src="${esc(pub(p.thumb||p.path))}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy">`).join('')}${c.picks.size>48?`<span class="sm mut">+${c.picks.size-48} more</span>`:''}</div>`:''}
