@@ -62,3 +62,4 @@
 /* lists that open in a pop-up */
 .cwlines{--serif:Montserrat,sans-serif}
 .cwo .cwbtns .btn{white-space:normal;line-height:1.2;padding:6px 10px}
+.cwo .cwsum{gap:12px}.cwo .cwsum>:last-child{white-space:nowrap;flex:none}
