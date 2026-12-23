@@ -24,20 +24,37 @@ function layout(defs,stored){
 const timers={};
 function saveLater(co,save,L){clearTimeout(timers[co]);timers[co]=setTimeout(()=>save(L.map(x=>({id:x.id,w:x.w,h:x.h}))),500)}
 
+/* ---------- fold (CCF, 23 Dec 2026, owner: "make collapsable so it wont length") ----------
+   Only for a board that passes opt.fold: {open:[ids open at first], fixed:[ids without a fold]}.
+   A folded widget shows its title and d.sum() (one short line; {t,bad} for red). Open or folded is remembered on this device. */
+const fkey=co=>'gloFold-'+co,fmem={};
+function folds(co){if(fmem[co])return fmem[co];try{fmem[co]=JSON.parse(localStorage.getItem(fkey(co))||'{}')||{}}catch(e){fmem[co]={}}return fmem[co]}
+function isOpen(co,id){const f=(live[co]||{}).fold;if(!f||f.fixed.includes(id))return true;const v=folds(co)[id];return v==null?f.open.includes(id):!!v}
+function setOpen(co,ids,on){const m=folds(co);for(const id of ids)m[id]=on?1:0;try{localStorage.setItem(fkey(co),JSON.stringify(m))}catch(e){}}
+function sumHtml(d){let v='';try{v=d.sum?d.sum():''}catch(e){console.error('widget summary',e)}if(!v)return'';return v.t?`<span class="dwsm${v.bad?' bad':''}">${esc(v.t)}</span>`:`<span class="dwsm">${esc(v)}</span>`}
+const foldHead=(co,id,d,o)=>`<h3 class="dwhd dwfh"><button data-dw="fold" data-co="${co}" data-id="${esc(id)}" aria-expanded="${o}"><span class="dwft">${d.icon||''} ${esc(d.t)}</span>${sumHtml(d)}<i aria-hidden="true"></i></button></h3>`;
+/* fold without drawing the page again, so nothing that is being typed is lost */
+function showFold(co,id){const o=live[co],c=o&&document.querySelector(`.dw[data-co="${co}"][data-wid="${CSS.escape(id)}"]`),h=c&&c.querySelector('.dwfh');if(!h)return;const on=isOpen(co,id),had=h.contains(document.activeElement);c.classList.toggle('folded',!on);h.outerHTML=foldHead(co,id,o.defs[id],on);if(had)c.querySelector('.dwfh button').focus({preventScroll:true});const a=document.querySelector('.dwbar [data-dw="foldall"]');if(a)a.outerHTML=foldAll(co)}
+/* the short line of a folded title, brought up to date while something else is typed */
+function resum(co,id){const o=live[co],h=o&&o.fold&&o.defs[id]&&document.querySelector(`.dw[data-co="${co}"][data-wid="${CSS.escape(id)}"] .dwsm`);if(h)h.outerHTML=sumHtml(o.defs[id])||'<span class="dwsm"></span>'}
+const foldIds=co=>{const o=live[co];return o.L.map(x=>x.id).filter(id=>!o.fold.fixed.includes(id))};
+const foldAll=co=>{const all=foldIds(co).every(id=>isOpen(co,id));return`<button class="btn sm" data-dw="foldall" data-co="${co}" data-v="${all?0:1}">${all?'Close all':'Open all'}</button>`};
+
 /* ---------- board ---------- */
-/* opt: {co, defs, stored, save(list), title?} */
+/* opt: {co, defs, stored, save(list), title?, fold?} */
 const live={};
 function board(opt){
   const {co,defs}=opt;const L=layout(defs,opt.stored);live[co]={...opt,L};
   const ed=!!ui.edit[co];
-  const bar=`<div class="dwbar"><span class="sm mut">${ed?'Drag a widget by ⠿ to move it, or use ◀ ▶. Change its width and height, or ✕ to take it off. Saved by itself.':'Your dashboard. Tap Arrange to move, resize, add or remove widgets.'}</span><span class="sp"></span>${ed?`<button class="btn sm" data-dw="add" data-co="${co}">＋ Add widget</button><button class="btn sm" data-dw="reset" data-co="${co}">Reset</button>`:''}<button class="btn sm ${ed?'ok':''}" data-dw="edit" data-co="${co}">${ed?'✓ Done':'Arrange'}</button></div>`;
+  const bar=`<div class="dwbar"><span class="sm mut">${ed?'Drag a widget by ⠿ to move it, or use ◀ ▶. Change its width and height, or ✕ to take it off. Saved by itself.':(opt.fold?'Tap a title to open or close it. Arrange moves, resizes, adds or removes widgets.':'Your dashboard. Tap Arrange to move, resize, add or remove widgets.')}</span><span class="sp"></span>${ed?`<button class="btn sm" data-dw="add" data-co="${co}">＋ Add widget</button><button class="btn sm" data-dw="reset" data-co="${co}">Reset</button>`:opt.fold?foldAll(co):''}<button class="btn sm ${ed?'ok':''}" data-dw="edit" data-co="${co}">${ed?'✓ Done':'Arrange'}</button></div>`;
   const cards=L.map((x,i)=>{const d=defs[x.id];let body='';try{body=d.html()}catch(e){console.error('widget',x.id,e);body=`<p class="sm" style="color:var(--red)">This widget could not load: ${esc(e.message||e)}</p>`}
-    return`<section class="dw w${x.w} h${x.h}${ed?' ed':''}" data-wid="${esc(x.id)}" data-co="${co}">
+    const fo=opt.fold&&!opt.fold.fixed.includes(x.id),o=isOpen(co,x.id);
+    return`<section class="dw w${x.w} h${x.h}${ed?' ed':''}${fo?' fo':''}${o?'':' folded'}" data-wid="${esc(x.id)}" data-co="${co}">
       ${ed?`<div class="dwt"><button class="dwh" data-dw="grab" data-co="${co}" data-id="${esc(x.id)}" title="Drag to move" aria-label="Drag to move">⠿</button><b>${d.icon||''} ${esc(d.t)}</b><span class="sp"></span>
         <button class="btn sm" data-dw="mv" data-v="-1" data-co="${co}" data-id="${esc(x.id)}" aria-label="Move earlier"${i?'':' disabled'}>◀</button><button class="btn sm" data-dw="mv" data-v="1" data-co="${co}" data-id="${esc(x.id)}" aria-label="Move later"${i<L.length-1?'':' disabled'}>▶</button>
         <span class="dwsz"><button class="btn sm" data-dw="w" data-v="-1" data-co="${co}" data-id="${esc(x.id)}" aria-label="Narrower"${x.w>1?'':' disabled'}>−</button><span class="sm">Width ${x.w}</span><button class="btn sm" data-dw="w" data-v="1" data-co="${co}" data-id="${esc(x.id)}" aria-label="Wider"${x.w<4?'':' disabled'}>＋</button></span>
         <button class="btn sm" data-dw="h" data-co="${co}" data-id="${esc(x.id)}" title="Change height">↕ ${H[x.h]}</button><button class="btn sm dang" data-dw="rm" data-co="${co}" data-id="${esc(x.id)}" aria-label="Remove widget">✕</button></div>`
-      :(d.bare&&body?'':`<h3 class="dwhd">${d.icon||''} ${esc(d.t)}</h3>`)}<div class="dwb">${body||'<p class="sm" style="color:var(--grn);font-weight:700">✓ Nothing here right now</p>'}</div></section>`}).join('');
+      :fo?foldHead(co,x.id,d,o):(d.bare&&body?'':`<h3 class="dwhd">${d.icon||''} ${esc(d.t)}</h3>`)}<div class="dwb">${body||'<p class="sm" style="color:var(--grn);font-weight:700">✓ Nothing here right now</p>'}</div></section>`}).join('');
   return`${bar}<div class="dwgrid${ed?' editing':''}">${cards||'<div class="card mut">No widgets. Tap Arrange → ＋ Add widget.</div>'}</div>`;
 }
 function cur(co){const o=live[co];return o?o.L.slice():null}
@@ -52,6 +69,8 @@ function addModal(co){const o=live[co];if(!o)return;const on=new Set(o.L.map(x=>
 
 function act(b){const a=b.dataset.dw,co=b.dataset.co,id=b.dataset.id;let L=cur(co);
   if(a==='edit'){ui.edit[co]=!ui.edit[co];X().render();return}
+  if(a==='fold'){setOpen(co,[id],!isOpen(co,id));showFold(co,id);return}
+  if(a==='foldall'){const ids=foldIds(co);setOpen(co,ids,b.dataset.v==='1');ids.forEach(i=>showFold(co,i));return}
   if(a==='add'){addModal(co);return}
   if(a==='go'){X().goTab(b.dataset.v,b.dataset.g||undefined);return}
   if(a==='seen'){const sec=b.dataset.v||'';const ks=(((ui.err[co]||{}).rows)||[]).filter(r=>!clrOf(co,r.k)&&(!sec||r.action===sec)).map(r=>r.k);if(ks.length)setClr(co,ks,true);X().toast(ks.length?'Cleared ✓ '+ks.length+' · undo any of them under Cleared':'Nothing to clear');return}
@@ -72,7 +91,7 @@ function act(b){const a=b.dataset.dw,co=b.dataset.co,id=b.dataset.id;let L=cur(c
   if(a==='note'){noteSave(co,id);return}
   if(!L)return;const i=L.findIndex(x=>x.id===id);
   if(a==='reset'){if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to reset';return}commit(co,layout(live[co].defs,null));return}
-  if(a==='addone'){if(i<0)L.unshift({id,w:live[co].defs[id].w||2,h:live[co].defs[id].h||'a'});commit(co,L);X().closeModal();X().toast('Widget added at the top');return}
+  if(a==='addone'){setOpen(co,[id],true);if(i<0)L.unshift({id,w:live[co].defs[id].w||2,h:live[co].defs[id].h||'a'});commit(co,L);X().closeModal();X().toast('Widget added at the top');return}
   if(a==='ask'){const t=(document.getElementById('dwask')||{}).value||'';if(!t.trim())return X().toast('Write what you want first');const k=X().uid();X().writeRaw(`co/${co}/dashasks/${k}`,{text:t.trim().slice(0,1000),ts:X().nowISO(),status:'open'}).catch(()=>{});X().closeModal();X().toast('Saved ✓ — your widget request is waiting to be built');return}
   if(i<0)return;
   if(a==='mv'){const j=i+(+b.dataset.v);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];commit(co,L);return}
@@ -200,6 +219,9 @@ function msgModal(id,co){co=co||'gd';const m=(window.CCF&&CCF.chats()||[]).find(
 function sendReply(id,co){co=co||'gd';const m=(CCF.chats()||[]).find(x=>x.id===id),el=document.getElementById('sreply');if(!m||!el)return;const t=el.value.trim();if(!t)return X().toast('Type your reply first');
   const k=m.ch+'~'+X().uid(),d={ch:m.ch,from:'vasanth',text:t,ts:X().nowISO()};(CCF.chats()).push({...d,id:k});
   X().writeRaw('co/ccf/chat/'+k,d).then(()=>{X().toast('Sent ✓ to '+CCF.pname(m.from));try{CCF.markRead(m.ch)}catch(e){}msgModal(id,co)}).catch(e=>X().toast('Not sent: '+(e&&e.message||e)))}
+/* how many things wait in "Needs you", for the folded title */
+function needsCount(co,items){loadErr();let n=(items||[]).length+(((ui.err[co]||{}).rows)||[]).filter(r=>(r.action==='blocked'||r.action==='error')&&!clrOf(co,r.k)).length+qList(co).filter(x=>x.status!=='done').length+staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id))).length;
+  for(const f of SRC[co]||[]){try{n+=(f()||[]).length}catch(e){}}return n}
 /* items: [{icon,title,detail,btn}] from the company's own checks (approvals etc.) */
 function needsHtml(co,items){
   const err=ui.err[co];loadErr();
@@ -229,5 +251,5 @@ function noteSave(co){const el=document.getElementById('dwnote-'+co);if(!el)retu
 /* Shortcuts: big buttons to screens */
 function shortcuts(co,L){return`<div class="dwsc">${L.map(([tab,label,icon,sub])=>`<button class="hb" ${co==='ccf'?`data-ca="tab" data-v="${esc(tab)}"`:`data-dw="go" data-co="gd" data-v="${esc(tab)}" data-g="${esc(sub||'')}"`}><span>${icon}</span>${esc(label)}</button>`).join('')}</div>`}
 
-return{board,needsHtml,onToast,block,ownerAsk,source,noteHtml,shortcuts,editing:co=>!!ui.edit[co],dragging:()=>!!ui.drag};
+return{board,unfold:(co,id)=>setOpen(co,[id],true),resum,needsCount,needsHtml,onToast,block,ownerAsk,source,noteHtml,shortcuts,editing:co=>!!ui.edit[co],dragging:()=>!!ui.drag};
 })();

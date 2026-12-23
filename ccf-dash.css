@@ -63,3 +63,9 @@
 .cwlines{--serif:Montserrat,sans-serif}
 .cwo .cwbtns .btn{white-space:normal;line-height:1.2;padding:6px 10px}
 .cwo .cwsum{gap:12px}.cwo .cwsum>:last-child{white-space:nowrap;flex:none}
+.dw.fo{padding:0 16px 16px}.dw.fo.folded{padding-bottom:0}.dw.fo.folded .dwb{display:none}.dw.fo.ed{padding-top:16px}
+.dwfh{margin:0}.dwfh button{display:flex;align-items:center;gap:10px;width:calc(100% + 32px);margin:0 -16px;padding:8px 16px;min-height:56px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:18px}
+.dwfh button:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.dwft{flex:0 0 auto;max-width:60%}.dwsm{flex:1;min-width:0;text-align:right;font:500 14px/1.35 Inter,sans-serif;color:var(--mut)}.dwsm.bad{color:var(--red)}.dwfh:has([aria-expanded=true]) .dwsm{visibility:hidden}
+.dwfh i{flex:none;margin-left:auto;width:10px;height:10px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.dwfh [aria-expanded=true] i{transform:rotate(-135deg) translate(-2px,-2px)}
+.dw.fo[data-wid="leads"] .dwb h3{visibility:hidden}

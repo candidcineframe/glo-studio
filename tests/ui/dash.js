@@ -2,7 +2,7 @@ const L=require('./lib');const sh='/home/user/test/';(async()=>{
 const get=(p,k)=>p.evaluate(k=>{const a=JSON.parse(localStorage.gloLocal);return k.endsWith('/')?Object.fromEntries(Object.entries(a).filter(([x])=>x.startsWith(k))):a[k]},k);
 const find=async(p,k,f)=>Object.entries(await get(p,k)).map(([i,d])=>({...d,_id:i.split('/').pop()})).filter(f);
 const ok=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x));
-const PH=process.argv[2]==='m';const {b,p,day}=await L.open(PH?{w:390,h:844,touch:true}:{});p.setDefaultTimeout(6000);const w=()=>p.waitForTimeout(250);const F=(f,v)=>p.fill(`[data-wf="${f}"]`,v);const err=async()=>(await p.$eval('#cwerr',e=>e.hidden?'':e.textContent).catch(()=>''));
+const PH=process.argv[2]==='m';const {b,p,day}=await L.open(PH?{w:390,h:844,touch:true}:{});p.setDefaultTimeout(6000);await p.click('[data-dw="foldall"][data-v="1"]');const w=()=>p.waitForTimeout(250);const F=(f,v)=>p.fill(`[data-wf="${f}"]`,v);const err=async()=>(await p.$eval('#cwerr',e=>e.hidden?'':e.textContent).catch(()=>''));
 await p.exposeFunction('_o',u=>opened.push(u));const opened=[];await p.evaluate(()=>{window.open=(u)=>{_o(u||'blank');return u&&u!==''?null:{document:{write:h=>{window._doc=h},close(){}}}}});
 await p.click('#main [data-w="book"]');await w();ok('empty is refused',/customer name/.test(await err()),await err());
 await F('client','Test Couple');await F('date',day(60));await F('venue','Hall A');await F('phone','0770001111');await F('email','a@b.lk');

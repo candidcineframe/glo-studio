@@ -904,7 +904,7 @@ function balModal(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;const m=mon
 function hTodo(){return`${C.todo.slice().sort((a,b)=>(a.done-b.done)||String(b.ts).localeCompare(String(a.ts))).slice(0,15).map(x=>`<label class="ck"><input type="checkbox" data-ca="todox" data-id="${esc(x.id)}" ${x.done?'checked':''}> <span${x.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(x.text)}</span></label>`).join('')}<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="todoin" placeholder="Add a to-do"><button class="btn sm" data-ca="todo">Add</button></div>`}
 function vHome(){
   loadWx();const c=hctx();
-  if(c.m&&c.m.role==='owner'&&window.DASH)return DASH.board({co:'ccf',defs:window.CCFW?CCFW.widgets(dashDefs(c)):dashDefs(c),stored:window.CCFW?CCFW.stored(C.dash):C.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{C.dash=L}});
+  if(c.m&&c.m.role==='owner'&&window.DASH)return DASH.board({co:'ccf',fold:{open:['o_bar'],fixed:['hero']},defs:window.CCFW?CCFW.widgets(withSums(dashDefs(c),c)):withSums(dashDefs(c),c),stored:window.CCFW?CCFW.stored(C.dash):C.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{C.dash=L}});
   return`${hHero(c)}
   ${hNotices()}
   ${clockCard()}
@@ -920,9 +920,23 @@ function vHome(){
   </div>`;
 }
 /* Owner widgets for Candid Cine Frame (kept apart from GLO DIGITAL's). */
-function ccfNeeds(){const it=[],J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
+function needItems(){const it=[],J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
   if(J.length)it.push({icon:'☑️',title:`${J.length} job${J.length>1?'s':''} with steps or payments to confirm`,detail:'Tap a job to open it:',links:J.map(j=>[jobLabel(j)+' · '+toChk(j)+' to confirm',`data-ca="job" data-id="${esc(j.id)}"`]),btn:'<button class="btn sm pri" data-ca="jf" data-v="tochk">Open</button>'});
-  return DASH.needsHtml('ccf',it)}
+  return it}
+const ccfNeeds=()=>DASH.needsHtml('ccf',needItems());
+/* one short line for a folded widget on the owner's Home */
+const nOf=(n,one,many,none)=>n?n+' '+(n===1?one:many):none;
+const foldSum={
+  needs:()=>{const n=DASH.needsCount('ccf',needItems());return n?{t:n+' waiting',bad:1}:'All clear'},
+  notices:()=>nOf(((C.settings&&C.settings.notices)||[]).length,'notice','notices','No notices'),
+  promise:()=>{const L=promises(),l=L.filter(x=>x.date<today()).length;return l?{t:l+' late',bad:1}:nOf(L.length,'promised','promised','Nothing promised')},
+  events:c=>nOf(c.ev.length,'event','events','No events'),
+  team:c=>nOf(c.ppl.reduce((s,p)=>s+tasksFor(p.id).length,0),'task','tasks','No tasks'),
+  focus:()=>{const n=C.jobs.filter(j=>flags(j).some(f=>f[0]==='late')).length;return n?{t:n+' late',bad:1}:'Nothing late'},
+  bal:c=>c.bal.length?rs(c.bal.reduce((s,x)=>s+x.b,0)):'Nothing to collect',
+  todo:()=>nOf(C.todo.filter(x=>!x.done).length,'to do','to do','Nothing to do'),
+  leads:()=>window.SHARE&&SHARE.leadCount?nOf(SHARE.leadCount(),'open','open','None open'):''};
+const withSums=(D,c)=>{for(const k in foldSum)if(D[k])D[k].sum=()=>foldSum[k](c);return D};
 function dashDefs(c){return{
   hero:{t:'Greeting & quick buttons',icon:'👋',desc:'New invoice, payment, quotation, new job, share our details',w:4,bare:1,html:()=>hHero(c)},
   needs:{t:'Needs you',icon:'🔔',desc:'Steps and payments to confirm, staff who were blocked, app errors and requests for you',w:4,html:ccfNeeds},
