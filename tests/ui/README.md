@@ -8,5 +8,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 |---|---|
 | `gd.js` (`m` = phone) | GLO DIGITAL (old screens): sign-in, bill, every tab, store orders shown, switching between the companies |
 | `ccf.js` (`m` = phone) | Candid Cine Frame: every tab, open a job |
+| `dash.js`, `t4.js` (`m` = phone) | Owner Home of Candid Cine Frame: order, items, bill, jobs, frames, accounts, lists, Arrange |
+| `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.

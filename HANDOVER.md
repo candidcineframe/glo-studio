@@ -97,6 +97,14 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Leftovers in the database from those hours, `co/gd/cfg/window` and `co/ccf/cfg/window` (places of widgets), are ignored by the live screens.
 - Online store orders (OG- numbers): marking one delivered or cancelled deletes the customer's photos on the store side, and these screens do **not** warn about it. The store finds its items by exact name, so do not rename them.
 
+## Candid Cine Frame Home: order, bill and money widgets (23 Dec 2026)
+Owner's wish: keep the old look, the top bar and the widgets as they are, and add the order window (plus for more items), the bill at the end and the invoice details.
+- Only the **owner's** Home has them (dash.js draws it for the owner only). Accounts and staff keep their screens.
+- `ccf-win.js` (`CCFW`): the widgets, list in `DEFS`; `widgets()` adds them to `dashDefs()` in ccf.js with ids `o_…`. `win.js` (`WIN`): saved lists, rows, tabs, tiles. `ccf-dash.css`: styles, only inside `.cwo`.
+- Widgets fold (owner: "make collapsable so it wont length"): `DASH.board({fold:{open,fixed}})` in dash.js, only used by this Home. A folded title shows `sum()` of the widget. Open or folded is kept on the device (`gloFold-ccf`). `DASH.unfold(co,id)` before scrolling to a widget.
+- Lists the owner can change are in `co/ccf/cfg/look`. A second package on an order is saved in `money.extras` with `pkg` and `incl`.
+- If the owner has already arranged Home (`co/ccf/cfg/dash`), new widgets are under Arrange, Add widget.
+
 ## Current state (12 Dec 2026)
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
 - CCF Shoot just moved to GitHub + Supabase (staff sign in with GLO Studio PIN).

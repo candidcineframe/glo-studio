@@ -77,6 +77,7 @@ async function sendPrices(id){const ph=($q('#spp').value||'').trim();if(digits(p
   const u=G.waLink(ph,$q('#spm').value);if(w)w.location.href=u;else location.href=u;G.closeModal();G.toast('Prices sent')}
 
 /* ---------- home card ---------- */
+const leadCount=()=>{const cut=new Date(Date.now()-60*864e5).toISOString();return leads.filter(l=>!l.done&&String(l.ts)>cut).length};
 function leadsCard(){
   if(!started)return'';const cut=new Date(Date.now()-60*864e5).toISOString();
   const L=leads.filter(l=>!l.done&&String(l.ts)>cut).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).slice(0,10);
@@ -105,5 +106,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sh]');if(!
     prices:()=>prices(id),psend:()=>sendPrices(id),save:saveSettings,
     done:()=>{const l=leads.find(x=>x.id===id);if(!l)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const d={...l,done:new Date().toISOString()};delete d.id;putL(id,d)}})[a]?.()});
 document.addEventListener('input',e=>{if(!G)return;if(e.target.id==='shm')edited=true;if(e.target.id==='shn'&&!edited){const m=$q('#shm');if(m)m.value=introMsg(e.target.value)}});
-return{start,open,prices,leadsCard,settingsCard,introMsg,priceMsg};
+return{start,open,prices,leadsCard,leadCount,settingsCard,introMsg,priceMsg};
 })();
