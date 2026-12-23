@@ -71,6 +71,13 @@ const mainEvent=()=>events().find(e=>/wedding|kaly|muhur/i.test(e.name||'')&&e.d
 const theDate=()=>O('times').date||mainEvent().date||'';
 const styleName=()=>O('about').style||X.style||'';
 const isSaree=()=>/saree/i.test((mainEvent().name||'')+' '+((D.job||{}).title||''))&&!/wedding/i.test(mainEvent().name||'');
+/* The wedding is over when every event has a tick or its date has passed (Colombo time). A later date typed by the family wins.
+   Then the page leads with photos, film, album and payments, and stops asking for plans. What the family filled in is kept, and the studio can still see it. */
+const isOver=()=>{const E=events(),st=(D.job||{}).steps||{},T=O('times').date;if(T&&T>=today())return false;
+  const dated=E.filter(e=>e.date);return dated.length?dated.every(e=>e.done||e.date<today())&&(!!st.shot||E.every(e=>e.date||e.done)):!!st.shot};
+/* The couple's names for the top of the page: a job can be in a mother's name, then the names stand in the title, "Wedding – Asha & Ravi". */
+const names=()=>{const j=D.job||{},two=s=>/\S\s*(&|\band\b)\s*\S/i.test(s),t=String(j.title||'').split(/\s[–—-]\s/).slice(1).join(' – ').replace(/\s*\([^)]*\)\s*$/,'').trim();
+  return two(t)&&!/^mrs?\b/i.test(t)?t:j.client||j.title||'Our Wedding'};
 const fixedWord=()=>isSaree()?'Saree entry':'Muhurtham (thali time)';
 
 /* ---------- what the family fills in, in the order that helps the crew most ---------- */
@@ -131,16 +138,18 @@ async function more(){try{X=await call('couple_more',{})}catch(e){}}
 
 /* ---------- frame ---------- */
 const TABS=[['home','Home','home'],['day','Day','day'],['plan','Plan','plan'],['guide','Guide','book'],['chat','Ask us','chat']];
-const tabs=()=>TABS.filter(t=>t[0]!=='chat'||on('chat'));
+const tabs=()=>TABS.filter(t=>t[0]!=='chat'||on('chat')).filter(t=>!isOver()||!['day','plan'].includes(t[0])).flatMap(t=>t[0]==='home'&&isOver()&&hasDay()?[t,['shoot','Our day','day']]:[t]);
 function render(keep){
   if(!D)return;const y=scrollY;let head='',body='';
   const q=`<button class="nbtn hq" data-help aria-label="Help for this page">?</button>`,nav=(t,l,r)=>`<div class="nav" id="nav"><div>${l||''}</div><div class="t">${esc(t)}</div><div class="r">${r||''}${q}</div></div>`;
   const back=l=>`<button class="nbtn" data-back>${I('back')}${l}</button>`;
+  if(!tabs().some(t=>t[0]===tab)){tab='home';page=null}
   if(tab!=='chat')stopChat();
   if(tab==='home'){head=cover();body=home()}
   else if(tab==='plan'&&page){const s=SEC[page];head=nav(s.t,back('Plan'),`<button class="nbtn" data-new="${page}" aria-label="Add ${esc(s.one)}">${I('plus')}Add</button>`)+`<div class="big"><h1>${esc(s.t)}</h1></div>`;body=page==='style'?mood():listPage(page)}
   else if(tab==='plan'){head=nav('Plan')+'<div class="big"><h1>Plan</h1><p>Fill in anything, whenever you have it. Nothing is compulsory.</p></div>';body=plan()}
-  else if(tab==='day'){head=nav('The day','',`<button class="nbtn" data-new="${dayTab==='route'?'legs':'schedule'}">${I('plus')}Add</button>`)+`<div class="big"><h1>The day</h1>${theDate()?`<p>${esc(fmtL(dayDate||theDate()))}</p>`:''}</div>`;body=day()}
+  else if(tab==='shoot'){const S=story();head=nav('Our day')+`<div class="big"><h1>Our day</h1><p>${esc(S.days.map(d=>fmtL(d[0])).slice(0,1).join('')||(theDate()?fmtL(theDate()):''))}</p></div>`;body=shootView(S)}
+  else if(tab==='day'){head=nav('The day','',`<button class="nbtn" data-new="${{route:'legs',who:'people'}[dayTab]||'schedule'}">${I('plus')}Add</button>`)+`<div class="big"><h1>The day</h1>${theDate()?`<p>${esc(fmtL(dayDate||theDate()))}</p>`:''}</div>`;body=day()}
   else if(tab==='guide'&&page){const g=loc(GUIDE.find(x=>x.id===page)||HELP.find(x=>x.id===page));head=nav(g.t,back('Guide'))+`<div class="big"><h1>${esc(g.t)}</h1></div>`;body=`<article class="art">${g.h}</article>`}
   else if(tab==='guide'){head=nav('Guide')+'<div class="big"><h1>Guide</h1><p>What we learned from many weddings. Families differ, so take what fits yours.</p></div>';
     body=`<label class="find"><input id="find" type="search" placeholder="Search help and guide" aria-label="Search help and guide" value="${esc(find)}"></label><div id="found">${found()}</div>`}
@@ -153,12 +162,15 @@ const rowB=(attr,ic,t,sub,v,ok)=>`<button class="row" ${attr}><span class="ico${
 
 /* ---------- help and guide, one search ---------- */
 const loc=g=>{const x=W.lang==='ta'&&(window.PLANNER_TA||{})[g.id];return x?{...g,t:x.t,s:x.s,h:x.h.replace('{PIC}',(g.h.match(/<div class="pic">[\s\S]*?<\/svg><\/div>/)||[''])[0]),k:[g.k,g.t,g.s].join(' ')}:g};
+/* topics marked 'before' are only for planning, 'after' only for a finished wedding */
+const useHelp=g=>(!g.opt||on(g.opt))&&(!g.when||g.when===(isOver()?'after':'before'));
 let find='';
 function found(){const w=find.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=g=>{const t=[g.t,g.s,g.k||'',g.h.replace(/<[^>]+>/g,' '),W.say(g.t),W.say(g.s||'')].join(' ').toLowerCase();return w.every(x=>t.includes(x))};
-  const grp=(t,A)=>A.length?`<h2 class="gh">${t}</h2><div class="grp">${A.map(g=>rowB(`data-art="${g.id}"`,g.ic,g.t,g.s)).join('')}</div>`:'',ok=g=>!g.opt||on(g.opt);
-  return grp('Wedding traditions',GUIDE.map(loc).filter(hit))+grp('How to use this page',HELP.filter(ok).map(loc).filter(hit))+(w.length||window.CCF_DEMO?'':`<div class="grp" style="margin-top:14px"><a class="row" href="planner-manual.html" target="_blank" rel="noopener"><span class="ico">${I('photo')}</span><span class="m"><b>Picture guide</b><small>The main steps, shown in pictures</small></span>${CHEV}</a></div>`)||'<div class="empty"><b>Nothing found</b>Try one simple word, like photo or driver.</div>'}
-function helpSheet(){const k=tab==='plan'&&page?page:tab,A=HELP.filter(g=>(!g.opt||on(g.opt))&&(g.on||[]).includes(k));edit={k:'info'};
-  sheet('Help',`<div class="art">${(A.length?A:HELP.slice(0,1)).map(loc).map(g=>`<h3>${esc(g.t)}</h3>${g.h}`).join('')}</div><button class="btn plain" data-allhelp>Search all help</button>`,'')}
+  const grp=(t,A)=>A.length?`<h2 class="gh">${t}</h2><div class="grp">${A.map(g=>rowB(`data-art="${g.id}"`,g.ic,g.t,g.s)).join('')}</div>`:'',ok=useHelp;
+  const G=[grp('Wedding traditions',GUIDE.map(loc).filter(hit)),grp('How to use this page',HELP.filter(ok).map(loc).filter(hit))];
+  return(isOver()?G.reverse():G).join('')+(w.length||window.CCF_DEMO||isOver()?'':`<div class="grp" style="margin-top:14px"><a class="row" href="planner-manual.html" target="_blank" rel="noopener"><span class="ico">${I('photo')}</span><span class="m"><b>Picture guide</b><small>The main steps, shown in pictures</small></span>${CHEV}</a></div>`)||'<div class="empty"><b>Nothing found</b>Try one simple word, like photo or driver.</div>'}
+function helpSheet(){const k=tab==='plan'&&page?page:tab,A=HELP.filter(g=>useHelp(g)&&(g.on||[]).includes(k));edit={k:'info'};
+  sheet('Help',`<div class="art">${(A.length?A:HELP.filter(useHelp).slice(0,1)).map(loc).map(g=>`<h3>${esc(g.t)}</h3>${g.h}`).join('')}</div><button class="btn plain" data-allhelp>Search all help</button>`,'')}
 /* the lines behind a number */
 function linesView(k){const l=X.lines,m=D.money;if(!l||!m)return;edit={k:'info'};const R=(a,b,c)=>`<div class="row"><span class="m"><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</span><span class="v">${c<0?'− '+rs(-c):rs(c)}</span></div>`;
   const bill=`<div class="grp">${l.bill.map(x=>R(x.what,'',x.amt)).join('')}${R('Total','',m.total)}</div>`,pays=l.pays.length?`<div class="grp">${l.pays.map(x=>R(x.at?fmtL(String(x.at).slice(0,10)):'Payment',[x.how,x.no?'Receipt R-'+String(x.no).padStart(4,'0'):''].filter(Boolean).join(' · '),x.amt)).join('')}${R('Paid','',m.paid)}</div>`:'<div class="grp"><div class="row"><span class="m">No payments yet</span></div></div>';
@@ -168,13 +180,14 @@ function todoView(){edit={k:'info'};const T=todo(),q=(t,A)=>A.length?`<h2 class=
 
 /* ---------- home ---------- */
 function cover(){const d=mainEvent().date,n=d?Math.round((new Date(d)-new Date(today()))/864e5):null;
-  return`<header class="cover">${SPRIG}<img src="assets/ccf-logo-slate.png" alt="Candid Cine Frame"><h1>${esc((D.job||{}).client||(D.job||{}).title||'Our Wedding')}</h1><p>${d?esc(fmtL(d)):'Your date will show here'}</p>${n>0?`<span class="days">${n} day${n>1?'s':''} to go</span>`:n===0?'<span class="days">Today is the day</span>':''}</header>`}
-const steps=[['Booked',j=>true],['Wedding day',j=>j.steps.shot],['Photos and videos backed up',j=>j.steps.backup],['Photos ready to choose',j=>j.steps.notified,j=>j.photo!==false],['Photo selection received',j=>j.steps.selected,j=>j.photo!==false],
+  return`<header class="cover">${SPRIG}<img src="assets/ccf-logo-slate.png" alt="Candid Cine Frame"><h1>${esc(names())}</h1><p>${d?esc(fmtL(d)):'Your date will show here'}</p>${(D.job||{}).no?`<p>Order no. ${esc(D.job.no)}</p>`:''}${isOver()?opener():''}${n>0?`<span class="days">${n} day${n>1?'s':''} to go</span>`:n===0?'<span class="days">Today is the day</span>':''}</header>`}
+const steps=[['Booked',j=>true],['Wedding day',j=>j.steps.shot],['Photos and videos backed up',j=>j.steps.backup],['Photos ready to choose',j=>j.steps.notified,j=>j.photo!==false],['Photo selection received',j=>j.steps.selected,j=>j.photo!==false,'Choose your photos'],
   ['Album design ready',j=>j.steps.preview,j=>j.album],['Album confirmed',j=>j.steps.confirmed,j=>j.album],['Album printing',j=>j.steps.printing,j=>j.album],['Album ready',j=>j.steps.albumDone,j=>j.album],['Film preview ready',j=>j.steps.vpreview,j=>j.video],['Film delivered',j=>j.steps.vdelivered,j=>j.video]];
 const lastOf=k=>(X.approvals||[]).filter(a=>a.kind===k).pop();
+const shareText=()=>`${isOver()?'Our wedding photos':'Our wedding planner'} with Candid Cine Frame\n${link()}\nPIN: ${pin}`;
 function home(){
-  const j=D.job||{};j.steps=j.steps||{};const m=D.money,T=todo(),done=T.filter(x=>x.ok).length,tm=O('times'),bad=badOf(theDate()),R=dayRows(theDate()),nx=nextRow(R,theDate());
-  let h=`<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
+  const j=D.job||{},over=isOver();j.steps=j.steps||{};const m=D.money,T=todo(),done=T.filter(x=>x.ok).length,tm=O('times'),bad=badOf(theDate()),R=dayRows(theDate()),nx=nextRow(R,theDate());
+  let h=over?'':`<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
    <button class="wid deep" data-times><h3>Auspicious times</h3>${tm.fixed?`<div class="sm">${esc(fixedWord())}</div><div class="big1">${t12(tm.fixed)}</div>`:'<div class="sm">Add the time from your priest. Everything is planned around it.</div>'}${bad.map(b=>`<div class="kv"><span>${b.name}</span><span>${span([b.from,b.to],!b.priest)}</span></div>`).join('')}<span class="foot">${tm.fixed?'Change times':'Add the time'}</span></button>
    <button class="wid" data-tab="day"><h3>The day</h3>${R.length?(nx?[nx,...R.filter(r=>r.at>nx.at)].slice(0,4):R.slice(0,4)).map(r=>`<div class="kv"><span>${esc(r.item)}</span><span>${t12(r.time)}</span></div>`).join(''):'<div class="sm">We can make a first timetable for you, worked backwards from the thali time.</div>'}<span class="foot">${R.length?'Open the day plan':'Make our day plan'}</span></button>
    <button class="wid" data-goroute><h3>Places and travel</h3>${L('places').length?L('places').slice(0,4).map(p=>`<div class="kv"><span>${esc(p.label||'Place')}</span><span>${esc(p.name||'')}</span></div>`).join(''):'<div class="sm">Homes, hall, makeup artist and photo shoot, with travel times and directions.</div>'}<span class="foot">Open places and travel</span></button>
@@ -183,16 +196,19 @@ function home(){
   if(on('approve')&&j.steps.preview&&!j.steps.confirmed&&(lastOf('album')||{}).action!=='yes')wait.push(rowB('data-appr="album"','book','Album design',(lastOf('album')||{}).action==='change'?'We are working on your changes':'Have a look, then approve it'));
   if(on('approve')&&j.steps.vpreview&&!j.steps.vdelivered&&(lastOf('film')||{}).action!=='yes')wait.push(rowB('data-appr="film"','film','Film preview',(lastOf('film')||{}).action==='change'?'We are working on your changes':'Watch it, then approve it'));
   if(wait.length)h+=`<h2 class="gh">Waiting for you</h2><div class="grp">${wait.join('')}</div>`;
-  if(!me)h+=`<h2 class="gh">Welcome</h2><div class="grp">${rowB('data-name','people','Tell us your name','So we know who added what')}</div>`;
+  if(!me&&!over)h+=`<h2 class="gh">Welcome</h2><div class="grp">${rowB('data-name','people','Tell us your name','So we know who added what')}</div>`;
   const ev=events();
-  h+=`<h2 class="gh">Events</h2><div class="grp">${ev.length?ev.map(e=>`<div class="row"><span class="date">${e.date?`<b>${+e.date.slice(8)}</b><small>${esc(dt(e.date,{month:'short'}))}</small>`:'<b>–</b>'}</span><span class="m"><b>${esc(e.name||'Event')}</b><small>${esc([e.time,e.venue].filter(Boolean).join(' · '))}</small></span>${e.done?`<span class="tick ok" title="Done">${I('check')}</span>`:''}</div>`).join(''):'<div class="row"><span class="m">We will add your dates here.</span></div>'}</div>`;
-  h+=photos();
-  if(m)h+=`<h2 class="gh">Payments</h2><div class="grp">${[['bill','Package',rs(m.total)],['pays','Paid',rs(m.paid)],['bal','Balance',m.balance>0?rs(m.balance):'Fully paid']].map(([k,t,v])=>`<button class="row" data-lines="${k}"><span class="m">${k==='bal'?`<b>${t}</b>`:t}</span><span class="v"${k==='bal'?` style="font-weight:700;color:${m.balance>0?'var(--ink)':'var(--green)'}"`:''}>${v}</span>${CHEV}</button>`).join('')}</div>${m.balance>0&&m.due?`<p class="gf">Please pay the balance by ${esc(fmtL(m.due))}.</p>`:''}`;
+  const evs=`<h2 class="gh">Events</h2><div class="grp">${ev.length?ev.map(e=>`<div class="row"><span class="date">${e.date?`<b>${+e.date.slice(8)}</b><small>${esc(dt(e.date,{month:'short'}))}</small>`:'<b>–</b>'}</span><span class="m"><b>${esc(e.name||'Event')}</b><small>${esc([e.time,e.venue].filter(Boolean).join(' · '))}</small></span>${e.done?`<span class="tick ok" title="Done">${I('check')}</span>`:''}</div>`).join(''):'<div class="row"><span class="m">We will add your dates here.</span></div>'}</div>`;
+  h+=over?photos():evs+photos();
+  let pay='',prog='';
+  if(m)pay=`<h2 class="gh">Payments</h2><div class="grp">${[['bill','Package',rs(m.total)],['pays','Paid',rs(m.paid)],['bal','Balance',m.balance>0?rs(m.balance):'Fully paid']].map(([k,t,v])=>`<button class="row" data-lines="${k}"><span class="m">${k==='bal'?`<b>${t}</b>`:t}</span><span class="v"${k==='bal'?` style="font-weight:700;color:${m.balance>0?'var(--ink)':'var(--green)'}"`:''}>${v}</span>${CHEV}</button>`).join('')}</div>${m.balance>0&&m.due&&!over?`<p class="gf">Please pay the balance by ${esc(fmtL(m.due))}.</p>`:''}`;
   const S=steps.filter(s=>!s[2]||s[2](j)),ni=S.findIndex(s=>!s[1](j));
-  h+=`<h2 class="gh">Progress</h2><div class="grp">${S.map((s,i)=>{const ok=s[1](j);return`<div class="row" style="min-height:46px"><span class="tick ${ok?'ok':i===ni?'now':''}">${ok?I('check'):''}</span><span class="m">${i===ni?'<b>':''}${esc(s[0])}${i===ni?'</b>':''}</span>${i===ni?'<span class="v">Next</span>':''}</div>`}).join('')}</div>`;
+  prog=`<h2 class="gh">Progress</h2><div class="grp">${S.map((s,i)=>{const ok=s[1](j);return`<div class="row" style="min-height:46px"><span class="tick ${ok?'ok':i===ni?'now':''}">${ok?I('check'):''}</span><span class="m">${i===ni?'<b>':''}${esc(i===ni&&s[3]||s[0])}${i===ni?'</b>':''}</span>${i===ni?'<span class="v">Next</span>':''}</div>`}).join('')}</div>`;
+  h+=over?prog+pay:pay+prog;
   if((X.approvals||[]).length)h+=`<h2 class="gh">Approved by you</h2><div class="grp">${X.approvals.slice().reverse().map(a=>`<div class="row"><span class="m"><b>${esc({terms:'Terms and conditions',album:'Album design',film:'Film preview'}[a.kind])}${a.action==='change'?': changes asked':''}</b><small>${esc(a.by||'')} · ${esc(when(a.at))}${a.note?'<br>'+esc(a.note):''}</small></span></div>`).join('')}</div>`;
-  const msg=`Our wedding planner with Candid Cine Frame\n${link()}\nPIN: ${pin}\nPlease add our family, places and anything you know. It saves by itself.`;
-  h+=`<h2 class="gh">Plan with your family</h2><div class="grp"><a class="row" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><span class="ico">${I('share')}</span><span class="m"><b>Share on WhatsApp</b><small>Parents, brothers, sisters or cousins who are helping</small></span>${CHEV}</a>${rowB('data-copy','doc','Copy link and PIN')}${rowB('data-allhelp','book','How to use this page','Search, with short answers')}${langs().length?rowB('data-lang','chat','Language',({en:'English',ta:'தமிழ்',si:'සිංහල'})[W.lang]):''}${me?rowB('data-name','people','Your name',me):''}${on('terms')?rowB('data-terms','doc','Terms and conditions',lastOf('terms')?'Agreed '+when(lastOf('terms').at):''):''}</div><p class="gf">Only share with family. Anyone with the link and PIN can see and change this page.</p>
+  if(over)h+=evs;
+  const msg=over?shareText():shareText()+'\nPlease add our family, places and anything you know. It saves by itself.';
+  h+=`<h2 class="gh">${over?'Share with your family':'Plan with your family'}</h2><div class="grp"><a class="row" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><span class="ico">${I('share')}</span><span class="m"><b>Share on WhatsApp</b><small>${over?'So they can see the photos too':'Parents, brothers, sisters or cousins who are helping'}</small></span>${CHEV}</a>${rowB('data-copy','doc','Copy link and PIN')}${rowB('data-allhelp','book','How to use this page','Search, with short answers')}${langs().length?rowB('data-lang','chat','Language',({en:'English',ta:'தமிழ்',si:'සිංහල'})[W.lang]):''}${me?rowB('data-name','people','Your name',me):''}${over?rowB('data-social','megaphone','Posting your photos',O('social').allow||'You decide what we may share'):''}${on('terms')?rowB('data-terms','doc','Terms and conditions',lastOf('terms')?'Agreed '+when(lastOf('terms').at):''):''}</div><p class="gf">Only share with family. Anyone with the link and PIN can see and change this page.</p>
   <p class="gf">${esc([(D.studio||{}).name||'Candid Cine Frame',(D.studio||{}).address].filter(Boolean).join(' · '))}</p>`;
   return h;
 }
@@ -202,12 +218,29 @@ const galUrl=(id,sec)=>'gallery.html?g='+encodeURIComponent(id)+(sec?'&sec='+enc
 const secName=n=>String(n||'').replace(/^\s*\d+[\s._-]+/,'')||'More photos';
 const LINKS=[['notified','Your photos','Open in Google Drive and send us your favourites','photo'],['pdeliver','Edited photos','Open in Google Drive','photo'],['preview','Album design','Have a look and tell us any changes','book'],['vpreview','Film preview','Have a look and tell us any changes','film'],['vdelivered','Your film','Open in Google Drive','film']];
 const aRow=(href,ic,t,sub)=>`<a class="row" href="${esc(href)}" target="_blank" rel="noopener">${ic}<span class="m"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${CHEV}</a>`;
+const galleries=()=>(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x.count));
+/* after the wedding the photos open from the top of the page, without scrolling */
+function opener(){const G=galleries(),K=(D.job||{}).links||{},u=[K.pdeliver,K.notified].find(isUrl),b=(h,t)=>`<a class="btn open" href="${esc(h)}" target="_blank" rel="noopener">${I('photo')}<span>${esc(t)}</span></a>`;
+  return G.length?G.map(g=>b(galUrl(g.id),G.length>1&&g.title||'Open the gallery')).join(''):u?b(u,'Open your photos'):''}
 function photos(){ /* same rule as before: a gallery with no photos is hidden (job 734, 20 Dec 2026) */
   const K=(D.job||{}).links||{},lk=LINKS.filter(x=>isUrl(K[x[0]])).map(([k,t,s,i])=>aRow(K[k],`<span class="ico">${I(i)}</span>`,t,s)).join('');
-  const G=(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x.count));
-  if(!G.length)return`<h2 class="gh">Photos and film</h2><div class="grp">${lk||`<div class="row"><span class="ico">${I('photo')}</span><span class="m"><b>Your photos will appear here</b><small>One gallery for each event, after the wedding</small></span></div>`}</div>`;
-  return G.map(g=>{const S=g.sections.filter(x=>x.count),tot=S.reduce((a,x)=>a+x.count,0),th=x=>`<img class="thumb" src="${esc(pubUrl(x.thumb))}" alt="" loading="lazy">`;
+  const G=galleries();
+  if(!G.length)return`<h2 class="gh">Photos and film</h2><div class="grp">${lk||`<div class="row"><span class="ico">${I('photo')}</span><span class="m"><b>Your photos will appear here</b><small>${isOver()?'We are getting them ready':'One gallery for each event, after the wedding'}</small></span></div>`}</div>`;
+  return G.map(g=>{const S=g.sections.filter(x=>x.count),tot=S.reduce((a,x)=>a+x.count,0),th=x=>x.thumb?`<img class="thumb" src="${esc(pubUrl(x.thumb))}" alt="" loading="lazy">`:`<span class="ico">${I('photo')}</span>`;
     return`<h2 class="gh">${esc(G.length>1?g.title||'Photos':'Photos')}</h2><div class="grp">${(S.length>1?S:[]).map(x=>aRow(galUrl(g.id,x.name),th(x),secName(x.name),x.count+' photo'+(x.count>1?'s':''))).join('')}${aRow(galUrl(g.id),S.length===1?th(S[0]):`<span class="ico">${I('photo')}</span>`,S.length>1?'All photos':'Open gallery',tot+' photos')}</div>`}).join('')+`<p class="gf">Tap the heart on the photos you love for your album.</p>`+(lk?`<h2 class="gh">Links from us</h2><div class="grp">${lk}</div>`:'')}
+
+/* ---------- our day: to look at, after the wedding ---------- */
+/* From the crew's day in CCF Shoot (places and planned times, no crew notes). Without one, from what the family filled in. Anything missing is left out. */
+function story(){const S=X.shoot||{},own=L('schedule').filter(x=>P.hm(x.time)!=null).map(x=>({day:x.date||theDate(),time:x.time,title:x.item})),T=(S.times||[]).filter(x=>P.hm(x.time)!=null),pl=(S.places||[]).length?S.places:L('places').filter(p=>/Bride|Groom|Hall|shoot|Reception/.test(p.label||''));
+  const D={};(T.length?T:own).forEach(x=>(D[x.day]=D[x.day]||[]).push(x));return{places:pl,days:Object.keys(D).sort().map(d=>[d,D[d].sort((a,b)=>P.hm(a.time)-P.hm(b.time))])}}
+const hasDay=()=>{const S=story();return S.days.length>0||S.places.length>0};
+const KEY=/getting ready|arrival|bride.s entry|thali|muhurtham|saree entry|group photo|family photo|couple shoot|reception|dinner|nalangu/i;
+const placeRows=A=>`<div class="grp">${A.map(p=>`<div class="row"><span class="m"><b>${esc(p.label||'Place')}</b><small>${esc(isUrl(p.name)?'':p.name||p.addr||'')}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a></div>`).join('')}</div>`;
+function shootView(S){const M=window.PlannerMap.svg(S.places),line=R=>`<ul class="tl see">${R.map(r=>`<li${/thali ty|^thali$|muhurtham \(/i.test(r.title)?' class="lk"':''}><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><div><b>${esc(r.title)}</b></div></li>`).join('')}</ul>`;
+  let h=M?`<div class="mapbox">${M}</div>`:'';if(S.places.length)h+=`<h2 class="gh">Places</h2>${placeRows(S.places)}`;
+  for(const [d,R] of S.days){const K=R.filter(r=>KEY.test(r.title)),some=K.length>2&&K.length<R.length,a=R[0],z=R[R.length-1];
+    h+=`<h2 class="gh">${S.days.length>1?esc(fmtL(d)):'How the day was planned'}</h2>${R.length>1?`<div class="grp card daysum"><span><small>Start</small><b>${t12(a.time)}</b></span><span><small>Last part</small><b>${t12(z.time)}</b></span></div>`:''}${line(some?K:R)}${some?`<details class="all"><summary>See all ${R.length} parts of the day</summary>${line(R)}</details>`:''}`}
+  return h+(S.days.length?'<p class="gf">These are the planned times. The day itself may have run a little earlier or later.</p>':'')}
 
 /* ---------- the day ---------- */
 const badOf=d=>d?P.badTimes(d,O('times').date===d||!O('times').date?O('times'):{}):[];
@@ -216,8 +249,8 @@ function nextRow(R,d){if(d!==today())return null;const n=nowMin();return R.find(
 function day(){
   const dates=[...new Set([...events().map(e=>e.date),...L('schedule').map(x=>x.date)].filter(Boolean))].sort();if(!dayDate||!dates.includes(dayDate))dayDate=theDate()||dates[0]||'';
   let h=dates.length>1?`<div class="chips">${dates.map(d=>`<button class="${d===dayDate?'on':''}" data-date="${esc(d)}">${esc(fmtS(d))} · ${esc((events().find(e=>e.date===d)||{}).name||'Day')}</button>`).join('')}</div>`:'';
-  h+=`<div class="seg">${[['times','Times'],['route','Travel'],['drivers','Drivers']].map(([k,l])=>`<button data-dt="${k}" class="${dayTab===k?'on':''}">${l}</button>`).join('')}</div>`;
-  return h+(dayTab==='times'?timesView():dayTab==='route'?routeView():driverView());
+  h+=`<div class="seg">${[['times','Times'],['route','Travel'],['who','Our people']].map(([k,l])=>`<button data-dt="${k}" class="${dayTab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  return h+(dayTab==='route'?routeView():dayTab==='who'?whoView():timesView());
 }
 function timesView(){const R=dayRows(dayDate),bad=badOf(dayDate),T=O('times'),nx=nextRow(R,dayDate),isMain=dayDate===theDate(),k=dayDate?P.kalam(dayDate):null;
   let h=`<div class="grp" style="margin-top:14px"><button class="row" data-times><span class="ico">${I('sun')}</span><span class="m"><b>${isMain&&T.fixed?(isSaree()?'Saree entry':'Muhurtham')+': '+t12(T.fixed):'Auspicious times'}</b>${bad.map(b=>`<small>${b.name}: ${span([b.from,b.to],!b.priest)}</small>`).join('')}${k?`<small>Sunrise about ${t12(k.rise)}<br>Sunset about ${t12(k.set)}</small>`:''}</span>${CHEV}</button></div>`;
@@ -233,13 +266,22 @@ function routeView(){const G={};L('legs').filter(x=>(x.date||theDate())===dayDat
     h+=`<h2 class="gh">${esc(w)}</h2><div class="route">${stop(place(q[0].from),q[0].time)}${q.map(x=>{const a=P.hm(x.time),n=+x.min||0;return`<div class="hop"><button class="nbtn" style="float:right;margin:-10px -4px 0 8px" data-edit="legs" data-id="${esc(x.id)}">Edit</button>${n?`<b>${n} min</b> travel`:'Travel time not added'}${x.driver?' · '+esc(x.driver):''}</div>${stop(place(x.to),a!=null&&n?a+n:null)}`}).join('')}
     ${ok?`<a class="btn plain" style="margin:14px 0 0;width:100%" href="${esc('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(mapQ(st[0]))+'&destination='+encodeURIComponent(mapQ(st[st.length-1]))+(st.length>2?'&waypoints='+st.slice(1,-1).map(p=>encodeURIComponent(mapQ(p))).join('%7C'):''))}" target="_blank" rel="noopener">Route and traffic in Google Maps</a>`:''}</div>`}
   if(!h)h=`<div class="empty"><span class="ico">${I('car')}</span><b>No trips yet</b>Add who goes from where to where. We show each stop, the travel time and the way.</div><button class="btn" data-new="legs">Add a trip</button>`;
-  h+=`<h2 class="gh">All places</h2><div class="grp">${L('places').map(p=>`<div class="row"><span class="m"><b>${esc(placeName(p))}</b><small>${esc(SEC.places.sub(p))}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a><a class="sbtn" href="https://wa.me/?text=${encodeURIComponent(placeName(p)+(p.label&&p.name?' ('+p.label+')':'')+'\n'+mapUrl(p))}" target="_blank" rel="noopener" aria-label="Share ${esc(placeName(p))} on WhatsApp">${I('share')}</a></div>`).join('')}${rowB('data-page="places"','pin','Add or change places')}</div>`;return h}
+  const pins=(X.shoot||{}).places||[],M=window.PlannerMap.svg(L('places').some(window.PlannerMap.coords)?L('places'):pins);if(M)h=`<div class="mapbox">${M}</div>`+h;
+  h+=driverView()+`<h2 class="gh">All places</h2><div class="grp">${L('places').map(p=>`<div class="row"><span class="m"><b>${esc(placeName(p))}</b><small>${esc(SEC.places.sub(p))}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a><a class="sbtn" href="https://wa.me/?text=${encodeURIComponent(placeName(p)+(p.label&&p.name?' ('+p.label+')':'')+'\n'+mapUrl(p))}" target="_blank" rel="noopener" aria-label="Share ${esc(placeName(p))} on WhatsApp">${I('share')}</a></div>`).join('')}${rowB('data-page="places"','pin','Add or change places')}</div>`;return h}
+/* Everyone who helps with the event, with a phone number to tap. It only gathers what is already saved in families, trips, vendors and places. */
+function whoView(){const seen={},row=(k,x,n,sub,ph)=>`<div class="row"><button class="rowb" data-edit="${k}" data-id="${esc(x.id)}"><b>${esc(n)}</b><small>${esc([sub,ph].filter(Boolean).join(' · ')||'')}</small></button>${ph?`<a class="sbtn" href="tel:${esc(tel(ph))}" aria-label="Call ${esc(n)}">Call</a>`:`<button class="sbtn" data-edit="${k}" data-id="${esc(x.id)}">Add number</button>`}</div>`;
+  const G=[['Family and friends',[...L('people'),...L('party').map(x=>({...x,k:'party'}))].filter(x=>x.phone).sort((a,b)=>(b.main?1:0)-(a.main?1:0)).map(x=>row(x.k||'people',x,x.name||'No name yet',x.rel||(x.k?'Paal Arugu party':''),x.phone))],
+    ['Transport',L('legs').filter(x=>x.driver&&!seen[x.driver]&&(seen[x.driver]=1)).map(x=>{const q=L('legs').filter(y=>y.driver===x.driver),f=y=>(q.find(z=>z[y])||{})[y]||'';return row('legs',x,x.driver,['Driver',f('car')].filter(Boolean).join(' · '),f('phone'))})],
+    ['Vendors',L('vendors').filter(x=>x.name||x.phone).map(x=>row('vendors',x,x.name||x.role||'Vendor',x.name?x.role:'',x.phone))],
+    ['At the places',L('places').filter(x=>x.contact||x.phone).map(x=>row('places',x,x.contact||placeName(x),x.contact?placeName(x):x.label,x.phone))]].filter(g=>g[1].length);
+  if(!G.length)return`<div class="empty"><span class="ico">${I('people')}</span><b>Nobody here yet</b>Add the people who help on the day, with their phone numbers. Then everyone knows who to call.</div><button class="btn" data-new="people">Add a person</button>`;
+  return G.map(([t,q])=>`<h2 class="gh">${t}</h2><div class="grp">${q.join('')}</div>`).join('')+'<p class="gf">Family and friends show here when they have a phone number. Drivers, vendors and places come from your plan.</p><button class="btn" data-new="people">Add a person</button>'}
 function driverView(){const G={};L('legs').filter(x=>x.driver&&(x.date||theDate())===dayDate).sort(SEC.legs.sort).forEach(x=>(G[x.driver]=G[x.driver]||[]).push(x));const N=Object.keys(G);
-  if(!N.length)return`<div class="empty"><span class="ico">${I('car')}</span><b>No drivers yet</b>Add a driver’s name to a trip, and they get their own card with all their stops.</div><button class="btn" data-new="legs">Add a trip</button>`;
-  return N.map(n=>{const q=G[n],ph=(q.find(x=>x.phone)||{}).phone,car=(q.find(x=>x.car)||{}).car;
+  if(!N.length)return'';
+  return'<h2 class="gh">Drivers</h2>'+N.map((n,i)=>{const q=G[n],ph=(q.find(x=>x.phone)||{}).phone,car=(q.find(x=>x.car)||{}).car;
     const line=x=>`${x.time?t12(x.time)+' ':''}${x.who||''}: ${placeName(place(x.from))||'?'} to ${placeName(place(x.to))||'?'}`;
     const msg=`Hello ${n}, your trips on ${fmtL(dayDate)}:\n`+q.map(x=>line(x)+(place(x.from)?'\nFrom: '+mapUrl(place(x.from)):'')+(place(x.to)?'\nTo: '+mapUrl(place(x.to)):'')).join('\n\n');
-    return`<h2 class="gh">${esc(n)}</h2><div class="grp">${car||ph?`<div class="row"><span class="m">${esc(car||'')}<small>${esc(ph||'')}</small></span>${ph?`<a class="sbtn" href="tel:${esc(tel(ph))}">Call</a>`:''}</div>`:''}${q.map(x=>`<button class="row" data-edit="legs" data-id="${esc(x.id)}"><span class="m">${esc(line(x))}</span>${CHEV}</button>`).join('')}</div><a class="btn plain" href="${esc(ph?wa(ph,msg):'https://wa.me/?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener">Send ${esc(n)} the trips on WhatsApp</a>`}).join('')}
+    return`<div class="grp"${i?' style="margin-top:16px"':''}><div class="row"><span class="m"><b>${esc(n)}</b><small>${esc([car,ph].filter(Boolean).join(' · '))}</small></span>${ph?`<a class="sbtn" href="tel:${esc(tel(ph))}">Call</a>`:''}</div>${q.map(x=>`<button class="row" data-edit="legs" data-id="${esc(x.id)}"><span class="m">${esc(line(x))}</span>${CHEV}</button>`).join('')}</div><a class="btn plain" href="${esc(ph?wa(ph,msg):'https://wa.me/?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener">Send ${esc(n)} the trips on WhatsApp</a>`}).join('')}
 
 /* ---------- plan ---------- */
 function plan(){const T=todo(),done=T.filter(x=>x.ok).length,left=T.filter(x=>!x.ok).sort((a,b)=>a.p-b.p),n=k=>L(k).length;
@@ -333,7 +375,7 @@ function lateView(v){const n=parseInt(v.late,10);if(!(n>0))throw new Error('Plea
 async function agree(kind,action){const v=readSheet();if(!v.me)throw new Error('Please add your name.');if(action==='change'&&!v.note)throw new Error('Please tell us what to change.');me=v.me.slice(0,60);LS.set('ccf-name',me);
   X=await call('couple_agree',{p_kind:kind,p_action:action,p_version:kind==='terms'?terms().version:'',p_note:v.note||'',p_by:me});closeSheet();render(1);toast(action==='yes'?'Saved with today’s date and time':'We have your changes')}
 async function vendorLink(){const x=L('vendors').find(y=>y.id===edit.id);const r=await call('couple_vendor_link',{p_vid:x.id});await more();const u=new URL('vendor-time.html',base);u.search='?k='+r.key;u.hash='';
-  const msg=`Hello${x.name?' '+x.name:''}, this is your time for the wedding of ${(D.job||{}).client||'our family'}. Please open it and confirm:\n${u.href}`;edit={k:'info'};
+  const msg=`Hello${x.name?' '+x.name:''}, this is your time for the wedding of ${D.job?names():'our family'}. Please open it and confirm:\n${u.href}`;edit={k:'info'};
   sheet('Send the link',`<div class="note b" style="margin-top:0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(msg)}</div><a class="btn" href="${esc(x.phone?wa(x.phone,msg):'https://wa.me/?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener">Open WhatsApp</a><button class="btn plain" data-cp="${esc(msg)}">Copy the message</button><p class="gf">You send it yourself. We never message your vendors.</p>`,'');render(1)}
 
 /* ---------- help chat ---------- */
@@ -389,7 +431,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(has('vuse')){guard(b,async()=>{const v=X.vendors[edit.id];await put('vendors',edit.id,{from:v.from,...(v.to?{to:v.to}:{})});await more();closeSheet();render(1);toast('Time changed. Please send the link again.')});return}
   if(has('agree')){guard(b,()=>agree('terms','yes'));return}
   if(has('ayes')){guard(b,()=>agree(edit.kind,'yes'));return}if(has('achange')){guard(b,()=>agree(edit.kind,'change'));return}
-  if(has('copy')){copy(`Our wedding planner with Candid Cine Frame\n${link()}\nPIN: ${pin}`);return}if(d.cp){copy(d.cp);return}
+  if(has('copy')){copy(shareText());return}if(d.cp){copy(d.cp);return}
   if(has('sharday')){const t=`Our wedding day, ${fmtL(dayDate)}\n\n`+dayRows(dayDate).map(r=>`${t12(r.time)}  ${r.item}${r.place?' ('+placeName(place(r.place))+')':''}`).join('\n');edit={k:'info'};
     sheet('Share this plan',`<div class="note b" style="margin-top:0;white-space:pre-wrap">${esc(t)}</div><a class="btn" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn plain" data-cp="${esc(t)}">Copy</button>`,'');return}
   if(has('send')){const m=$('#msg'),t=m.value.trim();if(t)send(t).then(ok=>{if(ok){LS.del('ccf-draft-'+code);const q=$('#msg');if(q&&q.value.trim()===t){q.value='';q.style.height=''}}});return}

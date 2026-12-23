@@ -70,7 +70,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `couple.html`, `couple.js`, `planner*.js/css/html/json`, `manual/` | **Private couple page v3** (after booking): `couple.html?c=CODE` + 6-digit PIN. Source and full notes: private repo ccf-client-portal (HANDOVER-FOR-CLAUDE.md, "Planner v3"); change it there, then run its `docs/prepare-golive.sh`. Link made from the CCF job as before. `planner-sw.js` covers couple.html only |
 | `couple-desk.html` | Staff page for couples' messages and what families filled in; the owner's switches (every optional part starts locked), change history and terms wording. Needs the app's sign-in on that device |
 | `vendor-time.html` | A vendor's own time and place, from a link the family sends (`?k=KEY`) |
-| `setup-planner.sql` | Planner tables and functions. Run it before the page goes live; the page before this one keeps working with it |
+| `setup-planner.sql` | Planner tables and functions. Since 23 Dec it also has `couple_shoot_day()`: places, pins and planned times from the CCF Shoot order, for finished weddings only as "Our day" (no crew notes or phones); run it again after a change, the result says 37. Run it before the page goes live; the page before this one keeps working with it |
 | `setup-couple.sql` | Couple tables and PIN-checked functions (applied 12 Dec 2026); 5 wrong PINs lock 15 min |
 | `setup-watch.sql` | Apple Watch (Shortcuts) for CCF Shoot: `shoot_tap(token, 'next'|'done'|'status')` called by POST `/rest/v1/rpc/shoot_tap?apikey=…` with JSON {p_token, p_action}; keys per crew in `watch_tokens` |
 | `setup-client-link.sql` | The public read function for `quote.html` (already applied 12 Dec 2026) |
