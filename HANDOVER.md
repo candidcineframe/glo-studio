@@ -50,8 +50,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | File | What it does |
 |---|---|
 | `index.html` | Page shell, styles, script list with `?v=` versions, `APP_BUILD` stamp |
-| `win.js` + `win.css` | **The new look, shared by both companies** (23 Dec 2026): page frame, left menu, phone bar, themes, movable widgets, logo, sign-in and PIN pad, rows, tiles, bars, and `WIN.lines()` (the list behind a number). See "The new look" |
-| `glo-win.js` | GLO DIGITAL screens in the new look (`window.GLOW`): counter, jobs to hand over, frame orders, online store, sales today, supplier bills, stock |
+| `win.js` + `win.css` | **The new look, used by Candid Cine Frame only** (23 Dec 2026): page frame, left menu, phone bar, themes, movable widgets, logo, sign-in and PIN pad, rows, tiles, bars, and `WIN.lines()` (the list behind a number). See "The new look" |
 | `ccf-win.js` | Candid Cine Frame one-window (`window.CCFW`): new order, items, payment, bill, frames, jobs and money, calendar, reminders, accounts, bank, documents, staff, reports |
 | `tests/ui/` | Screen tests with made-up data; the live database is blocked. How to run: `tests/ui/README.md` |
 | `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
@@ -93,27 +92,15 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
 
-## The new look (23 Dec 2026)
-Owner's request: everything for a customer in one window like a billing app, easy to change, widgets, themes, changeable logo, sign-in and chat in the same look, the online store inside. Built for both companies; money rules, saving and records are the same as before.
+## The new look (23 Dec 2026): Candid Cine Frame only
+**Owner's decision, 23 Dec 2026, morning: GLO DIGITAL keeps the old screens, only Candid Cine Frame has the new look.** The new GLO screens were live from 6:13 AM until they were taken back before opening the same day. All of that work is kept on the branch `glo-new-look` (glo-win.js, the new bill and sign-in in app.js, tests g1 to g3). Do not bring it back without the owner's yes.
 
-**How it fits together**
-- `app.js` keeps the data, the bill, items, money rules and all older screens, and hands them to the new screens through `GLOAPP.GL`. `ccf.js` does the same through `CCF.x`. `render()` calls `GLOW.draw()` or `CCFW.draw()`, and both draw with `WIN.frame()`.
-- A page is a list of widgets: `PAGES` (left and right column) and `DEFS` (title and function). To add a widget, add it to `DEFS` and to one column of `PAGES`. To add a page to GLO, also add its tab in `TABS` (app.js) and its menu line in `groups()`.
-- Clicks in the new screens use `data-w="…"`; old actions stay `data-a` (GLO) and `data-ca` (CCF).
+- `ccf.js` keeps the data and older screens and hands them over through `CCF.x`. `render()` in app.js calls `CCFW.draw()` for Candid Cine Frame, which draws with `WIN.frame()`. GLO DIGITAL is drawn by app.js as before; `win.css` works only under `body.cwx`, which `WIN.begin()` takes off for GLO.
+- A page is a list of widgets: `PAGES` (left and right column) and `DEFS` (title and function) in ccf-win.js. Clicks use `data-w="…"`; old actions stay `data-ca`.
 - **Every number must open its lines**: give a tile `d:{w:'ln',v:'key'}` or a bar list a key, and add the key to `lines()`.
-
-**What is saved**
-- `co/gd/cfg/look`, `co/ccf/cfg/look` (`list:[{id,v}]`): logo, logoLight, the CCF lists (event types, extras, kinds of expense and document), `staffEdit`. `cfg/window`: widget places and theme of the owner and accounts. Staff places and themes stay on the device (`gloLay|company|person`, `gloTh|company|person`).
-- "Staff can move widgets" is locked until the owner unlocks it in Change this screen.
+- Saved in `co/ccf/cfg/look` (`list:[{id,v}]`): logo, logoLight, event types, extras, kinds of expense and document, `staffEdit`. `co/ccf/cfg/window`: widget places and theme of the owner and accounts. `co/gd/cfg/window` may hold a leftover from the hours the new GLO screens were live; the old screens do not use it.
 - CCF documents are `co/gd/inbox` records with `co:'ccf'` and `docKind`.
-
-**Online store (www.glodigitalstudio.com)**
-- Orders arrive as OG- orders with a `web` part. Unpaid ones are kept out of the "Making" list until Paid is pressed. Setting a price sets `web.quotes` to 0, which the customer's tracking page reads as "no price waiting".
-- Photos open only through `https://www.glodigitalstudio.com/files/#` + `web.token`. **Marking an order delivered or cancelled deletes the customer's photos for good**, so the app asks first (`webWipe()`).
-- The store finds its items by their exact names. `storeItem()` in app.js locks renaming and deleting those items; prices can change. If the store starts to sell a new item, add its name pattern there.
-- Do not change `web.token`, OG- numbers or status names without changing the store website too.
-
-**Not changed:** couple.html, quote.html, gallery, shoot app, database rules and functions.
+- Online store orders (OG- numbers): marking one delivered or cancelled deletes the customer's photos on the store side, and the old GLO screens do **not** warn about it. The store finds its items by exact name, so do not rename them.
 
 ## Current state (12 Dec 2026)
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.

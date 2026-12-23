@@ -6,16 +6,19 @@ The playbook itself (rules R1 to R43) is the owner's Google Doc "Gopal's app pla
 |---|---|---|---|
 | P1 | Languages are English and Tamil. **No Sinhala** (replaces that part of R21) | locked | Owner, 23 Dec 2026 |
 | P2 | GLO DIGITAL and Candid Cine Frame branding never mix: own logo, own theme, own bills | locked | Owner, Dec 2026 |
-| P3 | Design reference: "Studio maroon" (maroon, off-white, thin lines, serif titles), tokens in `win.css`. The owner approved the CCF design on 23 Dec 2026 | open | Owner, 23 Dec 2026 |
+| P4 | GLO DIGITAL keeps its old screens; the new look is for Candid Cine Frame only | locked | Owner, 23 Dec 2026 |
+| P3 | Design reference for Candid Cine Frame: "Studio maroon" (maroon, off-white, thin lines, serif titles), tokens in `win.css`. The owner approved the CCF design on 23 Dec 2026 | open | Owner, 23 Dec 2026 |
 
 ## Check of the new look (23 Dec 2026)
+The check was made while both companies had the new look. It now applies to Candid Cine Frame only.
+
 Has = works this way in the new screens. Only the new screens were checked; the full check of the app was on 22 Dec 2026.
 
 | Rules | Result |
 |---|---|
 | R1 R2 R5 R8 | Has. Lists, prices, logo and widgets are changed on the screen; discounts above the limit still wait for approval; "Remove" keeps old jobs as they were |
 | R3 R4 | Has. Saves go through the same history as before; the owner gets a message when someone else adds a bill or expense, changes a price, sets a store price or takes a store payment |
-| R6 R7 | Has. Tested by `tests/ui/g3.js`: each total and bar opens its lines, each line opens its record |
+| R6 R7 | Has. Tested by `g3.js` on the branch `glo-new-look`: each total and bar opens its lines, each line opens its record |
 | R9 R10 | Has. Store orders, supplier bills and stock show where they come from and where they go |
 | R11 R12 | Has. Money pages only for owner and accounts; companies stay separate with a switch for those who work in both |
 | R15 R16 | Not changed |

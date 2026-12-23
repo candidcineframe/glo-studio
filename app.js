@@ -372,10 +372,9 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&counterOrder().includes(me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant'],
-  ['store','Online store',()=>1],['sales','Sales today',r=>r==='owner'||r==='accountant'],['sbills','Supplier bills',r=>r==='owner'||r==='accountant'],['stk','Stock',r=>r==='owner'||r==='accountant']]; /* the last four: screens of glo-win.js */
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&counterOrder().includes(me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
-  if(window.WIN){WIN.begin();WIN.got('gd',S.cfg.look||[],S.cfg.window||[])}
+  if(window.WIN)WIN.begin();
   const app=$('#app');
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Taking longer than usual. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';setTimeout(()=>{const x=$('#slow');if(x)x.style.display=''},9000);return}
   if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
@@ -390,16 +389,26 @@ function render(){
   if(me.co!=='ccf'&&me.role!=='ccf'&&!isOwner()&&isLocked(me.id)){app.innerHTML=vLocked();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!mySect){const sx=(ls.get('gloMe')||'').split('|')[2];const ok=sx&&staffSects(me).includes(sx);const t0=ui.tab;enterSect(ok?sx:mainSect(me));if(location.hash.length>1)ui.tab=t0;if(mySect==='counter')setTimeout(openCashAsk,800);setTimeout(cleanAsk,2500)}
   setTimeout(deviceBeat,2000);smsInbox();
+  const cosw=(me.role==='owner'||me.role==='accountant')?`<div class="lang cosw" role="group" aria-label="Company"><button data-a="co" data-v="gd" class="${coView!=='ccf'?'on':''}">GLO DIGITAL</button><button data-a="co" data-v="ccf" class="${coView==='ccf'?'on':''}">CANDID CINE FRAME</button></div>`:'';
+  const meBox=`<div class="me">${window.HELP?HELP.btn():''}${cosw}${inCCF()?'':`<div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div>`}<span class="dot${online?'':' off'}" id="netdot" title="${online?'Online':'Offline — saving on this device'}"></span><b>${esc(me.name)}</b>${mySect&&me.co!=='ccf'&&!inCCF()?(staffSects(me).length>1?`<button class="lnk sectb" data-a="sectsw" title="${esc(T('Change section'))}">${SECTS[mySect][1]} ${esc(T(SECTS[mySect][0]))} ⇄</button>`:`<span class="sectb">${SECTS[mySect][1]} ${esc(T(SECTS[mySect][0]))}</span>`):''}${me.co!=='ccf'||!restrictedSid?`<button class="lnk" data-a="mypin">${T('My PIN')}</button>`:''}<button class="lnk" data-a="logout">${restrictedSid?'Sign out':T('Switch user')}</button></div>`;
   if(inCCF()&&window.CCFW){CCFW.draw(Q.length);return}
+  if(inCCF()&&window.CCF){
+    const ct=CCF.tabs();if(!ct.find(t=>t[0]===CCF.ui.tab))CCF.ui.tab=ct[0][0];
+    app.innerHTML=`<header class="ccfh"><img class="logo ccf" src="assets/ccf-logo.png?r=2" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
+    <div class="strip" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
-  GLOW.draw(Q.length);
+  app.innerHTML=`<header><img class="logo" src="assets/glo-wordmark.png?r=2" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
+  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
+  ${meBox}</header>
+  <div class="strip" id="strip">${nrOwnerChips()}${strip(stripCounts())}</div>
+  <main id="main">${VIEWS[ui.tab]()}</main>`;
   if(ui.tab==='counter')drawPick();
   if(ui.tab==='orders')drawOrders();
 }
 function strip(c){
   const cp=counterPerson();
   return`${window.PLAN&&me?PLAN.chip():''}<button class="chip c-red" data-a="jf" data-v="late">● ${c.late} ${T('late')}</button><button class="chip c-amb" data-a="jf" data-v="soon">● ${c.soon} ${T('due soon')}</button><button class="chip c-grn" data-a="jf" data-v="ready">● ${c.ready} ${T('ready for pickup')}</button>${c.sel?`<button class="chip c-gry" data-a="jf" data-v="waiting">${c.sel} waiting selection</button>`:''}${c.app?`<button class="chip c-gold" data-a="jf" data-v="apps">${c.app} application${c.app>1?'s':''} to submit</button>`:''}${isMgr()&&c.appr?`<button class="chip c-gold" data-a="approvals">⚑ ${c.appr} discount${c.appr>1?'s':''} to approve</button>`:''}${isMgr()&&c.refund?`<button class="chip c-gold" data-a="goto" data-v="money" data-g="refunds">${c.refund} refund${c.refund>1?'s':''} to approve</button>`:''}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}<span class="sp"></span><span class="chip c-gry">Counter: ${cp?esc(sname(cp)):'free'}</span>`}
-setInterval(()=>{if(inCCF())return;const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(!me||editing()||$('#modal').classList.contains('on'))return;if(ui.tab==='jobs')render();else GLOW.tick()},30000);
+setInterval(()=>{if(inCCF())return;const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(ui.tab==='jobs'&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h)){ui.tab=h;render()}});
 
 /* ================= sign in ================= */
@@ -409,17 +418,19 @@ function vAuth(){
   <p class="sm mut">Owner: use your own email — works on any device. Studio computers and the studio phone: the owner signs in once with the <b>studio account</b>; staff then use their PIN.</p><button class="btn pri big">Sign in</button><p style="text-align:center;margin-top:12px"><button type="button" class="lnk" data-a="forgotpw">Forgot password?</button></p></form></main>`;
 }
 function vLogin(){
-  const all=staff().filter(s=>s.active!==false),cc=window.CCF?CCF.team().filter(t=>t.role!=='owner'):[];
-  const foot=`<p style="margin-top:24px">${window.HELP?HELP.btn():''}${Store.mode==='supabase'?' · <button class="lnk" data-a="signout">Sign this device out</button>':''}</p>`;
-  if(ui.lsect==='ccf')return WIN.sign('ccf',{title:T('Tap your name'),note:T('Then enter your PIN.'),back:`<button class="btn" data-a="lsect" data-v="">← ${T('Back')}</button>`,people:cc.map(t=>({name:t.name,sub:t.role==='freelancer'?'Freelancer':'',attr:`data-a="pickc" data-id="${esc(t.id)}"`})),foot});
-  /* everybody on one page, under each section they work in; the section they tap is the one they sign in to */
-  const groups=['counter','photo','design','frame','accounts','owner'].map(k=>[T(SECTS[k][0]),all.filter(s=>k==='owner'?s.role==='owner':staffSects(s).includes(k)).sort((a,b)=>(mainSect(a)===k?0:1)-(mainSect(b)===k?0:1)).map(s=>({name:s.name,sub:mainSect(s)===k?'':T('covering'),attr:`data-a="pick" data-id="${esc(s.id)}" data-v="${k}"`}))]).filter(g=>g[1].length);
-  if(cc.length)groups.push(['Candid Cine Frame',[{name:T('Candid Cine Frame team'),ini:'CC',attr:'data-a="lsect" data-v="ccf"'}]]);
-  return WIN.sign('gd',{title:T('Who is working?'),note:T('Tap your name and enter your PIN.'),lang:`<div class="lang" role="group" aria-label="Language"><button data-a="lang" data-v="en" class="${lang==='en'?'on':''}">EN</button><button data-a="lang" data-v="ta" class="${lang==='ta'?'on':''}">தமிழ்</button></div>`,groups,foot});
+  const all=staff().filter(s=>s.active!==false),cc=window.CCF?CCF.team().filter(t=>t.role!=='owner'):[],L=ui.lsect;
+  const head=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt="">`,foot=`<p style="margin-top:24px">${window.HELP?HELP.btn():''}${Store.mode==='supabase'?' · <button class="lnk" data-a="signout">Sign this device out</button>':''}</p>`;
+  if(!L){const tiles=['counter','photo','design','frame','accounts'].filter(k=>all.some(s=>staffSects(s).includes(k)));
+    return head+`<h1>${T('Which section today?')}</h1><p class="mut">${T('Tap your section, then your name.')}</p><div class="grid sects">${tiles.map(k=>`<button class="ib sect" data-a="lsect" data-v="${k}"><span class="si">${SECTS[k][1]}</span>${esc(T(SECTS[k][0]))}</button>`).join('')}${cc.length?`<button class="ib sect" data-a="lsect" data-v="ccf"><img src="assets/ccf-logo.png?r=2" alt="" class="sil">Candid Cine Frame</button>`:''}${all.some(s=>s.role==='owner')?`<button class="ib sect own" data-a="lsect" data-v="owner"><span class="si">👤</span>${T('Owner')}</button>`:''}</div>${foot}</main>`}
+  const people=L==='ccf'?[]:all.filter(s=>L==='owner'?s.role==='owner':staffSects(s).includes(L)).sort((a,b)=>(mainSect(a)===L?0:1)-(mainSect(b)===L?0:1));
+  if(L==='ccf'&&window.WIN)return WIN.sign('ccf',{title:T('Tap your name'),note:T('Then enter your PIN.'),back:`<button class="btn" data-a="lsect" data-v="">← ${T('Back')}</button>`,people:cc.map(t=>({name:t.name,sub:t.role==='freelancer'?'Freelancer':'',attr:`data-a="pickc" data-id="${esc(t.id)}"`})),foot});
+  const title=L==='ccf'?'Candid Cine Frame':T(SECTS[L][0]);
+  return head+`<p style="margin:0 0 6px"><button class="lnk" data-a="lsect" data-v="">← ${T('Back')}</button></p><h1>${esc(title)}</h1><p class="mut">${T('Tap your name and enter your PIN.')}</p>
+  <div class="grid">${L==='ccf'?cc.map(t=>`<button class="ib who" data-a="pickc" data-id="${esc(t.id)}">${esc(t.name)}<small>Candid Cine Frame</small></button>`).join(''):people.map(s=>`<button class="ib who" data-a="pick" data-id="${esc(s.id)}">${esc(s.name)}<small>${esc(T(SECTS[mainSect(s)][0]))}${mainSect(s)!==L?' · '+T('covering'):''}</small></button>`).join('')}</div>${foot}</main>`;
 }
 function askPin(sid,title,cb,login){
   const s=staffById(sid);
-  modal(`<h2>${esc(title||s.name)}</h2>${WIN.pinBox('PIN',s.name)}<button class="btn" data-a="close" style="width:100%">${T('Cancel')}</button>`);
+  modal(`<h2>${esc(title||s.name)}</h2><label>PIN for ${esc(s.name)}<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);
   pinWire('gd',sid,!!login,cb);
 }
 /* 22 Dec 2026: PINs are checked on the server (setup-pin.sql). The app never holds a PIN; 5 wrong tries lock the person for 15 minutes.
@@ -467,91 +478,84 @@ async function pinStill(sid){if(Store.mode!=='supabase')return true;
   try{const {data,error}=await Promise.race([Store.sb.rpc('pin_who'),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),6000))]);if(error||typeof data!=='string')return true;const [lv,id]=data.split('|');return Store.session.user.email===CFG.ownerEmail||id===(sid==='owner'?'vasanth':sid)}catch(e){return true}}
 
 /* ================= counter ================= */
-/* item card. While the owner arranges the counter the arrows sit under the card */
-const ibtn=i=>{const g=groups().find(x=>x.id===i.cat),ta=lang==='ta'&&i.tn,h=set().heroes.includes(i.id);
-  return`<div class="cwit"><button data-a="add" data-id="${esc(i.id)}">${icon(g?g.icon:i.gov?'id':'star')}<em data-n="${esc(i.id)}" hidden></em><b>${esc(ta?i.tn:i.name)}</b>${ta?`<small>${esc(i.name)}</small>`:''}<span>${i.variable?T('Type the price'):i.allowFree&&!num(i.price)?T('Free'):rs(i.price)}</span></button>${ui.arr&&!h?`<span class="arr"><button class="btn" data-a="mvi" data-id="${esc(i.id)}" data-d="-1" aria-label="Move ${esc(i.name)} left">←</button><button class="btn" data-a="mvi" data-id="${esc(i.id)}" data-d="1" aria-label="Move ${esc(i.name)} right">→</button><button class="btn${i.pin?' on':''}" data-a="pin" data-id="${esc(i.id)}" aria-pressed="${!!i.pin}">${i.pin?'Pinned':'Pin'}</button></span>`:''}</div>`};
-function drawPick(){
-  const p=$('#pick');if(!p)return;const q=ui.search.trim().toLowerCase(),vis=items().filter(sellable),G=groups(),gn=g=>esc(lang==='ta'&&g.tn?g.tn:g.name);
-  const grid=(L,none)=>L.length?`<div class="cwits">${L.map(ibtn).join('')}</div>`:`<p class="cwnone">${none}</p>`;
-  if(ui.grp&&!G.some(g=>g.id===ui.grp))ui.grp=null;
-  const tab=(v,t)=>`<button data-a="grp" data-v="${esc(v)}" class="${(ui.grp||'')===v&&!q?'on':''}" aria-pressed="${(ui.grp||'')===v&&!q}">${t}</button>`;
-  let body;
-  if(q)body=grid(vis.filter(i=>(i.name+' '+(i.tn||'')+' '+(i.cat||'')).toLowerCase().includes(q)),T('No item matches.'));
-  else if(!ui.grp){const H=set().heroes.map(itemById).filter(Boolean),F=favorites().filter(sellable);body=grid([...H,...F.filter(i=>!H.includes(i))],T('No items in this group yet.'))}
-  else body=grid(vis.filter(i=>i.cat===ui.grp).sort(byOrd),T('No items in this group yet.'));
-  p.innerHTML=`${ui.arr?arrangeBar():''}<div class="cwtabs wrap" role="group" aria-label="${T('Item groups')}">${tab('',T('Most asked'))}${G.map(g=>tab(g.id,gn(g))).join('')}</div>${body}`;
-  GLOW.after();
+function vCounter(){
+  return`<div class="pos ${set().layout.billSide==='left'?'left':''}" style="--ib:${{S:'130px',M:'150px',L:'190px'}[set().layout.size]||'150px'};--ibh:${{S:'64px',M:'78px',L:'100px'}[set().layout.size]||'78px'}"><section><div class="row" style="flex-wrap:nowrap"><input id="search" type="search" placeholder="${esc(T('Search items'))} — schengen, 8x12, duro…" value="${esc(ui.search)}" aria-label="Search items">${isOwner()?`<button class="btn sm ${ui.arr?'on':''}" data-a="arrange">${ui.arr?'Done':'Arrange'}</button>`:''}</div><div id="pick"></div></section><aside class="bill" id="bill">${billPanel()}</aside></div>`;
 }
-function arrangeBar(){const st=set(),L=items().filter(i=>!i.hidden),G=groups();
-  return`<div class="arrbar"><b>Arrange the items</b><p class="cwnote" style="margin:4px 0 10px">The arrows move an item, Pin keeps it under Most asked. This changes every counter screen.</p>
-  <div class="cwf">${[0,1,2].map(k=>`<label class="s2">First item ${k+1}<select data-hero="${k}"><option value="">None</option>${L.map(i=>`<option value="${esc(i.id)}"${st.heroes[k]===i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}
-  <label class="s2">Size of the item buttons<select data-lay="size">${[['S','Small'],['M','Medium'],['L','Large']].map(o=>`<option value="${o[0]}"${st.layout.size===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div>
-  <details><summary>Order of the groups</summary><div class="cwrows">${G.map(g=>`<div class="cwli nop" style="grid-template-columns:minmax(0,1fr) 44px 44px"><b style="align-self:center">${esc(g.name)}</b><button class="btn" data-a="mvg" data-v="${esc(g.id)}" data-d="-1" aria-label="Move ${esc(g.name)} up">↑</button><button class="btn" data-a="mvg" data-v="${esc(g.id)}" data-d="1" aria-label="Move ${esc(g.name)} down">↓</button></div>`).join('')}</div></details></div>`}
+const ibtn=i=>`<button class="ib" data-a="add" data-id="${esc(i.id)}">${lang==='ta'&&i.tn?`<span>${esc(i.tn)}<span class="en">${esc(i.name)}</span></span>`:esc(i.name)}<small>${i.variable?'Enter price':i.allowFree&&!num(i.price)?'Free':rs(i.price)}</small>${ui.arr?`<span class="arr"><button data-a="mvi" data-id="${esc(i.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvi" data-id="${esc(i.id)}" data-d="1" aria-label="Move right">▶</button><button data-a="pin" data-id="${esc(i.id)}" aria-label="Pin">${i.pin?'★':'☆'}</button></span>`:''}</button>`;
+function drawPick(){
+  const p=$('#pick');if(!p)return;const q=ui.search.trim().toLowerCase(),st=set();
+  const vis=items().filter(sellable);
+  if(q){const L=vis.filter(i=>(i.name+' '+(i.tn||'')+' '+(i.cat||'')).toLowerCase().includes(q));p.innerHTML=`<div class="grid" style="margin-top:10px">${L.map(ibtn).join('')||'<p class="mut">No item matches.</p>'}</div>`;return}
+  const G=groups();
+  if(!ui.grp){
+    const heroes=st.heroes.map(itemById).filter(Boolean);
+    const fav=favorites();
+    p.innerHTML=`${ui.arr?arrangeBar():''}<div class="heroes">${heroes.map((h,k)=>`<button class="hero ${h.gov?'gov':''}" data-a="add" data-id="${esc(h.id)}">${h.gov?'<img src="assets/gov-drp.png?r=2" alt="Government authorised">':''}<span><b>${esc(lang==='ta'&&h.tn?h.tn:h.short||h.name)}</b>${lang==='ta'&&h.tn?`<span class="en">${esc(h.short||h.name)}</span>`:''}</span><small>${rs(h.price)}</small></button>`).join('')}</div>
+    ${fav.length?`<div class="favs" aria-label="Favourites">${fav.map(ibtn).join('')}</div>`:''}
+    <div class="groups">${G.map((g,k)=>`<button class="gt" data-a="grp" data-v="${esc(g.id)}"><span class="n">${pad(k+1)}</span>${icon(g.icon)}<b>${esc(lang==='ta'&&g.tn?g.tn:g.name)}${lang==='ta'&&g.tn?`<span class="en">${esc(g.name)}</span>`:''}</b>${ui.arr?`<span class="arr"><button data-a="mvg" data-v="${esc(g.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvg" data-v="${esc(g.id)}" data-d="1" aria-label="Move right">▶</button></span>`:''}</button>`).join('')}</div>`;
+    return;
+  }
+  const g=G.find(x=>x.id===ui.grp)||G[0];
+  p.innerHTML=`<div class="tabs"><button class="tab" data-a="grp" data-v="">← ${T('All groups')}</button>${G.map(x=>`<button class="tab${x.id===g.id?' on':''}" data-a="grp" data-v="${esc(x.id)}">${esc(lang==='ta'&&x.tn?x.tn:x.name)}</button>`).join('')}</div>
+  <div class="sec"><span>${pad(G.indexOf(g)+1)}</span><b>${esc(lang==='ta'&&g.tn?g.tn:g.name)}</b></div>
+  <div class="grid">${vis.filter(i=>i.cat===g.id).sort(byOrd).map(ibtn).join('')||'<p class="mut">No items in this group yet.</p>'}</div>`;
+}
+function arrangeBar(){const st=set(),L=items().filter(i=>!i.hidden);
+  return`<div class="arrbar"><b>Arrange the counter</b> <span class="sm mut">— use ◀ ▶ on groups and items, ☆ to pin a favourite. Changes apply on every counter screen.</span>
+  <div class="g3" style="margin-top:8px">${[0,1,2].map(k=>`<label>Big button ${k+1}<select data-hero="${k}"><option value="">—</option>${L.map(i=>`<option value="${esc(i.id)}"${st.heroes[k]===i.id?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`).join('')}
+  <label>Button size<select data-lay="size">${[['S','Small'],['M','Medium'],['L','Large']].map(o=>`<option value="${o[0]}"${st.layout.size===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label>
+  <label>Bill panel<select data-lay="billSide">${[['right','Right'],['left','Left']].map(o=>`<option value="${o[0]}"${st.layout.billSide===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div></div>`}
 function custHint(){
-  if(cart.walkin)return T('No bill is sent. Tell the customer the order number.');
+  if(cart.walkin)return'Walk-in — no bill will be sent. Tell the customer their order number.';
   const d=digits(cart.phone);if(d.length<9)return'';
-  const c=S.customers.find(x=>x.id===d);if(!c)return T('New customer');
+  const c=S.customers.find(x=>x.id===d);if(!c)return'New customer';
   const n=S.orders.filter(o=>digits(o.phone)===d).length;
   const v=vchOf(d),P=ptsOf(d),L=loy();
-  const ptsBox=`<div class="${cart.pts||P.bal>=L.need?'cwbox':''}"><b>${P.bal} points</b> <span class="sm mut">(${L.need} points = Rs ${L.value} off)</span> ${cart.pts?`<b class="good">✓ ${L.need} points used − ${rs(cartPts())}</b> <button class="lnk" data-a="ptsoff">undo</button>`:P.bal>=L.need?`<button class="btn sm ok" data-a="ptson">Use ${L.need} points</button>`:`<span class="sm mut">${L.need-P.bal} more to a reward</span>`}</div>`;
-  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div class="cwbox"><b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b class="good">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
+  const ptsBox=`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff6dc;border:1px solid #e9d38f">⭐ <b>${P.bal} points</b> <span class="sm mut">(${L.need} points = Rs ${L.value} off)</span> ${cart.pts?`<b style="color:#1f8a4c">✓ ${L.need} points used − ${rs(cartPts())}</b> <button class="lnk" data-a="ptsoff">undo</button>`:P.bal>=L.need?`<button class="btn sm ok" data-a="ptson">Use ${L.need} points</button>`:`<span class="sm mut">${L.need-P.bal} more to a reward</span>`}</div>`;
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#eaf7ef;border:1px dashed #1f8a4c">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:#1f8a4c">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
 }
 const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
   passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
-const paying=()=>{const t=cartTotal();return Math.max(0,Math.min(t,num(cart.paid??t)))};
-const RIN=[[30,'30 min'],[60,'1 hour'],[180,'3 hours'],['later','Later']];
-const billBtn=()=>{const p=paying(),t=cartTotal();return p>0?`${T('Take')} ${rs(p)}${p<t?` ${T('advance')}`:''}`:t>0?`${T('Bill')} ${rs(t)}, ${T('pay later')}`:T('Bill')};
-/* cash help: what the customer hands over and what to give back. Only for the screen, it is not saved. */
-function cashBox(){const p=paying();if(cart.method!=='Cash'||!p)return'';const N=[...new Set([1000,5000].map(n=>Math.ceil(p/n)*n))].filter(n=>n>p).slice(0,2),g=cart.given==null?'':cart.given;
-  return`<div class="cwln2"><label for="given">${T('Cash given')}</label><input id="given" data-c="given" inputmode="decimal" value="${esc(g)}" placeholder="0"></div><div class="pm">${[[p,T('Exact')],...N.map(n=>[n,n.toLocaleString('en-LK')])].map(x=>`<button class="btn${num(g)===x[0]?' on':''}" data-a="given" data-v="${x[0]}">${x[1]}</button>`).join('')}</div><div id="giveback">${giveBack()}</div>`}
-function giveBack(){const g=num(cart.given),d=g-paying();return!g?'':d<0?`<div class="cwsum bad"><b>${T('Still short')}</b><b>${rs(-d)}</b></div>`:`<div class="cwsum gb"><b>${T('Give back')}</b><b>${rs(d)}</b></div>`}
-const lineAmt=l=>(l.free?0:num(l.price))*l.qty;
 function billPanel(){
   if(ui.done){const o=S.orders.find(x=>x.id===ui.done);if(o)return donePanel(o)}
   const c=cart,sub=cartSub(),t=cartTotal(),hasFrame=c.lines.some(l=>l.kind==='frame'),bs=billState();
   const due=c.dueManual&&c.due?c.due:toLocalInput(defaultDue());
+  const sups=(S.cfg.suppliers||[]).filter(s=>s.frame);
   const appType=(c.lines.map(l=>itemById(l.iid)?.form).find(Boolean))||null;
   const lim=me.role==='owner'?100:num(set().discount.staff);const dpct=num(c.disc);
   const appr=c.apprId&&S.approvals.find(a=>a.id===c.apprId);
   const needAppr=dpct>lim&&!(appr&&appr.status==='approved'&&num(appr.pct)>=dpct);
-  const fl=drawerOf(todayK()),off=cartDisc()+cartVch()+cartPts();
-  return`${!bs.ok?`<div class="cwbox warn">${esc(bs.why)}${bs.takeover?' <button class="btn" data-a="takeover">Take over counter</button>':''}${bs.clock?(()=>{const l=attState(me.id).last,v=l==='lunch'?'back':l==='brk'?'brkback':'in';return` <button class="btn" data-a="clock" data-id="${esc(me.id)}" data-v="${v}">${T(CLK[v])}</button>`})():''}</div>`:''}
-  ${(()=>{const L=pendingPays();if(!L.length||!(me.id===counterPerson()||isMgr()))return'';return`<div class="cwbox warn"><b>${T('Payments waiting for you')}</b><div class="cwnote" style="margin:0">${T('Approve only when you have the money (or the card slip) in hand.')}</div>${L.map(x=>`<div class="cwpp"><span>${esc(x.o.no)} <b>${rs(x.p.amt)} ${esc(x.p.method)}</b><small>${esc(sname(x.p.by))}, ${fmtT(x.p.ts)}</small></span><button class="btn" data-a="payok" data-id="${esc(x.o.id)}" data-v="${x.k}">${T('Received')}</button><button class="btn dang" data-a="payno" data-id="${esc(x.o.id)}" data-v="${x.k}">${T('Not received')}</button></div>`).join('')}</div>`})()}
-  ${bs.ok&&!fl.C.some(c=>c.type==='float')&&!fl.close?(()=>{const cr=carryOf(todayK());return cr?`<div class="cwbox warn"><b>${T('Opening cash in the drawer')}</b><div>${T('Left in the drawer at the last day close')} (${fmtD(cr.from)}): <b>${rs(cr.amt)}</b>. ${T('Is this cash in the drawer now?')}</div><div class="row" style="margin-top:8px"><button class="btn" data-a="floatok">${T('Yes, it is there')}</button><button class="btn" data-a="floatdiff">${T('Different')}</button></div></div>`:`<div class="cwbox warn"><b>${T('Opening cash in the drawer')}</b><div class="cwph" style="margin-top:8px"><input id="flt" inputmode="decimal" placeholder="Rs" aria-label="Opening cash"><button class="btn" data-a="float">${T('Save')}</button></div></div>`})():''}
-  ${me.role==='owner'&&ownerHold()?'<div class="cwbox warn">You hold the counter. <button class="btn" data-a="handback">Hand counter back</button></div>':''}
-  <div class="cwph"><input id="phone" data-c="phone" inputmode="tel" placeholder="${esc(T('Customer phone'))}" value="${esc(c.phone)}" ${c.walkin?'disabled':''} aria-label="Customer phone"><button class="btn ${c.walkin?'on':''}" data-a="walkin" aria-pressed="${!!c.walkin}">${T('No number')}</button></div>
-  <div class="cwhint" id="custhint">${custHint()}</div>
-  <div class="cwrows">${c.lines.map((l,k)=>`<div class="cwbl"><div class="m"><b>${esc(l.name)}</b>${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="${T('Price')}" value="${esc(l.price||'')}" aria-label="Price of ${esc(l.name)}">`:`<small>${l.free?T('Free'):rs(l.price)+' '+T('each')}</small>`}${l.allowFree?`<label class="ck"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div><div class="cwq"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="One less ${esc(l.name)}">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="One more ${esc(l.name)}">+</button></div><b class="amt" id="bl${k}">${lineAmt(l).toLocaleString('en-LK')}</b></div>`).join('')||`<p class="cwnone">${T('Tap items to start a bill.')}</p>`}</div>
-  <div class="cwlinks">${bs.ok?`<button class="lnk" data-a="outitem">${T('Add a special or outside item')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear the bill')}</button>`:''}</div>
+  const fl=drawerOf(todayK());
+  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm pri" data-a="ctools">🧰 ${T('Counter tools')}</button><button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
+  ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?(()=>{const l=attState(me.id).last,v=l==='lunch'?'back':l==='brk'?'brkback':'in';return` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="${v}">${T(CLK[v])}</button>`})():''}</div>`:''}
+  ${(()=>{const L=pendingPays();if(!L.length||!(me.id===counterPerson()||isMgr()))return'';return`<div class="appbox" style="border:2px solid var(--amb)"><b>💵 ${T('Payments waiting for you')}</b><div class="sm mut">${T('Approve only when you have the money (or the card slip) in hand.')}</div>${L.map(x=>`<div class="row sm" style="margin-top:6px"><span style="flex:1">${esc(x.o.no)} · <b>${rs(x.p.amt)} ${esc(x.p.method)}</b> · ${esc(sname(x.p.by))} · ${fmtT(x.p.ts)}</span><button class="btn sm ok" data-a="payok" data-id="${esc(x.o.id)}" data-v="${x.k}">✓ ${T('Received')}</button><button class="btn sm dang" data-a="payno" data-id="${esc(x.o.id)}" data-v="${x.k}">✗ ${T('Not received')}</button></div>`).join('')}</div>`})()}
+  ${bs.ok&&!fl.C.some(c=>c.type==='float')&&!fl.close?(()=>{const cr=carryOf(todayK());return cr?`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="sm">${T('Left in the drawer at the last day close')} (${fmtD(cr.from)}): <b>${rs(cr.amt)}</b>. ${T('Is this cash in the drawer now?')}</div><div class="row" style="margin-top:6px"><button class="btn sm ok" data-a="floatok">✓ ${T('Yes, it is there')}</button><button class="btn sm" data-a="floatdiff">${T('Different')}</button></div></div>`:`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="flt" inputmode="decimal" placeholder="e.g. 200" aria-label="Opening cash"><button class="btn sm pri" data-a="float">${T('Save')}</button></div></div>`})():''}
+  ${me.role==='owner'&&ownerHold()?'<div class="lock">You hold the counter. <button class="btn sm dark" data-a="handback">Hand counter back</button></div>':''}
+  <div class="row" style="flex-wrap:nowrap"><input id="phone" data-c="phone" inputmode="tel" placeholder="${esc(T('Customer phone'))}" value="${esc(c.phone)}" ${c.walkin?'disabled':''} aria-label="Customer phone"><button class="btn sm ${c.walkin?'on':''}" data-a="walkin">${T('No number')}</button></div>
+  <div class="hint" id="custhint">${custHint()}</div>
+  <details ${c.name||c.email||c.noWa?'open':''}><summary>Name, email, no WhatsApp</summary><div class="g2" style="margin-top:6px"><input data-c="name" placeholder="${esc(T('Name (optional)'))}" value="${esc(c.name)}" aria-label="Name"><input data-c="email" type="email" placeholder="${esc(T('Email (optional)'))}" value="${esc(c.email)}" aria-label="Email"></div><label class="ck"><input type="checkbox" data-c="noWa" ${c.noWa?'checked':''}> Customer has no WhatsApp (send SMS instead)</label></details>
+  <div>${c.lines.map((l,k)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="sm mut">${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="Price" value="${esc(l.price||'')}" style="min-height:36px;width:120px" aria-label="Price">`:l.free?`<b style="color:var(--grn)">${T('Free')}</b>`:rs(l.price)+' each'}${l.allowFree?` <label class="ck" style="display:inline-flex;min-height:0"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div></div><div class="q"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`).join('')||`<p class="mut" style="text-align:center;padding:24px 0">${T('Tap items to start a bill.')}</p>`}</div>
+  ${bs.ok?`<button class="btn sm" data-a="outitem" style="width:100%;margin:6px 0">+ ${T('Outsourced / special item')}</button>`:''}
   ${c.lines.length?`
-  ${appType?`<div class="cwbox"><b>${T('Application details')}</b><div class="cwnote" style="margin:0 0 8px">${esc(APPF[appType].title)}</div><div class="pm"><button class="btn ${c.app&&c.app.via==='counter'?'on':''}" data-a="appfill" data-v="${appType}">${T('Fill at counter')}${c.app&&c.app.fields?' ✓':''}</button>${Store.mode==='supabase'?`<button class="btn ${c.app&&c.app.via==='whatsapp'?'on':''}" data-a="appwa" data-v="${appType}">${T('Send form on WhatsApp')}</button>`:''}<button class="btn ${c.app&&c.app.via==='later'?'on':''}" data-a="applater" data-v="${appType}">${T('Later')}</button></div></div>`:''}
-  <label>${T('Note for the photographer')}<input data-c="details" placeholder="e.g. UK visa, white background" value="${esc(c.details)}"></label>
+  ${appType?`<div class="appbox"><b>${T('Application details')}</b> <span class="sm mut">${esc(APPF[appType].title)}</span><div class="row" style="margin-top:6px"><button class="btn sm ${c.app&&c.app.via==='counter'?'on':''}" data-a="appfill" data-v="${appType}">${T('Fill at counter')}${c.app&&c.app.fields?' ✓':''}</button>${Store.mode==='supabase'?`<button class="btn sm ${c.app&&c.app.via==='whatsapp'?'on':''}" data-a="appwa" data-v="${appType}">${T('Send form on WhatsApp')}</button>`:'<span class="sm mut">WhatsApp form works once on your own hosting.</span>'}<button class="btn sm ${c.app&&c.app.via==='later'?'on':''}" data-a="applater" data-v="${appType}">Later</button></div></div>`:''}
+  <label>${T('Details for the photographer')}<input data-c="details" placeholder="e.g. UK visa, white background" value="${esc(c.details)}"></label>
   ${hasFrame?frameBox(c.frame,'c'):''}
-  <div class="cwlb">${T('Ready in')}</div><div class="pm p4">${RIN.map(r=>`<button class="btn${c.rin===r[0]?' on':''}" data-a="rin" data-v="${r[0]}" aria-pressed="${c.rin===r[0]}">${T(r[1])}</button>`).join('')}</div>
-  ${c.rin==='later'?`<label style="margin-top:10px">${T('Ready by')}<input type="datetime-local" data-c="due" value="${esc(due)}"></label>`:`<div class="cwhint">${T('Ready by')} <b>${fmtDT(new Date(due).toISOString())}</b>${c.rin?'':` (${T('usual time')})`}</div>`}
-  <details class="cwdt" ${c.name||c.email||c.noWa||c.assignee?'open':''}><summary>${T('Name, email, who does it')}</summary><div class="cwf" style="margin:8px 0 0"><label>${T('Name (optional)')}<input data-c="name" value="${esc(c.name)}"></label><label>${T('Email (optional)')}<input data-c="email" type="email" value="${esc(c.email)}"></label><label class="s6">${T('Assign to')}<select data-c="assignee">${staff().filter(s=>s.role!=='owner'&&s.role!=='accountant').map(s=>`<option value="${esc(s.id)}"${(c.assignee||defaultAssignee(c.lines))===s.id?' selected':''}>${esc(s.name)}${onLeave(s.id,todayK())?' (leave)':''}</option>`).join('')}</select></label><label class="ck s6"><input type="checkbox" data-c="noWa" ${c.noWa?'checked':''}> ${T('No WhatsApp, send SMS instead')}</label></div></details>
-  <div class="cwln2"><label for="disc">${T('Discount %')} <small>${T('up to')} ${lim}%${me.role!=='owner'?', '+T('more needs approval'):''}</small></label><input id="disc" data-c="disc" inputmode="decimal" value="${esc(c.disc)}" placeholder="0"></div>
-  ${dpct&&(needAppr||appr)?`<div class="cwbox${needAppr?' warn':''}">${needAppr?(appr&&appr.status==='pending'?`<b>${T('Waiting for approval')}</b>`:appr&&appr.status==='rejected'?`<b class="bad">${T('Discount not approved')}</b>`:`${T('This discount needs approval.')} <button class="btn" data-a="askappr">${T('Ask approval')}</button>`):appr&&appr.status==='approved'?T('Approved by')+' '+esc(sname(appr.by2)):''}</div>`:''}
-  <div class="cwsum big"><span>${T('Total')}<small id="bsub">${off?` ${rs(sub)} − ${rs(off)}`:''}</small></span><b id="btot">${rs(t)}</b></div>
-  <div class="pm">${['Cash','Card','Transfer'].map(m=>`<button class="btn ${c.method===m?'on':''}" data-a="method" data-v="${m}" aria-pressed="${c.method===m}">${T(m)}</button>`).join('')}</div>
-  <div class="cwln2"><label for="paid">${T('Paying now (Rs)')}<small id="balshow">${balText()}</small></label><input id="paid" data-c="paid" inputmode="decimal" value="${esc(c.paid??t)}"></div>
-  <div id="cashbox">${cashBox()}</div>
-  <button class="btn pri cwbig" data-a="bill" ${!bs.ok||needAppr?'disabled':''}>${billBtn()}</button>`:''}`;
+  <div class="g2"><label>${T('Ready by')}<input type="datetime-local" data-c="due" value="${esc(due)}"></label><label>${T('Assign to')}<select data-c="assignee">${staff().filter(s=>s.role!=='owner'&&s.role!=='accountant').map(s=>`<option value="${esc(s.id)}"${(c.assignee||defaultAssignee(c.lines))===s.id?' selected':''}>${esc(s.name)}${onLeave(s.id,todayK())?' (leave)':''}</option>`).join('')}</select></label></div>
+  <div class="g2"><label>${T('Discount %')} <span class="mut">(up to ${lim}%${me.role!=='owner'?', more needs approval':''})</span><input data-c="disc" inputmode="decimal" value="${esc(c.disc)}" placeholder="0"></label>${dpct?`<div class="hint" style="align-self:end">− ${rs(cartDisc())}${needAppr?(appr&&appr.status==='pending'?' · <b>waiting for approval…</b>':appr&&appr.status==='rejected'?' · <b style="color:var(--red)">rejected</b>':` · <button class="btn sm dark" data-a="askappr">Ask approval</button>`):appr&&appr.status==='approved'?' · approved by '+esc(sname(appr.by2)):''}</div>`:''}</div>
+  <div class="total"><span>${T('Total')}${cartDisc()?` <span class="sm mut">(${rs(sub)} − ${rs(cartDisc())})</span>`:''}</span><b>${rs(t)}</b></div>
+  <div class="pm">${['Cash','Card','Transfer'].map(m=>`<button class="btn ${c.method===m?'on':''}" data-a="method" data-v="${m}">${T(m)}</button>`).join('')}</div>
+  <label>${T('Paying now (Rs.)')} — less than total = advance<input data-c="paid" inputmode="decimal" value="${esc(c.paid??t)}"></label>
+  <div class="hint" id="balshow">${balText()}</div>
+  <button class="btn pri big" data-a="bill" ${!bs.ok||needAppr?'disabled':''}>${T('Bill')} ${rs(t)}</button>`:''}`;
 }
-/* amounts that change while typing, without drawing the panel again */
-function billLive(){const s=(id,h)=>{const e=$('#'+id);if(e)e.innerHTML=h},a=document.activeElement;s('balshow',balText());s('btot',rs(cartTotal()));cart.lines.forEach((l,k)=>s('bl'+k,lineAmt(l).toLocaleString('en-LK')));
-  if(cart.paid==null&&$('#paid')&&a!==$('#paid'))$('#paid').value=cartTotal();
-  if(a&&a.id==='given'){s('giveback',giveBack());document.querySelectorAll('[data-a="given"]').forEach(b=>b.classList.toggle('on',num(b.dataset.v)===num(cart.given)))}else s('cashbox',cashBox());
-  document.querySelectorAll('[data-a="bill"]').forEach(b=>b.innerHTML=billBtn());GLOW.live()}
 const leadLbl=r=>r.startsWith('weekday:')?'delivers '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][+r.split(':')[1]]:r.split(':')[1]+' day'+(r.split(':')[1]==='1'?'':'s');
 function balText(){const t=cartTotal(),p=Math.min(t,num(cart.paid??t));return t-p>0?`Advance ${rs(p)} · <b style="color:var(--gold)">${T('Balance')} ${rs(t-p)}</b>`:T('Paid in full')}
 function donePanel(o){
-  return`<div class="cwdone"><span>${T('Order number')}</span><b class="ono">${esc(o.no)}</b><p>${rs(o.total)}, ${oBal(o)>0?`<b class="wait">${T('Balance')} ${rs(oBal(o))}</b>`:T('Paid in full')}<br>${T('Ready by')} <b>${fmtDT(o.due)}</b>${o.assignee?`, ${esc(sname(o.assignee))}`:''}</p></div>
-  ${o.walkin?`<p class="cwbox">${T('No bill is sent. Tell the customer the order number.')}</p>`:sendBtns(o,billText(o))}
-  <button class="btn" data-w="bprint" data-id="${esc(o.id)}" style="width:100%;margin-top:10px">${T('Print the bill')}</button>
-  <button class="btn pri cwbig" data-a="newbill">${T('New bill')}</button>`;
+  return`<div class="done"><div class="mut">${T('Order number')}</div><div class="ono">${esc(o.no)}</div><div>${rs(o.total)} · ${oBal(o)>0?T('Balance')+' '+rs(oBal(o)):T('Paid in full')} · ${T('Ready by')} ${fmtDT(o.due)}</div><div class="mut sm">→ ${esc(sname(o.assignee))}</div></div>
+  ${o.walkin?'<p class="hint" style="text-align:center">Walk-in: tell the customer their order number.</p>':sendBtns(o,billText(o))}
+  <button class="btn pri big" data-a="newbill">${T('New bill')}</button>`;
 }
-function redrawBill(){const b=$('#bill');if(b)b.innerHTML=billPanel();if(window.GLOW)GLOW.after()}
+function redrawBill(){const b=$('#bill');if(b)b.innerHTML=billPanel()}
 function addItem(id){
   const it=itemById(id);if(!it)return;ui.done=null;
   const ex=cart.lines.find(l=>l.iid===id&&!it.variable);
@@ -579,7 +583,6 @@ function doBill(){
   const appType=c.lines.map(l=>itemById(l.iid)?.form).find(Boolean);
   if(appType&&!c.app){toast('Choose how the application details will be filled');return}
   if(appType&&c.app.via==='whatsapp'&&(c.walkin||c.noWa)){toast('No WhatsApp — fill the details at the counter');return}
-  if(typeof c.rin==='number'){c.due=toLocalInput(new Date(Date.now()+c.rin*60000));c.dueManual=true}
   const t=cartTotal(),paid=Math.max(0,Math.min(t,num(c.paid??t))),p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
@@ -688,8 +691,6 @@ function jobCard(o){
   <div class="row">${s==='ready'?`<label class="ck sm"><input type="checkbox" data-a="hsel" data-id="${esc(o.id)}" ${(ui.hsel||new Set()).has(o.id)?'checked':''}> ${T('select')}</label>`:''}${A.map(a=>a[0]==='oacc'?`<button class="btn sm pri" data-a="oacc" data-id="${esc(o.id)}">${esc(a[1])}</button>`:`<button class="btn sm ${a[0]==='progress'?'jb-start':a[0]==='ready'||a[0]==='deliver'?'jb-next':''}" data-a="st" data-id="${esc(o.id)}" data-s="${a[0]}">${esc(a[1])}</button>`).join('')}${s!=='ready'&&s!=='selection'?`<button class="btn sm" data-a="delay" data-id="${esc(o.id)}">${T('Delay…')}</button>`:''}<button class="lnk" data-a="order" data-id="${esc(o.id)}">${T('Details')}</button></div></article>`;
 }
 function upd(o,ch,logS,note){const n={...o,...ch,log:[...(o.log||[]),{ts:nowISO(),s:logS||ch.status||o.status,by:me.id,note:note||''}]};put('orders',o.id,n);return n}
-/* photos of an online store order are deleted by the store after it is given or cancelled */
-const webWipe=o=>T(o.web&&o.web.wipe==='now'?'The customer asked for quick deletion: their photos are deleted within about an hour after this.':'Their photos are deleted from the online store 7 days after this.');
 function setStatus(id,s,chk){
   const o=S.orders.find(x=>x.id===id);if(!o)return;
   if(s==='progress'&&!supGate(o))return;
@@ -699,7 +700,6 @@ function setStatus(id,s,chk){
     modal(`<h2>${esc(o.no)} is ready</h2>${hasFr?`<label style="display:block;margin:6px 0 12px">🖼 ${T('Frame made by')}<select id="frby"><option value="">— ${T('choose')} —</option>${(()=>{const F=staff().filter(y=>(y.skills||[]).includes('framing'));const def=n.framer||(F.length===1?F[0].id:'');return staff().filter(x=>x.role!=='owner'&&x.role!=='accountant').map(x=>`<option value="${esc(x.id)}"${def===x.id?' selected':''}>${esc(x.name)}</option>`).join('')})()}</select></label>`:''}${n.walkin?'<p>Walk-in customer — no message to send.</p>':`<p class="mut">Let the customer know:</p><pre class="msg">${esc(readyText(n))}</pre>${sendBtns(n,readyText(n),'Send ready message')}`}<div class="row end"><button class="btn" data-a="close">Done</button></div>`);
     const fb=$('#frby');if(fb){const sv=()=>{const cur=S.orders.find(x=>x.id===o.id)||n;if(fb.value&&cur.framer!==fb.value)upd(cur,{framer:fb.value},cur.status,'Frame made by '+sname(fb.value))};fb.onchange=sv;if(fb.value)sv()}
     return}
-  if(s==='deliver'&&o.web&&o.web.token&&chk!=='given'){modal(`<h2>${T('Give')} ${esc(o.no)}</h2><p><b>${T('Does the customer have the order now?')}</b> ${webWipe(o)}</p><div class="row end"><button class="btn" data-a="close">${T('Not yet')}</button><button class="btn pri" id="wgive">${T('Yes, given')}</button></div>`);$('#wgive').onclick=()=>{closeModal();setStatus(id,'deliver','given')};return}
   if(s==='deliver'){const b=oBal(o);
     if(b>0){modal(`<h2>Collect balance · ${esc(o.no)}</h2><p>Balance due: <b>${rs(b)}</b></p><p class="sm mut">Only do this when the customer is here, collecting, and the money is in your hand.</p><div class="g2"><label>Amount received now<input id="pamt" inputmode="decimal" placeholder="type the amount"></label><label>Method<select id="pmeth"><option value="">— choose —</option><option>Cash</option><option>Card</option><option>Transfer</option></select></label></div><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn ok" id="pgo">Collect &amp; deliver</button></div>`);
       $('#pgo').onclick=()=>{const amt=num($('#pamt').value);if($('#pamt').value.trim()==='')return toast('Type the amount received (0 if none)');if(amt>0&&!$('#pmeth').value)return toast('Choose cash, card or transfer');if(amt>b)return toast('More than the balance');if(amt<b&&!confirm(`${rs(b-amt)} will still be due. Deliver anyway?`))return;if(amt>0&&needsCounterOk()&&$('#pmeth').value==='Cash')toast('Hand the cash to the counter now');upd(o,{status:'delivered',deliveredTs:nowISO(),pays:[...(o.pays||[]),...(amt>0?[newPay(amt,$('#pmeth').value)]:[])]});closeModal();toast(o.no+' delivered'+(amt>0&&needsCounterOk()?' · payment waits for the counter to approve':''))};return}
@@ -768,7 +768,7 @@ function refundModal(id){const o=S.orders.find(x=>x.id===id);
   modal(`<h2>Request refund · ${esc(o.no)}</h2><p class="sm mut">${esc(set().policies.refund)}</p><div class="g2"><label>Amount<input id="ramt" inputmode="decimal" value="${oPaid(o)}"></label><label>Reason<select id="rr"><option>Missed promised time</option><option>Studio mistake</option><option>Other (approved by owner)</option></select></label></div><label>Notes<input id="rn"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="rgo">Send for approval</button></div>`);
   $('#rgo').onclick=()=>{const amt=num($('#ramt').value);if(amt<=0)return;put('refunds',uid(),{oid:o.id,no:o.no,phone:o.phone,amt,reason:$('#rr').value,note:$('#rn').value,reqBy:me.id,ts:nowISO(),status:'requested'});closeModal();toast('Refund sent to owner / Anusha for approval')}}
 function cancelModal(id){const o=S.orders.find(x=>x.id===id);
-  modal(`<h2>Cancel ${esc(o.no)}?</h2><p>The order is kept for the record but removed from sales and stock. Money already paid needs a refund.${o.web&&o.web.token?' Their photos are deleted from the online store 7 days after this.':''}</p><label>Reason<input id="cr"></label><div class="row end"><button class="btn" data-a="close">Keep order</button><button class="btn dang" id="cgo">Cancel order</button></div>`);
+  modal(`<h2>Cancel ${esc(o.no)}?</h2><p>The order is kept for the record but removed from sales and stock. Money already paid needs a refund.</p><label>Reason<input id="cr"></label><div class="row end"><button class="btn" data-a="close">Keep order</button><button class="btn dang" id="cgo">Cancel order</button></div>`);
   $('#cgo').onclick=()=>{const r=$('#cr').value.trim();if(!r){toast('Give a reason');return}upd(o,{status:'cancelled'},'cancelled',r);closeModal()}}
 function approvalsModal(){
   const L=S.approvals.filter(a=>a.status==='pending');const lim=me.role==='owner'?100:num(set().discount.accountant);
@@ -819,8 +819,7 @@ function counterTools(){
   <button class="btn big" data-a="ctccf">📸 Candid Cine Frame</button>
   <button class="btn big" data-a="fcol">🖼 ${T('Frames collected')}</button>
   <button class="btn big" data-a="extview">📦 ${T('Outside work')}${(()=>{const n=extAll().filter(x=>x.e.st!=='got').length;return n?' ('+n+')':''})()}</button>
-  <button class="btn big" data-a="billpaste">📋 ${T('Supplier bill from AI')}</button>
-  <button class="btn big" data-a="dayclose">🔒 ${T('Close the day')}</button></div>
+  <button class="btn big" data-a="billpaste">📋 ${T('Supplier bill from AI')}</button></div>
   <p class="sm mut">${T('Everything here saves straight away. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`)}
 function itemsModal(q){q=q||'';const G=groups(),qq=q.toLowerCase(),L=items().filter(i=>!i.hidden&&(!qq||(i.name+' '+(i.tn||'')).toLowerCase().includes(qq))).slice(0,60);
   modal(`<h2>🏷 ${T('Items & prices')}</h2><input id="imq" type="search" placeholder="${T('Find item')}" value="${esc(q)}" aria-label="Find item">
@@ -1322,7 +1321,6 @@ setInterval(newOrderPop,20e3);setTimeout(newOrderPop,4e3);setInterval(backPop,25
 function handOverMany(ids){const O=ids.map(id=>S.orders.find(o=>o.id===id)).filter(o=>o&&o.status==='ready');if(!O.length)return toast('Select ready orders first');const tb=sum(O,o=>oBal(o));
   modal(`<h2>${T('Hand over')} ${O.length} ${T('orders')}</h2><table><tbody>${O.map(o=>`<tr><td>${esc(o.no)} · ${esc(o.lines.map(l=>l.name).join(', '))}</td><td class="r">${oBal(o)>0?T('balance')+' '+rs(oBal(o)):'✓ '+T('paid')}</td></tr>`).join('')}<tr><td><b>${T('Total balance')}</b></td><td class="r"><b>${rs(tb)}</b></td></tr></tbody></table>
   ${tb>0?`<p class="sm mut">${T('Only when the customer is here and the money is in your hand.')}</p><div class="g2"><label>${T('Amount received now')}<input id="hma" inputmode="decimal" placeholder="${T('type the amount')}"></label><label>${T('Method')}<select id="hmm"><option value="">— ${T('choose')} —</option><option>Cash</option><option>Card</option><option>Transfer</option></select></label></div>`:''}
-  ${O.some(o=>o.web&&o.web.token)?`<p class="wait"><b>${O.filter(o=>o.web&&o.web.token).map(o=>esc(o.no)).join(', ')}</b> ${T('from the online store: the photos are deleted soon after this. Only when the customer has the order.')}</p>`:''}
   <div class="row end"><button class="btn" data-a="close">${T('Cancel')}</button><button class="btn ok" id="hmgo">${T('Hand over all')}</button></div>`);
   $('#hmgo').onclick=()=>{let amt=0,meth='';if(tb>0){if($('#hma').value.trim()==='')return toast(T('Type the amount received (0 if none)'));amt=num($('#hma').value);meth=$('#hmm').value;if(amt>0&&!meth)return toast(T('Choose cash, card or transfer'));if(amt>tb)return toast(T('More than the balance'));if(amt<tb&&!confirm(`${rs(tb-amt)} will still be due. Hand over anyway?`))return}
     let left=amt;for(const o of O){const b=oBal(o),p=Math.min(b,left);left-=p;upd(o,{status:'delivered',deliveredTs:nowISO(),pays:[...(o.pays||[]),...(p>0?[newPay(p,meth)]:[])]},'delivered',O.length>1?'handed over together with '+O.filter(x=>x!==o).map(x=>x.no).join(', '):'')}
@@ -1934,9 +1932,6 @@ function recipeModal(id){
   $('#rcp').onclick=e=>{const x=e.target.dataset.rx;if(x!=null){R.splice(+x,1);draw()}};
   $('#rgo').onclick=()=>{saveItems(items().map(i=>i.id===id?{...i,recipe:R}:i));closeModal()};
 }
-/* the online store finds these items by their exact name (glo_public_info, glo_public_order). Their price can change, the name must stay. */
-const STORE_NAME=/^(Glass|Duro) frame \d+×\d+$|^Print \d+×\d+( \((1–50|51\+) copies\))?$|double side frame|^(Photo restoration \(quote\)|Memorial photo design \(quote\)|Graphic design \(quote\)|Album|Mug printing)$/i;
-const storeItem=i=>!!i&&STORE_NAME.test(i.name||'');
 const saveItems=L=>put('cfg','items',{list:L});
 const saveSet=ch=>put('cfg','settings',{...(S.cfg.settings||{}),...ch});
 function sMats(){const M=S.cfg.materials||[];
@@ -2019,7 +2014,7 @@ async function viewFile(ref,type){
 }
 
 /* ================= events ================= */
-const VIEWS={ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
@@ -2056,7 +2051,7 @@ document.addEventListener('click',e=>{
     /* 22 Dec 2026: starter data is no longer in the public repo (it held staff PINs). */
     seed:()=>toast('Starter data is not kept online. Restore from a Supabase backup.'),
     lang:()=>{lang=v;ls.set('gloLang',v);render()},
-    pick:()=>askPin(id,null,()=>{me=staffById(id);const sx=v&&v!=='owner'&&staffSects(me).includes(v)?v:mainSect(me);ui.lsect=null;enterSect(sx);autoClockIn(me);render();if(sx==='counter')setTimeout(openCashAsk,400);setTimeout(cleanAsk,1800)},true),
+    pick:()=>askPin(id,null,()=>{me=staffById(id);const sx=ui.lsect&&ui.lsect!=='owner'&&staffSects(me).includes(ui.lsect)?ui.lsect:mainSect(me);ui.lsect=null;enterSect(sx);autoClockIn(me);render();if(sx==='counter')setTimeout(openCashAsk,400);setTimeout(cleanAsk,1800)},true),
     pickc:()=>{const m=CCF.member(id);modal(window.WIN?`<h2>${esc(m.name)}</h2>${WIN.pinBox('PIN',m.name)}<button class="btn" data-a="close" style="width:100%">Cancel</button>`:`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);pinWire('ccf',id,true,()=>{me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()})},
     pinreset:()=>pinReset('gd',id,sname(id)),
     co:()=>{coView=v;ls.set('gloCo',v);render()},
@@ -2074,14 +2069,13 @@ document.addEventListener('click',e=>{
     pin:()=>{e.stopPropagation();saveItems(items().map(i=>i.id===id?{...i,pin:!i.pin}:i));setTimeout(drawPick,150)},
     add:()=>{if(ui.arr&&e.target.closest('.arr'))return;addItem(id)},
     qty:()=>{const l=cart.lines[+b.dataset.k];l.qty+=+b.dataset.d;if(l.qty<=0)cart.lines.splice(+b.dataset.k,1);redrawBill()},
-    clear:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent=T('Tap again to clear');return}cart=newCart();ui.done=null;redrawBill()},
+    clear:()=>{cart=newCart();ui.done=null;redrawBill()},
     walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
-    method:()=>{cart.method=v;redrawBill()},given:()=>{cart.given=v;redrawBill()},
-    rin:()=>{const n=v==='later'?v:+v;if(cart.rin===n){cart.rin=null;cart.due='';cart.dueManual=false}else{if(n!=='later')cart.due=toLocalInput(new Date(Date.now()+n*60000));else if(!cart.due)cart.due=toLocalInput(defaultDue());cart.rin=n;cart.dueManual=true}redrawBill()},
+    method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
     ptson:()=>{const P=ptsOf(digits(cart.phone));if(P.bal>=loy().need){cart.pts=1;redrawBill()}},ptsoff:()=>{cart.pts=0;redrawBill()},
     vchon:()=>{const v=vchOf(digits(cart.phone));if(v){cart.vch={pct:v.pct,cap:v.cap||500,from:v.from};redrawBill()}},vchoff:()=>{cart.vch=null;redrawBill()},
-    newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();GLOW.fresh()},
+    newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
     appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
@@ -2149,7 +2143,7 @@ document.addEventListener('click',e=>{
     savepay:()=>{const m=ui.month,rows={};payCalc(m).forEach(x=>rows[x.s.id]={basic:x.basic,unpaid:x.unpaid,ded:x.ded,adv:x.adv,fines:x.fines,late:x.late,epf8:x.epf8,net:x.net,epf12:x.epf12,etf:x.etf});put('payroll',m,{rows,ts:nowISO(),by:me.id});toast('Payroll saved')},
     slip:()=>slip(id),
     additem:()=>{const nid='i'+uid();saveItems([{id:nid,name:'New item',cat:(groups()[0]||{}).id||'other',price:0,kind:'service',ta:30},...items()]);ui.iq='New item';render()},
-    delitem:()=>{if(storeItem(itemById(id)))return toast('The online store sells this item, so it cannot be deleted.');if(b.dataset.c)saveItems(items().filter(i=>i.id!==id));else{b.dataset.c=1;b.textContent='Tap again'}},
+    delitem:()=>{if(b.dataset.c)saveItems(items().filter(i=>i.id!==id));else{b.dataset.c=1;b.textContent='Tap again'}},
     recipe:()=>recipeModal(id),
     addgrp:()=>saveSet({groups:[...groups(),{id:'g'+uid(),name:'New group',icon:'star'}]}),
     addmat:()=>put('cfg','materials',{list:[...(S.cfg.materials||[]),{id:'m'+uid(),name:'New stock item',unit:'pcs',cost:null,min:null}]}),
@@ -2177,12 +2171,12 @@ document.addEventListener('input',e=>{
   if(t.id==='supq'){ui.supq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#supq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
-  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;billLive();return}
+  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();return}
   const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
-    if(c==='due'){cart.due=t.value;cart.dueManual=true;cart.rin='later';return}
+    if(c==='due'){cart.due=t.value;cart.dueManual=true;return}
     if(c.startsWith('frame.'))cart.frame[c.slice(6)]=t.value;else cart[c]=t.value;
     if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
-    if(c==='paid'||c==='given')billLive()
+    if(c==='paid'){const h=$('#balshow');if(h)h.innerHTML=balText()}
   }
 });
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bknote!==undefined){const b=S.bank.find(x=>x.id===e.target.dataset.bknote);if(b){put('bank',b.id,{...b,note:e.target.value.trim(),noteBy:me.id,noteTs:nowISO()});toast('Note saved')}return}
@@ -2202,7 +2196,7 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bkn
   if(t.dataset.clp!=null){const f=t.files[0];if(f)imgData(f).then(d=>{ui.clp=ui.clp||{};ui.clp[t.dataset.clp]=d;toast(T('Photo added · now press Done'))});return}
   if(t.dataset.help){const o=S.orders.find(x=>x.id===t.dataset.help);if(!o||!t.value)return;{const busy=S.orders.filter(x=>x.id!==o.id&&x.status==='progress'&&(x.assignee===t.value||(x.helpers||[]).includes(t.value)));if(busy.length&&!confirm(`${sname(t.value)} is already busy on ${busy.map(x=>x.no).join(', ')}. One person can do one job at a time. Add anyway?`)){t.value='';return}}upd(o,{helpers:[...new Set([...(o.helpers||[]),t.value])]},o.status,'helped by '+sname(t.value));return}
   if(t.dataset.asg){const o=S.orders.find(x=>x.id===t.dataset.asg);upd(o,{assignee:t.value},o.status,'assigned to '+sname(t.value));return}
-  if(t.dataset.it){let f=t.dataset.f;if(f==='name'){const it=itemById(t.dataset.it);if(storeItem(it)&&t.value!==it.name){t.value=it.name;toast('The online store uses this name, so it must stay the same. You can change the price.');return}}if(f==='ta_')f='ta';const val=t.type==='checkbox'?t.checked:(['price'].includes(f)||(t.dataset.f==='ta_'))?num(t.value):f==='cost'?(t.value.trim()===''?null:num(t.value)):t.value;
+  if(t.dataset.it){let f=t.dataset.f;if(f==='ta_')f='ta';const val=t.type==='checkbox'?t.checked:(['price'].includes(f)||(t.dataset.f==='ta_'))?num(t.value):f==='cost'?(t.value.trim()===''?null:num(t.value)):t.value;
     saveItems(items().map(i=>i.id===t.dataset.it?{...i,[f]:val}:i));return}
   if(t.dataset.gr){saveSet({groups:groups().map(g=>g.id===t.dataset.gr?{...g,[t.dataset.f]:t.value}:g)});return}
   if(t.dataset.rc!=null){const k=+t.dataset.rc;saveSet({recurring:(set().recurring||[]).map((r,i)=>i===k?{...r,[t.dataset.f]:t.dataset.f==='day'?num(t.value):t.value}:r)});return}
@@ -2497,7 +2491,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:'',st:'todo',ts});if(ext.length)o.ext=ext;
   put('orders',id,o);return o}
-window.GLOAPP={...API,GL:{T,TA,tellOwner,cart:()=>cart,cartTotal,cartSub,cartDisc,cartVch,cartPts,paying,billPanel,donePanel,billState,balText,billText,sendBtns,items,itemById,saveItems,storeItem,groups,stockMats,stockOf,takings,extAll,extOpen,upd,newPay,needsCounterOk,gdNeeds,supName,supOpts,billForm,stockAsk,nrOwnerChips,strip:()=>strip(stripCounts()),counterPerson,counterOrder,frameSpec,policyFor,editing,sectN:()=>staffSects(me).length,VIEWS,TABS,setArr:v=>{ui.arr=v},online:()=>online},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
+window.GLOAPP={...API,inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
