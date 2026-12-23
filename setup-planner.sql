@@ -458,3 +458,6 @@ do $$ declare f record; begin
     end if;
   end loop; end $$;
 notify pgrst, 'reload schema';
+
+-- Shown at the end when everything worked
+select 'Planner database is ready' as result, count(*) as planner_functions from pg_proc where pronamespace = 'public'::regnamespace and proname like 'couple\_%';
