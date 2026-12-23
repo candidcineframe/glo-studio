@@ -11,5 +11,6 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `g3.js` (`m` = phone) | Every total and bar opens its lines, and every line has a button (playbook rule 6), GLO and CCF |
 | `t1.js` | Every Candid Cine Frame screen: sizes and small text |
 | `t2.js`, `t3.js` | CCF: quotation, booking, bill, frames, lists, widgets, accounts, bank, documents; sign-in, logo, phone |
+| `t4.js`, `t5.js` (`m` = phone) | Several items in an order; changing widgets and lists |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.

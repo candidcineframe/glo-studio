@@ -94,6 +94,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
 
 ## The new look (23 Dec 2026)
+**This branch is a test copy. The live app (`main`) is on the old screens for both companies until the owner says yes.** Asked by the owner after trying it: a plus for more items, extras and own items; the bill at the end; widgets that are easy to change; "+ Add new" in the drop-downs. A page now has three places: `T` (full width), `L`, `R`. A second package on one order is saved in `money.extras` with `pkg` and `incl`.
 Owner's request: everything for a customer in one window like a billing app, easy to change, widgets, themes, changeable logo, sign-in and chat in the same look, the online store inside. Built for both companies; money rules, saving and records are the same as before.
 
 **How it fits together**

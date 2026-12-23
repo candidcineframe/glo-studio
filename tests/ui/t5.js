@@ -1,0 +1,15 @@
+const L=require('./lib');const phone=process.argv[2]==='m';(async()=>{const ok=(n,c,x)=>console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x));const t=phone?'m':'d';
+const {b,p}=await L.open(phone?{w:390,h:844,touch:true}:{});p.setDefaultTimeout(5000);const w=()=>p.waitForTimeout(300);const lay=()=>p.evaluate(()=>[...document.querySelectorAll('[data-zone]')].map(z=>z.dataset.zone+':'+[...z.querySelectorAll('[data-wid]')].map(x=>x.dataset.wid)).join(' '));
+await p.screenshot({path:`w-${t}-home.png`,fullPage:!phone});
+if(phone){await p.click('.cwbar [data-v="menu"]');await w();await p.click('.cwmenu [data-w="edit"]')}else await p.click('.cwtop [data-w="edit"]');await w();ok('start',await lay()==='T:form,items,pay,bill L:jobs,frames R:cal,rem',await lay());
+await p.screenshot({path:`w-${t}-edit.png`,fullPage:!phone});
+await p.click('[data-w="mv"][data-id="cal"][data-v="up"]');await w();ok('up from column to top',/T:form,items,pay,bill,cal/.test(await lay()),await lay());
+await p.click('[data-w="mv"][data-id="cal"][data-v="rm"]');await w();ok('removed',!/cal/.test(await lay()));await p.click('[data-w="addwb"][data-v="cal"]');await w();ok('added back',/T:cal,form/.test(await lay()),await lay());
+if(!phone){await p.click('[data-w="mv"][data-id="cal"][data-v="r"]');await w();ok('right',/R:cal,rem/.test(await lay()),await lay());await p.setViewportSize({width:1360,height:2400});await w();await p.dragAndDrop('#cw-frames .cwh','#cw-form .cwh',{targetPosition:{x:60,y:6}});await w();ok('dragged to top',/T:frames,form/.test(await lay()),await lay())}
+await p.locator('[data-w="edit"]:visible').first().click();await w();await p.reload();await p.waitForTimeout(1500);if(!phone)ok('kept after reload',await p.evaluate(()=>[...document.querySelectorAll('.cww')].map(x=>x.id).join()).then(x=>x.startsWith('cw-frames,cw-form')));
+const add=async(sel,name)=>{const e=p.locator(sel).first();const k=await e.evaluate(e=>[...e.options].map(o=>o.value).find(v=>v[0]==='+'));await e.selectOption(k);await w();await p.fill('#cwnn',name);if(await p.$('#cwnp'))await p.fill('#cwnp','4500');await p.click('#cwng2');await w()};
+await add('[data-wf="type"]','Saree ceremony');ok('new event type chosen',await p.$eval('[data-wf="type"]',e=>e.value)==='Saree ceremony');
+await add('[data-wf="add"]','Thank you cards');ok('new item in order',await p.$eval('[data-wl2="0"][data-f="name"]',e=>e.value)==='Thank you cards'&&await p.$eval('[data-wl2="0"][data-f="rate"]',e=>e.value)==='4500');
+await add('[data-wf="method"]','Cheque');ok('new way of paying',await p.$eval('[data-wf="method"]',e=>e.value)==='Cheque');
+if(!phone){await p.click('.cwside [data-v="exp"]');await w();await add('[data-wf="x.cat"]','Costumes');ok('new expense kind',await p.$eval('[data-wf="x.cat"]',e=>e.value)==='Costumes');await add('[data-wf="doc.kind"]','Visa');ok('new document kind',await p.$eval('[data-wf="doc.kind"]',e=>e.value)==='Visa')}
+ok('width',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));console.log(p.errs);await b.close();L.done()})().catch(e=>{console.log(String(e).slice(0,700));process.exit(1)});
