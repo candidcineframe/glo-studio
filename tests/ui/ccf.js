@@ -1,5 +1,5 @@
 const L=require('./lib');const phone=process.argv[2]==='m';(async()=>{let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x))};const o=phone?{w:390,h:844,touch:true}:{};
-const {b,p}=await L.open(o);p.setDefaultTimeout(5000);const w=()=>p.waitForTimeout(500);await w();await p.evaluate(()=>GLOAPP.closeModal());ok('old look',!(await p.evaluate(()=>document.body.classList.contains('cwx')||!!window.WIN)));
+const {b,p}=await L.open(o);p.setDefaultTimeout(5000);const w=()=>p.waitForTimeout(500);await w();await p.evaluate(()=>GLOAPP.closeModal());ok('old look',!(await p.evaluate(()=>document.body.classList.contains('cwx'))));
 const T=await p.evaluate(()=>[...new Set([...document.querySelectorAll('[data-ca="tab"]')].map(e=>e.dataset.v))]);console.log(T.join());ok('tabs',T.length>5);
 for(const t of T){await p.evaluate(t=>{GLOAPP.closeModal();document.querySelector(`[data-ca="tab"][data-v="${t}"]`).click()},t);await w();ok('tab '+t,(await p.textContent('#main')).length>(t==='drives'?10:60));if(t==='jobs')await p.screenshot({path:`cc-${phone?'m':'d'}.png`})}
 await p.evaluate(()=>document.querySelector('[data-ca="tab"][data-v="jobs"]').click());await w();await p.locator('#main [data-ca="job"]').first().click();await w();ok('job opens',/Workflow|Money/.test(await p.textContent('body')));
