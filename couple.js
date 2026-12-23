@@ -23,11 +23,13 @@ const CHEV='<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22-${s>0?'':'-'}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 
 /* ---------- talking to the studio ---------- */
-async function rpc(fn,args){
+async function rpc(fn,args,wait){
   if(window.CCF_DEMO)return window.CCF_DEMO(fn,args||{});
-  let r;try{r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)})}
-  catch(e){throw new Error('No connection. Please check your internet.')}
-  if(!r.ok)throw new Error('Something went wrong. Please try again.');return r.json();
+  const ab=wait&&window.AbortController?new AbortController():null,t=ab&&setTimeout(()=>ab.abort(),wait);
+  let r;try{r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ab?ab.signal:undefined});
+    if(r.ok)return await r.json()}
+  catch(e){throw new Error('No connection. Please check your internet.')}finally{clearTimeout(t)}
+  throw new Error('Something went wrong. Please try again.');
 }
 const auth=o=>({p_code:code,p_pin:pin,...o});
 const ERR={wrongpin:'Wrong PIN. Please try again.',locked:'Too many tries. Please wait 15 minutes.',notfound:'This link has changed. Please ask us for the new one.',full:'This list is full. Please message us.',big:'That file is too big. Please send it on WhatsApp.',type:'We can take photos, PDFs and voice notes here.',slow:'Please wait a little before sending more.',early:'This is not ready for you yet.',name:'Please add your name first.',used:'A trip, vendor or time still uses this place. Change those first.',off:'This part is not open yet.'};
@@ -122,18 +124,24 @@ function pinView(msg){typed='';stopChat();
 function dots(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<typed.length))}
 async function open(){
   if(!code){$('#root').innerHTML='<main class="lock"><h1>Link not complete</h1><p>Please open the full link we sent you on WhatsApp.</p></main>';return}
-  if(busy)return;busy=true;
-  try{const r=await rpc('couple_open',auth());
-    if(r.error){LS.del('ccf-pin-'+code);LS.del('ccf-last-'+code);pinView(ERR[r.error]||'Please try again.');return}
-    old=false;
-    D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);
-    try{const m=await rpc('couple_more',auth());if(!m.error)X=m}catch(e){}
-    if(W.lang!=='en'&&!langs().some(l=>l[0]===W.lang))W.set('en');
-    LS.set('ccf-last-'+code,JSON.stringify([D,X]));render();
-  }catch(e){
-    /* no internet: show the copy kept on this phone, so the day plan still opens at the hall */
-    const c=LS.get('ccf-pin-'+code)===pin&&LS.get('ccf-last-'+code);if(c){[D,X]=JSON.parse(c);old=true;render()}else{D=null;pinView(e.message)}}finally{busy=false}
+  if(busy)return;busy=true;clearTimeout(rt);
+  const kept=()=>{try{return LS.get('ccf-pin-'+code)===pin?JSON.parse(LS.get('ccf-last-'+code)):null}catch(e){return null}};
+  let r,m=null,fail='';
+  try{r=await rpc('couple_open',auth(),15000);if(!r.error)m=await rpc('couple_more',auth(),15000).catch(()=>null)}catch(e){fail=e.message}finally{busy=false}
+  if(fail){
+    /* no answer: show the copy kept on this phone, so the day still opens at the hall, and keep trying */
+    if(!old){const c=kept();if(!c){D=null;pinView(fail);return}[D,X]=c;old=true;render()}
+    again();return}
+  if(r.error){LS.del('ccf-pin-'+code);LS.del('ccf-last-'+code);D=null;old=false;pinView(ERR[r.error]||'Please try again.');return}
+  const first=!D,c=kept();old=false;D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);
+  if(m&&!m.error){X=m;rn=0}else{if(first&&c)X=c[1]||{};again()} /* the second half did not come: ask again soon */
+  if(W.lang!=='en'&&!langs().some(l=>l[0]===W.lang))W.set('en');
+  LS.set('ccf-last-'+code,JSON.stringify([D,X]));render(first?0:1);
 }
+/* Tries again by itself: after 2 seconds, then slower, 10 times. Also when the phone is back online or the page is opened again. */
+let rt=0,rn=0;
+function again(){clearTimeout(rt);if(rn>=10)return;rt=setTimeout(()=>{if(document.hidden||edit||busy){rn--;again();return}open()},Math.min(20000,2000*++rn))}
+const wake=()=>{if(old&&!edit&&!busy){rn=0;open()}};
 async function more(){try{X=await call('couple_more',{})}catch(e){}}
 
 /* ---------- frame ---------- */
@@ -154,7 +162,7 @@ function render(keep){
   else if(tab==='guide'){head=nav('Guide')+'<div class="big"><h1>Guide</h1><p>What we learned from many weddings. Families differ, so take what fits yours.</p></div>';
     body=`<label class="find"><input id="find" type="search" placeholder="Search help and guide" aria-label="Search help and guide" value="${esc(find)}"></label><div id="found">${found()}</div>`}
   else{head=nav('Ask us','',`<a class="nbtn" href="https://wa.me/${waNum()}" target="_blank" rel="noopener">WhatsApp</a>`);body=chatView()}
-  $('#root').innerHTML=`<div class="app">${head}${old?'<div class="note" role="status"><b>No internet.</b> This is the last copy saved on this phone. Changes cannot be saved now.</div>':''}${body}</div>${tab==='chat'?chatBar():''}
+  $('#root').innerHTML=`<div class="app">${head}${old?`<div class="note" role="status"><b>${navigator.onLine===false?'No internet.':'Connecting again…'}</b> <span>This is the last copy saved on this phone. Changes cannot be saved now.</span> <button class="lnk" data-again>Try again</button></div>`:''}${body}</div>${tab==='chat'?chatBar():''}
   <nav class="tabbar" aria-label="Sections"><div class="in">${tabs().map(([k,l,i])=>`<button data-tab="${k}" class="${tab===k?'on':''}"${tab===k?' aria-current="page"':''}>${I(i)}${l}${k==='chat'&&X.unread>0?`<span class="dot">${+X.unread}</span>`:''}</button>`).join('')}</div></nav>`;
   if(keep)scrollTo(0,y);onScroll();loadPics();if(tab==='chat')startChat();
 }
@@ -233,10 +241,14 @@ function photos(){ /* same rule as before: a gallery with no photos is hidden (j
 /* From the crew's day in CCF Shoot (places and planned times, no crew notes). Without one, from what the family filled in. Anything missing is left out. */
 function story(){const S=X.shoot||{},own=L('schedule').filter(x=>P.hm(x.time)!=null).map(x=>({day:x.date||theDate(),time:x.time,title:x.item})),T=(S.times||[]).filter(x=>P.hm(x.time)!=null),pl=(S.places||[]).length?S.places:L('places').filter(p=>/Bride|Groom|Hall|shoot|Reception/.test(p.label||''));
   const D={};(T.length?T:own).forEach(x=>(D[x.day]=D[x.day]||[]).push(x));return{places:pl,days:Object.keys(D).sort().map(d=>[d,D[d].sort((a,b)=>P.hm(a.time)-P.hm(b.time))])}}
+/* The map is a small file of its own. If it did not arrive (weak signal, or a page kept from before), the rest still shows and the map comes when it does. */
+let mapTry=0;
+function mapOf(P){if(window.PlannerMap)return window.PlannerMap.svg(P);
+  if(mapTry<3){mapTry++;const s=document.createElement('script');s.src='planner-map.js?v=20261224b';s.onload=()=>{if(!edit&&D)render(1)};s.onerror=()=>setTimeout(()=>mapOf(P),3000);document.head.appendChild(s)}return''}
 const hasDay=()=>{const S=story();return S.days.length>0||S.places.length>0};
 const KEY=/getting ready|arrival|bride.s entry|thali|muhurtham|saree entry|group photo|family photo|couple shoot|reception|dinner|nalangu/i;
 const placeRows=A=>`<div class="grp">${A.map(p=>`<div class="row"><span class="m"><b>${esc(p.label||'Place')}</b><small>${esc(isUrl(p.name)?'':p.name||p.addr||'')}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a></div>`).join('')}</div>`;
-function shootView(S){const M=window.PlannerMap.svg(S.places),line=R=>`<ul class="tl see">${R.map(r=>`<li${/thali ty|^thali$|muhurtham \(/i.test(r.title)?' class="lk"':''}><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><div><b>${esc(r.title)}</b></div></li>`).join('')}</ul>`;
+function shootView(S){const M=mapOf(S.places),line=R=>`<ul class="tl see">${R.map(r=>`<li${/thali ty|^thali$|muhurtham \(/i.test(r.title)?' class="lk"':''}><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><div><b>${esc(r.title)}</b></div></li>`).join('')}</ul>`;
   let h=M?`<div class="mapbox">${M}</div>`:'';if(S.places.length)h+=`<h2 class="gh">Places</h2>${placeRows(S.places)}`;
   for(const [d,R] of S.days){const K=R.filter(r=>KEY.test(r.title)),some=K.length>2&&K.length<R.length,a=R[0],z=R[R.length-1];
     h+=`<h2 class="gh">${S.days.length>1?esc(fmtL(d)):'How the day was planned'}</h2>${R.length>1?`<div class="grp card daysum"><span><small>Start</small><b>${t12(a.time)}</b></span><span><small>Last part</small><b>${t12(z.time)}</b></span></div>`:''}${line(some?K:R)}${some?`<details class="all"><summary>See all ${R.length} parts of the day</summary>${line(R)}</details>`:''}`}
@@ -266,7 +278,7 @@ function routeView(){const G={};L('legs').filter(x=>(x.date||theDate())===dayDat
     h+=`<h2 class="gh">${esc(w)}</h2><div class="route">${stop(place(q[0].from),q[0].time)}${q.map(x=>{const a=P.hm(x.time),n=+x.min||0;return`<div class="hop"><button class="nbtn" style="float:right;margin:-10px -4px 0 8px" data-edit="legs" data-id="${esc(x.id)}">Edit</button>${n?`<b>${n} min</b> travel`:'Travel time not added'}${x.driver?' · '+esc(x.driver):''}</div>${stop(place(x.to),a!=null&&n?a+n:null)}`}).join('')}
     ${ok?`<a class="btn plain" style="margin:14px 0 0;width:100%" href="${esc('https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(mapQ(st[0]))+'&destination='+encodeURIComponent(mapQ(st[st.length-1]))+(st.length>2?'&waypoints='+st.slice(1,-1).map(p=>encodeURIComponent(mapQ(p))).join('%7C'):''))}" target="_blank" rel="noopener">Route and traffic in Google Maps</a>`:''}</div>`}
   if(!h)h=`<div class="empty"><span class="ico">${I('car')}</span><b>No trips yet</b>Add who goes from where to where. We show each stop, the travel time and the way.</div><button class="btn" data-new="legs">Add a trip</button>`;
-  const pins=(X.shoot||{}).places||[],M=window.PlannerMap.svg(L('places').some(window.PlannerMap.coords)?L('places'):pins);if(M)h=`<div class="mapbox">${M}</div>`+h;
+  const pins=(X.shoot||{}).places||[],M=mapOf(window.PlannerMap&&L('places').some(window.PlannerMap.coords)?L('places'):pins);if(M)h=`<div class="mapbox">${M}</div>`+h;
   h+=driverView()+`<h2 class="gh">All places</h2><div class="grp">${L('places').map(p=>`<div class="row"><span class="m"><b>${esc(placeName(p))}</b><small>${esc(SEC.places.sub(p))}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a><a class="sbtn" href="https://wa.me/?text=${encodeURIComponent(placeName(p)+(p.label&&p.name?' ('+p.label+')':'')+'\n'+mapUrl(p))}" target="_blank" rel="noopener" aria-label="Share ${esc(placeName(p))} on WhatsApp">${I('share')}</a></div>`).join('')}${rowB('data-page="places"','pin','Add or change places')}</div>`;return h}
 /* Everyone who helps with the event, with a phone number to tap. It only gathers what is already saved in families, trips, vendors and places. */
 function whoView(){const seen={},row=(k,x,n,sub,ph)=>`<div class="row"><button class="rowb" data-edit="${k}" data-id="${esc(x.id)}"><b>${esc(n)}</b><small>${esc([sub,ph].filter(Boolean).join(' · ')||'')}</small></button>${ph?`<a class="sbtn" href="tel:${esc(tel(ph))}" aria-label="Call ${esc(n)}">Call</a>`:`<button class="sbtn" data-edit="${k}" data-id="${esc(x.id)}">Add number</button>`}</div>`;
@@ -408,6 +420,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!D){if(b&&b.dataset.k){key(b.dataset.k)}return}
   if(e.target.id==='dim'){if(!busy)closeSheet();return}
   if(!b)return;const d=b.dataset,has=k=>k in d;
+  if(has('again')){rn=0;b.textContent='Trying…';open();return}
   if(d.tab){tab=d.tab;page=null;closeSheet();render();scrollTo(0,0);return}
   if(d.page){closeSheet();tab='plan';page=d.page;render();scrollTo(0,0);return}
   if(d.art){page=d.art;render();scrollTo(0,0);return}
@@ -443,10 +456,10 @@ document.addEventListener('change',e=>{const t=e.target,f=t.files&&t.files[0];if
   if(t.id==='pic'){edit.file=f;const p=$('#pv'),im=document.createElement('img');im.id='pv';im.className=p.className;im.alt='';im.src=URL.createObjectURL(f);p.replaceWith(im)}});
 document.addEventListener('input',e=>{if(e.target.id==='find'){find=e.target.value;$('#found').innerHTML=found();return}if(e.target.id==='msg'){const m=e.target;m.style.height='46px';m.style.height=Math.min(130,m.scrollHeight)+'px';LS.set('ccf-draft-'+code,m.value)}});
 document.addEventListener('keydown',e=>{if(!D&&$('#dots')){if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del')}else if(e.key==='Escape'&&edit&&!busy)closeSheet()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='chat')poll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake();if(tab==='chat')poll()});
 function onScroll(){const n=$('#nav');if(n)n.classList.toggle('s',scrollY>30)}
 addEventListener('scroll',onScroll,{passive:true});
-addEventListener('online',()=>{if(old&&!edit)open()});
+addEventListener('online',wake);
 W.watch(['#root','#sheet','#toast']);
 if(!window.CCF_DEMO&&'serviceWorker' in navigator)navigator.serviceWorker.register('planner-sw.js',{scope:'./couple.html'}).catch(()=>{});
 if(pin||!code)open();else pinView();

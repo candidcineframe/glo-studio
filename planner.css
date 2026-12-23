@@ -46,7 +46,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 16px 0;padding:0 18px;min-height:50px;border-radius:15px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:700;width:calc(100% - 32px);text-decoration:none;text-align:center}
 .btn.plain{background:var(--cell);color:var(--tint);border-color:var(--sep)}.btn:disabled{opacity:.5}
 .two{display:flex;gap:10px;margin:14px 16px 0}.two .btn{margin:0;flex:1;width:auto}
-.note{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--warn);font-size:16px}.note.b{background:var(--pale)}
+.note{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--warn);font-size:16px}.note.b{background:var(--pale)}.note .lnk{display:block;min-height:44px;padding:0;border:0;background:none;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
 .empty{padding:34px 28px 10px;text-align:center;color:var(--sec)}.empty b{display:block;color:var(--ink);font:500 22px var(--d);margin:8px 0 4px}.empty .ico{margin:0 auto;width:56px;height:56px;border-radius:18px}
 /* choice strip */
 .seg{display:flex;gap:4px;background:var(--fill);border-radius:14px;padding:4px;margin:10px 16px 0}.seg button{flex:1;border:0;background:none;border-radius:11px;min-height:42px;font-weight:600;font-size:16px;color:var(--sec);padding:0 6px}.seg button.on{background:var(--cell);color:var(--ink)}
