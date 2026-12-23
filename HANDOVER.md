@@ -1,17 +1,17 @@
 # HANDOVER — read this first (any AI tool or developer)
 
-Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 21 Dec 2026.
+Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 23 Dec 2026.
 This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up the work without asking. Keep it current.
 
 ## Rules for whoever works on this project
-1. Read this file and the last entries of `CHANGELOG.md` before changing anything.
+1. Read this file, `RULES.md` (the owner's playbook in this project) and the last entries of `CHANGELOG.md` before changing anything.
 2. Before a big change, make a backup branch (see "Backups"). Never force-push, and never delete backup branches.
 3. After every change: bump the `?v=` of each changed script in `index.html`, then run `./bump.sh` (sets the build stamp, so open apps show "New version available").
 4. Add one dated line to `CHANGELOG.md`: date, tool used (Claude / Antigravity / ChatGPT / human), what changed, why.
 5. Never put passwords, the Supabase secret/service_role key or bank details in any file. This repo is public.
 6. Keep GLO DIGITAL and Candid Cine Frame separate: staff, salary, messages and notices of one company never show to the other.
 7. Salary, payroll and HR rules: discuss with the owner and get his approval before changing code.
-8. Owner reads English (no Tamil for him); staff screens are English/Tamil. Done = green, so state is obvious at a glance.
+8. Owner reads English (no Tamil for him); staff screens are English/Tamil, **never Sinhala** (owner, 23 Dec 2026). Done = green, so state is obvious at a glance.
 9. **Check who is at work before messaging staff** (owner rule, 14 Dec 2026). Before any AI tool or automation sends a staff member a message or task, check today's clock-ins (`co/gd/att`) and the month's roster (`co/gd/roster/YYYY-MM`, `leave` + `leaveNotes`). Staff can only open the app on studio devices, so an app message to someone who is off is never seen that day. If the right person is off or not clocked in, don't send it to them; give the work to someone on duty who covers it, and tell the owner.
 10. **Morning attendance report to the owner** (owner rule, 14 Dec 2026). Every morning, check who has not clocked in or is late, and tell the owner (in English): name, on the roster or not, any leave note. Anyone absent and not on the approved roster is marked in `leaveNotes` as *not approved leave* until the owner decides. Asking a staff member about an absence is an HR matter: only with the owner's approval (rule 7).
 
@@ -50,6 +50,10 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | File | What it does |
 |---|---|
 | `index.html` | Page shell, styles, script list with `?v=` versions, `APP_BUILD` stamp |
+| `win.js` + `win.css` | **The new look, shared by both companies** (23 Dec 2026): page frame, left menu, phone bar, themes, movable widgets, logo, sign-in and PIN pad, rows, tiles, bars, and `WIN.lines()` (the list behind a number). See "The new look" |
+| `glo-win.js` | GLO DIGITAL screens in the new look (`window.GLOW`): counter, jobs to hand over, frame orders, online store, sales today, supplier bills, stock |
+| `ccf-win.js` | Candid Cine Frame one-window (`window.CCFW`): new order, items, payment, bill, frames, jobs and money, calendar, reminders, accounts, bank, documents, staff, reports |
+| `tests/ui/` | Screen tests with made-up data; the live database is blocked. How to run: `tests/ui/README.md` |
 | `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
 | `ccf.js` | Candid Cine Frame section inside GLO Studio |
 | `ccf.js` dashboard boxes | `dashDefs()` widgets are interactive (15 Dec 2026): rows carry `data-ca="job"`, new actions `ptasks` (personModal), `focusall`, `balall`, `balrow` (balModal), `balpay`, `pchat`. Needs you items may carry `links:[[label,attrs]]` (rendered by `DASH.needsHtml`). Staff messages there are split by company: `staffMsgs(co)` = GLO staff ids (`S.cfg.staff`) for gd, everyone else for ccf |
@@ -88,6 +92,28 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Never commit to or delete a backup branch.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
+
+## The new look (23 Dec 2026)
+Owner's request: everything for a customer in one window like a billing app, easy to change, widgets, themes, changeable logo, sign-in and chat in the same look, the online store inside. Built for both companies; money rules, saving and records are the same as before.
+
+**How it fits together**
+- `app.js` keeps the data, the bill, items, money rules and all older screens, and hands them to the new screens through `GLOAPP.GL`. `ccf.js` does the same through `CCF.x`. `render()` calls `GLOW.draw()` or `CCFW.draw()`, and both draw with `WIN.frame()`.
+- A page is a list of widgets: `PAGES` (left and right column) and `DEFS` (title and function). To add a widget, add it to `DEFS` and to one column of `PAGES`. To add a page to GLO, also add its tab in `TABS` (app.js) and its menu line in `groups()`.
+- Clicks in the new screens use `data-w="…"`; old actions stay `data-a` (GLO) and `data-ca` (CCF).
+- **Every number must open its lines**: give a tile `d:{w:'ln',v:'key'}` or a bar list a key, and add the key to `lines()`.
+
+**What is saved**
+- `co/gd/cfg/look`, `co/ccf/cfg/look` (`list:[{id,v}]`): logo, logoLight, the CCF lists (event types, extras, kinds of expense and document), `staffEdit`. `cfg/window`: widget places and theme of the owner and accounts. Staff places and themes stay on the device (`gloLay|company|person`, `gloTh|company|person`).
+- "Staff can move widgets" is locked until the owner unlocks it in Change this screen.
+- CCF documents are `co/gd/inbox` records with `co:'ccf'` and `docKind`.
+
+**Online store (www.glodigitalstudio.com)**
+- Orders arrive as OG- orders with a `web` part. Unpaid ones are kept out of the "Making" list until Paid is pressed. Setting a price sets `web.quotes` to 0, which the customer's tracking page reads as "no price waiting".
+- Photos open only through `https://www.glodigitalstudio.com/files/#` + `web.token`. **Marking an order delivered or cancelled deletes the customer's photos for good**, so the app asks first (`webWipe()`).
+- The store finds its items by their exact names. `storeItem()` in app.js locks renaming and deleting those items; prices can change. If the store starts to sell a new item, add its name pattern there.
+- Do not change `web.token`, OG- numbers or status names without changing the store website too.
+
+**Not changed:** couple.html, quote.html, gallery, shoot app, database rules and functions.
 
 ## Current state (12 Dec 2026)
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
