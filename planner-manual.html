@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Picture guide · Our Wedding</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/ccf-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="planner.css?v=20261223c">
+<style>.st{margin:26px 20px 0}.st h2{font-size:22px}.st p{margin:4px 0 12px;color:var(--sec)}.st img{display:block;width:100%;max-width:340px;height:auto;margin:0 auto;border:1px solid var(--sep);border-radius:22px}</style>
+</head>
+<body>
+<main class="app" id="root" style="padding-bottom:40px"></main>
+<script>
+/* Picture manual for couples (playbook R22). The pictures are real screens with a made-up couple: node docs/build-manual.js makes them again. Tamil is a draft. */
+(()=>{const S=[
+ ['1-pin','Open your page','Open our WhatsApp link and type your 6-digit PIN.','உங்கள் பக்கத்தைத் திறங்கள்','வாட்ஸ்அப் இணைப்பைத் திறந்து 6 இலக்க PIN-ஐ உள்ளிடவும்.'],
+ ['2-home','Look around','Swipe the cards at the top. Tap one to open it.','சுற்றிப் பாருங்கள்','மேலே உள்ள அட்டைகளை நகர்த்துங்கள். திறக்கத் தட்டுங்கள்.'],
+ ['3-plan','See what to fill in','Open Plan. A green picture means that part is filled.','எதை நிரப்ப வேண்டும் என்று பாருங்கள்','திட்டம் பக்கத்தைத் திறங்கள். பச்சைப் படம் என்றால் அந்தப் பகுதி நிரம்பியது.'],
+ ['4-family','Add your families','Tap Add. A clear face photo helps us find each person.','குடும்பத்தினரைச் சேர்க்கவும்','சேர் என்பதைத் தட்டுங்கள். தெளிவான முகப் படம் ஒவ்வொருவரையும் கண்டுபிடிக்க உதவும்.'],
+ ['5-times','Add the thali time','Type the time from your priest. Everything is planned around it.','தாலி நேரத்தைச் சேர்க்கவும்','ஐயர் தந்த நேரத்தை உள்ளிடவும். எல்லாம் அதைச் சுற்றியே திட்டமிடப்படும்.'],
+ ['6-day','Check the day plan','Tap a time to change it. The dark one never moves.','நாள் திட்டத்தைப் பாருங்கள்','மாற்ற ஒரு நேரத்தைத் தட்டுங்கள். கருநீல நேரம் மாறாது.'],
+ ['7-travel','Places and drivers','Tap a place for the map. Drivers get their own list.','இடங்களும் ஓட்டுநர்களும்','வரைபடத்துக்கு இடத்தைத் தட்டுங்கள். ஓட்டுநர்களுக்குத் தனிப் பட்டியல் உண்டு.'],
+ ['8-help','Stuck?','Tap the ? at the top of any page.','உதவி வேண்டுமா?','பக்கத்தின் மேலே உள்ள ? குறியைத் தட்டுங்கள்.']];
+let ta=false;try{ta=localStorage.getItem('ccf-lang')==='ta'}catch(e){}document.documentElement.lang=ta?'ta':'en';
+document.getElementById('root').innerHTML='<div class="big" style="padding-top:22px"><h1>'+(ta?'பட வழிகாட்டி':'Picture guide')+'</h1><p>'+(ta?'எட்டு எளிய படிகள்':'Eight simple steps')+'</p></div>'+S.map((s,i)=>'<section class="st"><h2>'+(i+1)+'. '+s[ta?3:1]+'</h2><p>'+s[ta?4:2]+'</p><img src="manual/'+(ta?'ta':'en')+'-'+s[0]+'.jpg" width="390" height="780" loading="lazy" alt="'+s[ta?3:1]+'"></section>').join('')})();
+</script>
+</body>
+</html>
