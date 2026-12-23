@@ -178,6 +178,20 @@ begin
       from jsonb_array_elements(coalesce(m->'pays','[]')) with ordinality e(x,n)), '[]'::jsonb));
 end $$;
 
+-- The crew's day from CCF Shoot, for the couple to look at: places with pins, and after the wedding the planned times.
+-- Only names of parts and times leave here: no crew notes, names, phone numbers or arrival times, and nothing marked "not covered".
+create or replace function public.couple_shoot_day(p_job text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with o as (select s.data d from public.docs s, public.docs j where j.path = 'co/ccf/jobs/' || p_job and s.path like 'co/ccf/shoot/orders/%'
+               and nullif(j.data->>'no','') is not null and s.data->>'orderNumber' = j.data->>'no'),
+  v as (select x, n from o, jsonb_array_elements(case when jsonb_typeof(d->'venues') = 'array' then d->'venues' else '[]' end) with ordinality e(x,n)),
+  t as (select coalesce(nullif(x->>'day',''), d->>'date') as day, x->>'time' as at, btrim(regexp_replace(split_part(split_part(x->>'title',' — ',1),' – ',1), '\s*\([^)]*\)', '', 'g')) as title
+          from o, jsonb_array_elements(case when jsonb_typeof(d->'schedule') = 'array' then d->'schedule' else '[]' end) x where coalesce(x->>'cover','') <> 'skip' and x->>'time' ~ '^\d\d:\d\d$')
+  select case when exists (select 1 from o) then jsonb_build_object(
+    'places', coalesce((select jsonb_agg(jsonb_build_object('label', x->'label', 'name', x->'name', 'map', x->'map', 'lat', x->'lat', 'lng', x->'lng') order by n) from v), '[]'::jsonb),
+    'times', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'time', at, 'title', case when title = upper(title) then upper(left(title,1)) || lower(substr(title,2)) else title end) order by day, at)
+       from t where title <> '' and day < to_char(now() at time zone 'Asia/Colombo','YYYY-MM-DD')), '[]'::jsonb)) end $$;
+
 create or replace function public.couple_more(p_code text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare jid text;
@@ -185,7 +199,7 @@ begin
   jid := public.couple_check(p_code, p_pin);
   if jid like '!%' then return jsonb_build_object('error', substr(jid,2)); end if;
   return jsonb_build_object(
-    'opts', public.couple_opts_public(), 'lines', public.couple_money_lines(jid),
+    'opts', public.couple_opts_public(), 'lines', public.couple_money_lines(jid), 'shoot', public.couple_shoot_day(jid),
     'style', (select data->>'style' from public.docs where path = 'co/ccf/jobs/' || jid),
     'unread', (select count(*) from public.couple_chat where code = p_code and side = 'studio' and read_at is null),
     'vendors', coalesce((select jsonb_object_agg(vid, jsonb_build_object('key', key, 'from', t_from, 'to', t_to, 'note', note, 'seen', seen_at, 'at', answered_at,
@@ -448,7 +462,7 @@ do $$ declare f record; begin
   for f in select oid::regprocedure sig, proname from pg_proc where pronamespace = 'public'::regnamespace and proname in
     ('couple_put','couple_vendor_slot','couple_more','couple_file_store','couple_file_add','couple_file_read','couple_file_get','couple_file_del','couple_chat_rows',
      'couple_chat_get','couple_chat_send','couple_vendor_link','couple_vendor_open','couple_vendor_reply','couple_agree','couple_desk_ok','couple_desk_list',
-     'couple_opt','couple_num','couple_opts_public','couple_log_save','couple_log_lock','couple_money_lines','couple_desk_opts','couple_desk_set','couple_desk_terms','couple_desk_log','couple_desk_restore',
+     'couple_opt','couple_num','couple_opts_public','couple_log_save','couple_log_lock','couple_money_lines','couple_shoot_day','couple_desk_opts','couple_desk_set','couple_desk_terms','couple_desk_log','couple_desk_restore',
      'couple_desk_get','couple_desk_send','couple_desk_file','couple_desk_file_add') loop
     execute 'revoke all on function ' || f.sig || ' from public, anon, authenticated';
     if f.proname in ('couple_put','couple_more','couple_file_add','couple_file_get','couple_file_del','couple_chat_get','couple_chat_send','couple_vendor_link','couple_vendor_open','couple_vendor_reply','couple_agree') then
