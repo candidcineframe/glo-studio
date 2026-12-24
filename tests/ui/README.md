@@ -13,6 +13,9 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
+| `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
+| `google.js` (`m` = phone) | Office, Google Drive, Letters and sheets, Mail against `fake-google.js`, a made-up Google in the page; a request to the real Google fails the test |
+| `office.js` (`m` = phone) | Office, Scan and PDF: made-up files in `files/`; the saved PDF is read by poppler (`pdftotext`, `pdfinfo`, `pdftoppm`) and compared with the screen |
 | `embed.js` (needs `SB`, see its first lines) | Counter, Jobs, Orders and Chat inside the GLO Photo app: whose screen, access tokens, hidden menu, normal browser unchanged |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.
