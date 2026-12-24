@@ -13,6 +13,8 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
+| `album.js` (`WIDTH=390` = phone) | GLO album gallery: switched off nothing shows; bill, Google Drive folder, photos, customer chooses (page like the CCF gallery, EN/TA), pages, changes, new price, accept, print |
+| `album-page.js` (`WIDTH=390` = phone) | `glo-album.html` by itself against a pretend server: the link alone opens it, hearts and sending are saved, wrong link, no internet |
 | `chat.js` (`1` to `9` = one part) | Staff chat: list, filters, search, sending, seen by, delete, voice, side panel, pop-ups, hidden page, counter alerts, phone, screen sizes, files and stories from the staff link, dark, Tamil, companies kept apart. `chat-data.js` = its made-up messages |
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |

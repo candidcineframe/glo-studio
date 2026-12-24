@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GLO Digital – Your gallery</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0d0c">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;700&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#0b0d0c}</style>
+</head>
+<body>
+<div id="album"></div>
+<script src="config.js"></script>
+<script src="glo-album.js?v=20261225b"></script>
+<script>
+(()=>{const C=window.GLO_CONFIG||{},q=new URLSearchParams(location.search),g=q.get('g')||'';
+const call=async(fn,a)=>{const r=await fetch(C.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.supabaseKey,Authorization:'Bearer '+C.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(a)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+GLOALBUM.mount(document.getElementById('album'),{g,lang:q.get('l'),call,url:p=>C.supabaseUrl+'/storage/v1/object/public/glo-album/'+p.split('/').map(encodeURIComponent).join('/'),logo:'assets/glo-digital-white.svg',back:true})})();
+</script>
+</body>
+</html>
