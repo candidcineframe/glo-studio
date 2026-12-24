@@ -65,6 +65,8 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `out-orders.js` | Outside work, placing orders with suppliers, supplier bill check, bill photo, To check list. See rule 21. Loaded before app.js |
 | `google.js`, `office-google.js` | Office page: Google Drive, Letters and sheets, Mail. The first file talks to Google (`window.GW`), the second is the screens (`window.OFG`). See rule 22 |
 | `office-tools.js`, `scan-tools.js` + `vendor/pdflib/` | Office page: Scan and PDF. The first file is the screen, the second only calculates on pictures. pdf-lib 1.17.1 (MIT) writes PDFs, pdf.js reads them. See rule 22 |
+| `money-log.js` + `setup-money-log.sql` | Lock on paid bills, record of money changes, lists behind totals (`data-ln`). See rule 24 |
+| `setup-live-extra.sql` | Copy of database parts other projects made on the live database (store, date requests, portal, board). For rebuilding only, never run it on the live one |
 | `counter-duty.js` + `setup-counter-duty.sql` | Hand Over Counter and its log. See rule 20 |
 | `setup-staff-apps.sql` | `staff_clock()` and `staff_names()`: clock-in and names for the GLO Photo app and AI Studio |
 | `studio-tools.js`, `share-tools.js`, `plan.js`, `ideas.js`, `help.js` | Extra screens: tasks, sharing, daily plan, idea board, in-app help |
@@ -104,7 +106,8 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
 ## How to work on it
 - Test locally: `python3 -m http.server` in this folder, open `http://localhost:8000/`.
-- Deploy: commit and push to `main` (after rule 3 above).
+- Work on a branch and open a pull request. Run the tests in `tests/` (screen tests on computer and phone size, database tests with `sh tests/<name>.sh` as user postgres). Give the owner a test copy or a zip, and wait for the owner's yes.
+- Deploy: merge the pull request into `main` (after rule 3 above). A change with a database script goes live in the order written in its rule.
 - Undo a bad release: see "Backups".
 
 ## Backups (old versions)
@@ -243,3 +246,12 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
     - **Google Drive folder** (25 Dec 2026): "Google Drive photos" on the album job, before the customer has sent the choice (`album_act('drive')`, `album.drive`). `tools/drive_import.py` (`run_glo`) then copies small pictures with the GLO mark into the `glo-album` store through `album_drive_jobs` / `album_drive_put` (service_role only). GitHub really runs it only every few hours. It never tells the customer: staff press "Photos are ready". Test: `python3 -B tests/drive-import.py` (pretend Drive).
     - **Went live** 25 Dec 2026 on Vasanth's "Go live, go live" (management app part only). Order used: backup branch `backup-2026-12-25-before-glo-gallery`, `setup-glo-gallery.sql`, then the merge. **Way back:** take the tick off, or main back to the backup branch; the tables can stay, nothing else uses them. Still to try: one real Drive folder, WhatsApp on a phone; Tamil read by a person.
     - Staff who have not chosen their own PIN yet are asked to sign in again by the album buttons (`pin_who()` refuses a first PIN).
+
+24. **Money records** (playbook R3, R4, R6, R8; LIVE since 25 Dec 2026 with the owner's yes; the lock and the record work from the moment `setup-money-log.sql` is run). `money-log.js` (`window.MLOG`), `setup-money-log.sql`, tests `tests/money.sh` and `tests/ui/money.js`.
+    - **Lock:** a supplier bill that is paid, has a payment or a bank line, and a payment that covers bills, can only be changed by the owner. Files, note and "Ask to unlock" (`expense.ask`) stay open for accounts, empty fields may be filled in. The owner unlocks one (`expense.open`); the next change by somebody else locks it again. The rule is in two places that must stay the same: `KEYS`/`locked()`/`refuse()` in money-log.js and `_money_locked()`/`money_guard()` in the script.
+    - **Links:** nobody, also not the owner, can delete a bill that a payment or bank line points to. "Take back this payment" and "Take off the bank line" undo the link first.
+    - **Refused by the server** = code 42501 with a message that starts `GLO-LOCK` or `GLO-LINK`. `put()` and `flushQ()` put the old value back and never keep such a save for later.
+    - **Changes page** (Money → Changes, owner only) reads the table `money_log`: old and new values, kept for good. Without a server (tests, test copy) the app keeps its own list on the device.
+    - **Totals:** `MLOG.ln('key','value')` on a tile or table row opens the lines behind it; the lists are in `LN` in money-log.js. A new total gets one too (R6).
+    - **Settings:** reply rule (`replyRule`), our account numbers at the electricity, water and phone company (`utilNos`), who may check CCF job steps (`stepCheckers`).
+    - **Going live, in this order:** backup branch; save the account numbers in `utilNos` (they used to be in app.js; an older app ignores the field); merge the pull request; when the shop's computers have reloaded, run `setup-money-log.sql` (it answers "4 of 4 parts are on"). App first, because an older app would keep a refused save and send it when the owner signs in there. **Way back:** the undo lines at the end of the script, then main back to the backup branch.

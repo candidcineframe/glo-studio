@@ -54,6 +54,7 @@ const GLO_SCREENS=[
  ['money','files','📁 All documents','documents files invoices receipts uploads',mgr],
  ['money','pl','📈 Profit & loss','profit loss p&l income',mgr],
  ['money','stmt','📈 Statements','statements customer statement supplier statement',mgr],
+ ['money','log','Changes to money records','changes history log who changed money deleted bill put back',owner],
  ['money','cheques','💰 Cheques','cheques cheque',mgr],
  ['money','export','📤 Reports & export','reports export excel download',mgr],
  ['stock','levels','📦 Stock levels','stock levels inventory low stock materials',mgr],
