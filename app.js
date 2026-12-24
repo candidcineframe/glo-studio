@@ -226,7 +226,7 @@ window.addEventListener('online',flushQ);setInterval(flushQ,20000);
 let rt=null,pending=false;
 function schedule(){clearTimeout(rt);rt=setTimeout(()=>{if(editing()||$('#modal').classList.contains('on')&&!modalLive){pending=true;return}render()},120)}
 let modalLive=false;
-const editing=()=>{if(window.DASH&&DASH.dragging())return true;const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','button','radio','file'].includes(a.type)};
+const editing=()=>{if((window.DASH&&DASH.dragging())||(window.OFFICE&&OFFICE.dragging()))return true;const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','button','radio','file'].includes(a.type)};
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing()&&!$('#modal').classList.contains('on')){pending=false;render()}},250));
 
 /* ================= derived ================= */
@@ -375,7 +375,7 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -1897,7 +1897,7 @@ function sStudio(){const s=set();
   <h3>Policies — added to bills (English)</h3><label>Photos<textarea id="p_photo">${esc(s.policies.photo)}</textarea></label><label>Frames<textarea id="p_frame">${esc(s.policies.frame)}</textarea></label><label>Refunds<textarea id="p_refund">${esc(s.policies.refund)}</textarea></label>
   <h3>Policies — Tamil</h3><label>Photos<textarea id="pt_photo" class="ta">${esc(s.policiesTa.photo)}</textarea></label><label>Frames<textarea id="pt_frame" class="ta">${esc(s.policiesTa.frame)}</textarea></label><label>Refunds<textarea id="pt_refund" class="ta">${esc(s.policiesTa.refund)}</textarea></label>
   <label>Expense categories, one per line<textarea id="s_expCats">${esc(s.expCats.join('\n'))}</textarea></label>
-  <div class="row end"><button class="btn pri">Save</button></div></form>`;
+  <div class="row end"><button class="btn pri">Save</button></div></form>${window.OFFICE?OFFICE.settings():''}`;
 }
 const KINDS=[['photo','Passport/visa photo'],['sitting','Studio sitting'],['print','Print'],['frame','Frame'],['design','Design'],['service','Counter service']];
 const TAS=[[10,'10 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours'],[1440,'1 day'],[2880,'2 days'],[4320,'3 days'],[10080,'1 week']];
@@ -1993,14 +1993,14 @@ function modal(h){modalLive=false;const sh=$('#sheet');sh.oninput=sh.onchange=sh
 function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';delete $('#sheet').dataset.dr;modalLive=false;if(pending){pending=false;render()}}
 async function viewFile(ref,type){
   try{const u=await Store.fileUrl(ref);if(!u)return toast('File not found');
-    if(/^image\//.test(type))modal(`<img class="view" src="${esc(u)}" alt="Attached bill"><div class="row end"><button class="btn" data-a="close">Close</button></div>`);
+    if(/^image\//.test(type))modal(`<img class="view" src="${esc(u)}" alt="Attached bill"><div class="row end">${window.OFFICE?OFFICE.viewBtn(ref):''}<button class="btn" data-a="close">Close</button></div>`);
     else if(u.startsWith('https://')){window.open(u,'_blank','noopener')||modal(`<p><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener">Open PDF</a></p>`)}
     else modal(`<p>PDF attached. It opens directly once the software runs on your own hosting.</p><div class="row end"><button class="btn" data-a="close">Close</button></div>`);
   }catch(e){toast('Could not open file')}
 }
 
 /* ================= events ================= */
-const VIEWS={ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
