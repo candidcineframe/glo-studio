@@ -12,6 +12,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `links.js` (`m` = phone) | Job window: owner removes a wrong email, order book entry or file and puts it back; accounts has no Remove; Google Drive folder for the gallery |
 | `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
+| `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
 | `embed.js` (needs `SB`, see its first lines) | Counter, Jobs, Orders and Chat inside the GLO Photo app: whose screen, access tokens, hidden menu, normal browser unchanged |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.
