@@ -22,6 +22,7 @@ insert into docs(path, coll, data) values
 \i setup-pin.sql
 \i setup-read-limits.sql
 \i setup-roster.sql
+\i setup-staff-apps.sql
 \i setup-staff-link.sql
 \i setup-staff-link.sql
 alter table docs enable row level security;
@@ -102,6 +103,16 @@ select ck('story in the own company', sl('a','load')->'stories'->0->'seen' = '["
 reset role; update docs set data = data || jsonb_build_object('ts', _sl_iso(now() - interval '25 hours')) where path = 'co/gd/story/story01'; set role anon;
 select ck('gone after a day', jsonb_array_length(sl('b','load')->'stories') = 0 and sl('b','media','{"kind":"story","mid":"story01"}')->>'error' = 'gone' and sl('b','story','{"id":"story02","text":"x"}') @> '{"ok":true}' and dt('co/gd/story/story01') is null and dt('co/gd/linkfile/story01') is null);
 select ck('information', sl('a','info','{"id":"info001","kind":"notices","text":"x"}')->>'error' = 'owner' and sl('own','info','{"id":"info001","kind":"notices","text":"Closed on Poya"}') @> '{"ok":true}' and sl('own','info','{"id":"info002","kind":"info","title":"Wifi","text":"Ask"}') @> '{"ok":true}' and sl('b','load')->'notices'->0->>'text' = 'Closed on Poya' and sl('b','load')->'info'->0->>'title' = 'Wifi' and jsonb_array_length(sl('c1','load')->'notices') = 0 and sl('own','info','{"id":"info001","kind":"notices"}') @> '{"ok":true}' and jsonb_array_length(sl('b','load')->'notices') = 0);
+reset role; insert into docs(path, coll, updated_at, data) values ('co/gd/linkfile/lost001', 'co/gd/linkfile', now() - interval '3 days', '{"data":"x"}'); set role anon;
+select ck('lost files are cleaned up', sl('b','say','{"id":"file009","ch":"dm~a~b","text":"","file":{"name":"a.txt","data":"data:application/octet-stream;base64,QQ=="}}') @> '{"ok":true}' and dt('co/gd/linkfile/lost001') is null and dt('co/gd/linkfile/file009') is not null);
+-- the clock
+select ck('clock in, lunch, back', sl('a','clock',jsonb_build_object('id','tapaaaa0001','type','in','ts',now(),'where','other','note','At a customer')) @> '{"ok":true}' and sl('a','clock',jsonb_build_object('id','tapaaaa0002','type','back','ts',now()))->>'error' = 'state' and sl('a','clock',jsonb_build_object('id','tapaaaa0003','type','lunch','ts',now())) @> '{"ok":true}' and sl('a','clock',jsonb_build_object('id','tapaaaa0003','type','lunch','ts',now())) @> '{"ok":true}');
+select ck('same record as the management app', dt('co/gd/att/tapaaaa0001') @> '{"sid":"a","type":"in","by":"a"}' and jsonb_array_length(sl('a','load')->'taps') = 2 and sl('a','load')->'taps'->1->>'type' = 'lunch' and sl('a','load')->'here' = 'null');
+select ck('Vasanth sees who is here and where', (select x->'taps'->0->>'type' = 'in' from jsonb_array_elements(sl('own','load')->'here') x where x->>'sid' = 'a') and sl('own','load')->'places'->0 @> '{"sid":"a","where":"other","note":"At a customer"}' and sl('own','load')->>'lateAt' ~ '^\d\d:10$' and jsonb_array_length(sl('own','load','{"co":"ccf"}')->'places') = 0);
+select ck('fine, says Vasanth', sl('a','placeok','{"tap":"tapaaaa0001"}')->>'error' = 'owner' and sl('own','placeok','{"tap":"tapaaaa0001"}') @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'places') = 0);
+select ck('far from the studio', sl('own','studio','{"lat":6.9,"lng":79.86}') @> '{"ok":true}' and sl('b','clock',jsonb_build_object('id','tapbbbb0001','type','in','ts',now(),'where','studio')) @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'places') = 0 and sl('a','clockplace','{"tap":"tapbbbb0001","lat":6.95,"lng":79.86,"acc":20}') @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'places') = 0
+  and sl('b','clockplace','{"tap":"tapbbbb0001","lat":6.95,"lng":79.86,"acc":20}') @> '{"ok":true}' and (sl('own','load')->'places'->0->>'dist')::int between 5400 and 5600 and not sl('own','load')->'places'->0 ? 'lat');
+select ck('wedding crew too', sl('c1','clock',jsonb_build_object('id','tapcccc0001','type','in','ts',now(),'where','shoot')) @> '{"ok":true}' and dt('co/ccf/presence/c1~' || dd(0))->'ev'->0 @> '{"t":"in"}' and sl('c1','clock',jsonb_build_object('id','tapcccc0002','type','out','ts',now())) @> '{"ok":true}' and sl('c1','clock',jsonb_build_object('id','tapcccc0003','type','in','ts',now())) @> '{"ok":true}' and jsonb_array_length(sl('c1','load')->'taps') = 2);
 -- leave with work, approval
 select ck('bad days', sl('b','leave','{"id":"leave01","days":[]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["2020-01-01"]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["x"]}')->>'error' = 'days');
 select sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(1),dd(2)),'why','family','note','secret reason','work','[{"job":"o1","to":"a"},{"job":"o2","to":""},{"job":"o9","to":"a"}]'::jsonb)), sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(5))));
@@ -138,7 +149,9 @@ select ck('PIN again after 18 hours', sl('b','load')->>'error' = 'pin');
 update docs set data = jsonb_set(data, '{list,2,active}', 'false') where path = 'co/gd/cfg/staff';
 select ck('someone who left', sl('b','load')->>'error' = 'phone');
 set role authenticated; select set_config('t.jwt', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","email":"studio@x","session_id":"s1"}', false);
-select ck('studio devices cannot read reasons or emergencies', (select count(*) = 0 from docs where path ~ '/(leaveask|sos|linkfile)/') and (select count(*) > 0 from docs where path like 'co/gd/orders/%') and fails($$insert into docs(path, coll, data) values ('co/gd/leaveask/zzzzzz','co/gd/leaveask','{}')$$));
+select ck('studio devices cannot read reasons or emergencies', (select count(*) = 0 from docs where path ~ '/(leaveask|sos|clockplace)/') and (select count(*) > 0 from docs where path like 'co/gd/orders/%') and fails($$insert into docs(path, coll, data) values ('co/gd/leaveask/zzzzzz','co/gd/leaveask','{}')$$));
 select ck('the first code is only for the owner', fails($$select staff_link_code('gd','owner')$$));
+select ck('studio devices open files but cannot write or remove them', (select count(*) > 0 from docs where path like 'co/gd/linkfile/%') and fails($$insert into docs(path, coll, data) values ('co/gd/linkfile/zzzzzz','co/gd/linkfile','{}')$$));
+delete from docs where path like 'co/gd/linkfile/%'; select ck('files still there', (select count(*) > 0 from docs where path like 'co/gd/linkfile/%'));
 select pin_check('gd','owner','1111',true);
 select ck('owner can', length(staff_link_code('gd','owner')) = 8 and (select count(*) > 0 from docs where path ~ '/leaveask/'));

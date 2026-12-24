@@ -33,5 +33,10 @@ stop:'<rect class="f" x="7" y="7" width="10" height="10" rx="2"/><rect x="7" y="
 bulb:'<path class="f" d="M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3z"/><path d="M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3zM9.500 19h5M10.500 21.500h3"/>',
 heart:'<path class="f" d="M12 20C5 15.500 3.500 12 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3-1.500 6.500-8.500 11z"/><path d="M12 20C5 15.500 3.500 12 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3-1.500 6.500-8.500 11z"/>',
 broom:'<path class="f" d="M8 12h8l2 9H6z"/><path d="M12 3v9M8 12h8l2 9H6zM10 17v4M14 17v4"/>',
-info:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/>'
+info:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/>',
+home:'<path class="f" d="M5 11l7-6 7 6v9H5z"/><path d="M3 12l9-8 9 8M5.500 10v10h13V10M10 20v-5.500h4V20"/>',
+clock:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.500 2"/>',
+cup:'<path class="f" d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.500h1.500a2.500 2.500 0 0 1 0 5H17M8 3v2.500M12 3v2.500"/>',
+chdown:'<path d="M6 9.500l6 6 6-6"/>',
+chup:'<path d="M6 14.500l6-6 6 6"/>'
 };
