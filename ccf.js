@@ -1048,8 +1048,8 @@ let readT={};function pushRead(ch){const id=myCid();if(!id)return;const latest=C
 const STAT={chat:'💬 Chat only – no calls',cust:'🧍 With a customer',busy:'🔴 Busy',lunch:'🍱 At lunch',out:'🚗 Out of the studio'};
 const STEXP={cust:60,lunch:75};   // minutes; the rest last until the end of the day
 function statOf(pid){const r=(C.reads||[]).find(x=>x.id===pid),s=r&&r.st;if(!s||!STAT[s.k]||!s.ts)return'';if(G.dkey(s.ts)!==G.todayK())return'';if(STEXP[s.k]&&(Date.now()-new Date(s.ts))/60000>STEXP[s.k])return'';return s.k}
-const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="${esc(cT('My status'))}"><option value="">${esc(cT('🟢 Available'))}</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(cT(l))}</option>`).join('')}</select>`};
-function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast(k?'Status: '+STAT[k]:'Status: 🟢 Available');fui.key='';floatChat(true)}
+const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="${esc(cT('My status'))}"><option value="">${esc(cT('🟢 Available').replace(/^\S+ /,''))}</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(stText(v))}</option>`).join('')}</select>`};
+function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast('Status: '+(k?stText(k):cT('🟢 Available').replace(/^\S+ /,'')));fui.key='';floatChat(true)}
 document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('stsel'))setStat(e.target.value)});
 /* pop-up: every new message stays on screen until "Seen" */
 function popList(){const id=myCid();if(!id)return[];const L=lastRead();return C.chat.filter(x=>x.from!==id&&visible(x.ch)&&forMe(x.ch)&&x.ts>(L[id+'|'+x.ch]||'')&&!(ui.tab==='chat'&&ui.ch===x.ch&&!document.hidden&&$q('#cbox'))&&!(fui.open&&fui.ch===x.ch&&!document.hidden)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
@@ -1107,7 +1107,7 @@ const mtime=ts=>window.GLOAPP?GLOAPP.fmtT(ts):'';
 const mday=(ts,long)=>{const d=G.dkey(ts),t=today();return d===t?cT('Today'):d===addD(t,-1)?cT('Yesterday'):long?G.fmtD(d):d>addD(t,-7)?cT(new Date(ts).toLocaleDateString('en-GB',{weekday:'long'})):new Date(ts).toLocaleDateString(cT('Today')==='Today'?'en-GB':'ta-LK',{day:'numeric',month:'short',...(d.slice(0,4)===t.slice(0,4)?{}:{year:'2-digit'})})};
 function avatar(ch,s=20){if(!ch.startsWith('dm~'))return`<span class="cav g${chCo(ch)==='ccf'?' ccf':''}" aria-hidden="true">${cic('people',s)}</span>`;
   const n=String(pname(dmOther(ch))).trim(),w=n.split(/\s+/),t=(w[1]?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase();let h=0;for(const c of n)h+=c.charCodeAt(0);return`<span class="cav p${h%4}" aria-hidden="true">${esc(t)}${cDot(dmOther(ch))}</span>`}
-/* the dot on a person (computer only): green = clocked in, amber = lunch or another status, none = not clocked in. The words are in the header and beside the name */
+/* the dot on a person (computer only): the brand colour = clocked in, an amber ring = lunch or another status, none = not clocked in. The words are in the header and beside the name */
 const atWork=id=>['in','back','brkback'].includes(clockState(id).last)||!!GLOAPP.working(id);
 const cDot=id=>{const k=statOf(id);return k?`<i class="cpd away" title="${esc(stText(k))}"></i>`:atWork(id)?`<i class="cpd" title="${esc(cT('At work'))}"></i>`:''};
 const seenBy=x=>{const R=chTo(x.ch).filter(p=>p!==x.from),yes=R.filter(p=>sharedRead(p,x.ch)>=x.ts);return{yes,no:R.filter(p=>!yes.includes(p))}};
