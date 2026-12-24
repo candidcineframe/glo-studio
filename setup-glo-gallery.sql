@@ -93,7 +93,8 @@ begin
       from public.glo_album_item i where i.g = p_g and not i.off and i.path is not null
         and ((i.kind = 'photo' and r.state->'photos'->>'ready' is not null) or (i.kind = 'page' and out_ and i.round = rnd))), '[]'),
     'picks', coalesce((select jsonb_agg(p.item_id) from public.glo_album_pick p join public.glo_album_item i on i.id = p.item_id and not i.off where p.g = p_g), '[]'),
-    'notes', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'item', n.item_id, 'x', n.x, 'y', n.y, 'body', n.body) order by n.id) from public.glo_album_note n where n.g = p_g and n.round = rnd), '[]'));
+    'notes', coalesce((select jsonb_agg(jsonb_build_object('id', n.id, 'item', n.item_id, 'x', n.x, 'y', n.y, 'body', n.body, 'round', n.round, 'done', n.done) order by n.id)
+      from public.glo_album_note n join public.glo_album_item i on i.id = n.item_id and not i.off and i.round = rnd where n.g = p_g and out_), '[]'));      -- also notes of earlier rounds, on pages that stayed
 end $$;
 
 create or replace function public.album_pick(p_g text, p_item bigint, p_on boolean) returns jsonb
@@ -117,7 +118,7 @@ begin
   if a->>'out' is null or a->>'sent' is not null then return jsonb_build_object('ok', false, 'error', 'sent'); end if;
   if length(b) not between 1 and 500 or (select count(*) from public.glo_album_note where g = p_g) >= 500 then return jsonb_build_object('ok', false, 'error', 'note'); end if;
   if not exists (select 1 from public.glo_album_item where id = p_item and g = p_g and kind = 'page' and not off and round = (a->>'round')::int) then return jsonb_build_object('ok', false, 'error', 'page'); end if;
-  insert into public.glo_album_note(g, item_id, x, y, body, round) values (p_g, p_item, least(100, greatest(0, p_x)), least(100, greatest(0, p_y)), b, (a->>'round')::int) returning id into n;
+  insert into public.glo_album_note(g, item_id, x, y, body, round) values (p_g, p_item, case when p_x is null or p_y is null then null else least(100, greatest(0, p_x)) end, case when p_x is null or p_y is null then null else least(100, greatest(0, p_y)) end, b, (a->>'round')::int) returning id into n;
   return jsonb_build_object('ok', true, 'id', n);
 end $$;
 
@@ -196,26 +197,66 @@ begin
     'notes', (select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'item', n.item_id, 'x', n.x, 'y', n.y, 'body', n.body, 'round', n.round, 'done', n.done) order by n.id), '[]') from public.glo_album_note n where n.g = p_g));
 end $$;
 
--- Adds small copies that are already in the file store. uid = the sender's own id of the file, so a repeat send adds nothing.
--- Pages belong to the round that is sent next; the customer sees them only after "preview".
-create or replace function public.album_put(p_g text, p_list jsonb) returns jsonb
+-- adds files of an album (used by staff and by the Google Drive copy)
+create or replace function public._album_add(r public.glo_album, p_list jsonb, p_by text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me text := public._album_who(); r public.glo_album; x jsonb; ids jsonb := '[]'; n bigint;
+declare p_g text := r.g; x jsonb; ids jsonb := '[]'; n bigint;
 begin
-  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if jsonb_typeof(p_list) is distinct from 'array' or jsonb_array_length(p_list) not between 1 and 200 then return jsonb_build_object('ok', false, 'error', 'details'); end if;
-  r := public._album_row(p_g); if r.g is null then return jsonb_build_object('ok', false, 'error', 'album'); end if;
   if (select count(*) from public.glo_album_item where g = p_g) + jsonb_array_length(p_list) > 6000 then return jsonb_build_object('ok', false, 'error', 'many'); end if;
   for x in select value from jsonb_array_elements(p_list) loop
     if coalesce(x->>'uid', '') !~ '^[A-Za-z0-9_-]{6,80}$' or coalesce(x->>'kind', '') not in ('photo', 'page') or length(coalesce(x->>'name', '')) not between 1 and 200 or length(coalesce(x->>'section', '')) > 100
       or coalesce(x->>'path', '') !~ ('^' || p_g || '/[A-Za-z0-9._/-]{3,200}$') or coalesce(x->>'thumb', '') !~ ('^' || p_g || '/[A-Za-z0-9._/-]{3,200}$') then return jsonb_build_object('ok', false, 'error', 'details'); end if;
     insert into public.glo_album_item(g, uid, kind, name, section, path, thumb, w, h, bytes, sort, round, by)
       values (p_g, x->>'uid', x->>'kind', x->>'name', nullif(x->>'section', ''), x->>'path', x->>'thumb', (x->>'w')::int, (x->>'h')::int, coalesce((x->>'bytes')::bigint, 0), coalesce((x->>'sort')::int, 0),
-        case when x->>'kind' = 'page' then coalesce((r.state->'album'->>'round')::int, 0) + 1 else 0 end, me)
+        case when x->>'kind' = 'page' then coalesce((r.state->'album'->>'round')::int, 0) + 1 else 0 end, p_by)
       on conflict (g, uid) do update set off = false returning id into n;
     ids := ids || to_jsonb(n);
   end loop;
   return jsonb_build_object('ok', true, 'ids', ids);
+end $$;
+
+-- Adds small copies that are already in the file store. uid = the sender's own id of the file, so a repeat send adds nothing.
+-- Pages belong to the round that is sent next; the customer sees them only after "preview".
+create or replace function public.album_put(p_g text, p_list jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me text := public._album_who(); r public.glo_album;
+begin
+  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if jsonb_typeof(p_list) is distinct from 'array' or jsonb_array_length(p_list) not between 1 and 200 then return jsonb_build_object('ok', false, 'error', 'details'); end if;
+  r := public._album_row(p_g); if r.g is null then return jsonb_build_object('ok', false, 'error', 'album'); end if;
+  return public._album_add(r, p_list, me);
+end $$;
+
+-- ===== Google Drive folder of an album (tools/drive_import.py, signed in with the secret key; nobody else may call these) =====
+-- the albums with a folder whose photos may still be added: not closed, choice not sent yet, bill not finished
+create or replace function public.album_drive_jobs(p_days int default 120) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('g', a.g, 'no', d.data->>'no', 'link', a.state->'drive'->>'link',
+      'sort', (select coalesce(max(i.sort), 0) from public.glo_album_item i where i.g = a.g),
+      'have', (select coalesce(jsonb_agg(coalesce(i.section, '') || '|' || i.name), '[]') from public.glo_album_item i where i.g = a.g and i.kind = 'photo')) order by a.state->'drive'->>'ts'), '[]')
+  from public.glo_album a join public.docs d on d.path = 'co/gd/orders/' || a.oid and d.data->'album'->>'g' = a.g
+  where a.state->'drive'->>'link' is not null and a.state->>'closed' is null and a.state->'photos'->>'sent' is null and d.data->>'status' not in ('cancelled', 'delivered')
+    and a.state->'drive'->>'ts' >= to_char(now() - make_interval(days => p_days), 'YYYY-MM-DD') $$;
+-- p_list: photos already in the file store. p_info, at the end of a run: {seen, added, failed, err}, shown to staff on the album
+create or replace function public.album_drive_put(p_g text, p_list jsonb, p_info jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.glo_album := public._album_row(p_g); x jsonb; n int;
+begin
+  if r.g is null or r.state->>'closed' is not null then return jsonb_build_object('ok', false, 'error', 'album'); end if;
+  if r.state->'photos'->>'sent' is not null then return jsonb_build_object('ok', false, 'error', 'sent'); end if;
+  if jsonb_typeof(p_list) = 'array' and jsonb_array_length(p_list) > 0 then
+    if exists (select 1 from jsonb_array_elements(p_list) e where e->>'kind' is distinct from 'photo') then return jsonb_build_object('ok', false, 'error', 'details'); end if;
+    x := public._album_add(r, p_list, 'drive'); if x->>'ok' <> 'true' then return x; end if;
+  end if;
+  if p_info is not null and r.state->'drive' is not null then
+    update public.glo_album set state = jsonb_set(state, '{drive}', (state->'drive') || jsonb_build_object('at', public._album_ts(), 'seen', (p_info->>'seen')::int, 'failed', coalesce((p_info->>'failed')::int, 0), 'err', left(p_info->>'err', 200))), updated_at = now() where g = p_g;
+    if coalesce((p_info->>'added')::int, 0) > 0 then
+      select count(*) into n from public.glo_album_item where g = p_g and kind = 'photo' and not off;
+      perform public._album_bill_set(r.oid, jsonb_build_object('got', n), null, null, 'drive', 'album: ' || (p_info->>'added') || ' photos copied from Google Drive');
+    end if;
+  end if;
+  return jsonb_build_object('ok', true);
 end $$;
 
 -- take away or put back photos or pages (nothing is deleted)
@@ -230,6 +271,7 @@ begin
 end $$;
 
 -- ready = photos can be chosen · reopen = the customer may choose again · preview = send the pages {sheets, price, msg, keep}
+-- drive = the Google Drive folder with the photos {link}
 -- pages = AI Studio: new pages are in, the counter types the price and sends them (preview)
 -- print = goes to print · close / open = the link · note = tick a note {id, done} · wipe = owner: forget the pictures (answers with the files to delete)
 create or replace function public.album_act(p_g text, p_act text, p_data jsonb default '{}', p_src text default null) returns jsonb
@@ -271,6 +313,10 @@ begin
     select count(*) into n from public.glo_album_item where g = p_g and kind = 'page' and round = coalesce((a->>'round')::int, 0) + 1 and not off and path is not null;
     if n = 0 then return jsonb_build_object('ok', false, 'error', 'pages'); end if;
     perform public._album_bill_set(r.oid, jsonb_build_object('pgs', n), null, null, me, 'album: ' || n || ' pages ready to send to the customer');
+  elsif p_act = 'drive' then                                                    -- {link}: photos are copied from this folder; empty = no folder
+    if coalesce(p_data->>'link', '') = '' then s := s - 'drive';
+    elsif length(p_data->>'link') > 400 or p_data->>'link' !~ '^https://drive\.google\.com/(drive/(u/\d+/)?folders/|open\?id=)[A-Za-z0-9_-]{10,}' then return jsonb_build_object('ok', false, 'error', 'folder');
+    else s := s || jsonb_build_object('drive', jsonb_build_object('link', p_data->>'link', 'by', me, 'ts', ts)); end if;
   elsif p_act = 'print' then                                                    -- allowed without the customer's yes, but the history says so
     perform public._album_bill_set(r.oid, jsonb_build_object('st', 'print'), null, 'progress', me, 'album: to print' || case when a->>'ok' is null then ' WITHOUT the customer''s yes' else '' end);
     s := s || jsonb_build_object('print', ts);
@@ -314,12 +360,13 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-revoke all on function public._album_ts(), public._album_who(), public._album_row(text), public._album_bill(jsonb, numeric), public._album_bill_set(text, jsonb, jsonb, text, text, text),
+revoke all on function public._album_ts(), public._album_who(), public._album_row(text), public._album_bill(jsonb, numeric), public._album_bill_set(text, jsonb, jsonb, text, text, text), public._album_add(public.glo_album, jsonb, text), public.album_drive_jobs(int), public.album_drive_put(text, jsonb, jsonb),
   public.album_open(text), public.album_pick(text, bigint, boolean), public.album_note(text, bigint, numeric, numeric, text), public.album_note_del(text, bigint), public.album_send(text, text, int),
   public.album_list(int), public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text), public.album_work(text, boolean, text), public.album_folder(text, text, text)
   from public, anon, authenticated;
 grant execute on function public.album_open(text), public.album_pick(text, bigint, boolean), public.album_note(text, bigint, numeric, numeric, text), public.album_note_del(text, bigint), public.album_send(text, text, int) to anon, authenticated;
 grant execute on function public.album_list(int), public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text), public.album_work(text, boolean, text), public.album_folder(text, text, text) to authenticated;
+grant execute on function public.album_drive_jobs(int), public.album_drive_put(text, jsonb, jsonb) to service_role;
 
 -- The small copies. Public by exact address only: every address holds the album's secret code, and nobody can list the files.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('glo-album', 'glo-album', true, 8000000, array['image/jpeg'])

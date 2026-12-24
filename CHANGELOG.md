@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · GLO album gallery: the customer's page has the same layout as the Candid Cine Frame gallery, in GLO's logo and colours (glo-album.js, glo-album.html); a Google Drive folder can be linked to an album (album.js, setup-glo-gallery.sql, tools/drive_import.py). tests/ui/lib.js: sample staff are clocked in also just after midnight. Branch claude/glo-gallery, NOT live, script not run on the database · Vasanth: copy the style we already send to clients, link Google Drive
 - 2026-12-24 · Claude · GLO album gallery PAUSED: HANDOVER rule 22 lists what is left (same page as the CCF gallery, Google Drive folder). No code changed. Branch claude/glo-gallery, NOT live · Vasanth puts it last, no customers for it yet
 - 2026-12-24 · Claude · GLO album gallery: "Pages ready to send" on the job when the designer added the pages in AI Studio (album_act 'pages', album.pgs), so the counter knows to type the price and send them. Branch claude/glo-gallery, NOT live · the designer sees no prices
 - 2026-12-24 · Claude · Bill at the counter: the total and the Bill button follow while an open price is typed (they stayed at Rs. 0); customer's album page: the four steps fit on a phone in Tamil. Branch claude/glo-gallery, NOT live · seen while making the test copy

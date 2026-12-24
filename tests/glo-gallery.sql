@@ -109,6 +109,9 @@ set role anon;
 select ck('the customer sees sheets, price, new total and what is paid', album_open(:'g')->'album'->>'sheets' = '30' and album_open(:'g')->'album'->'bill' = '{"album":46000,"disc":4700,"total":42300,"paid":10000}');
 select ck('notes', album_note(:'g',5,50,120,'Bigger please')->>'ok' = 'true' and album_open(:'g')->'notes'->0->>'y' = '100' and album_note(:'g',1,1,1,'x')->>'error' = 'page' and album_note(:'g',5,1,1,'  ')->>'error' = 'note' and album_note(:'g',5,1,1,repeat('x',501))->>'error' = 'note');
 select album_note(:'g',6,null,null,'second');
+select ck('a note for the whole page has no place', (select album_note(:'g',6,null,null,'Whole page')->>'ok') = 'true');
+select ck('and stays without one', (select x->>'x' is null and x->>'y' is null and x->>'round' = '1' from jsonb_array_elements(album_open(:'g')->'notes') x where x->>'body' = 'Whole page'));
+select ck('and can be taken back', (select album_note_del(:'g',(x->>'id')::bigint)->>'ok' = 'true' from jsonb_array_elements(album_open(:'g')->'notes') x where x->>'body' = 'Whole page'));
 select ck('take one back', album_note_del(:'g',2)->>'ok' = 'true' and album_note_del(:'g',99)->>'ok' = 'false' and jsonb_array_length(album_open(:'g')->'notes') = 1);
 select ck('changes asked', album_send(:'g','changes',1)->>'ok' = 'true' and album_note(:'g',5,1,1,'late')->>'error' = 'sent' and album_note_del(:'g',1)->>'ok' = 'false');
 select ck('can''t accept after that', album_send(:'g','ok',1)->>'ok' = 'false' and o('total') = '36900');
@@ -143,3 +146,24 @@ select ck('the owner removes them and gets the file list', jsonb_array_length(al
 select ck('hearts and names stay', jsonb_array_length(album_get(:'g')->'picks') = 2 and album_get(:'g')->'items'->0->>'name' = 'photo01.jpg' and album_get(:'g')->'items'->0->>'path' is null);
 reset role; update docs set data = data || '{"status":"delivered"}' where path = 'co/gd/orders/o1'; set role authenticated;
 select album_act(:'g','reopen'); select ck('delivered stays delivered', o('status') = 'delivered');
+-- Google Drive folder
+reset role; insert into docs(path, coll, data) values ('co/gd/orders/o4','co/gd/orders', jsonb_build_object('no','GD-0826','ts',to_char(now(),'YYYY-MM-DD'),'status','new','lines','[]'::jsonb,'log','[]'::jsonb,'album','{"g":"dddddddddddddddddddddddd","planned":20,"st":"new"}'::jsonb));
+\set h dddddddddddddddddddddddd
+create function dp(u text, k text default 'photo') returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('uid', u, 'kind', k, 'name', u || '.jpg', 'section', 'Morning', 'path', 'dddddddddddddddddddddddd/photo/' || u || '.jpg', 'thumb', 'dddddddddddddddddddddddd/photo/' || u || '_t.jpg', 'sort', 1)) $$;
+set role authenticated;
+select ck('folder: only a Google Drive folder link', album_act(:'h','drive','{"link":"https://example.com/drive/folders/abcdefghijkl"}')->>'error' = 'folder' and album_act(:'h','drive','{"link":"javascript:https://drive.google.com/drive/folders/abcdefghijkl"}')->>'error' = 'folder');
+select ck('folder saved', album_act(:'h','drive','{"link":"https://drive.google.com/drive/folders/abcdefghijkl?usp=sharing"}')->>'ok' = 'true' and album_get(:'h')->'state'->'drive'->>'link' like '%abcdefghijkl%');
+select ck('staff cannot call the copier', fails('select album_drive_jobs()') and fails($$select album_drive_put('dddddddddddddddddddddddd','[]')$$) and fails($$select _album_add(null,'[]','x')$$));
+set role anon;
+select ck('nor a customer, who never sees the folder', fails('select album_drive_jobs()') and fails($$select album_drive_put('dddddddddddddddddddddddd','[]')$$) and album_open(:'h')::text !~ 'google');
+reset role; grant usage on schema public to service_role; set role service_role;
+select ck('the copier gets this album only', jsonb_array_length(album_drive_jobs()) = 1 and album_drive_jobs()->0->>'no' = 'GD-0826' and album_drive_jobs()->0->'have' = '[]');
+select ck('photos only, in the album''s own place', album_drive_put(:'h', dp('d-page01','page'))->>'error' = 'details' and album_drive_put(:'h', '[{"uid":"d-xxxx01","kind":"photo","name":"a","path":"other/a.jpg","thumb":"other/a.jpg"}]')->>'error' = 'details');
+select ck('two photos copied', album_drive_put(:'h', dp('d-photo1'))->>'ok' = 'true' and album_drive_put(:'h', dp('d-photo2'), '{"seen":2,"added":2,"failed":0}')->>'ok' = 'true');
+select ck('it knows what is there', album_drive_jobs()->0->'have' ? 'Morning|d-photo1.jpg');
+reset role; select ck('the bill says so', data->'album'->>'got' = '2' and data->>'status' = 'new' and data->'log'->0->>'note' like '%2 photos copied from Google Drive') from docs where path = 'co/gd/orders/o4';
+set role authenticated;
+select ck('staff see the last copy', album_get(:'h')->'state'->'drive'->>'seen' = '2' and album_get(:'h')->'state'->'drive'->>'at' is not null and album_act(:'h','ready')->>'ok' = 'true');
+set role anon; select album_pick(:'h', (album_open(:'h')->'items'->0->>'id')::bigint, true); select album_send(:'h','photos');
+set role service_role; select ck('after the choice nothing is added', album_drive_jobs() = '[]' and album_drive_put(:'h', dp('d-photo3'))->>'error' = 'sent');
+set role authenticated; select ck('folder removed', album_act(:'h','drive','{"link":""}')->>'ok' = 'true' and not (album_get(:'h')->'state' ? 'drive'));
