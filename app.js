@@ -492,7 +492,7 @@ function drawPick(){
   if(!ui.grp){
     const heroes=st.heroes.map(itemById).filter(Boolean);
     const fav=favorites();
-    p.innerHTML=`${ui.arr?arrangeBar():''}<div class="heroes">${heroes.map((h,k)=>`<button class="hero ${h.gov?'gov':''}" data-a="add" data-id="${esc(h.id)}">${h.gov?'<img src="assets/gov-drp.png?r=2" alt="Government authorised">':''}<span><b>${esc(lang==='ta'&&h.tn?h.tn:h.short||h.name)}</b>${lang==='ta'&&h.tn?`<span class="en">${esc(h.short||h.name)}</span>`:''}</span><small>${rs(h.price)}</small></button>`).join('')}</div>
+    p.innerHTML=`${ui.arr?arrangeBar():''}<div class="heroes">${heroes.map((h,k)=>`<button class="hero ${h.gov?'gov':''}" data-a="add" data-id="${esc(h.id)}"><span><b>${esc(lang==='ta'&&h.tn?h.tn:h.short||h.name)}</b>${lang==='ta'&&h.tn?`<span class="en">${esc(h.short||h.name)}</span>`:''}</span><small>${rs(h.price)}</small></button>`).join('')}</div>
     ${fav.length?`<div class="favs" aria-label="Favourites">${fav.map(ibtn).join('')}</div>`:''}
     <div class="groups">${G.map((g,k)=>`<button class="gt" data-a="grp" data-v="${esc(g.id)}"><span class="n">${pad(k+1)}</span>${icon(g.icon)}<b>${esc(lang==='ta'&&g.tn?g.tn:g.name)}${lang==='ta'&&g.tn?`<span class="en">${esc(g.name)}</span>`:''}</b>${ui.arr?`<span class="arr"><button data-a="mvg" data-v="${esc(g.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvg" data-v="${esc(g.id)}" data-d="1" aria-label="Move right">▶</button></span>`:''}</button>`).join('')}</div>`;
     return;
