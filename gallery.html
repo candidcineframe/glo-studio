@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Your gallery · Candid Cine Frame</title>
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b0a09">
-<link rel="icon" type="image/png" href="assets/icon-192.png?v=3">
+<link rel="icon" type="image/png" href="assets/ccf-icon-192.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,7 @@ button{font:inherit;color:inherit}
 .btn:focus-visible,.tab:focus-visible,.heart:focus-visible,.chip:focus-visible,.tile img:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .mut{color:var(--mut)}.sm{font-size:13px}
 header{padding:28px 16px 6px;text-align:center}
-header img{height:50px;width:auto;max-width:100%;object-fit:contain}
+header img{height:92px;width:auto;max-width:100%;object-fit:contain}
 h1{font:500 clamp(30px,7vw,46px)/1.1 'Cormorant Garamond',serif;margin:14px 0 4px;letter-spacing:.01em}
 .hello{max-width:620px;margin:6px auto 0;color:var(--mut);font-size:14px}
 nav.tabs{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:6px;padding:10px 12px;background:rgb(11 10 9/.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -147,7 +147,7 @@ async function reload(){
   document.title=(D.g.title||'Your gallery')+' · Candid Cine Frame';
   render();
 }
-function fail(msg,retry){$('#app').innerHTML=`<header><img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"></header><div class="empty"><p>${esc(msg)}</p>${retry?'<button class="btn pri" onclick="location.reload()">Try again</button>':''}</div>`}
+function fail(msg,retry){$('#app').innerHTML=`<header><img src="assets/ccf-logo-white.png?r=4" alt="Candid Cine Frame"></header><div class="empty"><p>${esc(msg)}</p>${retry?'<button class="btn pri" onclick="location.reload()">Try again</button>':''}</div>`}
 
 const items=k=>D.items.filter(i=>i.kind===k);
 function photos(){const L=items('photo'),first=new Map();for(const p of L){const k=p.section||'',v=+p.sort||0;if(!first.has(k)||v<first.get(k))first.set(k,v)}
@@ -177,7 +177,7 @@ function render(){
     `<main id="main">${({photos:vPhotos,album:vAlbum,video:vVideo})[ui.tab]()}</main><footer>Candid Cine Frame · ${esc(s.phone||'+94 77 300 0873')}<br>Previews are lower resolution with a light watermark. You receive the full-quality files on delivery.</footer>`;
   if(ui.tab==='video')mountPlayer();
 }
-function head(){const s=set();return`<header><img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"><h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p class="hello">${esc(s.msg)}</p>`:''}</header>`}
+function head(){const s=set();return`<header><img src="assets/ccf-logo-white.png?r=4" alt="Candid Cine Frame"><h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p class="hello">${esc(s.msg)}</p>`:''}</header>`}
 
 /* ---------------- photos ---------------- */
 function estimate(){

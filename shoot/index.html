@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CCF Shoot</title>
-<link rel="apple-touch-icon" href="../assets/shoot-icon-180.png">
-<link rel="icon" type="image/png" href="../assets/shoot-icon-180.png">
+<link rel="apple-touch-icon" href="../assets/shoot-icon-180.png?v=4">
+<link rel="icon" type="image/png" href="../assets/shoot-icon-180.png?v=4">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CCF Shoot">
@@ -2327,6 +2327,8 @@ function pageBg(T){if(T.bg==='blur')return'blur';const th=LS.theme.bg;if(th&&th!
 const isDark=hex=>{const m=/^#(..)(..)(..)$/.exec(hex||'');if(!m)return false;const [r,g,b]=m.slice(1).map(x=>parseInt(x,16));return .299*r+.587*g+.114*b<120};
 try{const lg=JSON.parse(lsGet('ccf-lay-logo')||'null');if(lg)LS.logo={...LS.logo,...lg}}catch(e){}
 const saveLogo=()=>lsSet('ccf-lay-logo',JSON.stringify(LS.logo));
+const CCFL={};function ccfLogo(word,dk){const n=(word?'ccf-logo':'ccf-camera')+(dk?'-white':'');if(!CCFL[n]){const im=CCFL[n]=new Image();im.onload=()=>layDraw();im.src='../assets/'+n+'.png?r=4'}return CCFL[n]}
+[[1,1],[1,0],[0,1],[0,0]].forEach(a=>ccfLogo(...a)); /* loaded at the start, so a saved page always has its logo */
 let logoImg=null;function loadLogoImg(){logoImg=null;if(LS.logo.img){const im=new Image();im.onload=()=>{logoImg=im;layDraw()};im.src=LS.logo.img}}loadLogoImg();
 function newPage(t){const T=TPLS.find(x=>x.id===t)||TPLS[2];return{tpl:T.id,slots:T.slots.map(()=>null),caption:'',title:'',tpos:T.title||'center',tcol:T.tcol||'#ffffff',grain:T.grain||0,bw:false,logo:true}}
 const curPage=()=>LS.pages[LS.cur];
@@ -2350,13 +2352,12 @@ const hasTamil=s=>/[஀-௿]/.test(s);
 function spaced(x,text,cx,y,sp){if('letterSpacing' in x){x.letterSpacing=sp+'px';x.fillText(text,cx,y);x.letterSpacing='0px';return}const ch=[...text],w=ch.reduce((a,c)=>a+x.measureText(c).width+sp,-sp);let px=cx-w/2;x.textAlign='left';ch.forEach(c=>{x.fillText(c,px,y);px+=x.measureText(c).width+sp});x.textAlign='center'}
 function wrapLines(x,text,maxW){const out=[];String(text).split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
 function drawLogo(x,P,T){const L=LS.logo;if(!L.on||P.logo===false)return;const k=L.size/100,pos=T.logo||L.pos,m=46;
- let w,h;if(logoImg){h=90*k;w=h*logoImg.naturalWidth/logoImg.naturalHeight}else{w=(L.word?230:110)*k;h=(L.word?96:70)*k}
+ let w,h;if(logoImg){h=90*k;w=h*logoImg.naturalWidth/logoImg.naturalHeight}else{w=230*k;h=w*(L.word?497/1072:339/1068)}
  const X=pos.includes('l')?m:pos.includes('c')?(LW-w)/2:LW-m-w,Y=pos.startsWith('t')?m:LH-m-h;
  x.save();if(logoImg){x.globalAlpha=.95;x.drawImage(logoImg,X,Y,w,h);x.restore();return}
- const lc=L.col!=='auto'?L.col:(FULL.includes(T.id)||T.bg==='blur'||isDark(pageBg(T)))?'#ffffff':'#7A1F2B';x.fillStyle=lc;x.strokeStyle=lc;x.globalAlpha=.92;const s=k,bx=X+(w-110*s)/2,by=Y;x.lineWidth=4*s;
- x.beginPath();x.moveTo(bx,by+26*s);x.lineTo(bx,by);x.lineTo(bx+26*s,by);x.moveTo(bx+110*s,by+44*s);x.lineTo(bx+110*s,by+70*s);x.lineTo(bx+84*s,by+70*s);x.stroke();
- x.font='400 '+Math.round(40*s)+'px Marcellus, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CCF',bx+55*s,by+36*s);
- if(L.word){x.font='600 '+Math.round(12.5*s)+'px Inter, sans-serif';spaced(x,'CANDID CINE FRAME',X+w/2,Y+88*s,3*s)}x.restore()}
+ /* the official logo files only, never drawn or recoloured: black on light, white on dark (owner, 25 Dec 2026) */
+ const dk=L.col==='#ffffff'||(L.col!=='#161412'&&(FULL.includes(T.id)||T.bg==='blur'||isDark(pageBg(T)))),o=ccfLogo(L.word,dk);
+ if(o.complete&&o.naturalWidth){x.globalAlpha=.95;x.drawImage(o,X,Y,w,h)}x.restore()}
 function drawPage(c,P,S,preview){const T=tplOf(P),x=c.getContext('2d',{willReadFrequently:true});c.width=Math.round(LW*S);c.height=Math.round(LH*S);x.setTransform(S,0,0,S,0,0);x.imageSmoothingQuality='high';
  const first=P.slots.map(s=>s&&imgOf(s.p)).find(Boolean);
  if(T.bg==='blur'){if(first){const t=document.createElement('canvas');t.width=27;t.height=34;cover(t.getContext('2d'),first,0,0,27,34,1,0,0);x.drawImage(t,-20,-20,LW+40,LH+40);x.fillStyle='rgba(255,255,255,.16)';x.fillRect(0,0,LW,LH)}else{x.fillStyle='#d9d4cb';x.fillRect(0,0,LW,LH)}}
@@ -2394,9 +2395,9 @@ function layRender(){const el=document.getElementById('layouts');if(!el)return;i
  +'<div class="toolbar"><button class="pill" data-lay="pageBw" aria-pressed="'+!!P.bw+'">Whole page black & white</button></div>'
  +'<h3>CCF logo</h3><div class="toolbar"><button class="pill" data-lay="logoOn" aria-pressed="'+!!L.on+'">Show logo</button><button class="pill" data-lay="logoPage" aria-pressed="'+(P.logo!==false)+'">On this page</button>'+(logoImg?'':'<button class="pill" data-lay="logoWord" aria-pressed="'+!!L.word+'">With “Candid Cine Frame”</button>')+'</div>'
  +'<div class="toolbar"><span class="sub">Place:</span>'+[['tl','↖'],['tr','↗'],['bl','↙'],['bc','↓ centre'],['br','↘']].map(([v,l])=>'<button class="pill" data-lay="logoPos" data-v="'+v+'" aria-pressed="'+(L.pos===v)+'">'+l+'</button>').join('')+'</div>'
- +(logoImg?'':'<div class="toolbar"><span class="sub">Colour:</span>'+[['auto','Auto'],['#ffffff','White'],['#E2B84A','Gold'],['#7A1F2B','Maroon'],['#161412','Black']].map(([v,l])=>'<button class="pill" data-lay="logoCol" data-v="'+v+'" aria-pressed="'+(L.col===v)+'"><span class="sw" style="background:'+v+'"></span>'+l+'</button>').join('')+'</div>')
+ +(logoImg?'':'<div class="toolbar"><span class="sub">Colour:</span>'+[['auto','Auto'],['#ffffff','White'],['#161412','Black']].map(([v,l])=>'<button class="pill" data-lay="logoCol" data-v="'+v+'" aria-pressed="'+(L.col===v)+'"><span class="sw" style="background:'+v+'"></span>'+l+'</button>').join('')+'</div>')
  +'<label class="sl"><span>Logo size</span><input type="range" min="50" max="200" value="'+L.size+'" data-lsz="1"><output>'+L.size+'%</output></label>'
- +'<div class="toolbar"><label class="btn sm ghost" style="display:inline-flex;align-items:center">'+(L.img?'Change logo file':'Use my logo file (PNG)')+'<input type="file" accept="image/png,image/*" data-logofile="1" hidden></label>'+(L.img?'<button class="btn sm ghost" data-lay="logoFileDel">Use drawn CCF logo</button>':'')+'</div>'
+ +'<div class="toolbar"><label class="btn sm ghost" style="display:inline-flex;align-items:center">'+(L.img?'Change logo file':'Use my logo file (PNG)')+'<input type="file" accept="image/png,image/*" data-logofile="1" hidden></label>'+(L.img?'<button class="btn sm ghost" data-lay="logoFileDel">Use the CCF logo</button>':'')+'</div>'
  +'<h3>4 · Export</h3><div class="toolbar"><button class="btn dark" data-lay="exportOne">Save this page</button><button class="btn" data-lay="exportAll">Save all '+LS.pages.length+' pages</button></div><p class="note">'+I.info+'Saved at 1080 × 1350 (Instagram 4:5). Then open Instagram or Facebook → New post → pick the pages in order to post them as one carousel.</p></div></div>';
  trayCount();
  document.querySelectorAll('#layouts canvas[data-tp]').forEach(c=>{const P2={...newPage(c.dataset.tp),title:''};drawPage(c,P2,0.1,true)});
