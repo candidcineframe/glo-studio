@@ -139,7 +139,7 @@ pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 #sheet h3{margin:16px 0 6px}#sheet>.x+.row,#sheet>.x+h2{padding-right:44px}
 @media(max-width:700px){.cosw button{font-size:10px;padding:4px 6px}}
 /* LOGOS (owner, 24 Dec 2026): small spaces show GLO alone, and only the CCF camera on phones; "DIGITAL" only from about 55px tall, and the full logo with its bottom line only from about 90px.
-   Dark screens use the white drawings, never a colour filter. */
+   GLO keeps its own yellow on every palette. Dark screens use the white drawings, never a colour filter. */
 .logo{height:34px;margin-block:4px}.logo.ccf{height:42px;margin-block:0}
 :root[data-theme=dark] .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root[data-theme=dark] .logo.ccf{content:url(assets/ccf-side-white.svg)}:root[data-theme=dark] .sil{content:url(assets/ccf-mark-white.svg)}:root[data-theme=dark] .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root:not([data-theme=light]) .logo.ccf{content:url(assets/ccf-side-white.svg)}:root:not([data-theme=light]) .sil{content:url(assets/ccf-mark-white.svg)}:root:not([data-theme=light]) .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}}
@@ -248,7 +248,7 @@ header{top:var(--gsbh,0px)}
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612250000"</script>
+<script>window.APP_BUILD="202612250001"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261224a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
