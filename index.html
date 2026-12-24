@@ -152,9 +152,16 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 @media(max-width:700px){header.own .palb{width:28px;height:28px}}
 .strip.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.strip.one>*{flex:none}
 @media(max-width:700px){.strip.one{gap:5px;padding-top:5px;padding-bottom:5px}.strip.one .xl{display:none}.strip.one .chip{padding-left:8px;padding-right:8px;font-size:12px}}
-.hhero{display:flex;flex-wrap:wrap;align-items:center;gap:18px;background:linear-gradient(135deg,var(--h1),var(--h2));color:#f3efe6;border-radius:18px;padding:18px 22px;margin-bottom:14px}
-.hhero img{height:62px;width:auto;max-width:100%}.hhero h1{margin:0;color:#f3efe6}.hhero .mut{color:color-mix(in srgb,var(--hl) 45%,#ddd)}
-.hbtns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:108px;min-height:86px;border-radius:14px;border:1px solid color-mix(in srgb,var(--hl) 40%,transparent);background:#ffffff10;color:inherit;font:600 14px Montserrat,sans-serif;cursor:pointer}.hb span{font-size:26px}.hb:hover{background:color-mix(in srgb,var(--hl) 20%,transparent)}
+/* Candid Cine Frame greeting (owner, 25 Dec 2026: "too harsh, too big"): one quiet white line, small buttons */
+.hhero{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:14px}.dwb>.hhero{border:0;padding:0;background:none}.dw:has(>.dwb>.hhero){padding:12px 16px}
+.hhero h1{margin:0;font-size:17px;font-weight:600;line-height:1.3}.hhero .mut{font-size:13px}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:108px;min-height:86px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Montserrat,'Noto Sans Tamil',sans-serif;cursor:pointer}.hb span{font-size:26px;line-height:1.2}.hb:hover{border-color:var(--goldf);background:var(--golds)}.hb:focus-visible{outline:2px solid var(--goldf);outline-offset:2px}
+.hhero .hb{flex-direction:row;gap:8px;min-width:0;min-height:44px;padding:0 14px;border-radius:12px;font-size:13px}.hhero .hb span{font-size:19px;display:flex}
+/* the line icons of icons.js */
+.ci{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.27em;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ci .f{fill:light-dark(color-mix(in srgb,var(--goldf) 85%,transparent),color-mix(in srgb,var(--goldf) 34%,transparent));stroke:none}.ci .d{fill:currentColor;stroke:none}
+.ci-amb{color:var(--amb)}.ci-red{color:var(--red)}.ci-grn{color:var(--grn)}.ci-amb .f,.ci-red .f,.ci-grn .f{fill:currentColor;fill-opacity:.16}.pri .ci .f,.ok .ci .f,#chatfab .ci .f,.on>.ci .f{fill:currentColor;fill-opacity:.18}#chatfab .ci{vertical-align:-.2em}
+.dwft .ci,.dwhd>.ci{width:22px;height:22px;margin-right:5px;vertical-align:-6px}.dwft .ci,.dwhd>.ci,.hb .ci{color:var(--gold)}.hhero .hb .ci{width:22px;height:22px}#gsb .ci{width:20px;height:20px}
+#sheet .btn.big{white-space:normal;line-height:1.25;padding-block:8px}@media(max-width:760px){#sheet .hbtns{display:grid;grid-template-columns:1fr 1fr;width:100%}#sheet .hbtns .hb{min-width:0;padding:6px}}
 #sheet .hb{color:var(--ink);background:var(--bg);border-color:var(--line)}
 .notice{background:var(--golds);border:1px solid var(--goldf);border-radius:12px;padding:10px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:3px 0}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}.hgrid h3{margin-top:0}
@@ -165,7 +172,7 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 .badge{background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
 .chatbox{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;margin-bottom:8px}.chatbox.big{max-height:58vh;min-height:300px}
 .msgb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 10px;max-width:80%}.msgb.mine{align-self:flex-end;background:var(--golds);border-color:var(--gold)}
-@media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}.chatw aside>*{flex:0 0 auto}.chatw aside>.sm{display:none}.chatw section>.row{flex-wrap:wrap!important}.chatw #cmsg{flex:1 1 100%!important}.chi{white-space:nowrap;min-height:40px}.hbtns{margin-left:0}}
+@media(max-width:760px){.chatw{grid-template-columns:1fr}.chatw aside{flex-direction:row;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}.chatw aside>*{flex:0 0 auto}.chatw aside>.sm{display:none}.chatw section>.row{flex-wrap:wrap!important}.chatw #cmsg{flex:1 1 100%!important}.chi{white-space:nowrap;min-height:40px}.hbtns{margin-left:0}.hhero .hbtns{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.hhero .hb{grid-column:span 2;flex-direction:column;gap:3px;min-height:58px;padding:6px 4px;font-size:12px;line-height:1.2}.hhero .hb:nth-child(4):nth-last-child(2),.hhero .hb:nth-child(4):nth-last-child(2)+.hb{grid-column:span 3}}
 .gdrop{border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}.gdrop.on{border-color:var(--gold);background:var(--golds)}
 .gthumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gthumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px}
 .gpages{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.gpage{border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -246,7 +253,7 @@ header{top:var(--gsbh,0px)}
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612250013"</script>
+<script>window.APP_BUILD="202612250029"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261224a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
@@ -255,7 +262,8 @@ header{top:var(--gsbh,0px)}
 <script src="share-tools.js?v=20261224p1"></script>
 <script src="win.js?v=20261225p"></script>
 <script src="palette.js?v=20261225p"></script>
-<script src="ccf.js?v=20261225p"></script>
+<script src="icons.js?v=20261225a"></script>
+<script src="ccf.js?v=20261225s1"></script>
 <script src="ccf-win.js?v=20261223n"></script>
 <script src="doc-read.js?v=20261221a"></script>
 <script src="app.js?v=20261225p"></script>
