@@ -40,6 +40,8 @@ await p.context().close()}
 /* ---------- chat tools, stories, pictures, ideas, cleaning, information ---------- */
 if(sec('more')){const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
 const choose=async(sel,f)=>{const[c]=await Promise.all([p.waitForEvent('filechooser'),p.locator(sel).first().click()]);await c.setFiles(f);await W(p,700)},IMG={name:'a.png',mimeType:'image/png',buffer:PNG};
+/* the test copy opened again after an update or on the next day: still the PIN, not the 8-number code */
+p=await open();await pin(p);await p.evaluate(async()=>{const d=await SL.kv.get('demo');d.v=1;await SL.kv.set('demo',d)});await p.reload();await W(p,1200);ck('PIN again after an update',!(await has(p,'First time on this phone'))&&await has(p,'Hello, Kavin'));await pin(p);ck('and 1234 works',await has(p,'Next 7 days'));await p.evaluate(()=>TRY.go('|'));await W(p);ck('first time asks the code',await has(p,'First time on this phone'));await p.reload();await W(p,1200);ck('opened again: the PIN',await has(p,'Hello, Kavin'));await p.context().close();
 p=await open();await pin(p);ck('tiles',await has(p,'Cleaning')&&await has(p,'Ideas')&&await has(p,'Information')&&await has(p,'My week'));
 await tab(p,'chat');await W(p);ck('stories of the team',await has(p,'Nila')&&await p.locator('.stories .ring').count()===2);await pic(p,'chat2');
 await tap(p,'.stories [data-v=nila]');ck('story opens',await has(p,'New backdrop is up!')&&await p.locator('.stage img').count()===1);await pic(p,'story');await tap(p,'.stage');ck('story closes after the last',!(await p.locator('.full').count()));ck('seen now',await p.locator('.stories .old').count()===1);

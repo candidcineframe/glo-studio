@@ -113,7 +113,10 @@ function give(c,co,me,job,to,ta,ts,id){const o=c.work[job];c.gives.forEach(g=>{i
 function join(code,lang){const k=String(code).replace(/\D/g,''),x=D.codes[k]&&D.codes[k].until>Date.now()?D.codes[k]:k===CODES.gd?{co:'gd',sid:'kavin'}:k===CODES.ccf?{co:'ccf',sid:'suren'}:null;if(!x)return{ok:false,error:'code'};delete D.codes[k];return{ok:true,token:phone(x.co,x.sid,lang),who:whois(x.co,x.sid)}}
 const whois=(co,sid)=>{const p=D[co].people.find(x=>x.id===sid);return{co,name:p.name,owner:p.role==='owner'}};
 function phone(co,sid,lang){let p=D.phones.find(x=>x.co===co&&x.sid===sid&&!x.off);if(!p){p={id:rid(),tok:'demo-'+rid(),co,sid,lang,ts:new Date().toISOString()};D.phones.push(p)}save();return p.tok}
-return{start(old,saver){try{D=old&&old.v===4&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+/* the made-up studio starts afresh each day and after an update; the phone that was being tried must stay known, or it would ask for the 8-number code */
+async function boot(S,kv){let w=await kv.get('trywho');const t=await kv.get('tok');if(!w||D.phones.some(p=>p.tok===t&&!p.off))return;if(w==='|')await kv.set('trywho',w='gd|kavin');const[c,sid]=w.split('|');
+ const l=await kv.get('lang')||'en';for(const[k,v]of Object.entries({tok:phone(c,sid,l),who:whois(c,sid),view:undefined,board:undefined,q:[],shoot:undefined,shootq:undefined,open:0,shootOn:false}))await kv.set(k,v)}
+return{boot,start(old,saver){try{D=old&&old.v===4&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();
