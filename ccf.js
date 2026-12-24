@@ -1088,7 +1088,7 @@ function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRea
 function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.chat.filter(x=>x.ch===ch&&x.from!==myCid()&&x.ts>since).length}
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
 let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch));seenTs=mx;
-  if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/ccf-icon-192.png?r=4'})}catch(e){}}
+  if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/app/management-app/icon-192.png'})}catch(e){}}
   if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,60)+' · tap to open',()=>showChat(x.ch))}}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
 /* clear chat: hides older messages for me only (saved in my reads, so phone + PC match); delete: own message within 15 minutes, owner any time */
