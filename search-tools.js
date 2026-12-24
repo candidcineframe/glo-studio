@@ -64,7 +64,7 @@ const GLO_SCREENS=[
  ['assets','','🖥 Assets','assets equipment camera computer printer',mgr],
  ['team','att','👥 Attendance','attendance clock in clock out late present absent',()=>1],
  ['team','roster','📅 Roster','roster leave schedule shift off day holiday poya',()=>1],
- ['team','now','🟢 Working now','working now who is working',()=>1],
+ ['team','now','Working now','working now who is working',()=>1],
  ['team','work','👥 Work by staff','work by staff performance',mgr],
  ['team','pay','💵 Salary','salary payroll pay advance epf etf',mgr],
  ['team','hr','🗂 Staff files','staff files hr nic contract',mgr],
@@ -73,7 +73,7 @@ const GLO_SCREENS=[
  ['team','voice','💬 Staff voice','staff voice complaints feedback suggestions',owner],
  ['chat','','💬 Chat','chat message messages talk',()=>1],
  ['settings','','⚙️ Settings — price list, staff, PINs','settings price list prices items staff pin company',mgr],
- ['ideas','','💡 Ideas','ideas',()=>!!window.IDEAS],
+ ['ideas','','Ideas','ideas',()=>!!window.IDEAS],
  ['today','','📋 Today plan','today plan',()=>!!window.PLAN]];
 const ACTIONS=[
  ['gs','support','❓ Help & Get support','help support problem issue how to not working error stuck question guide handbook'],

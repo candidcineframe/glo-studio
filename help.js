@@ -159,7 +159,7 @@ function search(q){const w=norm(q).split(' ').filter(x=>x.length>1);if(!w.length
 function card(t,ta){const st=ta?t.ta:t.en;return`<div class="hlp"><button class="hlpq" data-hp="open" data-v="${t.id}"><b>${esc(ta?t.t[1]:t.t[0])}</b><span>${ui.open===t.id?'▲':'▼'}</span></button>${ui.open===t.id?`<ol class="hlps">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="lnk sm" data-hp="lang" data-v="${ta?'en':'ta'}">${ta?'English':'தமிழ்'}</button>`:''}</div>`}
 function body(){const ta=isTa()||(ui.q&&(TANG.test(ui.q)||/[஀-௿]/.test(ui.q))&&ui.lang!=='en');const L=search(ui.q);if(L.length===1||(ui.q&&L.length&&!ui.open))ui.open=ui.open&&L.find(t=>t.id===ui.open)?ui.open:L[0].id;
   return`${L.length?L.map(t=>card(t,ta)).join(''):`<p class="mut">${ta?'பதில் கிடைக்கவில்லை. வேறு சொற்களில் கேட்கவும், அல்லது Chat-ல் உரிமையாளரிடம் கேட்கவும்.':'No answer found. Try other words, or ask the owner in Chat.'}</p>`}`}
-function open(){ui.q='';ui.open=null;ui.lang=null;X.modal(`<h2>❓ ${isTa()?'உதவி':'Help'}</h2><input id="hq" type="search" placeholder="${isTa()?'உங்கள் கேள்வி… (உதா: day close eppadi)':'Ask in your words… e.g. how to close the day, day close eppadi'}" autocomplete="off" style="width:100%"><div id="hres" style="margin-top:10px">${body()}</div>
+function open(){ui.q='';ui.open=null;ui.lang=null;X.modal(`<h2><span class="hq">❓ </span>${isTa()?'உதவி':'Help'}</h2><input id="hq" type="search" placeholder="${isTa()?'உங்கள் கேள்வி… (உதா: day close eppadi)':'Ask in your words… e.g. how to close the day, day close eppadi'}" autocomplete="off" style="width:100%"><div id="hres" style="margin-top:10px">${body()}</div>
   <details class="hnew"><summary>🆕 ${isTa()?'புதியவை':"What's new"} · ${VERSION}</summary><ul>${NEWS.map(n=>`<li>${esc(isTa()?n.ta:n.en)}</li>`).join('')}</ul></details>
   <div class="row" style="margin-top:10px"><button class="btn" data-hp="book" data-v="en">📘 Handbook (English)</button><button class="btn" data-hp="book" data-v="ta">📗 கையேடு (தமிழ்)</button></div>`);
   const i=document.querySelector('#hq');i.oninput=()=>{ui.q=i.value;ui.open=null;document.querySelector('#hres').innerHTML=body()};setTimeout(()=>i.focus(),50)}
@@ -173,5 +173,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!
   if(a==='open'){ui.open=ui.open===b.dataset.v?null:b.dataset.v;const r=document.querySelector('#hres');if(r)r.innerHTML=body();return}
   if(a==='lang'){ui.lang=b.dataset.v;const r=document.querySelector('#hres');if(r)r.innerHTML=body();return}
   if(a==='book'){book(b.dataset.v);return}});
-return{open,search,TOPICS,NEWS,view:()=>'',btn:()=>`<button class="lnk helpb" data-hp="help">❓ ${isTa()?'உதவி':'Help'}</button>`};
+return{open,search,TOPICS,NEWS,view:()=>'',btn:()=>`<button class="lnk helpb" data-hp="help"><span class="hq">❓ </span>${isTa()?'உதவி':'Help'}</button>`};
 })();
