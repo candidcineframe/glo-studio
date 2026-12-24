@@ -1,0 +1,76 @@
+/* Staff link: talking to the server, and saving on the phone when there is no signal.
+   Everything goes through ONE server function, staff_link(token, act, arg) (setup-staff-link.sql). The token belongs to this phone
+   and to one person; it is given once for a code from Vasanth. The studio's own sign-in is never on a staff phone.
+   Changes wait in a list on the phone (SL.q) and are sent in order. Each has its own id, so sending one twice changes nothing.
+   Shoot mode: see SL.shoot below. window.SLDEMO (demo.js, test copy only) answers instead of the server. */
+window.SL=(()=>{
+const CFG=window.GLO_CONFIG||{};let demo=window.SLDEMO||null;
+/* ---------- keeping things on the phone (IndexedDB; without it, only until the page closes) ---------- */
+const mem={};let dbp=null;
+const idb=()=>dbp||(dbp=new Promise(ok=>{try{const r=indexedDB.open('staff-link',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);setTimeout(()=>ok(null),3000)}catch(e){ok(null)}}));
+const kv={async get(k){const d=await idb();if(!d)return mem[k];return new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(mem[k])})},
+ async set(k,v){mem[k]=v;const d=await idb();if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');v===undefined?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch(e){ok(false)}})}};
+const S={tok:'',who:null,view:null,q:[],lang:'en',open:0,noSignal:false,online:true,theme:'',shootOn:false};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+let on=()=>{};const net=()=>{const e=new Error('no signal');e.net=true;return e};
+const setOnline=v=>{if(S.online!==v){S.online=v;on('net')}};
+async function rpc(act,arg){
+ if(S.noSignal){setOnline(false);throw net()}
+ if(demo){await new Promise(r=>setTimeout(r,60));setOnline(true);return demo.rpc(S.tok,act,{...arg,lang:S.lang})}
+ let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+ try{r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/staff_link',{method:'POST',signal:c.signal,cache:'no-store',headers:{apikey:CFG.supabaseKey,'content-type':'application/json'},body:JSON.stringify({p_token:S.tok,p_act:act,p_arg:{...arg,lang:S.lang}})});
+  if(r.status>=500||r.status===429||r.status===408)throw 0;const j=await r.json();setOnline(true);
+  if(!r.ok){const e=new Error(j.message||'refused');throw e}return j}
+ catch(e){if(e instanceof Error&&!['AbortError','TypeError','SyntaxError'].includes(e.name))throw e;setOnline(false);throw net()}
+ finally{clearTimeout(t)}}
+/* ---------- the list of changes that still have to go ---------- */
+const saveQ=()=>kv.set('q',S.q);let busy=false;
+async function flush(){if(busy||!S.tok||!S.open)return;busy=true;let sent=0;
+ try{while(S.q.length){const w=S.q[0];let r;try{r=await rpc(w.act,w.arg)}catch(e){if(e.net)break;r={ok:false,error:'refused'}}
+   if(!r.ok&&(r.error==='pin'||r.error==='phone')){lost(r.error);break}
+   S.q.shift();await saveQ();sent++;if(!r.ok)on('refused',{w,error:r.error})}
+  await shoot.flush()}finally{busy=false}
+ if(S.online&&S.open&&(S.q.length||shoot.count))setTimeout(flush,600);
+ if(sent)await load();return sent}
+/* do one thing: keep it on the phone first, then send. The promise says whether it reached the server now. */
+async function act(name,arg,co){const w={act:name,arg:{id:uid(),...arg,...(co?{co}:{})},ts:new Date().toISOString()};S.q.push(w);await saveQ();on('q');await flush();return{id:w.arg.id,sent:!S.q.includes(w)}}
+/* ---------- reading ---------- */
+let co='',seq=0;
+async function load(){if(!S.tok||!S.open)return false;const n=++seq;try{const v=await rpc('load',co?{co}:{});if(n!==seq)return true;if(!v.ok){lost(v.error);return false}const was=S.view;S.view=v;kv.set('view',v);on('view',{was});return true}catch(e){if(!e.net)console.warn(e);return false}}
+function lost(why){if(why==='phone'){S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear()}S.open=0;kv.set('open',0);on('lock',{why})}
+const HOURS=18;
+async function start(){if(demo){demo.start(await kv.get('demo'),d=>kv.set('demo',JSON.parse(JSON.stringify(d))));if(demo.boot)await demo.boot(S,kv)}
+ S.tok=await kv.get('tok')||'';S.who=await kv.get('who')||null;S.q=await kv.get('q')||[];S.view=await kv.get('view')||null;S.lang=await kv.get('lang')||S.lang;S.theme=await kv.get('theme')||'';S.shootOn=!!(await kv.get('shootOn'));
+ const o=await kv.get('open')||0;S.open=Date.now()-o<HOURS*36e5?o:0;await shoot.start();if(S.open){flush();load()}
+ addEventListener('online',()=>{flush();load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(()=>{if(!document.hidden)tick()},15000)}
+async function tick(){if(S.open&&Date.now()-S.open>HOURS*36e5)return lost('pin');await flush();await load();if(S.shootOn)shoot.pull()}
+async function join(code){const r=await rpc('join',{code});if(r.ok){S.tok=r.token;S.who=r.who||null;await kv.set('tok',r.token);await kv.set('who',S.who)}return r}
+async function pin(p){const r=await rpc('pin',{pin:p});if(r.ok&&!r.must_change){S.open=Date.now();await kv.set('open',S.open);await load();flush()}else if(!r.ok&&r.error==='phone')lost('phone');return r}
+const newPin=(old,p)=>rpc('newpin',{pin:old,new:p});
+const lock=()=>{S.open=0;kv.set('open',0);on('lock',{why:'pin'})};
+
+/* ---------- Shoot mode: CCF Shoot's own records ----------
+   The Shoot page asks for them through shoot-frame.js. A copy stays on the phone, so it opens and saves without signal.
+   A waiting change remembers how the record looked before (base). When it is sent, only what this person changed is put
+   into the newest copy on the server, so a phone that was offline never puts old things back over newer ones. */
+const shoot=(()=>{let rows={},Q={},pulling=false,ready=false,cb=()=>{};const saveR=()=>kv.set('shoot',rows),saveQ=()=>kv.set('shootq',Q);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),plain=x=>x&&typeof x==='object'&&!Array.isArray(x),byId=x=>Array.isArray(x)&&x.length&&x.every(e=>plain(e)&&e.id!=null);
+ function merge(base,mine,now){if(same(base,mine))return now;if(same(base,now))return mine;
+  if(plain(mine)&&plain(now)){const b=plain(base)?base:{},out={...now};for(const k of new Set([...Object.keys(b),...Object.keys(mine)])){if(same(b[k],mine[k]))continue;if(!(k in mine))delete out[k];else out[k]=k in now?merge(b[k],mine[k],now[k]):mine[k]}return out}
+  if(Array.isArray(mine)&&Array.isArray(now)&&(byId(mine)||!mine.length)&&(byId(now)||!now.length)&&(byId(mine)||byId(now))){const B=new Map((Array.isArray(base)?base:[]).filter(plain).map(e=>[e.id,e])),M=new Map(mine.map(e=>[e.id,e])),out=[];
+   for(const e of now){if(M.has(e.id))out.push(merge(B.get(e.id),M.get(e.id),e));else if(!B.has(e.id))out.push(e)}for(const e of mine)if(!B.has(e.id)&&!now.some(x=>x.id===e.id))out.push(e);return out}
+  return mine}
+ const shown=()=>{const o={};for(const k in rows)o[k]=rows[k].data;for(const k in Q){if(Q[k].data===null)delete o[k];else o[k]=Q[k].data}return o};
+ const coll=c=>{const o=shown(),L=[];for(const k in o)if(k.startsWith(c+'/'))L.push([k.slice(c.length+1),o[k]]);return L};
+ async function pull(){if(pulling||!S.tok||!S.open||S.view&&S.view.co!=='ccf')return;pulling=true;try{const r=await rpc('shoot_load',{});if(r.ok){const n={};for(const x of r.rows)n[x.coll+'/'+x.id]={data:x.data,ver:x.ver};const ch=new Set();for(const k of new Set([...Object.keys(rows),...Object.keys(n)]))if((rows[k]||{}).ver!==(n[k]||{}).ver)ch.add(k.split('/')[0]);rows=n;if(!ready||ch.size){ready=true;await saveR();cb([...ch])}}else if(r.error==='pin'||r.error==='phone')lost(r.error)}catch(e){if(!e.net)console.warn(e)}pulling=false}
+ function put(c,id,data){const k=c+'/'+id,q=Q[k];Q[k]={base:q?q.base:rows[k]?rows[k].data:null,data:data===null?null:JSON.parse(JSON.stringify(data)),n:(q?q.n:0)+1};saveQ();on('q');cb([c]);flush()}
+ async function flushS(){for(const k of Object.keys(Q)){const i=k.indexOf('/'),c=k.slice(0,i),id=k.slice(i+1);
+   for(let t=0;t<4;t++){const q=Q[k],n=q.n;let g,r;try{g=await rpc('shoot_get',{coll:c,sid:id});if(!g.ok){r=g}else{const now=g.row?g.row.data:null;const data=q.data===null?null:now?merge(q.base,q.data,now):q.data;r=await rpc('shoot_put',{coll:c,sid:id,data,ver:g.row?g.row.ver:''});if(r.ok){if(data===null)delete rows[k];else rows[k]={data,ver:r.ver};if(Q[k].n===n)delete Q[k];else Q[k].base=data;await saveR();await saveQ();on('q');cb([c]);if(Q[k])continue;break}}}
+    catch(e){if(e.net)return;r={error:'refused'}}
+    if(r.error==='ver')continue;if(r.error==='pin'||r.error==='phone')return lost(r.error);delete Q[k];await saveQ();on('q');on('refused',{w:{act:'shoot'},error:r.error});break}}}
+ return{pull,put,coll,merge,flush:flushS,get count(){return Object.keys(Q).length},get ready(){return ready},on:f=>{cb=f},clear(){rows={};Q={};ready=false},async start(){rows=await kv.get('shoot')||{};Q=await kv.get('shootq')||{};ready=Object.keys(rows).length>0}}})();
+return{S,kv,uid,act,load,start,join,pin,newPin,lock,rpc,flush,tick,shoot,on:f=>{on=f},get demo(){return demo},get waiting(){return S.q.length+shoot.count},
+ setCo:c=>{co=c;return load()},get co(){return co},
+ lang(l){S.lang=l;kv.set('lang',l)},setTheme(t){S.theme=t;kv.set('theme',t)},setShoot(v){S.shootOn=v;kv.set('shootOn',v)},
+ /* test copy only: be another made-up person on this phone */
+ async as(c,sid){S.tok=demo.phone(c,sid,S.lang);S.who=demo.whois(c,sid);co='';S.view=null;S.q=[];shoot.clear();S.shootOn=false;S.open=0;for(const[k,v]of Object.entries({tok:S.tok,who:S.who,view:undefined,q:[],shoot:undefined,shootq:undefined,open:0,shootOn:false}))await kv.set(k,v)}}})();

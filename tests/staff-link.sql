@@ -1,0 +1,117 @@
+-- Throwaway-database test for setup-staff-link.sql (made-up people and PINs). Run: tests/staff-link.sh
+\set ON_ERROR_STOP 1
+create role anon; create role authenticated; create role service_role;
+create schema auth; create schema extensions; create schema storage; create extension pgcrypto schema extensions;
+create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('t.jwt', true),'')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
+create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
+grant usage on schema auth, public, extensions, storage to anon, authenticated;
+create table docs(path text primary key, coll text not null, data jsonb not null, ts text, updated_at timestamptz default now(), base_ver timestamptz);
+grant select, insert, update, delete on docs to authenticated;
+create table storage.objects(bucket_id text, name text);
+create table activity_log(id bigserial, ts timestamptz default now(), co text, who text, device text, action text, detail text);
+create table restricted_users(email text, company text, staff_id text);
+create function my_staff() returns text language sql stable security definer as $$ select staff_id from public.restricted_users where email = lower(auth.jwt()->>'email') limit 1 $$;
+create function can_read(p text) returns boolean language sql stable as $$ select true $$;
+create function can_write(p text) returns boolean language sql stable as $$ select true $$;
+create function _counter_ok(k text) returns boolean language sql as $$ select false $$;
+insert into restricted_users values ('crew@x','ccf','c1');
+insert into docs(path, coll, data) values
+ ('co/gd/cfg/staff','co/gd/cfg','{"list":[{"id":"owner","name":"Boss","role":"owner","pin":"1111"},{"id":"a","name":"Anu","role":"counter","pin":"3333","phone":"077"},{"id":"b","name":"Bala","role":"studio","pin":"4444"},{"id":"m","name":"Mala","role":"accountant","pin":"6666"},{"id":"z","name":"Left","active":false,"pin":"9999"}]}'),
+ ('co/ccf/cfg/team','co/ccf/cfg','{"list":[{"id":"c1","name":"Crew One","role":"staff","pin":"5555"},{"id":"f","name":"Helper","role":"freelancer"}]}');
+\i setup-pin.sql
+\i setup-read-limits.sql
+\i setup-roster.sql
+\i setup-staff-link.sql
+\i setup-staff-link.sql
+alter table docs enable row level security;
+update staff_pins set must_change = false where sid <> 'b';
+create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
+create function fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
+create function dd(n int) returns text language sql stable as $$ select to_char((now() at time zone 'Asia/Colombo') + n * interval '1 day', 'YYYY-MM-DD') $$;
+create function du(n int) returns text language sql stable as $$ select to_char((dd(n) || ' 16:00+05:30')::timestamptz at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') $$;
+create table tk(who text primary key, tok text); grant select on tk to anon; insert into tk values ('none', 'xx');
+create function sl(w text, act text, a jsonb default '{}') returns jsonb language sql as $$ select staff_link((select tok from tk where who = w), act, a) $$;
+create function dt(p text) returns jsonb language sql security definer as $$ select data from public.docs where path = p $$;
+create function mkcode(c text, s text) returns void language sql security definer as $$ insert into link_codes values (_sl_hash('code|12345678'), c, s, now() + interval '1 hour') $$;
+create function phone(w text, c text, s text) returns void language plpgsql security definer as $$ declare r jsonb; begin perform mkcode(c, s); r := staff_link(null, 'join', '{"code":"1234 5678"}'); insert into tk values (w, r->>'token'); end $$;
+update docs set data = '{"list":[{"id":"owner","name":"Boss","role":"owner","pin":"x"},{"id":"a","name":"Anu","role":"counter","pin":"x","phone":"077"},{"id":"b","name":"Bala","role":"studio","pin":"x"},{"id":"m","name":"Mala","role":"accountant","pin":"x"},{"id":"z","name":"Left","active":false,"pin":"x"}]}' where path = 'co/gd/cfg/staff';
+update docs set data = '{"list":[{"id":"vasanth","name":"Boss","role":"owner","pin":"8888"},{"id":"c1","name":"Crew One","role":"staff","pin":"x"},{"id":"c2","name":"Crew Two","role":"staff"},{"id":"f","name":"Helper","role":"freelancer"}]}' where path = 'co/ccf/cfg/team';
+insert into docs(path, coll, data) values
+ ('co/gd/orders/o1','co/gd/orders', jsonb_build_object('no','GD-1','name','Mrs. One','phone','0771111111','total',5000,'due',du(1),'status','progress','assignee','a','lines','[{"name":"Frame","qty":2,"price":2500}]'::jsonb,'log','[]'::jsonb)),
+ ('co/gd/orders/o2','co/gd/orders', jsonb_build_object('no','GD-2','name','Mr. Two','due',du(0),'status','new','assignee','b','lines','[{"name":"Album"}]'::jsonb)),
+ ('co/gd/orders/o3','co/gd/orders', jsonb_build_object('no','GD-3','name','Done','due',du(0),'status','delivered','assignee','a','lines','[]'::jsonb)),
+ ('co/ccf/jobs/j1','co/ccf/jobs', jsonb_build_object('client','M & A','phone','0772222222','status','active','events',jsonb_build_array(jsonb_build_object('id','e','date',dd(2),'name','Wedding','venue','Hall','time','06:30','crew','[{"who":"c1"}]'::jsonb)))),
+ ('co/ccf/shoot/orders/s1','co/ccf/shoot/orders','{"clientNames":"M & A"}'), ('co/ccf/shoot/who/x','co/ccf/shoot/who','{"me":"c1"}'),
+ ('co/ccf/chat/old1','co/ccf/chat','{"ch":"all~ccf","from":"c1","text":"ccf only","ts":"2026-01-01T00:00:00.000Z"}'), ('co/ccf/chat/old2','co/ccf/chat','{"ch":"dm~a~b","from":"b","text":"between a and b","ts":"2026-01-01T00:00:01.000Z"}'), ('co/ccf/chat/old3','co/ccf/chat','{"ch":"dm~a~vasanth","from":"vasanth","text":"to a","ts":"2026-01-01T00:00:02.000Z"}'), ('co/ccf/chat/old4','co/ccf/chat','{"ch":"job~j1","from":"c1","text":"job","ts":"2026-01-01T00:00:03.000Z"}');
+select phone('a','gd','a'), phone('b','gd','b'), phone('own','gd','owner'), phone('c1','ccf','c1');
+
+set role anon;
+select ck('no table can be read from a phone', fails('select * from docs') and fails('select * from link_phones') and fails('select * from link_codes') and fails('select * from staff_pins'));
+select ck('helpers are closed', fails($$select _sl_view('gd','a')$$) and fails($$select _sl_put('co/x/y','{}')$$) and fails($$select _sl_people('gd')$$) and fails($$select staff_link_code('gd','a')$$) and fails($$select _pin_try('gd','a','3333')$$));
+select ck('unknown phone', sl('none','load')->>'error' = 'phone' and staff_link(null,'load')->>'error' = 'phone');
+select ck('a code works once', staff_link(null,'join','{"code":"12345678"}')->>'error' = 'code');
+select ck('nothing before the PIN', sl('a','load')->>'error' = 'pin' and sl('a','say','{"id":"aaaaaa1","ch":"all~gd","text":"x"}')->>'error' = 'pin' and sl('c1','shoot_load')->>'error' = 'pin');
+select ck('wrong PIN', sl('a','pin','{"pin":"0000"}')->>'error' = 'wrong');
+select ck('right PIN', sl('a','pin','{"pin":"3333"}') @> '{"ok":true,"must_change":false}');
+select ck('first PIN must be changed', sl('b','pin','{"pin":"4444"}') @> '{"ok":true,"must_change":true}' and sl('b','load')->>'error' = 'pin');
+select ck('new PIN rules', sl('b','newpin','{"pin":"4444","new":"4444"}')->>'error' = 'same' and sl('b','newpin','{"pin":"4444","new":"12"}')->>'error' = 'format' and sl('b','newpin','{"pin":"1","new":"4545"}')->>'error' = 'wrong');
+select ck('new PIN', sl('b','newpin','{"pin":"4444","new":"4545"}') @> '{"ok":true}');
+select sl('b','pin','{"pin":"4545"}'), sl('own','pin','{"pin":"1111"}'), sl('c1','pin','{"pin":"5555"}');
+select ck('own work only', (select string_agg(x->>'id', ',') from jsonb_array_elements(sl('a','load')->'work') x) = 'o1');
+select ck('no price, no phone number, no other company', sl('a','load')::text !~ '5000|2500|0771111111|ccf only|Crew|M & A|"phones": \[' and sl('c1','load')::text !~ 'Anu|Bala|Mrs|0772222222|between a');
+select ck('chats: own ones, no job chats', (select string_agg(x->>'text', ',') from jsonb_array_elements(sl('a','load')->'chat') x) = 'between a and b,to a' and (select string_agg(x->>'text', ',') from jsonb_array_elements(sl('c1','load')->'chat') x) = 'ccf only');
+select ck('people without those who left or freelancers', (select string_agg(x->>'id', ',') from jsonb_array_elements(sl('a','load')->'people') x) = 'owner,a,b,m' and (select string_agg(x->>'id', ',') from jsonb_array_elements(sl('c1','load')->'people') x) = 'vasanth,c1,c2');
+select ck('staff cannot act as Vasanth or look at the other company', sl('a','decide','{"id":"leave01","yes":true}')->>'error' = 'owner' and sl('a','code','{"sid":"b"}')->>'error' = 'owner' and sl('a','assign','{"job":"o1","to":"b"}')->>'error' = 'owner' and sl('a','load','{"co":"ccf"}')->>'co' = 'gd');
+-- chat
+select ck('chat only where one belongs', sl('a','say','{"id":"aaaaaa1","ch":"all~ccf","text":"x"}')->>'error' = 'ch' and sl('a','say','{"id":"aaaaaa1","ch":"dm~b~vasanth","text":"x"}')->>'error' = 'ch' and sl('a','say','{"id":"aaaaaa1","ch":"dm~a~c1","text":"x"}')->>'error' = 'ch' and sl('a','say','{"id":"aaaaaa1","ch":"all","text":"x"}')->>'error' = 'ch');
+select sl('a','say','{"id":"aaaaaa2","ch":"dm~a~vasanth","text":"hello"}'), sl('a','say','{"id":"aaaaaa2","ch":"dm~a~vasanth","text":"hello"}');
+select ck('sent once, from the person of the phone', (select count(*) = 1 and bool_and(x->>'from' = 'a') from jsonb_array_elements(sl('own','load')->'chat') x where x->>'text' = 'hello'));
+select ck('read', sl('own','read','{"ch":"dm~a~vasanth"}') @> '{"ok":true}' and sl('a','load')->'seen' ? 'dm~a~vasanth');
+-- handing over
+select ck('cannot give away another person’s job', sl('a','give','{"id":"give001","job":"o2","to":"b"}')->>'error' = 'gone' and sl('a','give','{"id":"give001","job":"o1","to":"c1"}')->>'error' = 'who' and sl('a','give','{"id":"give001","job":"o1","to":"owner"}')->>'error' = 'who');
+select sl('a','give','{"id":"give001","job":"o1","to":"b"}');
+select ck('still mine until yes', jsonb_array_length(sl('a','load')->'work') = 1 and sl('b','load')->'gives'->0->>'st' = 'asked');
+select ck('only the asked person can answer', sl('a','answer','{"id":"give001","yes":true}')->>'error' = 'gone');
+select ck('said yes', sl('b','answer','{"id":"give001","yes":true}') @> '{"ok":true}' and sl('b','answer','{"id":"give001","yes":true}') @> '{"ok":true}' and sl('b','answer','{"id":"give001","yes":false}')->>'error' = 'gone');
+select ck('the job moved, the rest of the bill stayed', dt('co/gd/orders/o1') @> '{"assignee":"b","total":5000,"phone":"0771111111"}' and jsonb_array_length(dt('co/gd/orders/o1')->'log') = 1);
+-- leave with work, approval
+select ck('bad days', sl('b','leave','{"id":"leave01","days":[]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["2020-01-01"]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["x"]}')->>'error' = 'days');
+select sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(1),dd(2)),'why','family','note','secret reason','work','[{"job":"o1","to":"a"},{"job":"o2","to":""},{"job":"o9","to":"a"}]'::jsonb)), sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(5))));
+select ck('Vasanth sees it with the work', (sl('own','load')->'reqs'->0) @> '{"sid":"b","st":"wait"}' and jsonb_array_length(sl('own','load')->'reqs'->0->'work') = 2 and sl('own','load')->'reqs'->0->'work'->0->>'st' = 'asked' and sl('own','load')->'reqs'->0->'work'->1->>'st' = 'none');
+select ck('others do not', jsonb_array_length(sl('a','load')->'reqs') = 0 and sl('a','load')::text !~ 'secret reason');
+select ck('approve', sl('own','decide','{"id":"leave01","yes":true}') @> '{"ok":true}' and sl('own','decide','{"id":"leave01","yes":false}')->>'error' = 'gone');
+select ck('roster changed on the server', dt('co/gd/roster/' || left(dd(1),7))->'leave'->'b' ? dd(1) and sl('a','load')->'off'->dd(2) ? 'b');
+select ck('told in chat', (select count(*) = 1 from jsonb_array_elements(sl('b','load')->'chat') x where x->>'text' like 'Leave approved:%'));
+select ck('Vasanth gives the open job', sl('own','assign','{"job":"o2","to":"a"}') @> '{"ok":true}' and dt('co/gd/orders/o2')->>'assignee' = 'a');
+select sl('a','leave',jsonb_build_object('id','leave02','days',jsonb_build_array(dd(9)),'work','[{"job":"o2","to":"b"}]'::jsonb));
+select ck('take back', sl('b','unleave','{"id":"leave02"}')->>'error' = 'gone' and sl('a','unleave','{"id":"leave02"}') @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'reqs') = 0 and dt('co/gd/ownerq/sl-leave02') is null and not exists (select 1 from jsonb_array_elements(sl('b','load')->'gives') g where g->>'job' = 'o2' and g->>'st' = 'asked'));
+-- emergency
+select sl('a','sos','{"id":"sos0001","kind":"sick","text":"I am sick today"}'), sl('a','sos','{"id":"sos0001","kind":"sick","text":"I am sick today"}');
+select ck('emergency reaches Vasanth with today’s work', jsonb_array_length(sl('own','load')->'sos') = 1 and sl('own','load')->'sos'->0->'work'->0->>'id' = 'o2' and (dt('co/ccf/chat/sos0001s')->>'imp')::boolean and dt('co/gd/ownerq/sl-sos0001')->>'status' = 'open');
+select ck('seen', sl('own','seen','{"id":"sos0001"}') @> '{"ok":true}' and sl('a','load')->'sos'->0->>'seen' <> '' and jsonb_array_length(sl('own','load')->'sos') = 0);
+select ck('cancel', sl('b','sosoff','{"id":"sos0001"}')->>'error' = 'gone' and sl('a','sosoff','{"id":"sos0001"}') @> '{"ok":true}' and jsonb_array_length(sl('a','load')->'sos') = 0);
+-- Candid Cine Frame
+select ck('own shoots', sl('c1','load')->'shoots'->0->>'venue' = 'Hall' and jsonb_array_length(sl('c1','load')->'work') = 0);
+select sl('c1','leave',jsonb_build_object('id','leavec1','days',jsonb_build_array(dd(2)),'why','sick','work','[{"job":"j1~e","to":"c2"}]'::jsonb));
+select ck('Vasanth, other company', sl('own','load','{"co":"ccf"}')->'reqs'->0->'work'->0 @> '{"to":"c2","name":"M & A"}' and sl('own','load','{"co":"ccf"}')::text !~ 'Anu|Bala');
+select ck('approve in CCF', sl('own','decide','{"id":"leavec1","yes":true,"co":"ccf"}') @> '{"ok":true}' and dt('co/ccf/cfg/leave')->'list'->0 @> '{"who":"c1","kind":"sick"}' and sl('c1','load')->'off'->dd(2) ? 'c1');
+select ck('Shoot records for the CCF team only', sl('a','shoot_load')->>'error' = 'co' and jsonb_array_length(sl('c1','shoot_load')->'rows') = 1);
+select ck('Shoot save needs the newest copy', sl('c1','shoot_put','{"coll":"orders","sid":"s1","data":{"x":1},"ver":"old"}')->>'error' = 'ver');
+select ck('Shoot save', sl('c1','shoot_put',jsonb_build_object('coll','orders','sid','s1','data','{"x":1}'::jsonb,'ver',sl('c1','shoot_get','{"coll":"orders","sid":"s1"}')->'row'->>'ver')) @> '{"ok":true}' and dt('co/ccf/shoot/orders/s1') = '{"x":1}');
+select ck('Shoot only touches Shoot records', sl('c1','shoot_put','{"coll":"../gd","sid":"x","data":{},"ver":""}')->>'error' = 'id' and sl('c1','shoot_put','{"coll":"orders","sid":"a/b","data":{},"ver":""}')->>'error' = 'id' and sl('c1','shoot_get','{"coll":"who","sid":"x"}')->>'error' = 'id');
+-- phones
+select ck('code from Vasanth, once', (select staff_link(null,'join',jsonb_build_object('code', c)) @> '{"ok":true,"who":{"co":"gd","name":"Anu"}}' and staff_link(null,'join',jsonb_build_object('code', c))->>'error' = 'code' from (select sl('own','code','{"sid":"a"}')->>'code' c) q));
+select ck('switch a phone off', (select bool_and(sl('own','phoneoff',jsonb_build_object('id', x->>'id')) @> '{"ok":true}') from jsonb_array_elements(sl('own','load')->'phones') x where x->>'sid' = 'a') and sl('a','load')->>'error' = 'phone');
+select ck('5 wrong PINs lock', (select bool_or(sl('b','pin','{"pin":"0"}')->>'error' = 'locked') from generate_series(1,5)) and sl('b','pin','{"pin":"4545"}')->>'error' = 'locked');
+select ck('guessing codes is stopped', (select count(*) filter (where staff_link(null,'join',jsonb_build_object('code', 90000000 + i))->>'error' = 'locked') > 0 from generate_series(1,40) i));
+reset role;
+update link_phones set pin_at = now() - interval '19 hours';
+select ck('PIN again after 18 hours', sl('b','load')->>'error' = 'pin');
+update docs set data = jsonb_set(data, '{list,2,active}', 'false') where path = 'co/gd/cfg/staff';
+select ck('someone who left', sl('b','load')->>'error' = 'phone');
+set role authenticated; select set_config('t.jwt', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated","email":"studio@x","session_id":"s1"}', false);
+select ck('studio devices cannot read reasons or emergencies', (select count(*) = 0 from docs where path ~ '/(leaveask|sos)/') and (select count(*) > 0 from docs where path like 'co/gd/orders/%') and fails($$insert into docs(path, coll, data) values ('co/gd/leaveask/zzzzzz','co/gd/leaveask','{}')$$));
+select ck('the first code is only for the owner', fails($$select staff_link_code('gd','owner')$$));
+select pin_check('gd','owner','1111',true);
+select ck('owner can', length(staff_link_code('gd','owner')) = 8 and (select count(*) > 0 from docs where path ~ '/leaveask/'));

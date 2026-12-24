@@ -1,0 +1,27 @@
+/* Line icons of the staff link, the same drawings as the management app (24 x 24, class "f" = the soft filled part). */
+window.SLIC={
+cal:'<path class="f" d="M3 6h18v4H3z"/><rect x="3" y="5" width="18" height="16" rx="2.500"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17.500h2"/>',
+case:'<path class="f" d="M3 8h18v5H3z"/><rect x="3" y="7" width="18" height="13" rx="2.500"/><path d="M9 7V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V7M3 13h18M12 12v2"/>',
+camera:'<circle class="f" cx="12" cy="13" r="3.700"/><path d="M5 7.500h2.500L9 5h6l1.500 2.500H19A2 2 0 0 1 21 9.500V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.500a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.700"/>',
+warn:'<path class="f" d="M12 4l9 16H3z"/><path d="M10.700 4.700a1.500 1.500 0 0 1 2.600 0l7.500 13a1.500 1.500 0 0 1-1.300 2.300h-15a1.500 1.500 0 0 1-1.300-2.300zM12 9.500v4M12 16.700v.1"/>',
+beach:'<path class="f" d="M4 11a8.500 8.500 0 0 1 16 0z"/><path d="M4 11a8.500 8.500 0 0 1 16 0zM12 5v15M8 20.500h8"/>',
+chat:'<path class="f" d="M4 5h16v11h-8l-4 4v-4H4z"/><path d="M6 4.500h12A2.500 2.500 0 0 1 20.500 7v7a2.500 2.500 0 0 1-2.500 2.500h-5.500L8 20.500v-4H6A2.500 2.500 0 0 1 3.500 14V7A2.500 2.500 0 0 1 6 4.500zM8 9h8M8 12.300h5"/>',
+sun:'<circle class="f" cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',
+phone:'<path class="f" d="M5 4h4l1.500 4.500L8 10.500z"/><path d="M5.500 4H8.700l1.600 4.300-2.200 1.700a13 13 0 0 0 5.900 5.900l1.700-2.200 4.300 1.600v3.200A1.600 1.600 0 0 1 18.300 20 14.500 14.500 0 0 1 4 5.700 1.600 1.600 0 0 1 5.500 4z"/>',
+lock:'<path class="f" d="M5 11h14v10H5z"/><rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
+cloud:'<path class="f" d="M7 18a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.500A3.300 3.300 0 0 1 17 18z"/><path d="M7 18a4 4 0 0 1-.2-8 5.500 5.500 0 0 1 10.700 1.500A3.300 3.300 0 0 1 17 18z"/>',
+right:'<path d="M9 5l7 7-7 7"/>',
+back:'<path d="M15 5l-7 7 7 7"/>',
+up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+bell:'<path class="f" d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4M12 5V3"/>',
+people:'<circle class="f" cx="9" cy="8" r="3.500"/><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.5-3.700 3-5.500 6.500-5.500s6 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c2 .8 3.200 2.500 3.500 5"/>',
+check:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.300l2.700 2.700L16 9.500"/>',
+no:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+plus:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+pin:'<path class="f" d="M12 21c4-4.500 7-8 7-11.500a7 7 0 0 0-14 0C5 13 8 16.500 12 21z"/><path d="M12 21c4-4.500 7-8 7-11.500a7 7 0 0 0-14 0C5 13 8 16.500 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+photo:'<circle class="f" cx="9" cy="10" r="2"/><rect x="3" y="4" width="18" height="16" rx="2.500"/><circle cx="9" cy="10" r="2"/><path d="M3.500 17.500L8.500 14l3 2 4-4.500 5.500 5"/>',
+contact:'<circle class="f" cx="12" cy="10" r="2.500"/><rect x="5" y="3" width="14" height="18" rx="2.500"/><circle cx="12" cy="10" r="2.500"/><path d="M8.500 17c.6-1.700 1.900-2.500 3.500-2.500s2.900.8 3.500 2.500M3 8h2M3 16h2"/>',
+gear:'<circle class="f" cx="15" cy="8" r="2.700"/><circle class="f" cx="9" cy="16" r="2.700"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/><path d="M3.500 8h8.800M17.700 8h2.800M3.500 16h2.800M11.700 16h8.800"/>',
+cross:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+person:'<circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4 3.300-6 7.500-6s6.900 2 7.500 6"/>'
+};

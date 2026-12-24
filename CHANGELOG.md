@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · New folder staff/ and setup-staff-link.sql: staff link for staff's own phones (PIN, roster, work and handing it over, emergency, leave, chat; Shoot mode for the wedding crew), both companies kept apart, works without signal. Branch only, not live, nothing in the live app or database changed · Vasanth on calls: staff need one link with PIN, roster, leave approval, emergency and chat; "finish everything today"
 - 2026-12-25 · Claude · Chat: a message in a chat left open stays unread while the page is hidden, with its pop-up; before, the sender saw it as seen though nobody had read it (ccf.js). The look did not change · Vasanth said yes to fixing it in the live app
 - 2026-12-25 · Claude · Counter: the Sri Lankan government emblem is off the Passport and NIC acknowledgement buttons (app.js, index.html; picture file removed) · Vasanth: it doesn't help anything, remove it
 - 2026-12-25 · Claude · New logos live (all but the small CCF camera logo, which waits for the owner; phones keep the full CCF logo), logo section in HANDOVER.md · Vasanth said yes to the logos and asked for the details in all the documents

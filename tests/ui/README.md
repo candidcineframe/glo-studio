@@ -11,6 +11,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `dash.js`, `t4.js` (`m` = phone) | Owner Home of Candid Cine Frame: order, items, bill, jobs, frames, accounts, lists, Arrange |
 | `links.js` (`m` = phone) | Job window: owner removes a wrong email, order book entry or file and puts it back; accounts has no Remove; Google Drive folder for the gallery |
 | `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
+| `staff-link.js` | Staff link: a whole round between staff and the owner, codes, no signal, Shoot mode, English and Tamil, five screen sizes |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
 | `embed.js` (needs `SB`, see its first lines) | Counter, Jobs, Orders and Chat inside the GLO Photo app: whose screen, access tokens, hidden menu, normal browser unchanged |
 
