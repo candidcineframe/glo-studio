@@ -58,7 +58,7 @@ async function start(){if(demo){demo.start(await kv.get('demo'),d=>kv.set('demo'
  const o=await kv.get('open')||0;S.open=Date.now()-o<HOURS*36e5?o:0;await shoot.start();if(S.open){flush();load()}
  addEventListener('online',()=>{flush();load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(()=>{if(!document.hidden)tick()},15000)}
 async function tick(){if(S.open&&Date.now()-S.open>HOURS*36e5)return lost('pin');await flush();await load();if(S.shootOn)shoot.pull()}
-async function join(code){const r=await rpc('join',{code});if(r.ok){S.tok=r.token;S.who=r.who||null;await kv.set('tok',r.token);await kv.set('who',S.who)}return r}
+async function join(code){const r=await rpc('join',{code});if(r.ok){try{navigator.storage.persist().catch(()=>{})}catch(e){}S.tok=r.token;S.who=r.who||null;await kv.set('tok',r.token);await kv.set('who',S.who)}return r}
 async function pin(p){const r=await rpc('pin',{pin:p});if(r.ok&&!r.must_change){S.open=Date.now();await kv.set('open',S.open);await load();flush()}else if(!r.ok&&r.error==='phone')lost('phone');return r}
 const newPin=(old,p)=>rpc('newpin',{pin:old,new:p});
 const lock=()=>{S.open=0;kv.set('open',0);on('lock',{why:'pin'})};
