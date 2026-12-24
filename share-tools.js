@@ -84,7 +84,7 @@ function leadsCard(){
   return`<div class="card"><div class="row"><h3 style="margin:0">📇 Enquiries</h3><span class="sp"></span><button class="btn sm pri" data-sh="open">Share our details</button></div>
   ${L.length?L.map(l=>`<div class="vrow"><div><b>${esc(l.name||l.phone)}</b> <span class="sm mut">${esc(l.type||'')}${l.date?' · '+G.fmtD(l.date):''}${l.name?' · '+esc(l.phone):''}</span>
     <div class="sm mut">Details sent ${l.intro?G.fmtD(G.dkey(l.intro)):'–'}${l.byName?' by '+esc(l.byName):''}${l.prices?` · <span style="color:var(--grn)">✓ prices sent ${G.fmtD(G.dkey(l.prices))}</span>`:''}</div></div><span class="sp"></span>
-    <button class="btn sm${l.prices?'':' ok'}" data-sh="prices" data-id="${esc(l.id)}">${l.prices?'Send prices again':'💰 Send prices'}</button><button class="btn sm" data-sh="done" data-id="${esc(l.id)}" title="Booked or not interested">✓ Done</button></div>`).join('')
+    <button class="btn sm${l.prices?'':' ok'}" data-sh="prices" data-id="${esc(l.id)}">${l.prices?'Send prices again':'💰 Send prices'}</button><button class="btn sm" data-sh="done" data-id="${esc(l.id)}" title="Booked or not interested">Done</button></div>`).join('')
   :'<p class="sm mut" style="margin:8px 0 0">When someone asks for a visiting card, tap <b>Share our details</b>. Their number is kept here so you can send the prices after you talk.</p>'}</div>`}
 
 /* ---------- settings card (owner) ---------- */

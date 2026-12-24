@@ -35,8 +35,8 @@ const tappedBy=e=>{const b=e.origBy||e.by;return b&&b!==e.sid&&b!=='owner'?b:nul
 
 /* style for fixed taps (purple, so it never looks like a normal tap or a "done" green) */
 if(!document.getElementById('afxcss')){const st=document.createElement('style');st.id='afxcss';st.textContent=
- '.afx{color:light-dark(#5b3fb5,#c2b2ff);font-weight:600}.afxb{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:light-dark(#efeaff,#2a2240);color:light-dark(#5b3fb5,#c2b2ff)}'+
- '.afrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.afrow.fx{border-color:light-dark(#cbbdf5,#4a3d75)}.afrow .row{gap:8px;flex-wrap:wrap;align-items:center}'+
+ '.afx{color:var(--mut);font-weight:600}.afxb{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card2);color:var(--mut)}'+
+ '.afrow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}.afrow.fx{border-color:var(--line)}.afrow .row{gap:8px;flex-wrap:wrap;align-items:center}'+
  '.afrow select,.afrow input[type=time],.afadd select,.afadd input[type=time]{max-width:190px;min-height:44px}.afdone{background:var(--grnb);color:var(--grn);border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:600}';
  document.head.appendChild(st)}
 
