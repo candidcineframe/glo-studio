@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · LIVE: the staff link for staff's own phones (staff/) and the Phone code button in Settings > Staff & counter. Every staff link line below marked "not live" is live with this; it starts working when setup-staff-link.sql is on the database, alerts after setup-staff-alerts.sql. Way back: branch backup-2026-12-25-before-staff-link and undo-staff-link.sql · Vasanth: "yes go live"
 - 2026-12-25 · Claude · Staff link (branch only, not live): in Shoot mode a person is found in CCF Shoot's own crew list by first name when the id differs (on the live data it does); private records stay closed to digi_reader too; undo-staff-link.sql is the way back · Found when comparing with the live data, read only
 - 2026-12-25 · Claude · Staff link (branch only, not live): GLO Staff and CCF Staff have their own app icons from the bright glass set (assets/app/glo-staff, ccf-staff) for Home Screen, Android, browser tab and alerts; main taken in (staff chat, supplier orders, gallery) · Vasanth said ok to the icons
 - 2026-12-25 · Claude · Staff link (branch only, not live): an iPhone is asked to add the page to the Home Screen BEFORE the 8-number code is typed, because the app there does not share storage with Safari and the code works once; Android offers Install after the PIN; the owner can send the page's address (never the code) from the Phones tab (staff/alerts.js, app.js) · All staff get it at once
