@@ -398,7 +398,7 @@ function render(){
   if(inCCF()&&window.CCF){
     const ct=CCF.tabs();if(!ct.find(t=>t[0]===CCF.ui.tab))CCF.ui.tab=ct[0][0];
     app.innerHTML=`<header class="ccfh${cosw?' own':''}"><img class="logo ccf" src="assets/ccf-side.svg" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
-    <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;showTab();return}
+    <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header${cosw?' class="own"':''}><img class="logo" src="assets/glo-mark.svg" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
   <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
