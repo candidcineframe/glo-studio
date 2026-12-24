@@ -11,13 +11,13 @@
    COLOUR six only (owner, 24 Dec 2026): paper, ink, gold, amber, red, green. Gold = buttons and work being done now;
    amber = waiting; red = late or a problem; green = finished only. No blue, yellow or purple, no hex colours in screens
    TYPE   Montserrat (poster), Inter body, Noto Sans Tamil; LAYOUT top tabs, two-pane counter, one column on phones */
-/* Four colours: paper, ink, one brand colour, and red only for late or a problem. Waiting = plain outline, finished = grey tick. Paper, ink and brand are the GLO DIGITAL website's own (RULES.md P5). */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--card:light-dark(#f7f3ec,#191f1c);--card2:light-dark(#efe7d8,#232b27);--line:light-dark(#e9e5dc,#2d3531);--dk:var(--goldf);--ondk:var(--ong);--wt:var(--gold);--mut:light-dark(#5b6662,#a5afaa);--ink:light-dark(#1f2b27,#eef1ec);--gold:light-dark(#1e3a34,#a9c4ba);--goldf:light-dark(#1e3a34,#3d6359);--ong:#ffffff;--golds:light-dark(#f7f3ec,#1d2824);--h1:#1e3a34;--h2:#1e3a34;--hl:#efe7d8;
---red:light-dark(#9c4a3d,#d99c8f);--redb:var(--card);--amb:var(--ink);--ambb:var(--bg);--grn:var(--mut);--grnb:var(--card2)}
-:root[data-co=ccf]{--ink:light-dark(#2b2324,#f3ece8);--gold:light-dark(#6b343d,#dbb6bc);--goldf:light-dark(#6b343d,#80505a);--ong:#ffffff;--golds:light-dark(#f7f3ec,#2a2021);--h1:#6b343d;--h2:#6b343d;--hl:#efe7d8}
-:root[data-pal=gold]{--ink:light-dark(#2b2721,#f1efe9);--gold:light-dark(#75613a,#d3bd90);--goldf:light-dark(#dcc99f,#dcc99f);--ong:#2b2721;--golds:light-dark(#f8f4ea,#29251d);--h1:#62533f;--h2:#62533f;--hl:#ead9b4;--dk:var(--ink);--ondk:var(--bg);--wt:var(--ink)}
-:root[data-pal=slate]{--ink:light-dark(#26323a,#eaf0f2);--gold:light-dark(#4a6473,#b1c6cf);--goldf:light-dark(#b7c8d1,#b7c8d1);--ong:#26323a;--golds:light-dark(#eff4f6,#1e282d);--h1:#566b77;--h2:#566b77;--hl:#cfdde2;--card:light-dark(#f7f9f9,#161c20);--card2:light-dark(#e9edee,#20282d);--line:light-dark(#dde3e5,#2a3339);--dk:var(--ink);--ondk:var(--bg);--wt:var(--ink)}
-:root[data-pal=burgundy]{--ink:light-dark(#352629,#f3ece8);--gold:light-dark(#80444f,#dbb6bc);--goldf:light-dark(#dcb9bf,#dcb9bf);--ong:#352629;--golds:light-dark(#f8f0f1,#2c1f22);--h1:#76505a;--h2:#76505a;--hl:#ecd5d8;--dk:var(--ink);--ondk:var(--bg);--wt:var(--ink)}
+/* Two colours per studio (RULES.md P5): shades of the first do everything, the second (its opposite) is only for late or a problem. Light and mild, never saturated; only the text is dark.
+   --goldf buttons and work in progress, --dk chosen tabs and the home panel. Waiting = plain outline, finished = grey tick. */
+:root{color-scheme:light dark;--bg:light-dark(#fcfdfc,#121715);--card:light-dark(#f3f7f4,#1a211e);--golds:light-dark(#f3f7f4,#1a211e);--card2:light-dark(#e2ebe5,#242d29);--line:light-dark(#d5e1da,#2f3a35);--mut:light-dark(#54665c,#a3b1a9);--ink:light-dark(#26362e,#eaf1ed);--gold:light-dark(#456355,#b7cfc2);--goldf:light-dark(#b7cfc2,#b7cfc2);--ong:#26362e;--dk:light-dark(#5c7a6c,#5c7a6c);--h1:#5c7a6c;--h2:#5c7a6c;--hl:#e2ebe5;--red:light-dark(#985058,#dba4aa);
+--ondk:#ffffff;--wt:var(--gold);--redb:var(--card);--amb:var(--ink);--ambb:var(--bg);--grn:var(--mut);--grnb:var(--card2)}
+:root[data-co=ccf]{--bg:light-dark(#fefcfc,#171314);--card:light-dark(#faf5f5,#211b1c);--golds:light-dark(#faf5f5,#211b1c);--card2:light-dark(#efe3e4,#2d2527);--line:light-dark(#e6d7d9,#3a3032);--mut:light-dark(#6a585b,#b5a5a8);--ink:light-dark(#382a2d,#f3ecee);--gold:light-dark(#7a4d56,#dfc5ca);--goldf:light-dark(#dfc5ca,#dfc5ca);--ong:#382a2d;--dk:light-dark(#88606a,#88606a);--h1:#88606a;--h2:#88606a;--hl:#efe3e4;--red:light-dark(#456477,#a3c0d0)}
+:root[data-pal=gold]{--bg:light-dark(#fefdfb,#161410);--card:light-dark(#faf7f0,#201d17);--golds:light-dark(#faf7f0,#201d17);--card2:light-dark(#efe8da,#2b271f);--line:light-dark(#e6ddcb,#383328);--mut:light-dark(#665c4c,#b1a894);--ink:light-dark(#332d23,#f1ece2);--gold:light-dark(#75613a,#dccba6);--goldf:light-dark(#dccba6,#dccba6);--ong:#332d23;--dk:light-dark(#7d6a48,#7d6a48);--h1:#7d6a48;--h2:#7d6a48;--hl:#efe8da;--red:light-dark(#4d6482,#a9bcd6)}
+:root[data-pal=slate]{--bg:light-dark(#fcfdfe,#111518);--card:light-dark(#f4f7f9,#191f23);--golds:light-dark(#f4f7f9,#191f23);--card2:light-dark(#e2eaee,#232b30);--line:light-dark(#d5e0e5,#2e383e);--mut:light-dark(#54626b,#a1aeb6);--ink:light-dark(#26323a,#eaf0f3);--gold:light-dark(#4a6473,#bccdd6);--goldf:light-dark(#bccdd6,#bccdd6);--ong:#26323a;--dk:light-dark(#5b7482,#5b7482);--h1:#5b7482;--h2:#5b7482;--hl:#e2eaee;--red:light-dark(#94523f,#dba793)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif;overflow-x:clip}
@@ -139,15 +139,15 @@ pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 /* LOGOS (owner, 24 Dec 2026): small spaces show GLO alone, and only the CCF camera on phones; "DIGITAL" only from about 55px tall, and the full logo with its bottom line only from about 90px.
    GLO keeps its own yellow on every palette. Dark screens use the white drawings, never a colour filter. */
 .logo{height:34px;margin-block:4px}.logo.ccf{height:42px;margin-block:0}
-:root[data-theme=dark] .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root[data-theme=dark] .logo.ccf{content:url(assets/ccf-side-white.svg)}:root[data-theme=dark] .sil{content:url(assets/ccf-logo-white.png)}:root[data-theme=dark] .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root:not([data-theme=light]) .logo.ccf{content:url(assets/ccf-side-white.svg)}:root:not([data-theme=light]) .sil{content:url(assets/ccf-logo-white.png)}:root:not([data-theme=light]) .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}}
-@media(max-width:700px){header .logo.ccf{content:url(assets/ccf-logo.png?r=3);height:38px}header .logo:not(.ccf){height:28px}}
-@media(max-width:700px){:root[data-theme=dark] header .logo.ccf{content:url(assets/ccf-logo-white.png)}}
-@media(max-width:700px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) header .logo.ccf{content:url(assets/ccf-logo-white.png)}}
+:root[data-theme=dark] .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root[data-theme=dark] .logo.ccf{content:url(assets/ccf-side-white.svg)}:root[data-theme=dark] .sil{content:url(assets/ccf-mark-white.svg)}:root[data-theme=dark] .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root:not([data-theme=light]) .logo.ccf{content:url(assets/ccf-side-white.svg)}:root:not([data-theme=light]) .sil{content:url(assets/ccf-mark-white.svg)}:root:not([data-theme=light]) .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}}
+@media(max-width:700px){header .logo.ccf{content:url(assets/ccf-mark.svg);height:38px}header .logo:not(.ccf){height:28px}}
+@media(max-width:700px){:root[data-theme=dark] header .logo.ccf{content:url(assets/ccf-mark-white.svg)}}
+@media(max-width:700px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) header .logo.ccf{content:url(assets/ccf-mark-white.svg)}}
 /* owner's top bar: logo, company switch, name, My PIN, Help and Switch user on one line, sections on the next (owner, 24 Dec 2026) */
 header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}header.own .hq{display:none}header.own .helpb{order:3}header.own nav{order:2;flex:1 0 100%}
 @media(max-width:700px){header.own>.co{display:none}header.own .me{flex:1 1 0;flex-wrap:wrap;justify-content:flex-end;gap:0 7px;font-size:12px}header.own .me .lnk{padding:4px 0;font-size:12px;min-height:28px}header.own .lang button{min-height:28px}header.own .me::after{content:'';flex:0 0 100%;order:1}header.own .cosw,header.own .lang{order:0}header.own .dot,header.own .men{order:2}header.own .me .lnk{order:3}}
-.palb{border:1px solid var(--line);background:var(--bg);border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;flex:none}.palb i{width:18px;height:18px;border:1px solid var(--mut);border-radius:50%;background:linear-gradient(90deg,#dcc99f 33%,#b7c8d1 33% 66%,#dcb9bf 66%)}.embed .palb{display:none}
+.palb{border:1px solid var(--line);background:var(--bg);border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;flex:none}.palb i{width:18px;height:18px;border:1px solid var(--mut);border-radius:50%;background:linear-gradient(90deg,var(--goldf) 50%,var(--red) 50%)}.embed .palb{display:none}
 .palpick{display:grid;gap:10px}.palpick .btn{justify-content:flex-start;gap:12px}.palpick i{width:22px;height:22px;border-radius:50%}.palpick [aria-pressed=true]{outline:2px solid var(--ink)}.palpick [aria-pressed=true]::after{content:'In use';margin-left:auto;font-weight:600;font-size:13px;color:var(--mut)}
 @media(max-width:700px){header.own .palb{width:28px;height:28px}}
 .strip.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.strip.one>*{flex:none}
@@ -253,22 +253,22 @@ header{top:var(--gsbh,0px)}
 <script src="vendor-ai.js?v=20261203a"></script>
 <script src="gallery-admin.js?v=20261224a"></script>
 <script src="share-tools.js?v=20261224p1"></script>
-<script src="win.js?v=20261225m"></script>
-<script src="palette.js?v=20261225m"></script>
-<script src="ccf.js?v=20261225m"></script>
+<script src="win.js?v=20261225p"></script>
+<script src="palette.js?v=20261225p"></script>
+<script src="ccf.js?v=20261225p"></script>
 <script src="ccf-win.js?v=20261223n"></script>
 <script src="doc-read.js?v=20261221a"></script>
-<script src="app.js?v=20261225n"></script>
-<script src="counter-duty.js?v=20261225n"></script>
+<script src="app.js?v=20261225p"></script>
+<script src="counter-duty.js?v=20261225p"></script>
 <script src="att-fix.js?v=20261224p1"></script>
-<script src="dash.js?v=20261225n"></script>
+<script src="dash.js?v=20261225p"></script>
 <script src="date-req.js?v=20261224p1"></script>
 <script src="inbox-tools.js?v=20261224p1"></script>
 <script src="studio-tools.js?v=20261202a"></script>
 <script src="pay-tools.js?v=20261223a"></script>
 <script src="roster-tools.js?v=20261225n"></script>
 <script src="hr-tools.js?v=20261205j"></script>
-<script src="ideas.js?v=20261225n"></script>
+<script src="ideas.js?v=20261225p"></script>
 <script src="plan.js?v=20261202a"></script>
 <script src="help.js?v=20261224p1"></script>
 <script src="search-tools.js?v=20261224p1"></script>
