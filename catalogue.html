@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0b0a09;--bg2:#151310;--bg3:#1f1c17;--ink:#f4efe5;--mut:#a7a093;--line:#2c2820;--gold:#e2b857;--gold2:#f3d58a;--gold3:#b8892d;--mar:#7a1424;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
-header{text-align:center;padding:32px 16px 10px}header img{height:64px}
+header{text-align:center;padding:32px 16px 10px}header img{height:50px;width:auto;max-width:100%;object-fit:contain}
 h1{font:500 clamp(30px,7vw,42px)/1.1 'Cormorant Garamond',serif;margin:14px 0 4px}
 .tag{font:italic 500 19px 'Cormorant Garamond',serif;color:var(--gold2);margin:0}
 .intro{max-width:620px;margin:10px auto 0;color:var(--mut)}
@@ -34,12 +34,12 @@ const CFG=window.GLO_CONFIG||{},esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c
 const rs=n=>'Rs. '+Math.round(+n||0).toLocaleString('en-LK');
 const wa=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='94'+d.slice(1);return d};
 const t=new URLSearchParams(location.search).get('c')||'';const app=document.getElementById('app');
-const fail=m=>app.innerHTML=`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"></header><div class="empty">${esc(m)}</div>`;
+const fail=m=>app.innerHTML=`<header><img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"></header><div class="empty">${esc(m)}</div>`;
 if(!/^[A-Za-z0-9]{12,}$/.test(t))return fail('This link is not complete. Please open the full link we sent you on WhatsApp.');
 fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/site/cat-'+t+'.json?t='+Math.floor(Date.now()/60000)).then(r=>r.ok?r.json():null).then(D=>{
   if(!D)return fail('This price list is no longer available. Please message us for the latest packages.');
   const adv=D.advance||{};
-  app.innerHTML=`<header><img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"><h1>Our packages</h1><p class="tag">Every tradition, every ritual</p><p class="intro">${esc(D.intro||'')}</p></header>
+  app.innerHTML=`<header><img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"><h1>Our packages</h1><p class="tag">Every tradition, every ritual</p><p class="intro">${esc(D.intro||'')}</p></header>
   <main><div class="grid">${(D.packages||[]).map(p=>`<div class="pk"><h2>${esc(p.name)}</h2><div class="price">${rs(p.price)}</div>
     <div class="chips">${p.photo?'<span>📸 Photography</span>':''}${p.video?'<span>🎬 Videography</span>':''}${p.sheets?`<span>📒 Album ${p.sheets} sheets</span>`:''}${p.frames?`<span>🖼 ${p.frames} frame${p.frames>1?'s':''}</span>`:''}</div>
     ${p.includes&&p.includes.length?`<ul>${p.includes.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}</div>`).join('')||'<div class="empty">Please message us for the latest packages.</div>'}</div>
