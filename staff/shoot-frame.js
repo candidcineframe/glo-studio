@@ -2,14 +2,18 @@
    (window.claude.use('db'), as shoot/sb-shim.js does on the normal page), but every read and save goes to the staff link around it,
    which keeps a copy on the phone and sends when there is signal (staff/api.js, SL.shoot). Who the person is comes from the PIN. */
 (()=>{
-const[tag,me,lang,theme]=String(window.name).split('|');if(tag!=='staff-link'||parent===window)return;
+const[tag,id0,lang,theme,name0='']=String(window.name).split('|');let me=id0;if(tag!=='staff-link'||parent===window)return;
 const send=m=>parent.postMessage({sl:1,...m},'*'),subs={},clone=x=>JSON.parse(JSON.stringify(x)),rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 try{localStorage.setItem('ccf-me',me);localStorage.setItem('ccf-lang',lang)}catch(e){}
+/* CCF Shoot keeps its own list of crew, where the same person can have another id than in the team list. Then the first name decides,
+   if exactly one person there has it; never Vasanth, whom Shoot treats as the owner. */
+const first=n=>String(n||'').trim().toLowerCase().split(/[^\p{L}\p{M}\d]+/u)[0];
+const whoIs=rows=>{if(rows.some(([i])=>i===id0)){me=id0;return}const f=first(name0),L=f?rows.filter(([i,d])=>i!=='vasanth'&&d&&first(d.name)===f):[];me=L.length===1?L[0][0]:id0;try{localStorage.setItem('ccf-me',me)}catch(e){}};
 const snap=(rows,o)=>{let L=[...rows].map(([id,d])=>({id,d}));if(o.order){const{f,dir}=o.order;L.sort((a,b)=>(a.d[f]<b.d[f]?-1:a.d[f]>b.d[f]?1:0)*(dir==='desc'?-1:1))}if(o.limit)L=L.slice(0,o.limit);return{docs:L.map(x=>({id:x.id,exists:true,data:()=>clone(x.d)})),metadata:{fromCache:false},size:L.length,empty:!L.length}};
 const sub=c=>{if(!subs[c]){subs[c]={rows:new Map(),cbs:[],loaded:false,wait:[]};send({op:'sub',coll:c})}return subs[c]};
 const emit=c=>{for(const x of subs[c].cbs)try{x.cb(snap(subs[c].rows,x.o))}catch(e){console.warn(e)}};
 addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.sl!==1)return;const m=e.data;
- if(m.op==='rows'&&subs[m.coll]){const s=subs[m.coll];if(!m.ready)return;const n=JSON.stringify(m.rows);if(s.loaded&&n===s.last)return;s.last=n;s.rows=new Map(m.rows);s.loaded=true;s.wait.splice(0).forEach(f=>f());emit(m.coll)}
+ if(m.op==='rows'&&subs[m.coll]){const s=subs[m.coll];if(!m.ready)return;const n=JSON.stringify(m.rows);if(s.loaded&&n===s.last)return;s.last=n;const was=me;if(m.coll==='crew')whoIs(m.rows);s.rows=new Map(m.rows);s.loaded=true;s.wait.splice(0).forEach(f=>f());emit(m.coll);if(me!==was)for(const c in subs)if(c!==m.coll&&subs[c].loaded)emit(c)}
  if(m.op==='lang'){const b=document.getElementById('langBtn');if(b&&document.documentElement.lang!==m.v)b.click()}
  if(m.op==='theme')document.documentElement.dataset.theme=m.v});
 /* these belong to the separate Shoot app: its own chat, the list of devices, the copy of its page */

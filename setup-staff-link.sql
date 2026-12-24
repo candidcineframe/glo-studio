@@ -4,7 +4,7 @@
 -- Why like this: every studio device shares one sign-in that can read almost everything, so it must never be on a personal phone. A staff phone has no
 -- sign-in at all. It holds a long secret of its own (only its hash is kept here) and can call ONE function, staff_link(), which gives that one person
 -- their own roster, work, leave, emergencies and chats of their own company, and nothing else (no prices, no customer phone numbers).
--- Safe to run twice. Undo: drop policy "staff link private" on public.docs; drop function public.staff_link(text, text, jsonb); drop table public.link_phones, public.link_codes, public.link_tries, public.link_chat, public.link_push, public.link_alert, public.link_keys; (and the _sl_ functions)
+-- Safe to run twice. Undo: drop policies "staff link private", "add", "change", "remove" and "private digi" on public.docs; drop function public.staff_link(text, text, jsonb); drop table public.link_phones, public.link_codes, public.link_tries, public.link_chat, public.link_push, public.link_alert, public.link_keys; (and the _sl_ functions)
 create table if not exists public.link_phones (
   id text primary key default encode(extensions.gen_random_bytes(8), 'hex'), token_hash text not null unique, co text not null, sid text not null,
   lang text not null default 'en', made_at timestamptz not null default now(), seen_at timestamptz, pin_at timestamptz, off boolean not null default false);
@@ -432,6 +432,11 @@ create policy "staff link private" on public.docs as restrictive for select to a
 create policy "staff link add" on public.docs as restrictive for insert to authenticated with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
 create policy "staff link change" on public.docs as restrictive for update to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]') with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
 create policy "staff link remove" on public.docs as restrictive for delete to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
+
+-- the reading account of Vasanth's assistant (digi_reader, if there is one) reads all records; these private ones stay closed to it too
+do $$ begin if exists (select 1 from pg_roles where rolname = 'digi_reader') then
+  drop policy if exists "staff link private digi" on public.docs;
+  create policy "staff link private digi" on public.docs as restrictive for select to digi_reader using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace)|ccf/voice)/'); end if; end $$;
 
 do $$ declare f text; begin   -- only the two doors can be called from outside
   for f in select oid::regprocedure::text from pg_proc where pronamespace = 'public'::regnamespace and proname like '\_sl\_%' loop execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop; end $$;

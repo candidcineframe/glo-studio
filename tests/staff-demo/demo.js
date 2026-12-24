@@ -35,16 +35,16 @@ function fresh(){
   chat:[{id:'c1',ch:'all~ccf',from:'ruban',text:'I have the drone batteries.',ts:ago(80)},{id:'c2',ch:'dm~own~suren',from:'own',text:'Please get the family photo before the hall.',ts:ago(45)}],reads:{},shoot:shootData(),clock:{},places:[],
   pics:{ruban:{v:'1',img:pic('face2',240,240)}},stories:[{id:'st1',by:'ruban',text:'Sunset at Galle',img:pic('sea'),ts:ago(150),seen:[]}],
   ideas:[{id:'i1',title:'One bag only for batteries',text:'Then nobody has to look for them at the hall.',by:'ruban',ts:ago(900),st:'talk',okNote:'',imgs:[],likes:['suren'],notes:[]}],voice:[],notices:[{id:'n1',text:'Copy both cards the same night, please.',byName:'Vasanth',ts:ago(500)}],info:[{id:'d1',title:'On a shoot day',text:'Be there 30 minutes before the time on the list.'}]}}}
-/* the day in Shoot mode */
+/* the day in Shoot mode. As in the real one, Shoot can know a person under another id than the team list (Ruban here) */
 function shootData(){const now=Date.now(),e=(coll,id,d)=>[coll+'/'+id,{coll,id,data:d,ver:'1'}];
  const st=(i,time,title,x)=>({id:'st'+i,time,title,cover:'both',note:'',...x});
  return Object.fromEntries([
-  e('crew','suren',{name:'Suren',role:'Photographer',phone:'077 000 0021'}),e('crew','ruban',{name:'Ruban',role:'Videographer',phone:'077 000 0022'}),
-  e('orders','s1',{orderNumber:'CCF-901',clientNames:'Meena & Arjun',kind:'Wedding',style:'Jaffna style',date:day(0),venue:'Lakshmi Hall, Wellawatte',place:'colombo',notes:'Family photo before leaving for the hall.',createdAt:now-9e8,crew:['suren','ruban'],kitOk:{suren:{at:now-36e5,by:'suren'},ruban:{at:now-36e5,by:'ruban'}},teams:{},contacts:[{id:'p1',role:'Bride’s father',name:'Mr. Kumar',phone:'077 000 0031'}],
+  e('crew','suren',{name:'Suren',role:'Photographer',phone:'077 000 0021'}),e('crew','mx9ruban',{name:'Ruban',role:'Videographer',phone:'077 000 0022'}),
+  e('orders','s1',{orderNumber:'CCF-901',clientNames:'Meena & Arjun',kind:'Wedding',style:'Jaffna style',date:day(0),venue:'Lakshmi Hall, Wellawatte',place:'colombo',notes:'Family photo before leaving for the hall.',createdAt:now-9e8,crew:['suren','mx9ruban'],kitOk:{suren:{at:now-36e5,by:'suren'},mx9ruban:{at:now-36e5,by:'mx9ruban'}},teams:{},contacts:[{id:'p1',role:'Bride’s father',name:'Mr. Kumar',phone:'077 000 0031'}],
    venues:[{id:'v1',label:'Bride’s home',name:'12 Lake Road, Wellawatte',lat:6.8745,lng:79.8605},{id:'v2',label:'Wedding hall',name:'Lakshmi Hall, Wellawatte',lat:6.8790,lng:79.8590}],
    schedule:[st(1,'07:00','Lighting the lamp',{done:true,doneAt:now-72e5,venue:'v1'}),st(2,'07:30','Family photos at home',{done:true,doneAt:now-54e5,venue:'v1'}),st(3,'08:45','Bride leaves for the hall',{venue:'v1'}),st(4,'09:40','Thali tying',{lock:true,venue:'v2'}),st(5,'11:30','Couple shoot',{prio:'flex',venue:'v2'}),st(6,'12:30','Lunch and food',{cover:'photo',venue:'v2'})]}),
   e('orders','s2',{orderNumber:'CCF-905',clientNames:'Priya & Nathan',kind:'Pre-Shoot',style:'',date:day(3),venue:'Galle Fort',place:'galle',notes:'',createdAt:now-6e8,crew:['suren'],teams:{},contacts:[],venues:[],schedule:[st(1,'05:30','Meet and makeup'),st(2,'06:15','Walk on the wall')]}),
-  e('orders','s3',{orderNumber:'CCF-911',clientNames:'Anjali & Ravi',kind:'Other',style:'Reception',date:day(15),venue:'Sea View Hotel, Negombo',place:'negombo',notes:'',createdAt:now-5e8,crew:['suren','ruban'],teams:{},contacts:[],venues:[],schedule:[st(1,'16:00','Arrival and setup'),st(2,'18:00','Couple enters')]}),
+  e('orders','s3',{orderNumber:'CCF-911',clientNames:'Anjali & Ravi',kind:'Other',style:'Reception',date:day(15),venue:'Sea View Hotel, Negombo',place:'negombo',notes:'',createdAt:now-5e8,crew:['suren','mx9ruban'],teams:{},contacts:[],venues:[],schedule:[st(1,'16:00','Arrival and setup'),st(2,'18:00','Couple enters')]}),
   e('cards','k1',{orderId:'s1',number:'07',size:'256',camera:'Canon R5',shooter:'suren',segment:'Bride getting ready',status:'In camera',insertedAt:now-6e6,notes:''})])}
 let D=null,save=()=>{};
 const tapsOf=(c,id)=>(c.clock[id]||[]).map(([type,ts])=>({type,ts})).filter(t=>new Date(Date.parse(t.ts)+198e5).toISOString().slice(0,10)===day(0));

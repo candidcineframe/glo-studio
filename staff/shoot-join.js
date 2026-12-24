@@ -3,4 +3,4 @@
 window.SHOOTJOIN=(html,base)=>{
  const cut=[/<script src="\.\.\/config\.js[^>]*><\/script>/,/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^>]*><\/script>/,/<script src="sb-shim\.js[^>]*><\/script>/,/<script src="chat\.js[^>]*><\/script>/,/<link rel="manifest"[^>]*>/];
  for(const r of cut){if(!r.test(html))throw new Error('CCF Shoot has changed: '+r+' not found. Check staff/shoot-join.js.');html=html.replace(r,'')}
- return html.replace('<head>',()=>'<head>\n<base href="'+base.shoot+'">\n<script src="'+base.staff+'shoot-frame.js?v=1"><\/script>')};
+ return html.replace('<head>',()=>'<head>\n<base href="'+base.shoot+'">\n<script src="'+base.staff+'shoot-frame.js?v=2"><\/script>')};

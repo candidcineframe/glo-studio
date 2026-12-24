@@ -1,13 +1,13 @@
 -- Throwaway-database test for setup-staff-link.sql (made-up people and PINs). Run: tests/staff-link.sh
 \set ON_ERROR_STOP 1
-create role anon; create role authenticated; create role service_role;
+create role anon; create role authenticated; create role service_role; create role digi_reader;
 create schema auth; create schema extensions; create schema storage; create extension pgcrypto schema extensions;
 create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('t.jwt', true),'')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
 create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
 grant usage on schema auth, public, extensions, storage to anon, authenticated;
 create table docs(path text primary key, coll text not null, data jsonb not null, ts text, updated_at timestamptz default now(), base_ver timestamptz);
-grant select, insert, update, delete on docs to authenticated;
+grant select, insert, update, delete on docs to authenticated; grant select on docs to digi_reader;
 create table storage.objects(bucket_id text, name text);
 create table activity_log(id bigserial, ts timestamptz default now(), co text, who text, device text, action text, detail text);
 create table restricted_users(email text, company text, staff_id text);
@@ -182,3 +182,14 @@ select ck('studio devices open files but cannot write or remove them', (select c
 delete from docs where path like 'co/gd/linkfile/%'; select ck('files still there', (select count(*) > 0 from docs where path like 'co/gd/linkfile/%'));
 select pin_check('gd','owner','1111',true);
 select ck('owner can', length(staff_link_code('gd','owner')) = 8 and (select count(*) > 0 from docs where path ~ '/leaveask/'));
+reset role; grant usage on schema public to digi_reader; create policy digi_reader_select on docs for select to digi_reader using (true);
+select ck('the assistant''s reading account sees orders but not the private records', (select count(*) > 0 from docs where path ~ '/(leaveask|sos)/')); set role digi_reader;
+select ck('assistant', (select count(*) = 0 from docs where path ~ '/(leaveask|sos|clockplace)/') and (select count(*) > 0 from docs where path like 'co/gd/orders/%')); reset role;
+-- the way back: everything of the staff link gone, the records and the closed doors stay; and it can be put in again
+create temp table n0 as select count(*) n from docs;
+\i undo-staff-link.sql
+select ck('undo takes all of it away', not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and (proname like '\_sl\_%' or proname like 'staff\_link%' or proname = 'staff_alert')) and not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'link\_%'));
+select ck('undo keeps the records and the private rules', (select count(*) from docs) = (select n from n0) and (select count(*) from pg_policies where tablename = 'docs' and policyname like 'staff link%') = 5 and to_regprocedure('public.pin_who()') is not null);
+insert into docs(path, coll, data) values ('co/gd/chat/afterundo','co/ccf/chat','{"ch":"all~gd","from":"nila","text":"x"}');
+\i setup-staff-link.sql
+select ck('and back in again', length(staff_link_code('gd','owner')) = 8);
