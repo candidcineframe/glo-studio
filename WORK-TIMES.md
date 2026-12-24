@@ -87,7 +87,7 @@ Who can see it
 - EN: Only Vasanth sees everybody's work minutes. You can see your own.
 - TA: அனைவரின் வேலை நிமிடங்களையும் வசந்த் மட்டுமே பார்க்கலாம். உங்களுடையதை நீங்கள் பார்க்கலாம்.
 
-How long: NOT decided, Vasanth's question. The words wait for it. The server has one setting, `work_keep(months)`, owner only, 3 to 60, OFF until then. When it is
-on, rows older than that many whole months become one total per person, month and order (`work_totals`), and the rows are deleted. For 3 months it would say:
+How long: 3 MONTHS, chosen by Vasanth on a card in the GLO PHOTO APP project (told here 25 Dec 2026). The server has one setting, `work_keep(months)`, owner only, 3 to 60,
+OFF at first: it MUST be set to 3 in the same step in which the notice goes live, or the notice is not true (AI Studio's `notice-work.sql` sets it). When it is on, rows older than that many whole months become one total per person, month and order (`work_totals`), and the rows are deleted. The notice says:
 - EN: The details are kept for 3 months. After that only the total minutes per month and order.
 - TA: விவரங்கள் 3 மாதங்கள் வைக்கப்படும். அதன் பின் மாதத்துக்கும் ஆர்டருக்கும் மொத்த நிமிடங்கள் மட்டும்.
