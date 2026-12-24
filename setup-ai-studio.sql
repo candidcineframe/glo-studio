@@ -1,7 +1,7 @@
 -- AI Studio on the staff's Macs: the notice about what is recorded, the job screen and the work times.
 -- Needs setup-pin.sql, setup-read-limits.sql, setup-rec-lock.sql and setup-staff-apps.sql. Adds tables and functions, changes no table or rule
 -- that was there. Safe to run twice.
--- Undo: drop the functions notice_*, desk_*, _desk_*, work_* and clock_place. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
+-- Undo: drop the functions notice_*, desk_*, _desk_*, work_*, clock_place, chat_* and _chat_*. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
 --   work_sessions the work times, clock_places where people clocked in.
 create table if not exists public.notice_accepts (
   co text not null, sid text not null, version text not null,          -- version = made from the words, new words = new version
@@ -375,3 +375,135 @@ begin
 end $$;
 revoke all on function public.clock_place(text, text, timestamptz, double precision, double precision, double precision, text, text) from public, anon, authenticated;
 grant execute on function public.clock_place(text, text, timestamptz, double precision, double precision, double precision, text, text) to authenticated;
+
+-- ===== The Management app's chat (stage 5) =====
+-- The same messages, in the same place (docs, co/ccf/chat), with the same rules of who sees what. People see each other as there.
+-- A channel: all, all~gd, all~ccf, dm~a~b (ids in order) or job~<id>.
+create or replace function public._chat_people() returns table (id text, name text, gd boolean, ccf boolean)
+language sql stable security definer set search_path = public as $$
+  select x.id, coalesce(max(x.name) filter (where x.gd), max(x.name)), bool_or(x.gd), bool_or(not x.gd) from (
+    select case when o->>'role' = 'owner' then 'vasanth' else o->>'id' end id, o->>'name' name, d.path = 'co/gd/cfg/staff' gd
+    from public.docs d, jsonb_array_elements(case when jsonb_typeof(d.data->'list') = 'array' then d.data->'list' else '[]' end) o
+    where d.path in ('co/gd/cfg/staff', 'co/ccf/cfg/team') and o->>'id' is not null and coalesce(o->>'active', 'true') <> 'false' and coalesce(o->>'role', '') <> 'freelancer') x group by x.id $$;
+
+-- may this person read and write there?
+create or replace function public._chat_may(s public.pin_sessions, ch text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare me text := public._desk_actor(s); a record; b record; o text;
+begin
+  select * into a from public._chat_people() p where p.id = me;
+  if a.id is null and me <> 'vasanth' then return false; end if;
+  if ch = 'all' then return true; end if;
+  if ch in ('all~gd', 'all~ccf') then return me = 'vasanth' or case ch when 'all~gd' then a.gd else a.ccf end; end if;
+  if ch ~ '^job~[A-Za-z0-9_-]{1,60}$' then
+    if not exists (select 1 from public.docs where path = 'co/ccf/jobs/' || substr(ch, 5)) then return false; end if;
+    return me = 'vasanth' or a.ccf or (public._desk_role(s) = 'helper' and exists (select 1 from public.desk_moves m where m.job = substr(ch, 5) and m.co = s.co and m.sid = s.sid and m.undone_at is null));
+  end if;
+  if ch ~ '^dm~[^~]+~[^~]+$' then
+    if me = split_part(ch, '~', 2) then o := split_part(ch, '~', 3); elsif me = split_part(ch, '~', 3) then o := split_part(ch, '~', 2); else return false; end if;
+    if o = me or ch <> 'dm~' || least(o collate "C", me collate "C") || '~' || greatest(o collate "C", me collate "C") then return false; end if;
+    select * into b from public._chat_people() p where p.id = o;
+    return (b.id is not null or o = 'vasanth') and (me = 'vasanth' or o = 'vasanth' or (a.gd and b.gd) or (a.ccf and b.ccf));
+  end if;
+  return false;
+end $$;
+
+-- The list of chats: teams, people, and jobs that concern this person; the last words and what is not read yet.
+create or replace function public.chat_home() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); me text; rd jsonb; cl jsonb;
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  me := public._desk_actor(s);
+  select coalesce(data->'ch', '{}'), coalesce(data->'clr', '{}') into rd, cl from public.docs where path = 'co/ccf/reads/' || me;
+  rd := coalesce(rd, '{}'); cl := coalesce(cl, '{}');
+  return jsonb_build_object('ok', true, 'me', me, 'chats', (
+    with names as (select * from public._chat_people()),
+    want as (
+      select c ch, case c when 'all' then 'Everyone' when 'all~gd' then 'GLO DIGITAL team' else 'Candid Cine Frame team' end title, 'team' kind, n from unnest(array['all', 'all~ccf', 'all~gd']) with ordinality u(c, n)
+      union all select 'dm~' || least(p.id collate "C", me collate "C") || '~' || greatest(p.id collate "C", me collate "C"), p.name, 'person', case when p.id = 'vasanth' then 4 else 5 end from names p where p.id <> me
+      union all select distinct 'job~' || split_part(j.path, '/', 4), concat_ws(' · ', j.data->>'no', coalesce(nullif(j.data->>'title', ''), j.data->>'client')), 'job', 6 from public.docs j
+        where j.coll = 'co/ccf/jobs' and coalesce(j.data->>'status', 'active') = 'active' and exists (select 1 from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = 'job~' || split_part(j.path, '/', 4))
+          -- the people the Management app counts to a job: its team, crew, whoever ticked a step or wrote there
+          and (me = 'vasanth' or me in (select v from jsonb_each_text(case when jsonb_typeof(j.data->'team') = 'object' then j.data->'team' else '{}' end) t(k, v))
+            or exists (select 1 from jsonb_each(case when jsonb_typeof(j.data->'steps') = 'object' then j.data->'steps' else '{}' end) t where t.value->>'by' = me)
+            or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(j.data->'events') = 'array' then j.data->'events' else '[]' end) e, jsonb_array_elements(case when jsonb_typeof(e->'crew') = 'array' then e->'crew' else '[]' end) w where w->>'who' = me)
+            or exists (select 1 from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = 'job~' || split_part(j.path, '/', 4) and c.data->>'from' = me)))
+    select coalesce(jsonb_agg(jsonb_build_object('ch', w.ch, 'title', w.title, 'kind', w.kind, 'unread', u.n, 'at', l.data->>'ts', 'from', public._desk_name(l.data->>'from'),
+        'text', left(case when coalesce(l.data->>'text', '') <> '' then l.data->>'text' when l.data ? 'img' then '📷' when l.data ? 'aud' then '🎤' end, 120)) order by w.n, l.data->>'ts' desc nulls last, w.title), '[]')
+    from want w
+      left join lateral (select c.data from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = w.ch and c.data->>'ts' > coalesce(cl->>w.ch, '') order by c.data->>'ts' desc limit 1) l on true
+      cross join lateral (select count(*) n from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = w.ch and c.data->>'from' <> me and c.data->>'ts' > greatest(coalesce(rd->>w.ch, ''), coalesce(cl->>w.ch, ''))) u
+    where public._chat_may(s, w.ch)));
+end $$;
+
+-- The last 80 messages; p_before: older than this time. Pictures and voice only as a mark, see chat_picture.
+create or replace function public.chat_open(p_ch text, p_before text default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); me text; cl text;
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if not public._chat_may(s, coalesce(p_ch, '')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  me := public._desk_actor(s); select data->'clr'->>p_ch into cl from public.docs where path = 'co/ccf/reads/' || me;
+  return jsonb_build_object('ok', true, 'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', split_part(x.path, '/', 4), 'from', x.data->>'from', 'name', public._desk_name(x.data->>'from'), 'mine', x.data->>'from' = me,
+      'text', coalesce(x.data->>'text', ''), 'at', x.data->>'ts', 'important', coalesce(x.data->>'imp', '') = 'true', 'picture', x.data ? 'img', 'voice', x.data ? 'aud',
+      'seen', case when x.data->>'from' = me then (select coalesce(jsonb_agg(public._desk_name(split_part(r.path, '/', 4))), '[]') from public.docs r where r.coll = 'co/ccf/reads' and split_part(r.path, '/', 4) <> me and r.data->'ch'->>p_ch >= x.data->>'ts') end) order by x.data->>'ts'), '[]')
+    from (select path, data from public.docs where coll = 'co/ccf/chat' and data->>'ch' = p_ch and data->>'ts' > coalesce(cl, '') and (p_before is null or data->>'ts' < p_before) order by data->>'ts' desc limit 80) x));
+end $$;
+
+create or replace function public.chat_picture(p_id text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); d jsonb;
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  select data into d from public.docs where path = 'co/ccf/chat/' || p_id and coll = 'co/ccf/chat';
+  if d is null or not public._chat_may(s, d->>'ch') then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  return jsonb_build_object('ok', true, 'data', d->>'img');
+end $$;
+
+-- p_id makes a repeat send harmless. The time is the server's, so that a message written without internet is not taken for an old, read one.
+create or replace function public.chat_send(p_id text, p_ch text, p_text text, p_img text default null, p_src text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); p text; ts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
+  if not public._chat_may(s, coalesce(p_ch, '')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  if (btrim(coalesce(p_text, '')) = '' and p_img is null) or length(p_text) > 2000 or length(p_img) > 600000 or (p_img is not null and p_img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then return jsonb_build_object('ok', false, 'error', 'message'); end if;
+  p := 'co/ccf/chat/' || p_ch || '~' || p_id;
+  insert into public.docs(path, coll, data, ts, updated_at) values (p, 'co/ccf/chat',
+    jsonb_build_object('ch', p_ch, 'from', public._desk_actor(s), 'text', btrim(coalesce(p_text, '')), 'ts', ts, 'src', coalesce(p_src, 'app')) || case when p_img is null then '{}' else jsonb_build_object('img', p_img) end, ts, clock_timestamp())
+    on conflict (path) do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- read up to now: the same mark the Management app uses, so that both agree
+create or replace function public.chat_read(p_ch text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); me text; nowts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if not public._chat_may(s, coalesce(p_ch, '')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  me := public._desk_actor(s);
+  insert into public.docs as d (path, coll, data, ts, updated_at) values ('co/ccf/reads/' || me, 'co/ccf/reads', jsonb_build_object('ch', jsonb_build_object(p_ch, nowts)), nowts, clock_timestamp())
+    on conflict (path) do update set data = d.data || jsonb_build_object('ch', coalesce(d.data->'ch', '{}') || jsonb_build_object(p_ch, nowts)), updated_at = clock_timestamp();
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ===== The owner's live view =====
+-- Who works on what at this moment, their minutes today, and where they clocked in. Only for the owner.
+create or replace function public.desk_live() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d0 timestamptz := (now() at time zone 'Asia/Colombo')::date::timestamp at time zone 'Asia/Colombo';
+begin
+  if split_part(public.pin_who(), '|', 1) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  return jsonb_build_object('ok', true, 'people', (select coalesce(jsonb_agg(jsonb_build_object('who', x.co || ':' || x.sid, 'name', public._desk_name(x.sid), 'co', x.co,
+      'job', l.job, 'label', (select concat_ws(' · ', o.data->>'no', coalesce(nullif(o.data->>'title', ''), o.data->>'client')) from public.docs o where o.path = 'co/ccf/jobs/' || l.job), 'part', l.part, 'since', l.since,
+      'app', case when l.seen_at > now() - interval '3 minutes' then l.app end, 'seen', l.seen_at,
+      'jobs', (select coalesce(jsonb_agg(jsonb_build_object('job', g.job, 'label', (select concat_ws(' · ', o.data->>'no', coalesce(nullif(o.data->>'title', ''), o.data->>'client')) from public.docs o where o.path = 'co/ccf/jobs/' || g.job), 'active', g.a, 'idle', g.i) order by g.a desc), '[]')
+        from (select w.job, sum(w.active_s) a, sum(w.idle_s) i from public.work_sessions w where w.co = x.co and w.sid = x.sid and w.start_at >= d0 group by w.job) g),
+      'places', (select coalesce(jsonb_agg(jsonb_build_object('type', p.type, 'at', p.at, 'lat', p.lat, 'lon', p.lon, 'acc', p.acc, 'device', p.device) order by p.at), '[]') from public.clock_places p where p.co = x.co and p.sid = x.sid and p.at >= d0)) order by l.seen_at desc nulls last), '[]')
+    from (select co, sid from public.work_live where seen_at >= d0 or since >= d0 union select co, sid from public.work_sessions where start_at >= d0 union select co, sid from public.clock_places where at >= d0) x left join public.work_live l on l.co = x.co and l.sid = x.sid));
+end $$;
+revoke all on function public._chat_people(), public._chat_may(public.pin_sessions, text), public.chat_home(), public.chat_open(text, text), public.chat_picture(text), public.chat_send(text, text, text, text, text), public.chat_read(text), public.desk_live() from public, anon, authenticated;
+grant execute on function public.chat_home(), public.chat_open(text, text), public.chat_picture(text), public.chat_send(text, text, text, text, text), public.chat_read(text), public.desk_live() to authenticated;

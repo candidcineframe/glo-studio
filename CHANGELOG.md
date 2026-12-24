@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-24 · Claude · setup-ai-studio.sql: place at clock in and going home (clock_places, clock_place; only the owner reads it), the chat for AI Studio with the same messages and rules as here (chat_home, chat_open, chat_picture, chat_send, chat_read) and the owner's live view (desk_live). 111 checks. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · setup-ai-studio.sql: work times for AI Studio (table work_sessions, functions work_save, work_day; owner reads all, staff only their own day; never used for pay). 83 checks. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · setup-ai-studio.sql grows the job screen for AI Studio (desk_home, desk_act, desk_undo, desk_new_job, desk_folder, desk_set; tables desk_cfg, desk_moves, work_live, job_folders). No prices, phones or notes leave it. 65 checks in tests/ai-studio.sh. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · New script setup-staff-apps.sql (staff_clock, staff_names) with its test: one clock-in for the GLO Photo app and AI Studio. NOT run on the live database yet · Vasanth approved both app plans

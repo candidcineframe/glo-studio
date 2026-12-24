@@ -175,3 +175,35 @@ select ck('place: two in all', places() = 2);
 select ck('place: nonsense', clock_place('pppppppppp04', 'lunch', now())->>'error' = 'details' and clock_place('pppppppppp04', 'in', now(), 100, 1)->>'error' = 'details' and clock_place('pppppppppp04', 'in', now(), 1)->>'error' = 'details' and clock_place('P', 'in', now())->>'error' = 'id');
 select ck('place: staff read none, not even their own', (select count(*) from clock_places) = 0 and fails($$insert into clock_places(id,co,sid,type,at) values ('x','ccf','c1','in',now())$$));
 select ses('s4'); select ck('place: the owner reads them', (select count(*) = 2 and count(lat) = 1 from clock_places where sid = 'c1'));
+
+-- ===== chat =====
+reset role;
+create function chats(k text default '') returns text language sql security definer as $$ select coalesce(string_agg(split_part(path, '/', 4), ',' order by path), '') from public.docs where coll = 'co/ccf/chat' and data->>'ch' like k || '%' $$;
+create function jobid() returns text language sql security definer as $$ select split_part(min(path), '/', 4) from public.docs where coll = 'co/ccf/jobs' $$;
+set role authenticated;
+select ses('none'); select ck('chat: no PIN', chat_home()->>'error' = 'login' and chat_send('mmmmmmmmmm01', 'all', 'x')->>'error' = 'login' and chat_open('all')->>'error' = 'login' and chat_read('all')->>'error' = 'login' and chat_picture('x')->>'error' = 'login');
+select ses('s2');
+select ck('chat: a message to the owner', chat_send('mmmmmmmmmm01', 'dm~c1~vasanth', ' Hello ') = '{"ok":true}');
+select ck('chat: sent twice is one', chat_send('mmmmmmmmmm01', 'dm~c1~vasanth', 'Hello') = '{"ok":true}');
+select ck('chat: kept where the Management app keeps it', chats('dm') = 'dm~c1~vasanth~mmmmmmmmmm01' and (select data->>'text' = 'Hello' and data->>'from' = 'c1' and data->>'ch' = 'dm~c1~vasanth' from docs where path = 'co/ccf/chat/dm~c1~vasanth~mmmmmmmmmm01'));
+select ck('chat: not allowed', chat_send('mmmmmmmmmm02', 'dm~a~vasanth', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'dm~vasanth~c1', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'dm~a~c1', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'all~gd', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'job~nojob', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'other', 'x')->>'error' = 'no' and chat_send('mmmmmmmmmm02', 'dm~c1~c1', 'x')->>'error' = 'no');
+select ck('chat: nonsense', chat_send('mmmmmmmmmm02', 'all', '  ')->>'error' = 'message' and chat_send('mmmmmmmmmm02', 'all', repeat('x', 2001))->>'error' = 'message' and chat_send('mmmmmmmmmm02', 'all', '', 'https://x/y.jpg')->>'error' = 'message' and chat_send('M', 'all', 'x')->>'error' = 'id');
+select ck('chat: about a job, with a picture', chat_send('mmmmmmmmmm03', 'job~' || jobid(), 'Which cover?', 'data:image/jpeg;base64,AAAA') = '{"ok":true}');
+select ck('chat: the list', (select array_agg(x->>'ch' order by n) from jsonb_array_elements(chat_home()->'chats') with ordinality t(x, n)) = array['all', 'all~ccf', 'dm~c1~vasanth', 'job~' || jobid()] and (chat_home()->'chats'->2->>'unread') = '0');
+select ses('s4');
+select ck('chat: the owner sees it as new', (select x->>'unread' = '1' and x->>'text' = 'Hello' from jsonb_array_elements(chat_home()->'chats') x where x->>'ch' = 'dm~c1~vasanth'));
+select ck('chat: the job''s chat', (select x->>'unread' = '1' and x->>'kind' = 'job' from jsonb_array_elements(chat_home()->'chats') x where x->>'ch' = 'job~' || jobid()));
+select ck('chat: picture only when asked', (chat_open('job~' || jobid())->'messages'->0) @> '{"picture":true,"text":"Which cover?","mine":false}' and not (chat_open('job~' || jobid())->'messages'->0 ? 'img') and chat_picture('job~' || jobid() || '~mmmmmmmmmm03')->>'data' = 'data:image/jpeg;base64,AAAA');
+select ck('chat: read', chat_read('dm~c1~vasanth') = '{"ok":true}');
+select ck('chat: no longer new', (select x->>'unread' = '0' from jsonb_array_elements(chat_home()->'chats') x where x->>'ch' = 'dm~c1~vasanth'));
+select ck('chat: the answer', chat_send('mmmmmmmmmm04', 'dm~c1~vasanth', 'Yes') = '{"ok":true}');
+select ses('s2');
+select ck('chat: the answer arrives, mine is seen', (select x->>'unread' = '1' from jsonb_array_elements(chat_home()->'chats') x where x->>'ch' = 'dm~c1~vasanth') and jsonb_array_length(chat_open('dm~c1~vasanth')->'messages') = 2 and jsonb_array_length(chat_open('dm~c1~vasanth')->'messages'->0->'seen') = 1 and chat_open('dm~c1~vasanth')->'messages'->1->'seen' = 'null');
+select ses('s1');
+select ck('chat: a GLO person sees none of it', chat_open('dm~c1~vasanth')->>'error' = 'no' and chat_picture('dm~c1~vasanth~mmmmmmmmmm01')->>'error' = 'no' and chat_open('all~ccf')->>'error' = 'no' and chat_home()::text not like '%Hello%');
+
+-- ===== the owner's live view =====
+select ck('live: not for staff', desk_live()->>'error' = 'no');
+select ses('s2'); select ck('live: not for the CCF team', desk_live()->>'error' = 'no');
+select ses('s4'); select ck('live: the owner', (select jsonb_array_length(x->'places') = 2 from jsonb_array_elements(desk_live()->'people') x where x->>'who' = 'ccf:c1'));
+select ck('chat and live: helpers are not reachable', fails('select * from _chat_people()') and fails('select _chat_may(null, ''all'')'));
