@@ -269,7 +269,7 @@ const SUMS={bar:()=>{const b=balances();return rs(sum(b,x=>x.b))+' to receive'},
 const PRE='o_',slot=id=>['form','items','pay'].includes(id)?'order':id==='led'?'acc':id;
 let must='';
 /* defs of the app's dashboard: greeting first, then the order part, then the widgets that were there before */
-function widgets(old){const {hero,...rest}=old,mine=on=>Object.fromEntries(Object.entries(DEFS).filter(([,d])=>!!d[4]===on).map(([k,d])=>[PRE+k,{t:d[0],icon:d[1],desc:d[2],w:d[3],on:!!d[4],sum:SUMS[k],html:()=>`<div class="cwo" id="cw-${k}">${d[5]()}</div>`}]));return{hero,...mine(true),...rest,...mine(false)}}
+function widgets(old){const {hero,wx,msgs,...rest}=old,mine=on=>Object.fromEntries(Object.entries(DEFS).filter(([,d])=>!!d[4]===on).map(([k,d])=>[PRE+k,{t:d[0],icon:d[1],desc:d[2],w:d[3],on:!!d[4],sum:SUMS[k],html:()=>`<div class="cwo" id="cw-${k}">${d[5]()}</div>`}]));return{hero,wx,msgs,...mine(true),...rest,...mine(false)}}
 /* a widget that was taken off but is asked for (Change this order, Bill): show it again */
 const stored=L=>L&&L.length&&must&&!L.some(x=>x.id===PRE+must)?[{id:PRE+must,w:4,h:'a'},...L]:L;
 /* draw again and keep the place: used after a choice in a drop-down, when the box itself still has the focus */

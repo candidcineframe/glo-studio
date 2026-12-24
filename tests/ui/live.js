@@ -9,4 +9,9 @@ ok('map link',await p.getAttribute('#dlive a','href')==='https://www.google.com/
 await p.evaluate(()=>GLOAPP.render());ok('stays after a refresh',/Mithra/.test(await p.textContent('#dlive')));ok('no page wider than the screen',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`live-${m?'m':'d'}.png`});ok('no errors',!p.errs.length,p.errs);await b.close();
 ({b,p}=await L.open(o));await go(p,'none');ok('not on the database: nothing shown, not asked again',(await p.textContent('#dlive'))===''&&await p.evaluate(async()=>{GLOAPP.render();await new Promise(r=>setTimeout(r,200));return window.asked===1}));ok('no errors',!p.errs.length,p.errs);await b.close();
 ({b,p}=await L.open({...o,me:'ccf:des|'+L.day(0)}));await go(p,{ok:true,people});ok('staff: not there, not asked',await p.$('#dlive')===null&&!(await p.evaluate(()=>window.asked)));await b.close();
+// GLO's own page: only GLO's people there, with the Photo app's order
+({b,p}=await L.open({...o,co:'gd'}));const glo=[{who:'gd:ana',name:'Ana',co:'gd',job:'gd:o1',src:'photoapp',label:'GD-0824 · Mr H',part:null,since:iso(20),app:'Photoshop',seen:iso(0),jobs:[{job:'gd:o1',label:'GD-0824 · Mr H',active:900,idle:0},{job:null,label:null,active:120,idle:0}],places:[]}];
+await p.evaluate(a=>{DESKLIVE.ask=async()=>a},{ok:true,people:[...people,...glo]});
+const html=await p.evaluate(async()=>{const d=document.createElement('div');document.body.append(d);d.innerHTML=DESKLIVE.box({Store:{}},'gd');await new Promise(r=>setTimeout(r,500));return d.innerText});
+ok('GLO: its people and orders only',/Ana/.test(html)&&/GD-0824 · Mr H since/.test(html)&&/15 min/.test(html)&&/No order: 2 min/.test(html)&&/GLO Photo app/.test(html)&&!/Mithra/.test(html),html);ok('no errors',!p.errs.length,p.errs);await b.close();
 console.log('bad',bad);L.done()})().catch(e=>{console.log(String(e).slice(0,600));process.exit(1)});
