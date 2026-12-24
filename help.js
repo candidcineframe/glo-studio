@@ -71,6 +71,9 @@ const TOPICS=[
  {id:'close',s:'counter',t:['Close the day','நாள் முடிவு (Day close)'],k:'close day day close end of day count cash card machine settlement night closing day close eppadi pannuradhu naal mudivu நாள் முடிவு',
   en:['Press Close day on the bill.','Count the cash in the drawer and type it.','Type the card machine settlement total.','Press Save. The difference shows in green or red.','Press Send day report to owner.'],
   ta:['பில்லில் Close day அழுத்தவும்.','டிராயர் பணத்தை எண்ணி எழுதவும்.','கார்டு மெஷின் settlement மொத்தத்தை எழுதவும்.','Save அழுத்தவும். வித்தியாசம் பச்சை/சிவப்பில் தெரியும்.','Send day report to owner அழுத்தவும்.']},
+ {id:'handover',s:'counter',on:()=>window.DUTY&&DUTY.on(),t:['Hand over the counter','கவுண்டரை ஒப்படைப்பது'],k:'hand over counter handover give counter take counter back lunch who has the counter counter kudu oppadai counter maathu கவுண்டர் ஒப்படை மாற்று',
+  en:['Finish the bill on the screen first.','Press 🔁 Hand over counter on the bill.','Count the cash in the drawer and type it. You can leave it empty.','Tap the name of a person who is Available.','That person now makes the bills, takes the payments and gets the customer alerts.','To get it back, press 🔁 Take the counter. It also ends when that person goes to lunch, takes a break or goes home.'],
+  ta:['முதலில் திரையில் உள்ள பில்லை முடிக்கவும்.','பில்லில் 🔁 கவுண்டரை ஒப்படை அழுத்தவும்.','டிராயர் பணத்தை எண்ணி எழுதவும். காலியாகவும் விடலாம்.','"இருக்கிறார்" என்று உள்ள நபரின் பெயரைத் தொடவும்.','இனி அவர் பில் போட்டு, பணம் வாங்கி, வாடிக்கையாளர் அறிவிப்புகளைப் பெறுவார்.','திரும்பப் பெற 🔁 கவுண்டரை எடு அழுத்தவும். அவர் மதிய உணவு, இடைவேளை அல்லது வீடு சென்றாலும் முடிவடையும்.']},
  {id:'clock',s:'all',t:['Lunch, short break, going home','மதிய உணவு, இடைவேளை, வீடு செல்வது'],k:'clock in clock out lunch break short break go home attendance late saapadu lunch poren veedu poren break வருகை மதிய உணவு இடைவேளை',
   en:['Open Team → Attendance.','Under your name press Lunch out, Short break or Clock out.','When you are back press Back from lunch or Back from break.','The app asks your PIN each time.'],
   ta:['Team → Attendance திறக்கவும்.','உங்கள் பெயரின் கீழ் Lunch out, Short break அல்லது Clock out அழுத்தவும்.','திரும்பியதும் Back from lunch / Back from break அழுத்தவும்.','ஒவ்வொரு முறையும் PIN கேட்கும்.']},
@@ -145,8 +148,9 @@ const ui={q:'',open:null,lang:null};
 const isTa=()=>ui.lang?ui.lang==='ta':(X.lang&&X.lang()==='ta');
 const TANG=/\b(eppadi|epdi|epdii|pannuradhu|pannurathu|pannanum|panna|podanum|poduradhu|enna|enga|illa|irukku|venum|vendum|aachu|mudinjathu|maathu|maatha|kudukka|anuppu|paaru|poren|saapadu|inniku|velai|panam)\b/i;
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9஀-௿ ]+/g,' ').replace(/\s+/g,' ').trim();
-function search(q){const w=norm(q).split(' ').filter(x=>x.length>1);if(!w.length)return TOPICS;
-  return TOPICS.map(t=>{const hay=norm(t.k+' '+t.t.join(' ')+' '+t.en.join(' ')+' '+t.ta.join(' '));let sc=0;for(const x of w){if(hay.includes(' '+x+' ')||hay.startsWith(x+' '))sc+=3;else if(hay.includes(x))sc+=x.length>3?2:1}return{t,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).map(x=>x.t)}
+const shown=()=>TOPICS.filter(t=>!t.on||t.on());   // a topic about something the owner has not switched on stays hidden
+function search(q){const w=norm(q).split(' ').filter(x=>x.length>1);if(!w.length)return shown();
+  return shown().map(t=>{const hay=norm(t.k+' '+t.t.join(' ')+' '+t.en.join(' ')+' '+t.ta.join(' '));let sc=0;for(const x of w){if(hay.includes(' '+x+' ')||hay.startsWith(x+' '))sc+=3;else if(hay.includes(x))sc+=x.length>3?2:1}return{t,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).map(x=>x.t)}
 function card(t,ta){const st=ta?t.ta:t.en;return`<div class="hlp"><button class="hlpq" data-hp="open" data-v="${t.id}"><b>${esc(ta?t.t[1]:t.t[0])}</b><span>${ui.open===t.id?'▲':'▼'}</span></button>${ui.open===t.id?`<ol class="hlps">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="lnk sm" data-hp="lang" data-v="${ta?'en':'ta'}">${ta?'English':'தமிழ்'}</button>`:''}</div>`}
 function body(){const ta=isTa()||(ui.q&&(TANG.test(ui.q)||/[஀-௿]/.test(ui.q))&&ui.lang!=='en');const L=search(ui.q);if(L.length===1||(ui.q&&L.length&&!ui.open))ui.open=ui.open&&L.find(t=>t.id===ui.open)?ui.open:L[0].id;
   return`${L.length?L.map(t=>card(t,ta)).join(''):`<p class="mut">${ta?'பதில் கிடைக்கவில்லை. வேறு சொற்களில் கேட்கவும், அல்லது Chat-ல் உரிமையாளரிடம் கேட்கவும்.':'No answer found. Try other words, or ask the owner in Chat.'}</p>`}`}
@@ -157,7 +161,7 @@ function open(){ui.q='';ui.open=null;ui.lang=null;X.modal(`<h2>❓ ${isTa()?'உ
 function book(lg){const ta=lg==='ta';
   const h=`<h1 style="margin:0 0 4px">${ta?'GLO Studio — பணியாளர் கையேடு':'GLO Studio — Staff handbook'}</h1><p style="color:#666;margin:0 0 14px">${VERSION}</p>
   <h2>${ta?'புதியவை':"What's new"}</h2><ul>${NEWS.map(n=>`<li>${esc(ta?n.ta:n.en)}</li>`).join('')}</ul>
-  ${TOPICS.map(t=>`<div style="break-inside:avoid;margin:12px 0"><h3 style="margin:0 0 4px">${esc(ta?t.t[1]:t.t[0])}</h3><ol style="margin:0">${(ta?t.ta:t.en).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}`;
+  ${shown().map(t=>`<div style="break-inside:avoid;margin:12px 0"><h3 style="margin:0 0 4px">${esc(ta?t.t[1]:t.t[0])}</h3><ol style="margin:0">${(ta?t.ta:t.en).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}`;
   printDoc(ta?'GLO Studio கையேடு':'GLO Studio handbook',h)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;const a=b.dataset.hp;
   if(a==='help'){e.preventDefault();open();return}
