@@ -14,5 +14,6 @@ for(const o of[{},{w:390,h:844}]){const t=o.w?'phone: ':'computer: ',p=await ope
   await wait(3500);ok(!/SECRET/.test(await text(p))&&!(await left(p)),t+'and it does not come back');
   ok(!p.errs.length,t+'no script errors '+p.errs);await p.context().close()}
 {const p=await open();await p.click('#chatpop [data-ca=popopen]');await p.waitForSelector('#chatpanel');await wait(900);await out(p);ok(!(await left(p)),'an open chat panel closes too: '+await left(p));await p.context().close()}
+{const p=await open();await p.evaluate(()=>GLOAPP.toast('💬 Vasanth: SECRET',()=>{}));await out(p);ok(!/SECRET/.test(await p.evaluate(()=>document.body.textContent)),'the short preview at the bottom goes too');await p.context().close()}
 {const p=await open();await p.reload();await p.waitForSelector('#chatpop',{timeout:9000});ok(/SECRET/.test(await text(p)),'the message stays unread, so its reader sees it again after coming back');await p.context().close()}
 await b.close();console.log(n+' checks, bad '+bad);process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)});

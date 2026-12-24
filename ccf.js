@@ -1083,7 +1083,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);if(ui.open&&$q('#jchat'))markRead('job~'+ui.open);popCheck()});
 /* nobody is signed in: the pop-up, the chat panel and an open photo of the last person close at once (app.js render) */
-function away(){for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
+function away(){for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
