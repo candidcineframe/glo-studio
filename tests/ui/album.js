@@ -1,0 +1,52 @@
+// GLO album gallery with made-up data: switch on, bill, add photos, customer chooses, pages, changes, new price, accept, bill follows. Phone sizes too.
+const {open,day,done}=require('./lib.js');const fs=require('fs'),path=require('path');let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const W=+(process.env.WIDTH||1360),SHOT=process.env.SHOT,LOCAL=fs.readFileSync(path.join(__dirname,'album-local.js'),'utf8'),PAGE=fs.readFileSync(path.join(__dirname,'../../glo-album.js'),'utf8');
+(async()=>{const {b,p}=await open({me:'own|'+day(0),co:'gd',w:W,h:W<500?844:900,touch:W<500});const shot=async k=>{if(SHOT)await p.screenshot({path:`${SHOT}${W}-${k}.png`})};
+p.on('dialog',d=>{p.said=d.message();d.accept()});const load=async()=>{await p.evaluate(s=>(0,eval)(s),LOCAL);await p.evaluate(s=>(0,eval)(s),PAGE)};
+const as=async(id,sect)=>{await p.evaluate(g=>localStorage.setItem('gloMe',g),id+'|'+day(0)+(sect?'|'+sect:''));await p.reload();await wait(1500);await load();await p.evaluate(()=>GLOAPP.closeModal())},go=(t,g)=>p.evaluate(([t,g])=>GLOAPP.goTab(t,g),[t,g]),modal=()=>p.evaluate(()=>document.querySelector('#modal.on')?.innerText||''),ord=()=>p.evaluate(()=>GLOAPP.S.orders.find(o=>o.album));
+const fits=()=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&(e=>!e||e.scrollWidth<=e.clientWidth+1)(document.querySelector('#modal.on #sheet')));
+const pics=(L,w=1200,h=800)=>p.evaluate(([L,w,h])=>L.map((nm,i)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=`hsl(${nm.length*40+i*50} 50% 60%)`;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='120px sans-serif';x.fillText(nm,60,h/2);return c.toDataURL('image/jpeg')}),[L,w,h]).then(U=>L.map((nm,i)=>({name:nm,mimeType:'image/jpeg',buffer:Buffer.from(U[i].split(',')[1],'base64')})));
+// off
+await as('own');await go('jobs');ok(!(await p.innerText('#main')).includes('Albums'),'switched off: nothing shows');
+await go('settings','items');await wait(300);ok(await p.isVisible('[data-albon]'),'the owner sees the switch in the price list');await p.check('[data-albon]');await wait(400);
+ok(await p.evaluate(()=>GLOAPP.set().albumOn===true&&GLOAPP.gdItems().filter(i=>i.album&&i.variable).length===1),'on: one item "Designed album" with an open price');ok((await p.innerText('#main')).includes('Album gallery'),'other items can be ticked');
+// bill
+await as('ctr','counter');await go('counter');const iid=await p.evaluate(()=>GLOAPP.gdItems().find(i=>i.album).id);
+await p.evaluate(id=>{const b=document.createElement('button');b.dataset.a='add';b.dataset.id=id;b.id='tadd';document.querySelector('#main').append(b)},iid);
+const act=await p.evaluate(()=>document.querySelector('.ib[data-a]')?.dataset.a);await p.evaluate(a=>{document.querySelector('#tadd').dataset.a=a;document.querySelector('#tadd').click()},act);await wait(200);
+ok((await p.innerText('#bill')).includes('Sheets planned'),'the bill asks for the planned sheets');await shot('bill');
+await p.fill('#phone','0771112223');await p.evaluate(()=>{document.querySelector('#bill details').open=true});await p.fill('[data-c="name"]','Nirmala');await p.click('#bill [data-a="bill"]');await wait(200);ok(!await ord(),'no bill without a price');
+await p.fill('[data-line="0"]','40000');await p.click('#bill [data-a="bill"]');await wait(200);ok(!await ord()&&(await p.innerText('#toast')).includes('planned sheets'),'nor without the sheets');
+await p.evaluate(()=>document.querySelector('#tadd')?.click());await wait(200);ok((await p.innerText('#toast')).includes('One album on a bill'),'one album on a bill');
+await p.fill('[data-c="albSheets"]','25');await p.fill('[data-c="paid"]','10000');await p.click('#bill [data-a="bill"]');await wait(400);let o=await ord();
+ok(o&&/^GD-\d{4}$/.test(o.no)&&o.album.planned===25&&/^[a-f0-9]{24}$/.test(o.album.g)&&o.lines[0].album&&o.total===40000,'billed '+(o&&o.no));
+const wa=decodeURIComponent(await p.getAttribute('#bill a[href*="wa.me"]','href'));ok(wa.includes('glo-album.html?g='+o.album.g)&&wa.includes('25 sheets (planned)'),'the link and the sheets are in the WhatsApp bill');
+// designer
+await go('jobs');await wait(300);ok((await p.innerText('#main')).includes('Photos needed'),'the job shows what is needed');await p.click('[data-alb="list"]');await wait(200);ok((await modal()).includes(o.no),'and is in the list of albums');ok(await fits(),'the list fits');await shot('list');
+await p.click('#modal [data-alb="open"]');await wait(300);const inp=k=>p.$(`#modal [data-albf="${k}"]:not([webkitdirectory])`);
+await (await inp('photo')).setInputFiles([{name:'x.cr2',mimeType:'image/x',buffer:Buffer.from('x')}]);await wait(300);ok((await p.innerText('#toast')).includes('RAW'),'RAW files: told what to do');
+const P=await pics(['IMG_1.jpg','IMG_2.jpg','IMG_10.jpg','IMG_3.jpg']);await (await inp('photo')).setInputFiles(P);await wait(2500);
+ok(/Photos to choose from · 4/i.test(await modal()),'four small copies added');ok(await p.evaluate(()=>[...document.querySelectorAll('.albt small')].map(x=>x.textContent).join()==='IMG_1.jpg,IMG_2.jpg,IMG_3.jpg,IMG_10.jpg'),'in order');await shot('photos');
+await p.click('#modal [data-alb="ready"]');await wait(400);ok((await modal()).includes('photos are ready'),'the message for the customer is there');o=await ord();ok(o.status==='selection'&&o.album.st==='pick','the job waits for the customer');
+// customer
+const C=s=>p.locator('#albphone').locator(s),phone=async()=>{await p.evaluate(()=>{document.querySelector('#albphone')?.remove();GLOAPP.closeModal();ALBUM_LOCAL.show(GLOAPP.S.orders.find(o=>o.album))});await wait(500)};
+await phone();ok((await C('main').innerText()).includes('planned for 25 sheets')&&!/candid|ccf/i.test(await C('.ga').innerHTML()),'customer page: GLO only, planned sheets');await shot('cust1');
+await C('[data-v="ta"]').click();await wait(200);ok(/தேர்வு/.test(await C('main').innerText())&&!/[\u0D80-\u0DFF]/.test(await C('main').innerText())&&!/Tap the heart|Choose photos/.test(await C('main').innerText()),'Tamil alone');ok(await C('.in').evaluate(e=>[...e.querySelectorAll('*')].every(x=>x.getBoundingClientRect().right<=e.getBoundingClientRect().right+1)),'Tamil fits the phone');await shot('cust-ta');await C('.lg [data-v="en"]').click();
+ok(await C('[data-a="send"]').isDisabled(),'nothing chosen: can\'t send');await C('.hrt').nth(0).click();await C('.hrt').nth(3).click();await wait(200);ok((await C('.bar').innerText()).includes('2 chosen'),'two hearts');
+await C('.v').nth(1).click();await wait(200);await C('.lb .h').click();await wait(200);ok((await C('.lb .h').innerText()).includes('Chosen'),'heart in the big view');await shot('cust-big');await C('[data-a="shut"]').click();await C('.hrt').nth(1).click();await wait(100);
+await C('[data-a="send"]').click();await wait(200);await shot('cust-send');await C('[data-a="nosheet"]').click();await C('[data-a="send"]').click();await C('[data-a="yes"]').click();await wait(500);ok((await C('main').innerText()).includes('You chose 2 photos'),'sent');await shot('cust2');
+o=await ord();ok(o.album.st==='picked'&&o.status==='progress','the job is back with the designer');
+// pages
+await p.click('#albphoneclose');await p.evaluate(id=>ALB.open(id),o.id);await wait(400);ok(/Chosen by the customer · 2/i.test(await modal())&&await p.locator('.albt.on').count()>=2,'the chosen photos are marked');await shot('chosen');
+await (await inp('page')).setInputFiles(await pics(['01.jpg','02.jpg'],1800,700));await wait(2500);ok(await p.inputValue('#albs')==='2','sheets suggested from the pages');await p.fill('#albs','30');await p.fill('#albpr','46000');await p.fill('#albm','Five more sheets for the family photos.');await shot('pages');ok(await fits(),'the album window fits');
+await p.click('[data-alb="preview"]');await wait(500);o=await ord();ok(o.album.st==='check'&&o.status==='approval'&&o.total===40000,'pages sent; the bill has not changed');
+await phone();let t=await C('main').innerText();ok(/Planned\s+25 sheets/.test(t)&&/Now\s+30 sheets/.test(t)&&t.includes('46,000')&&t.includes('40,000')&&/Balance\s+Rs. 36,000/.test(t),'customer sees planned, now, price and balance');await shot('cust3');ok(await C('[data-a="chg"]').isDisabled(),'changes need a note first');
+await C('.pg .im').first().click({position:{x:80,y:40}});await C('#nb').fill('Make this photo bigger');await shot('cust-note');await C('[data-a="yes"]').click();await wait(400);ok(await C('.pin').count()===1,'the note has its place on the page');
+await C('[data-a="chg"]').click();await C('[data-a="yes"]').click();await wait(500);ok((await C('main').innerText()).includes('We have your changes'),'changes sent');
+await p.click('#albphoneclose');await p.evaluate(id=>ALB.open(id),o.id);await wait(400);ok((await modal()).includes('Make this photo bigger'),'staff read the change');await shot('changes');
+await (await inp('page')).setInputFiles(await pics(['01.jpg'],1810,700));await wait(1800);await p.check('#albk');await p.fill('#albs','28');await p.fill('#albpr','44000');await p.click('[data-alb="preview"]');await wait(400);
+await phone();ok(await C('.pg').count()===2&&await C('.pin').count()===0,'both pages again, clean');await C('[data-a="ok"]').click();ok((await C('.sheet').innerText()).includes('28 sheets for Rs. 44,000'),'asked once more');await shot('cust-ok');await C('[data-a="yes"]').click();await wait(500);ok((await C('main').innerText()).includes('goes to print'),'accepted');await shot('cust4');
+o=await ord();ok(o.total===44000&&o.lines[0].price===44000&&o.album.sheets===28&&o.album.st==='ok','the bill follows: Rs 44,000, 28 sheets');ok(o.log.some(l=>l.by==='customer'&&/bill 40000 → 44000/.test(l.note)),'it is in the history');
+await p.click('#albphoneclose');await p.evaluate(id=>ALB.open(id),o.id);await wait(400);await p.click('[data-alb="print"]');await wait(400);ok((await ord()).album.st==='print'&&!p.said?.includes('NOT accepted'),'to print');
+await p.evaluate(id=>GLOAPP.orderModal(id),o.id);await wait(200);ok((await modal()).includes('28 sheets')&&(await modal()).includes('Rs 44,000')||(await modal()).includes('44,000'),'the order shows it');await shot('order');
+ok(!p.errs.length,'no script errors '+p.errs.join(' | '));await b.close();done();console.log(`${n-bad} of ${n} passed`);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,6 +1,6 @@
 # HANDOVER — read this first (any AI tool or developer)
 
-Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 23 Dec 2026.
+Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 24 Dec 2026.
 This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up the work without asking. Keep it current.
 
 ## Rules for whoever works on this project
@@ -199,3 +199,10 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
 - Ticked workflow steps have Edit / Add link (stepEdit in ccf.js): change link, tick "link checked" (st.linkOk), add a note; original by/ts kept, editedBy/editedTs added.
 - Bank lines: co/gd/bank/h9212<ref>[-n] (src 'stmt', status 'stmt', seq = chronological order, exps = linked bill ids). Bills carry bankLine/bankDate. bankLinkModal links more. Parsed from statement PDFs in the browser with pdf.js (lines: date/ref/inst/amount/balance row + particulars row; direction from balance change).
 - Money → Suppliers (mSups/supModal in app.js): bank lines found via bill links + supplier.bk words (defaults in SUPBK); supplier.owes = supplier's stated balance.
+
+22. **GLO album gallery** (24 Dec 2026, branch `claude/glo-gallery`, NOT live, database script not run). Off until the owner ticks "Album gallery" in Settings, Price list. A bill with an item that has `album: true` gets `order.album = {g: secret code, planned: sheets, st, sheets, …}` and is the album job, with the bill's own GD- number.
+    - Files: `album.js` (staff side, `window.ALB`), `glo-album.html` + `glo-album.js` (the customer's page, no sign-in, English or Tamil), `setup-glo-gallery.sql` (own tables `glo_album*`, own file store `glo-album`; runs after `setup-ai-studio.sql`). Nothing is shared with the Candid Cine Frame gallery.
+    - `st`: new → pick (customer chooses) → picked → check (pages sent) → changes → … → ok → print. Only the server functions change it, with a line in the bill's history. The job's status follows (selection, approval, progress).
+    - Money: staff type the new price when they send the pages. The bill changes only when the customer accepts that round; the owner gets a chat notice when the price sent differs from the bill, and when an album is printed or marked ready without the customer's yes (allowed, never blocked).
+    - AI Studio lists the same jobs (`album_list`, `album_get`, `album_put`, `album_work`, `album_folder`; id `gd:<order id>`) and never gets a price.
+    - Tests: `tests/glo-gallery.sh` (throwaway Postgres), `tests/ui/album.js` (`WIDTH=390` for a phone). `tests/ui/album-local.js` plays the server in tests and in the test copy; the live app never loads it.
