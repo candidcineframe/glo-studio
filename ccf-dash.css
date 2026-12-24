@@ -26,7 +26,7 @@
 /* bill on a desk */
 .cwo .cwdesk{background:var(--desk);padding:28px;margin-top:14px}
 .cwpaper{--p-ink:#1a1716;--p-mut:#5c5552;--p-line:#dfdad1;--p-acc:#741a2c;background:#fff;color:var(--p-ink);padding:26px 28px;font:14px/1.45 'Hanken Grotesk',Helvetica,Arial,sans-serif;color-scheme:light;overflow-wrap:anywhere}
-.cwpaper img{height:72px;max-width:220px;object-fit:contain;object-position:left}.cwpaper .ad{color:var(--p-mut);padding:10px 0 14px;border-bottom:1px solid var(--p-ink)}
+.cwpaper img{height:92px;max-width:220px;object-fit:contain;object-position:left}.cwpaper .ad{color:var(--p-mut);padding:10px 0 14px;border-bottom:1px solid var(--p-ink)}
 .cwpaper .tt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:18px 0 14px}.cwpaper .tt h2{margin:0;font:700 26px/1.2 'Source Serif 4',Georgia,serif;color:var(--p-ink)}.cwpaper .tt b{text-align:right}
 .cwpaper .who{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;min-height:0;padding:0;text-align:left;font-size:14px}.cwpaper .who span{display:block;color:var(--p-mut)}.cwpaper .who b{font-weight:700}
 .cwpaper table{width:100%;border-collapse:collapse;margin:18px 0 10px}.cwpaper th{font:500 14px 'Hanken Grotesk',Helvetica,Arial,sans-serif;color:var(--p-mut);text-align:left;padding:8px 0;border-bottom:1px solid var(--p-line)}.cwpaper td{padding:10px 0;border-bottom:1px solid var(--p-line);height:auto;vertical-align:top}.cwpaper .r{text-align:right;white-space:nowrap;padding-left:10px}.cwpaper td small{display:block;color:var(--p-mut);font-size:14px}

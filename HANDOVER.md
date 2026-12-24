@@ -104,6 +104,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Every safe point is a git **branch** named `backup-YYYY-MM-DD[-note]` (branches, not tags, so every tool can push them). List them: `git ls-remote origin 'backup-*'`, or on GitHub open Branches.
 - Make one before a big change: `git push origin HEAD:refs/heads/backup-2026-12-12-before-x`.
 - Never commit to or delete a backup branch.
+- `backup-2026-12-25-before-one-logo` is the live app just before one logo per company everywhere.
 - `backup-2026-12-25-before-white-look` is the live app just before the white look, the new colours and the line icons.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
@@ -113,14 +114,18 @@ Redrawn as sharp drawings, same designs. The rule is P6 in RULES.md. Never recol
 
 | Space | GLO DIGITAL | Candid Cine Frame |
 |---|---|---|
-| Small (top bars) | `glo-mark.svg`: GLO alone | `ccf-logo.png`: the full logo. The small camera with C C F (`ccf-mark.svg`) was turned down by the owner on 25 Dec 2026 |
-| Some room (from about 55px tall for GLO) | `glo-digital.svg`: GLO + DIGITAL | `ccf-side.svg`: camera and full name side by side |
-| Large, only a few places (from about 90px) | `glo-wordmark.png`: with PHOTO, PRINT, FRAME | `ccf-logo.png`: with the line below |
+| Small (top bars) | `glo-mark.svg`: GLO alone | `ccf-logo.png`: the full logo |
+| Some room (from about 55px tall for GLO): sign-in page, printed lists | `glo-digital.svg`: GLO + DIGITAL | `ccf-logo.png` |
+| Large, only a few places (from about 90px) | `glo-wordmark.png`: with PHOTO, PRINT, FRAME | `ccf-logo.png` |
+| App icon, browser tab | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon-mask-512.png` (Android round): GLO on white | `ccf-icon-192.png`, `ccf-icon-512.png`, `ccf-touch-icon.png`, `ccf-icon-mask-512.png`: the camera part on off-white, as on the website. `shoot-icon-*.png`: the same with SHOOT |
 
 - All in `assets/`. Dark screens use the `-white` file, never a colour filter. The swaps are in the LOGOS block of index.html.
+- The Candid Cine Frame file is the one on www.candidcineframe.com (owner, 25 Dec 2026: one logo in all the apps). Black on light, white on dark; no slate version any more.
 - The letters GLO are always `#BE8927`, on every palette; DIGITAL and the small line stay black or white. That yellow is used nowhere else, and there is no yellow in the CCF logo. GLO has no gold corner any more.
 - No tiny letters that are hard to read. Typed text is always "Candid Cine Frame", three words.
-- Still the old badge "GLO PHOTO STUDIO 2006": sign-in page and app icon.
+- A page for Candid Cine Frame customers never carries the GLO icon in the browser tab.
+- Old files kept only because other places may still link to them, do not use: `glo-badge.png`, `glo-round.jpg`, `ccf-mark*.svg`, `ccf-side*.svg`, `ccf-logo-slate.png`.
+- When a logo picture changes, raise its `?r=` or `?v=` number wherever it is named, and `VERSION` in planner-sw.js.
 
 ## The new look (23 Dec 2026): not live
 **Owner's decision, 23 Dec 2026: both companies stay on the old screens for now; the new ones would confuse the staff.** The new screens were live for some hours that morning. Do not bring them back without the owner's yes.
