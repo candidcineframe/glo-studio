@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Office page: Google Drive, Letters and sheets (Google Docs and Sheets) and Mail (google.js, office-google.js, two help topics, tests against a made-up Google). Off by default, needs the office Google account. Branch only, NOT live, never tried with a real account · Vasanth: "Please finish everything today, tonight"
 - 2026-12-25 · Claude · Scan and PDF: on phones Add, Undo, Close and Save stand in one row so the page starts higher; stamp buttons readable on the dark screen. Branch only, NOT live · Vasanth: everything easy to reach on phone and computer
 - 2026-12-25 · Claude · Office page (scan and PDF): own blue and yellow removed, marks on the page and backgrounds now use the app's colour variables, so a later palette follows by itself. Branch only, NOT live · Vasanth: the colours go to all apps
 - 2026-12-25 · Claude · Phone and computer layout check of the supplier screens: the open tab slides into sight on phones (app.js), larger Change supplier link, extra charges boxes no longer cut, no tick on Confirm the bill and Mark as checked. Branch only, NOT live · Vasanth: everything easy to reach on phone and computer
