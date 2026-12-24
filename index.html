@@ -11,11 +11,11 @@
    COLOUR six only (owner, 24 Dec 2026): paper, ink, gold, amber, red, green. Gold = buttons and work being done now;
    amber = waiting; red = late or a problem; green = finished only. No blue, yellow or purple, no hex colours in screens
    TYPE   Montserrat (poster), Inter body, Noto Sans Tamil; LAYOUT top tabs, two-pane counter, one column on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#111111,#f1efe9);--mut:light-dark(#5f5f66,#a6a39b);--line:light-dark(#e6e3dc,#2a2824);--card:light-dark(#f7f5f0,#1a1916);--card2:light-dark(#efebe2,#23211d);
---gold:light-dark(#785f2f,#cfb277);--goldf:#b99a5b;--ong:#111;--hl:#d8c08a;--h1:#0b0b0b;--h2:#2a2214;--golds:light-dark(#f5efe2,#29231a);
---red:light-dark(#9e3f31,#dd9484);--redb:light-dark(#f6e9e6,#321d19);--amb:light-dark(#964f1c,#d9a06c);--ambb:light-dark(#f7ede2,#322415);--grn:light-dark(#3d6a50,#8dbb9e);--grnb:light-dark(#e9f0eb,#1a2820)}
-:root[data-pal=slate]{--ink:light-dark(#16222b,#eaf0f2);--mut:light-dark(#56636b,#a3afb5);--card:light-dark(#f4f6f6,#161c20);--card2:light-dark(#e9edee,#20282d);--line:light-dark(#dde3e5,#2a3339);--bg:light-dark(#ffffff,#0e1316);--gold:light-dark(#3b5666,#a7c1cc);--goldf:light-dark(#3b5666,#4b6d7f);--golds:light-dark(#eaf0f2,#1c282e);--ong:#fff;--hl:#afcbd1;--h1:#121a24;--h2:#2f3e46}
-:root[data-pal=burgundy]{--ink:light-dark(#1f1718,#f3ece8);--mut:light-dark(#665a5a,#b1a5a2);--card:light-dark(#f8f4ee,#1c1717);--card2:light-dark(#f0e9df,#271f1f);--line:light-dark(#e6ddd2,#332929);--bg:light-dark(#ffffff,#120e0e);--gold:light-dark(#6e2d3b,#d9abb3);--goldf:light-dark(#6e2d3b,#82404f);--golds:light-dark(#f3e9ea,#2e1b1f);--ong:#fff;--hl:#dfc7ad;--h1:#1c0e11;--h2:#421a24}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#2b2721,#f1efe9);--mut:light-dark(#5f5f66,#a6a39b);--line:light-dark(#e6e3dc,#2a2824);--card:light-dark(#faf8f4,#1a1916);--card2:light-dark(#f2eee6,#23211d);
+--gold:light-dark(#75613a,#d3bd90);--goldf:#dcc99f;--ong:#2b2721;--hl:#ead9b4;--h1:#62533f;--h2:#62533f;--golds:light-dark(#f8f4ea,#29251d);
+--red:light-dark(#9c4a3d,#d99c8f);--redb:light-dark(#f7eeeb,#302019);--amb:light-dark(#93551f,#d6a677);--ambb:light-dark(#f8f0e6,#302518);--grn:light-dark(#476f57,#97bda5);--grnb:light-dark(#edf3ef,#1d2821)}
+:root[data-pal=slate]{--ink:light-dark(#26323a,#eaf0f2);--mut:light-dark(#56636b,#a3afb5);--card:light-dark(#f7f9f9,#161c20);--card2:light-dark(#e9edee,#20282d);--line:light-dark(#dde3e5,#2a3339);--bg:light-dark(#ffffff,#0e1316);--gold:light-dark(#4a6473,#b1c6cf);--goldf:#b7c8d1;--golds:light-dark(#eff4f6,#1e282d);--ong:#26323a;--hl:#cfdde2;--h1:#566b77;--h2:#566b77}
+:root[data-pal=burgundy]{--ink:light-dark(#352629,#f3ece8);--mut:light-dark(#665a5a,#b1a5a2);--card:light-dark(#faf7f4,#1c1717);--card2:light-dark(#f0e9df,#271f1f);--line:light-dark(#e6ddd2,#332929);--bg:light-dark(#ffffff,#120e0e);--gold:light-dark(#80444f,#dbb6bc);--goldf:#dcb9bf;--golds:light-dark(#f8f0f1,#2c1f22);--ong:#352629;--hl:#ecd5d8;--h1:#76505a;--h2:#76505a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif;overflow-x:clip}
@@ -142,7 +142,7 @@ header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header
 /* owner's top bar: logo, company switch, name, My PIN, Help and Switch user on one line, sections on the next (owner, 24 Dec 2026) */
 header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}header.own .hq{display:none}header.own .helpb{order:3}header.own nav{order:2;flex:1 0 100%}
 @media(max-width:700px){header.own .logo.ccf{height:38px}header.own .logo{height:32px}header.own>.co{display:none}header.own .me{flex:1 1 0;flex-wrap:wrap;justify-content:flex-end;gap:0 7px;font-size:12px}header.own .me .lnk{padding:4px 0;font-size:12px;min-height:28px}header.own .lang button{min-height:28px}header.own .me::after{content:'';flex:0 0 100%;order:1}header.own .cosw,header.own .lang{order:0}header.own .dot,header.own .men{order:2}header.own .me .lnk{order:3}}
-.palb{border:1px solid var(--line);background:var(--bg);border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;flex:none}.palb i{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,#b99a5b 33%,#3b5666 33% 66%,#6e2d3b 66%)}.embed .palb{display:none}
+.palb{border:1px solid var(--line);background:var(--bg);border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;flex:none}.palb i{width:18px;height:18px;border:1px solid var(--mut);border-radius:50%;background:linear-gradient(90deg,#dcc99f 33%,#b7c8d1 33% 66%,#dcb9bf 66%)}.embed .palb{display:none}
 .palpick{display:grid;gap:10px}.palpick .btn{justify-content:flex-start;gap:12px}.palpick i{width:22px;height:22px;border-radius:50%}.palpick [aria-pressed=true]{outline:2px solid var(--ink)}.palpick [aria-pressed=true]::after{content:'In use';margin-left:auto;font-weight:600;font-size:13px;color:var(--mut)}
 @media(max-width:700px){header.own .palb{width:28px;height:28px}}
 .strip.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.strip.one>*{flex:none}
@@ -249,7 +249,7 @@ header{top:var(--gsbh,0px)}
 <script src="gallery-admin.js?v=20261224a"></script>
 <script src="share-tools.js?v=20261224p1"></script>
 <script src="win.js?v=20261223n"></script>
-<script src="palette.js?v=20261224b"></script>
+<script src="palette.js?v=20261225a"></script>
 <script src="ccf.js?v=20261224p1"></script>
 <script src="ccf-win.js?v=20261223n"></script>
 <script src="doc-read.js?v=20261221a"></script>
