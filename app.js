@@ -378,13 +378,13 @@ const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');
-  if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Taking longer than usual. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';setTimeout(()=>{const x=$('#slow');if(x)x.style.display=''},9000);return}
+  if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
   if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
   if(restrictedSid){
     if(!me){const m=window.CCF&&CCF.member(restrictedSid);if(m)me={...m,role:'ccf',co:'ccf'};else{app.innerHTML=`<main class="login"><img class="round" src="assets/ccf-logo.png?r=2" alt=""><p class="mut">${window.CCF&&CCF.loaded()?'This email is not linked to a Candid Cine Frame team member. Ask the owner.':'Opening Candid Cine Frame…'}</p><button class="lnk" data-a="signout">Sign out</button></main>`;return}}
   }
   if(!restrictedSid&&Store.err&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>Can't reach the database</h1><p class="mut">Your data is safe. The software could not read from Supabase, so nothing is shown. Send this message to Claude:</p><pre class="msg" style="text-align:left;white-space:pre-wrap">${esc((Store.err.code||'')+' '+(Store.err.message||Store.err)+(Store.err.hint?' — '+Store.err.hint:''))}</pre><button class="btn pri" onclick="location.reload()">Try again</button></main>`;return}
-  if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Restore the data from a Supabase backup (Database → Backups).</p></main>`;return}
+  if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>The staff list did not load</h1><p class="mut">Your data is most likely safe. Do not restore anything. Press Reload. If this comes back, tell Claude.</p><button class="btn pri" onclick="location.reload()">Reload</button></main>`;return}
   if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
   if(Store.mode==='supabase'&&devBlocked()){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>This device is blocked</h1><p class="mut">Ask the owner to unblock it in Settings → Devices.</p></main>';return}
   if(!me&&window.EMBED){app.innerHTML='<main class="login"><p class="mut">Sign in with your PIN in the GLO Photo app.<br>GLO Photo செயலியில் உங்கள் PIN மூலம் உள்நுழையவும்.</p></main>';return}
@@ -2537,7 +2537,8 @@ async function afterAuth(){
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
   arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('attvoid',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);setTimeout(autoRead,20000);setInterval(autoRead,10*60000);
-  setTimeout(()=>{if(!ready){ready=true;render()}},8000);
+  /* slow internet: keep saying "Still loading" until the settings are here or the server gave an error. An unloaded list is not an empty database. */
+  const late=()=>{if(ready)return;if(Store.err||payReady()){ready=true;render()}else setTimeout(late,1000)};setTimeout(late,8000);
 }
 (async()=>{
   try{await Store.init()}catch(e){console.error(e)}
