@@ -52,7 +52,7 @@ function alerts(){const now=Date.now(),L=[],who=o=>o.name||o.phone||'';
     if(o.app&&o.app.recvTs&&o.app.result!=='success'&&now-Date.parse(o.app.recvTs)<864e5)add('f','📝 Form received',o.app.recvTs);
     if(u==='late')add('l','⏰ Late',o.due);else if(u==='soon')add('s','⏳ Due soon',o.due);
     (o.pays||[]).forEach((p,i)=>{if(p.pending)add('p','💵 Payment waiting for your OK','|'+i+p.ts)});
-    if(o.status==='ready'&&o.readyTs&&now-Date.parse(o.readyTs)<864e5)add('r','✅ Ready to collect',o.readyTs)}
+    if(o.status==='ready'&&o.readyTs&&now-Date.parse(o.readyTs)<864e5)add('r','✓ Ready to collect',o.readyTs)}
   return L.map(x=>({...x,text:`${x.o.no}${who(x.o)?' · '+who(x.o):''}`}))}
 const seenKey=()=>'gloCtr|'+me().id+'|'+today(),seen=()=>new Set((get(seenKey())||'').split(',').filter(Boolean));
 const see=L=>put(seenKey(),[...new Set([...seen(),...L])].slice(-600).join(','));

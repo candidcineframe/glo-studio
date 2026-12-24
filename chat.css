@@ -1,11 +1,11 @@
 /* The staff chat (24 Dec 2026): Chat tab, side panel and the messages in a job window. Page code: ccf.js, "the chat's look".
    Approved pictures: WhatsApp Web layout on a computer, iPhone-style bubbles on a phone, the same colours as AI Studio and the GLO Photo app.
-   Colours: only the six of index.html (paper, ink, one brand colour, amber, red, green), so the chat follows light, dark, the Colours button and the GLO Photo app.
-   Green is for finished work only and is not used here: a person who is clocked in has a dot in the brand colour, a status is an amber ring. */
-:root{--c-pan:light-dark(var(--bg),var(--card));--c-bg:var(--card2);--c-line:var(--line);--c-fld:var(--bg);--c-in:var(--bg);--c-sel:var(--golds);--c-ink:var(--ink);--c-mut:var(--mut);
---c-gold:var(--goldf);--c-on:var(--ong);--c-gtx:var(--gold);--c-red:var(--red);--c-pin:var(--card2)}
+   Colours: only the variables of index.html (HANDOVER.md rule 8), so the chat follows the studio (GLO DIGITAL or Candid Cine Frame),
+   light, dark, the Colours button and the GLO Photo app. Clocked in = a filled dot, a status = an outlined dot, red only for a problem. */
+:root{--c-pan:light-dark(var(--bg),var(--card));--c-bg:var(--card2);--c-line:var(--line);--c-fld:var(--bg);--c-in:var(--bg);--c-sel:var(--card2);--c-ink:var(--ink);--c-mut:var(--mut);
+--c-gold:var(--goldf);--c-mark:var(--dk);--c-on:var(--ong);--c-gtx:var(--gold);--c-red:var(--red);--c-pin:var(--card2)}
 .cx{color:var(--c-ink);background:var(--c-pan);font:14px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
-.cx button{font-family:inherit}.cx :is(button,summary,input,select,textarea):focus-visible,.cbx:focus-visible{outline:2px solid var(--c-gold);outline-offset:-2px}
+.cx button{font-family:inherit}.cx :is(button,summary,input,select,textarea):focus-visible,.cbx:focus-visible{outline:2px solid var(--c-mark);outline-offset:-2px}
 main:has(>.cx.main){padding:0;max-width:none}
 .cx.main{display:grid;grid-template-columns:clamp(280px,28vw,360px) minmax(0,1fr);height:calc(100dvh - var(--t,200px) - var(--al,0px));min-height:420px}
 .cx.main>aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--c-line)}
@@ -13,7 +13,7 @@ main:has(>.cx.main){padding:0;max-width:none}
 body:has(.cx.main) #verlab{display:none}
 /* round and square buttons */
 .cib{flex:none;width:36px;height:36px;border:0;border-radius:6px;background:none;color:var(--c-ink);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;gap:6px;font-size:13px;font-weight:600;position:relative}
-.cib:hover{background:var(--c-sel)}.cib input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}.cib:has(input:focus-visible){outline:2px solid var(--c-gold)}
+.cib:hover{background:var(--c-sel)}.cib input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}.cib:has(input:focus-visible){outline:2px solid var(--c-mark)}
 .cwarn span{display:none}.cwarn:has(:checked){width:auto;padding:0 10px;background:var(--c-red);color:var(--bg)}.cwarn:has(:checked) span{display:inline}
 .vrec.on{width:auto;padding:0 10px;background:var(--c-red);color:var(--bg);border-color:transparent}.ccall[data-c]{width:auto;padding:0 10px;background:var(--c-sel);height:auto;min-height:36px;max-width:190px;text-align:left;line-height:1.25}
 .cmenu{position:relative;flex:none}.cmenu summary{list-style:none;color:var(--c-ink);padding:0}.cmenu summary::-webkit-details-marker{display:none}
@@ -24,8 +24,8 @@ body:has(.cx.main) #verlab{display:none}
 .clt{display:flex;flex-direction:column;gap:8px;padding:0 14px 10px;border-bottom:1px solid var(--c-line)}
 .clt .stsel{min-height:36px;font-size:14px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink)}
 .cco{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--c-bg)}.cco button{flex:1;min-height:30px;border:0;border-radius:5px;background:none;color:var(--c-ink);font-size:13px;cursor:pointer}.cco [aria-pressed=true]{background:var(--c-in);font-weight:600}
-.cq{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);color:var(--c-mut)}.cq input{flex:1;margin:0;min-height:0;height:100%;border:0;padding:0;background:none;color:var(--c-ink);font-size:14px;outline:0!important}.cq:focus-within{outline:2px solid var(--c-gold)}
-.cfl{display:flex;flex-wrap:wrap;gap:6px}.cfl button{min-height:32px;padding:0 clamp(8px,.9vw,12px);border:1px solid var(--c-line);border-radius:18px;background:var(--c-in);color:var(--c-ink);font-size:13px;cursor:pointer}.cfl [aria-pressed=true]{border-color:var(--c-gold);background:var(--c-sel);font-weight:600}
+.cq{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);color:var(--c-mut)}.cq input{flex:1;margin:0;min-height:0;height:100%;border:0;padding:0;background:none;color:var(--c-ink);font-size:14px;outline:0!important}.cq:focus-within{outline:2px solid var(--c-mark)}
+.cfl{display:flex;flex-wrap:wrap;gap:6px}.cfl button{min-height:32px;padding:0 clamp(8px,.9vw,12px);border:1px solid var(--c-line);border-radius:18px;background:var(--c-in);color:var(--c-ink);font-size:13px;cursor:pointer}.cfl [aria-pressed=true]{border-color:var(--c-mark);background:var(--c-sel);font-weight:600}
 .cmiss{display:flex;align-items:center;gap:8px;min-height:36px;border:0;padding:0;background:none;color:var(--c-red);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
 .clist{flex:1;min-height:0;overflow-y:auto}
 .chi{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;border-bottom:1px solid var(--c-line);border-radius:0;background:none;color:var(--c-ink);font-size:14px;text-align:left;cursor:pointer}.chi:hover{background:var(--c-bg)}.chi.on{background:var(--c-sel)}
@@ -71,7 +71,7 @@ body:has(.cx.main) #verlab{display:none}
 .clt{gap:10px;padding:0 16px 12px;background:var(--c-pan)}.clt .stsel{min-height:44px;font-size:16px}.cco button{min-height:38px;font-size:14px}.cq{height:44px;border-radius:12px;background:var(--c-bg);border-color:transparent}.cq input{font-size:17px}.cfl button{min-height:38px;font-size:14px}.cmiss{min-height:44px;font-size:14px}
 body:has(.cx.main) #strip{display:none}
 .clist{background:var(--c-fld)}.cx.main .clist{padding-bottom:24px}
-.chi{gap:10px;padding:0 16px 0 8px;border:0;font-size:17px;background:none!important}.cdot{display:block;flex:none;width:10px;height:10px;border-radius:50%}.new .cdot{background:var(--c-gold)}.chi .cav{width:48px;height:48px;font-size:17px}.chi .cm{padding:13px 0;border-bottom:1px solid var(--c-line)}.cr time{font-size:14px}.cl2{font-size:15px}
+.chi{gap:10px;padding:0 16px 0 8px;border:0;font-size:17px;background:none!important}.cdot{display:block;flex:none;width:10px;height:10px;border-radius:50%}.new .cdot{background:var(--c-mark)}.chi .cav{width:48px;height:48px;font-size:17px}.chi .cm{padding:13px 0;border-bottom:1px solid var(--c-line)}.cr time{font-size:14px}.cl2{font-size:15px}
 .cch{gap:4px;padding:6px 4px;min-height:64px}#chatpanel .cch{padding:6px 4px}.cch .cav{width:36px;height:36px;margin-right:6px}
 .cx .cbx,#chatpanel .cbx{padding:10px 16px 12px;background:var(--c-fld)}.cx.conv{background:var(--c-pan)}
 .cph{display:revert}.cpc,.cx .cmt,.cx .cmo:not(:focus-visible){display:none}.cx .cday{background:none}.cday b{font-weight:600}
@@ -92,7 +92,7 @@ body:has(.cx.main) #ctralert>.row{order:1;margin-left:auto}body:has(.cx.main):ha
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){body:has(.cx.main) #ctralert>.row{order:0;width:100%}}
 
 /* the look of the picture Vasanth chose (24 Dec 2026), computer only: two rounded cards, a picture beside each message, time and ticks under it, one message box. The phone stays as it was */
-.cma,.cft,.cpd{display:none}.cav{position:relative}.cpd{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;box-sizing:border-box;border:2px solid var(--c-card,var(--c-pan));border-radius:50%;background:var(--c-gold)}.cpd.away{background:var(--c-card,var(--c-pan));box-shadow:inset 0 0 0 3px var(--amb)}
+.cma,.cft,.cpd{display:none}.cav{position:relative}.cpd{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;box-sizing:border-box;border:2px solid var(--c-card,var(--c-pan));border-radius:50%;background:var(--c-mark)}.cpd.away{background:var(--c-card,var(--c-pan));box-shadow:inset 0 0 0 3px var(--wt)}
 @media(min-width:761px) and (min-height:501px),(min-width:761px) and (pointer:fine),(min-width:761px) and (pointer:none){
 .cx{--c-card:light-dark(var(--bg),var(--card));--c-in:var(--card2);--c-mine:var(--c-gold);--c-mtx:var(--c-on);--c-soft:var(--card2)}
 .cx.main{gap:12px;padding:12px;background:var(--bg);box-sizing:border-box}
@@ -111,7 +111,7 @@ body:has(.cx.main) #ctralert>.row{order:1;margin-left:auto}body:has(.cx.main):ha
 .cx .cmt{display:none}.cx .cft{display:flex;align-items:center;gap:6px;padding:5px 6px 0;font-size:12px;color:var(--c-mut)}
 .cx.main .cmw:not(.mine){padding-left:52px}.cx.main .cma{display:block;position:absolute;left:0;top:0}.cma .cav{width:40px;height:40px;font-size:14px}.cpd{display:block}.cma .cpd{display:none}
 .cx.main .cin{border:0;background:none;padding:4px 20px 16px}.cx.main .cinr{position:relative;align-items:center;gap:4px;min-height:52px;padding:0 8px}
-.cx.main .cinr::before{content:"";position:absolute;inset:0 60px 0 0;border:1px solid transparent;border-radius:14px;background:var(--c-soft)}.cx.main .cinr:has(textarea:focus)::before{border-color:var(--c-gold)}
+.cx.main .cinr::before{content:"";position:absolute;inset:0 60px 0 0;border:1px solid transparent;border-radius:14px;background:var(--c-soft)}.cx.main .cinr:has(textarea:focus)::before{border-color:var(--c-mark)}
 .cx.main .cinr>*{position:relative}.cx.main .cwarn{order:1}.cx.main .cinr textarea{order:2;border:0;background:none;font-size:15px;outline:0;padding:9px 6px}.cx.main .cinr>.cib:not(.cwarn){order:3}.cx.main .cinr>.vrec{order:4}
 .cx.main .csnd{order:5;width:52px;height:52px;border-radius:14px;margin:0 -8px 0 8px;align-self:flex-end}
 }
@@ -125,7 +125,7 @@ body:has(.cx.main) #ctralert>.row{order:1;margin-left:auto}body:has(.cx.main):ha
 /* phone: the status sits beside the title, and the app's search bar gives its place to the list (the chat has its own search) */
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){
 body:has(.cx.main) #gsb{display:none}
-.clh .stsel{flex:1 1 0;margin:0 0 0 8px;min-height:44px;font-size:15px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink);text-overflow:ellipsis}
+.clh{flex-wrap:wrap}.clh .stsel{flex:1 1 100px;margin:0 0 0 8px;min-height:44px;font-size:15px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink);text-overflow:ellipsis}
 .cfl button,.cco button{min-height:44px;min-width:44px}
 .cx.conv .cch .cm b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 }
@@ -133,3 +133,6 @@ body:has(.cx.main) #gsb{display:none}
 @media(max-height:500px) and (pointer:coarse){.cx.conv .cin .qbar{display:none}.cx.conv .cch{min-height:52px;padding:2px 4px}}
 /* a tablet: the computer layout with finger-size buttons */
 @media(min-width:761px) and (min-height:501px) and (pointer:coarse){.cib{width:44px;height:44px}.cx .cin .qb,.cfl button,.clt .stsel,.cco button,.cmiss,.cold{min-height:44px}.cfl button{min-width:44px}.cx .cq{height:44px}}
+/* the company tag is short and is never cut; the long Tamil title on a very small phone gives the status its own line */
+.ctag.cco{flex-shrink:0}
+@media(max-width:360px){.clh.ta .stsel{order:5;flex-basis:100%;margin:4px 0 0}.clh.ta h1{flex:1}}
