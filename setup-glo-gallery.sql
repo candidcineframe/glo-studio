@@ -1,5 +1,7 @@
 -- GLO Digital album gallery: the customer chooses the album photos and accepts the album pages on a link in the bill.
--- Run after setup-ai-studio.sql. Safe to run again. Everything is kept apart from the Candid Cine Frame gallery: own tables, own file store.
+-- Stands alone: needs only setup.sql, setup-pin.sql and setup-read-limits.sql, which are live. Safe to run again.
+-- Everything is kept apart from the Candid Cine Frame gallery and from AI Studio's staff login: own tables (glo_album*), own functions (album_*, _album_*), own file store.
+-- The part for AI Studio is in setup-glo-gallery-aistudio.sql and is NOT for the live database yet.
 --
 -- How it is protected:
 --   * Nobody reads or writes these tables directly. Everything goes through the functions below.
@@ -34,8 +36,10 @@ create or replace function public._album_ts() returns text language sql stable s
   select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') $$;
 
 -- the GLO person signed in with a PIN here ('owner' for the owner), or null
+-- pin_who() already checks that the PIN was changed from the first one and that the person still works here.
 create or replace function public._album_who() returns text language sql stable security definer set search_path = public as $$
-  select case when split_part(public.pin_who(), '|', 1) = 'owner' then 'owner' else (select s.sid from public._desk_me() s where s.co = 'gd') end $$;
+  select case split_part(public.pin_who(), '|', 1) when 'owner' then 'owner' when '' then null when 'crew' then null
+    else (select s.sid from public.pin_sessions s where s.session_id = auth.jwt()->>'session_id' and s.co = 'gd') end $$;
 
 -- the album of a code, locked for a change; it is made the first time it is needed. Null when no open bill has this code.
 create or replace function public._album_row(p_g text) returns public.glo_album
@@ -169,22 +173,6 @@ begin
 end $$;
 
 -- ===== Staff (Management app and AI Studio) =====
--- Every album of the last p_days days, with its place in the work. Never a price, a phone number or a payment.
-create or replace function public.album_list(p_days int default 200) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare me text := public._album_who();
-begin
-  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  return jsonb_build_object('ok', true, 'me', me, 'jobs', coalesce((select jsonb_agg(jsonb_build_object('id', 'gd:' || x.oid, 'g', x.g, 'no', x.d->>'no', 'name', coalesce(x.d->>'name', ''), 'status', x.d->>'status',
-      'st', coalesce(x.d->'album'->>'st', 'new'), 'planned', x.d->'album'->'planned', 'sheets', x.d->'album'->'sheets', 'due', x.d->>'due', 'details', coalesce(x.d->>'details', ''), 'who', x.d->>'assignee', 'whoName', public._desk_name(x.d->>'assignee'),
-      'photos', (select count(*) from public.glo_album_item i where i.g = x.g and i.kind = 'photo' and not i.off),
-      'picks', (select count(*) from public.glo_album_pick p join public.glo_album_item i on i.id = p.item_id and not i.off where p.g = x.g), 'state', coalesce(a.state, '{}') #- '{album,price}',
-      'folders', (select coalesce(jsonb_agg(jsonb_build_object('device', f.device, 'path', f.path) order by f.at desc), '[]') from public.job_folders f where f.job = 'gd:' || x.oid),
-      'live', (select coalesce(jsonb_agg(public._desk_name(w.sid) order by w.since), '[]') from public.work_live w where w.job = 'gd:' || x.oid and w.since > now() - interval '18 hours')) order by x.d->>'due')
-    from (select split_part(path, '/', 4) oid, data d, data->'album'->>'g' g from public.docs where coll = 'co/gd/orders' and data ? 'album' and data->>'status' <> 'cancelled'
-      and data->>'ts' >= to_char(now() - make_interval(days => least(greatest(p_days, 1), 800)), 'YYYY-MM-DD')) x left join public.glo_album a on a.g = x.g), '[]'));
-end $$;
-
 create or replace function public.album_get(p_g text, p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r public.glo_album;
@@ -335,37 +323,12 @@ begin
   return jsonb_build_object('ok', true) || case when files is null then '{}' else jsonb_build_object('files', files) end;
 end $$;
 
--- AI Studio: "I am working on this album" (or not any more), and where its folder is on a Mac. p_job = gd:<bill id>
-create or replace function public.album_work(p_job text, p_on boolean, p_src text default null) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); d jsonb;
-begin
-  if s.session_id is null or s.co <> 'gd' then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  select data into d from public.docs where path = 'co/gd/orders/' || substr(p_job, 4) and p_job like 'gd:%' and data ? 'album' and data->>'status' <> 'cancelled';
-  if d is null then return jsonb_build_object('ok', false, 'error', 'album'); end if;
-  if not coalesce(p_on, true) then delete from public.work_live where co = s.co and sid = s.sid and job = p_job; return jsonb_build_object('ok', true); end if;
-  insert into public.work_live as w (co, sid, job, part, since, src) values (s.co, s.sid, p_job, 'album', now(), left(p_src, 40))
-    on conflict (co, sid) do update set job = excluded.job, part = excluded.part, since = excluded.since, src = excluded.src;
-  if d->>'status' = 'new' then perform public._album_bill_set(substr(p_job, 4), '{}', null, 'progress', s.sid, 'album: started in AI Studio'); end if;
-  return jsonb_build_object('ok', true);
-end $$;
-create or replace function public.album_folder(p_job text, p_device text, p_path text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare me text := public._album_who();
-begin
-  if me is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  if not (p_job like 'gd:%' and exists (select 1 from public.docs where path = 'co/gd/orders/' || substr(p_job, 4) and data ? 'album')) then return jsonb_build_object('ok', false, 'error', 'album'); end if;
-  if coalesce(p_path, '') !~ '^(/|[A-Za-z]:\\|\\\\)' or length(p_path) > 1000 or length(coalesce(p_device, '')) not between 1 and 80 then return jsonb_build_object('ok', false, 'error', 'folder'); end if;
-  insert into public.job_folders(job, device, path, by) values (p_job, p_device, p_path, me) on conflict (job, device) do update set path = excluded.path, by = excluded.by, at = now();
-  return jsonb_build_object('ok', true);
-end $$;
-
 revoke all on function public._album_ts(), public._album_who(), public._album_row(text), public._album_bill(jsonb, numeric), public._album_bill_set(text, jsonb, jsonb, text, text, text), public._album_add(public.glo_album, jsonb, text), public.album_drive_jobs(int), public.album_drive_put(text, jsonb, jsonb),
   public.album_open(text), public.album_pick(text, bigint, boolean), public.album_note(text, bigint, numeric, numeric, text), public.album_note_del(text, bigint), public.album_send(text, text, int),
-  public.album_list(int), public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text), public.album_work(text, boolean, text), public.album_folder(text, text, text)
+  public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text)
   from public, anon, authenticated;
 grant execute on function public.album_open(text), public.album_pick(text, bigint, boolean), public.album_note(text, bigint, numeric, numeric, text), public.album_note_del(text, bigint), public.album_send(text, text, int) to anon, authenticated;
-grant execute on function public.album_list(int), public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text), public.album_work(text, boolean, text), public.album_folder(text, text, text) to authenticated;
+grant execute on function public.album_get(text, text), public.album_put(text, jsonb), public.album_off(text, bigint[], boolean), public.album_act(text, text, jsonb, text) to authenticated;
 grant execute on function public.album_drive_jobs(int), public.album_drive_put(text, jsonb, jsonb) to service_role;
 
 -- The small copies. Public by exact address only: every address holds the album's secret code, and nobody can list the files.

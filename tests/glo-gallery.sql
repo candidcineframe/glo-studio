@@ -38,9 +38,18 @@ create function ck(n text, b boolean) returns void language plpgsql as $$ begin 
 create function ses(n text, e text default 'studio@x') returns void language sql as $$ select set_config('t.jwt', case when n = '' then '' else jsonb_build_object('sub','00000000-0000-0000-0000-000000000001','role','authenticated','email',e,'session_id',n)::text end, false) $$;
 create function fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
 \i setup-rec-lock.sql
+\if :{?ai}
 \i :ai
+\endif
+\if :{?desk}
+\i :desk
+\endif
 \i setup-glo-gallery.sql
 \i setup-glo-gallery.sql
+\if :{?ai}
+\i setup-glo-gallery-aistudio.sql
+\i setup-glo-gallery-aistudio.sql
+\endif
 \set g aaaaaaaaaaaaaaaaaaaaaaaa
 insert into docs(path, coll, data) values
  ('co/gd/orders/o1','co/gd/orders', jsonb_build_object('no','GD-0823','ts',to_char(now(),'YYYY-MM-DD'),'name','Mrs G','phone','0770000001','status','new','sub',41000,'total',36900,'disc','{"pct":10,"amt":4100}'::jsonb,'assignee','b',
@@ -58,23 +67,25 @@ select ck('the page opens before the photos are there', album_open(:'g')->>'no' 
 select ck('it never shows the phone number', album_open(:'g')::text !~ '0770000001');
 select ck('no choosing yet', album_pick(:'g', 1, true)->>'error' = 'sent' and album_send(:'g','photos')->>'ok' = 'false' and album_send(:'g','ok',0)->>'ok' = 'false');
 select ck('the tables are shut', fails('select * from glo_album') and fails('select * from glo_album_item') and fails('delete from glo_album_pick') and fails('select * from glo_album_note'));
-select ck('staff functions are shut', fails('select album_list()') and fails($$select album_get('aaaaaaaaaaaaaaaaaaaaaaaa')$$) and fails($$select album_act('aaaaaaaaaaaaaaaaaaaaaaaa','ready')$$) and fails($$select album_put('aaaaaaaaaaaaaaaaaaaaaaaa','[]')$$));
+select ck('staff functions are shut', fails($$select album_get('aaaaaaaaaaaaaaaaaaaaaaaa')$$) and fails($$select album_act('aaaaaaaaaaaaaaaaaaaaaaaa','ready')$$) and fails($$select album_put('aaaaaaaaaaaaaaaaaaaaaaaa','[]')$$));
 reset role; set role authenticated;
 select ses('s1');
-select ck('no PIN: staff functions refuse', album_list()->>'error' = 'login' and album_act(:'g','ready')->>'error' = 'login' and album_put(:'g', pg('photo01','photo'))->>'error' = 'login');
+select ck('no PIN: staff functions refuse', album_get(:'g')->>'error' = 'login' and album_act(:'g','ready')->>'error' = 'login' and album_put(:'g', pg('photo01','photo'))->>'error' = 'login');
 select ck('staff cannot reach the tables either', fails('select * from glo_album') and fails('update glo_album set state = ''{}'''));
 select ck('helpers are not reachable', fails('select _album_who()') and fails($$select _album_bill_set('o1','{}',null,null,'x','y')$$) and fails($$select _album_row('aaaaaaaaaaaaaaaaaaaaaaaa')$$));
 select ses('s9'); reset role; update staff_pins set must_change = false; set role authenticated;
 select pin_check('ccf','c1','5555',true);
-select ck('Candid Cine Frame''s team is refused', album_list()->>'error' = 'login' and album_get(:'g')->>'error' = 'login' and album_work('gd:o1', true)->>'error' = 'login');
+select ck('Candid Cine Frame''s team is refused', album_get(:'g')->>'error' = 'login' and album_act(:'g','close')->>'error' = 'login' and album_off(:'g','{1}',true)->>'error' = 'login');
 select ses('s1','crew@x');
-select ck('a crew phone is refused', album_list()->>'error' = 'login');
+select ck('a crew phone is refused', album_get(:'g')->>'error' = 'login');
 select ck('and can''t put files', fails($$insert into storage.objects values ('glo-album','x')$$));
 select ses('s1');
 insert into storage.objects values ('glo-album', 'aaaaaaaaaaaaaaaaaaaaaaaa/x.jpg');
 select pin_check('gd','b','4444',true);
+\if :{?ai}
 select ck('the list has the album, not the cancelled one, not other bills', (select jsonb_agg(j->>'no') from jsonb_array_elements(album_list()->'jobs') j) = '["GD-0823"]');
 select ck('and no money or phone in it', album_list()::text !~ '(0770000001|40000|36900|"price")');
+\endif
 select ck('nothing to choose from yet', album_act(:'g','ready')->>'error' = 'photos');
 select ck('bad files are refused', album_put(:'g','[{"uid":"zzzzzz","kind":"photo","name":"a","path":"other/a.jpg","thumb":"other/a.jpg"}]')->>'error' = 'details' and album_put(:'g','[]')->>'error' = 'details' and album_put('cccccccccccccccccccccccc', pg('photo01','photo'))->>'error' = 'album');
 select album_put(:'g', pg('photo01','photo')); select album_put(:'g', pg('photo02','photo')); select album_put(:'g', pg('photo03','photo'));
@@ -94,7 +105,7 @@ select ck('the bill knows', o('album.picks') = '2' and o('status') = 'progress' 
 select ck('AI Studio gets the chosen ones', album_get(:'g','aistudio')->'picks' = '[1, 3]');
 select ck('choose again', album_act(:'g','reopen')->>'ok' = 'true' and o('album.st') = 'pick');
 set role anon; select album_send(:'g','photos'); set role authenticated;
-select ck('a photo taken away is not counted, and comes back', album_off(:'g', array[1::bigint], true)->>'n' = '1' and album_list()->'jobs'->0->>'picks' = '1' and album_off(:'g', array[1::bigint], false)->>'n' = '1' and album_list()->'jobs'->0->>'picks' = '2');
+select ck('a photo taken away is not counted, and comes back', album_off(:'g', array[1::bigint], true)->>'n' = '1' and jsonb_array_length(album_open(:'g')->'picks') = 1 and album_off(:'g', array[1::bigint], false)->>'n' = '1' and jsonb_array_length(album_open(:'g')->'picks') = 2);
 -- pages
 select ck('no pages, no preview', album_act(:'g','preview','{"sheets":30}')->>'error' = 'pages' and album_act(:'g','pages')->>'error' = 'pages');
 select ck('sheets and price are checked', album_act(:'g','preview','{"sheets":0}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":"x"}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":30,"price":-5}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":30,"price":0}')->>'error' = 'details');
@@ -104,7 +115,10 @@ select ck('the counter hears that pages wait', album_act(:'g','pages','{}','aist
 select ck('preview goes out', album_act(:'g','preview','{"sheets":30,"price":46000,"msg":"Five more"}')->>'ok' = 'true' and o('status') = 'approval' and o('album.st') = 'check' and o('log.5.note') ~ 'planned 25 sheets, now 30 · price 40000 → 46000');
 select ck('and not any more once sent', o('album.pgs') = '0');
 select ck('the bill has not changed yet', o('total') = '36900' and o('lines.0.price') = '40000');
-select ck('AI Studio sees no price', album_get(:'g','aistudio')::text !~ '46000' and album_get(:'g')::text ~ '46000' and album_list()::text !~ '46000');
+select ck('AI Studio sees no price', album_get(:'g','aistudio')::text !~ '46000' and album_get(:'g')::text ~ '46000');
+\if :{?ai}
+select ck('nor in the list', album_list()::text !~ '46000');
+\endif
 set role anon;
 select ck('the customer sees sheets, price, new total and what is paid', album_open(:'g')->'album'->>'sheets' = '30' and album_open(:'g')->'album'->'bill' = '{"album":46000,"disc":4700,"total":42300,"paid":10000}');
 select ck('notes', album_note(:'g',5,50,120,'Bigger please')->>'ok' = 'true' and album_open(:'g')->'notes'->0->>'y' = '100' and album_note(:'g',1,1,1,'x')->>'error' = 'page' and album_note(:'g',5,1,1,'  ')->>'error' = 'note' and album_note(:'g',5,1,1,repeat('x',501))->>'error' = 'note');
@@ -137,10 +151,12 @@ set role anon; select ck('closed', album_open(:'g') = '{"closed":true}' and albu
 select ck('and open', album_act(:'g','open')->>'ok' = 'true' and album_open(:'g')->>'no' = 'GD-0823');
 select ck('odd acts', album_act(:'g','xx')->>'error' = 'what' and album_act(:'g','note','{"id":1,"done":true}')->>'ok' = 'true' and (album_get(:'g')->'notes'->0->>'done')::boolean);
 select ck('only the owner removes the pictures', album_act(:'g','wipe')->>'error' = 'no');
+\if :{?ai}
 -- AI Studio
 select ck('start work', album_work('gd:o1', true, 'aistudio')->>'ok' = 'true' and album_list()->'jobs'->0->'live' = '["Bala"]' and album_work('gd:o3', true)->>'error' = 'album' and album_work('o1', true)->>'error' = 'album' and album_work('gd:o2', true)->>'error' = 'album');
 select ck('stop work', album_work('gd:o1', false)->>'ok' = 'true' and album_list()->'jobs'->0->'live' = '[]');
 select ck('folder', album_folder('gd:o1','Mac','/Volumes/A/GD-0823')->>'ok' = 'true' and album_folder('gd:o1','Mac','x')->>'error' = 'folder' and album_folder('gd:o3','Mac','/x')->>'error' = 'album' and album_list()->'jobs'->0->'folders'->0->>'path' = '/Volumes/A/GD-0823');
+\endif
 select pin_check('gd','owner','1111',true);
 select ck('the owner removes them and gets the file list', jsonb_array_length(album_act(:'g','wipe')->'files') = 12);
 select ck('hearts and names stay', jsonb_array_length(album_get(:'g')->'picks') = 2 and album_get(:'g')->'items'->0->>'name' = 'photo01.jpg' and album_get(:'g')->'items'->0->>'path' is null);
