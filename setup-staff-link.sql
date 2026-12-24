@@ -261,7 +261,7 @@ begin
     if x->'img' = 'null' or x->'aud' = 'null' then return '{"ok":false,"error":"file"}'; end if;
     txt := coalesce(nullif(trim(a->>'text'), ''), case when x ? 'file' then '📎 ' || txt end, ''); if txt = '' and not (x ? 'img' or x ? 'aud') then return '{"ok":false,"error":"ch"}'; end if;
     if x ? 'file' then delete from public.docs f where f.coll = 'co/' || co || '/linkfile' and f.updated_at < now() - interval '2 days'      -- files whose message or story is gone
-        and not exists (select 1 from public.docs s where s.path = replace(f.path, '/linkfile/', '/story/')) and not exists (select 1 from public.docs m where m.coll = 'co/ccf/chat' and m.path like '%~' || replace(replace(regexp_replace(f.path, '^.*/', ''), '_', '\_'), '%', '\%'));
+        and not exists (select 1 from public.docs s where s.path = replace(f.path, '/linkfile/', '/story/')) and not exists (select 1 from public.docs m where m.coll = 'co/ccf/chat' and m.data->'file'->>'doc' = regexp_replace(f.path, '^.*/', ''));
       insert into public.docs(path, coll, updated_at, data) values ('co/' || co || '/linkfile/' || aid, 'co/' || co || '/linkfile', now(), jsonb_build_object('data', a->'file'->>'data', 'by', me.id, 'ts', nowt)) on conflict (path) do nothing; end if;
     perform public._sl_say(t || '~' || aid, t, cid, txt, x); return ok;
   elsif p_act = 'unsay' then                                                                                -- own message within 15 minutes, Vasanth any time: as in the management app
@@ -426,10 +426,11 @@ begin
 end $$;
 
 -- why someone needs leave, and emergencies, are between that person and Vasanth: the shared studio devices can't read or change them
--- files and story pictures from phones: studio devices may open them like the photos in the chat, but only this script writes and removes them
+-- files and story pictures from phones: studio devices may open them like the photos in the chat, and add a new document in the same form, but not change or remove one
 drop policy if exists "staff link private" on public.docs; drop policy if exists "staff link add" on public.docs; drop policy if exists "staff link change" on public.docs; drop policy if exists "staff link remove" on public.docs;
 create policy "staff link private" on public.docs as restrictive for select to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
-create policy "staff link add" on public.docs as restrictive for insert to authenticated with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
+create policy "staff link add" on public.docs as restrictive for insert to authenticated with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]'
+  or (path ~ '^co/(gd|ccf)/linkfile/[A-Za-z0-9~._-]{6,80}$' and left(data->>'data', 37) = 'data:application/octet-stream;base64,' and length(data->>'data') <= 2900000));   -- a document sent from a studio computer; adding only
 create policy "staff link change" on public.docs as restrictive for update to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]') with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
 create policy "staff link remove" on public.docs as restrictive for delete to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
 

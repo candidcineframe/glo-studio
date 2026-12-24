@@ -180,6 +180,9 @@ set role authenticated; select set_config('t.jwt', '{"sub":"00000000-0000-0000-0
 select ck('studio devices cannot read reasons or emergencies', (select count(*) = 0 from docs where path ~ '/(leaveask|sos|clockplace)/') and (select count(*) > 0 from docs where path like 'co/gd/orders/%') and fails($$insert into docs(path, coll, data) values ('co/gd/leaveask/zzzzzz','co/gd/leaveask','{}')$$));
 select ck('the first code is only for the owner', fails($$select staff_link_code('gd','owner')$$));
 select ck('studio devices open files but cannot write or remove them', (select count(*) > 0 from docs where path like 'co/gd/linkfile/%') and fails($$insert into docs(path, coll, data) values ('co/gd/linkfile/zzzzzz','co/gd/linkfile','{}')$$));
+insert into docs(path, coll, data) values ('co/gd/linkfile/studiodoc1','co/gd/linkfile','{"data":"data:application/octet-stream;base64,aGVsbG8=","by":"b","ts":"x"}');
+select ck('a studio computer can add a document, nothing else, and not change it', fails($$insert into docs(path, coll, data) values ('co/gd/linkfile/studiodoc2','co/gd/linkfile','{"data":"data:text/html;base64,aGVsbG8="}')$$) and fails($$insert into docs(path, coll, data) values ('co/gd/linkfile/studiodoc3','co/gd/linkfile',jsonb_build_object('data','data:application/octet-stream;base64,' || repeat('A',2900000)))$$));
+update docs set data = '{}' where path = 'co/gd/linkfile/studiodoc1'; select ck('document unchanged', (select data->>'by' = 'b' from docs where path = 'co/gd/linkfile/studiodoc1'));
 delete from docs where path like 'co/gd/linkfile/%'; select ck('files still there', (select count(*) > 0 from docs where path like 'co/gd/linkfile/%'));
 select pin_check('gd','owner','1111',true);
 select ck('owner can', length(staff_link_code('gd','owner')) = 8 and (select count(*) > 0 from docs where path ~ '/leaveask/'));
