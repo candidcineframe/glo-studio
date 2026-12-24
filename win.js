@@ -17,7 +17,7 @@ const mgr=()=>{const m=G().me();return!!m&&(m.role==='owner'||m.role==='accounta
 /* moving widgets is locked for staff until the owner unlocks it (playbook rule 43) */
 const canEdit=co=>mgr()||!!look(co,'staffEdit');
 const base=()=>location.href.replace(/[^/]*(\?.*)?(#.*)?$/,'');
-const DEFLOGO={ccf:['assets/ccf-side.svg','assets/ccf-side-white.svg'],gd:['assets/glo-digital.svg','assets/glo-digital-white.svg']};
+const DEFLOGO={ccf:['assets/ccf-logo.png?r=4','assets/ccf-logo-white.png?r=4'],gd:['assets/glo-digital.svg','assets/glo-digital-white.svg']};
 /* the logo to show: the company's own upload if there is one. abs = full address, for print windows */
 function logo(co,dark,abs){const a=look(co,'logo'),b=look(co,'logoLight');const u=dark?(b||(a?a:DEFLOGO[co][1])):(a||DEFLOGO[co][0]);return abs&&!/^data:/.test(u)?base()+u:u}
 /* a dark menu with no light logo to put on it: turn the picture's colours round */
