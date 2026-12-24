@@ -1063,7 +1063,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
   if(el){el.innerHTML=h;el.className=imp?'imp':'corner'}else{const d=document.createElement('div');d.id='chatpop';d.className=imp?'imp':'corner';d.innerHTML=h;document.body.appendChild(d)}
   if(isNew)beep();floatChat()}
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if(ui.tab==='chat'&&$q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
