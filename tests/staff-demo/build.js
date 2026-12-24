@@ -6,6 +6,7 @@ let h=rd('staff/index.html').replace(', viewport-fit=cover','').replace('<title>
 wr('index.html',h);for(const f of['staff.css','icons.js','api.js','more.js','home.js','alerts.js','app.js','shoot-frame.js'])wr(f,rd('staff/'+f));for(const f of['demo.js','try.js'])wr(f,rd('tests/staff-demo/'+f));
 for(const f of['jakarta.woff2','playfair-600.woff2','LICENSE.txt']){fs.mkdirSync(path.join(O,'fonts'),{recursive:true});fs.copyFileSync(path.join(R,'staff/fonts',f),path.join(O,'fonts',f))}
 for(const f of['glo-mark.svg','glo-mark-white.svg',])wr('assets/'+f,rd('assets/'+f));
+for(const c of['glo','ccf']){fs.mkdirSync(path.join(O,`assets/app/${c}-staff`),{recursive:true});fs.copyFileSync(path.join(R,`assets/app/${c}-staff/icon-192.png`),path.join(O,`assets/app/${c}-staff/icon-192.png`))}
 for(const f of['ccf-logo.png','ccf-logo-white.png'])fs.copyFileSync(path.join(R,'assets',f),path.join(O,'assets',f));
 // CCF Shoot for the test copy: the same page without its reference photos of people and without real staff names
 let s=window.SHOOTJOIN(rd('shoot/index.html'),{shoot:'./',staff:'./'}).replace(/<base href="[^"]*">/,'').replace(/(shoot-frame\.js)\?v=\d+/,'$1');

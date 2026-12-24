@@ -1,4 +1,4 @@
-# Copies client photos from Google Drive into CCF galleries (tools/drive_import.py).
+# Copies client photos from Google Drive into CCF galleries and GLO Digital albums (tools/drive_import.py).
 # Needs two repository secrets: SUPABASE_SERVICE_KEY and GOOGLE_API_KEY (see HANDOVER.md).
 name: Drive photos to gallery
 on:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: 'Only this job id (e.g. j734). Empty = all recent jobs'
+        description: 'Only this job id (e.g. j734, or GD-0823 for a GLO album). Empty = all recent jobs'
         required: false
       remake:
         description: 'Re-make previews bigger than 1600 px at the smaller size'
@@ -32,6 +32,7 @@ jobs:
           sparse-checkout: |
             tools
             assets/ccf-logo-white.png
+            assets/glo-digital-white.png
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
