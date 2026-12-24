@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Candid Cine Frame: the second pair in the Colours button is charcoal grey and muted blue instead of warm clay (index.html, palette.js, RULES.md P5) · Clay looked pink on white, and Vasanth does not want pink there
 - 2026-12-25 · Claude · Candid Cine Frame is stone brown and muted blue instead of soft maroon (index.html, palette.js, RULES.md P5). No maroon tints on boxes, they look pink · Vasanth did not like the pink and chose stone brown from three pictures. Branch only, not live
 - 2026-12-25 · Claude · Three pairs of colours for each studio in the Colours button, kept per person, device and studio (`gloPal:<id>:<gd or ccf>`). GLO DIGITAL: sage, mist blue, soft olive. Candid Cine Frame: soft maroon, warm clay, soft violet. Gold and Slate are gone. The page is white (index.html, palette.js, RULES.md P5) · Vasanth: three variations for each company, to click and change
 - 2026-12-25 · Claude · Text placement on every screen, phone and computer, English and Tamil: wide tables become lists on phones, labels line up, long names are not cut off, chosen tabs scroll into view, buttons don't touch boxes or lines, nothing under 11px; the version line is at the bottom of the page instead of on the search box; words that named old colours are gone (index.html, app.js, ccf.js, help.js, pay-tools.js) · Vasanth: refine the text placement, nothing overlapping
