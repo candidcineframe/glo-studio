@@ -2491,7 +2491,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:'',st:'todo',ts});if(ext.length)o.ext=ext;
   put('orders',id,o);return o}
 window.GLOAPP={...API,inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
-if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,go:(t,no)=>{
+if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
   if(t==='counter'&&mySect!=='counter'&&staffSects(me).includes('counter'))enterSect('counter');
   if(no){ui.oq=no;t='orders'}
   if(ui.tab!==t||no){ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)}

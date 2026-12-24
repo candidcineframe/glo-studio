@@ -2,7 +2,7 @@
 //   npm pack @supabase/supabase-js@2.45.4 && tar xzf *.tgz && PW=playwright SB=$PWD/package node tests/ui/embed.js
 const {data,srv,chromium,day,done}=require('./lib.js');const fs=require('fs'),path=require('path');
 const D=data();D['co/gd/chat/x']={};delete D['co/gd/chat/x'];
-D['co/ccf/chat/m1']={ch:['dm~',['ph','vasanth'].sort().join('~')].join(''),from:'vasanth',text:'Is the frame ready?',ts:new Date(Date.now()-6e5).toISOString()};
+D['co/ccf/chat/m1']={ch:['dm~',['ph','vasanth'].sort().join('~')].join(''),from:'vasanth',text:'Is the frame ready?',aud:'data:audio/mp4;base64,AAAA',ts:new Date(Date.now()-6e5).toISOString()};
 let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
 const now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
@@ -31,14 +31,16 @@ async function app(embed,who){
 
 // a photographer in the Photo app
 let a=await app({v:1,sid:'ph',day:day(0),token:'T1',until:now()+6e5},{pin:'ph'});let s=await a.state();
-ok(s&&s.on&&s.tab==='jobs','opens as the person signed in to the Photo app, no second PIN');
+ok(s&&s.on&&s.tab==='jobs'&&!s.counter,'opens as the person signed in to the Photo app, no second PIN');
 ok(a.log.rest.length>10&&a.log.rest.every(x=>x.t==='Bearer T1'),'every read uses the token the Photo app gave');
 ok(a.log.auth===0,'never signs in, renews or signs out by itself');ok(!a.log.rpc.includes('pin_end'),'never ends the PIN sign-in');
 ok(a.log.ws.some(m=>m.event==='phx_join'&&m.payload.access_token==='T1'),'live changes use that token too');
 ok(!(await a.p.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage))).includes('T1'),'the token is not kept in the page');
-ok(await a.p.evaluate(()=>['header nav','header .logo','[data-a="logout"]','[data-a="mypin"]'].every(q=>{const e=document.querySelector(q);return e&&!e.offsetParent})),'menu, My PIN and Switch user are hidden');
+ok(await a.p.evaluate(()=>[...document.querySelectorAll('header nav a')].filter(x=>x.offsetParent).map(x=>x.getAttribute('href')).join())==='#jobs,#orders','the menu has only Jobs and Orders');
+ok(await a.p.evaluate(()=>['header .logo','[data-a="logout"]','[data-a="mypin"]'].every(q=>{const e=document.querySelector(q);return e&&!e.offsetParent})),'logo, My PIN and Switch user are hidden');
 ok(s.unread>0,'unread chat count: '+s.unread);
-await a.p.evaluate(()=>EMBED.go('chat'));await wait(900);s=await a.state();ok(s.tab==='chat'&&await a.p.isVisible('#cbox'),'Chat opens');
+await a.p.evaluate(()=>EMBED.go('chat'));await wait(900);s=await a.state();ok(s.tab==='chat'&&!(await a.p.evaluate(()=>[...document.querySelectorAll('header nav a')].some(x=>x.offsetParent)))&&await a.p.isVisible('#cbox'),'Chat opens');
+await a.p.evaluate(()=>{GLOAPP.closeModal();document.querySelector('#chatpop')?.remove()});await a.p.click('.chi:has-text("Vasanth")');await wait(500);const dl=a.p.waitForEvent('download',{timeout:4000}).catch(()=>null);await a.p.evaluate(()=>document.querySelector('.vmsg audio').play().catch(()=>{}));ok((await dl)?.suggestedFilename()==='glo-voice.mp4','a voice message the page can\'t play gets a Play button of the Photo app');
 const one=Object.values(D).find(d=>d.frame&&d.no).no;await a.p.evaluate(x=>EMBED.go('orders',x),one);await wait(900);s=await a.state();ok(s.tab==='orders'&&s.ask.includes(one),'Orders opens on one order: '+s.ask);await a.p.evaluate(()=>GLOAPP.closeModal());
 await a.p.evaluate(u=>EMBED.give('T2',u),now()+6e5);await wait(200);const c0=a.log.rest.length;await a.p.evaluate(()=>GLOAPP.Store.loadForms());await wait(300);
 ok(a.log.rest.length>c0&&a.log.rest.slice(c0).every(x=>x.t==='Bearer T2'),'a new token is used at once');
@@ -49,7 +51,7 @@ ok(!a.log.errs.length,'no script errors '+a.log.errs.join(' | '));await a.cx.clo
 
 // the counter person
 a=await app({v:1,sid:'ctr',day:day(0),token:'T1',until:now()+6e5},{pin:'ctr',tab:'counter'});s=await a.state();
-ok(s.on&&s.tab==='counter','Counter opens for the counter person');ok((await a.p.innerText('#main')).length>200,'the billing screen is there');
+ok(s.on&&s.counter&&s.tab==='counter','Counter opens for the counter person');ok((await a.p.innerText('#main')).length>200,'the billing screen is there');
 if(process.env.SHOT)await a.p.screenshot({path:process.env.SHOT});ok(!a.log.errs.length,'no script errors '+a.log.errs.join(' | '));await a.cx.close();
 
 // someone else has signed in on the server meanwhile
