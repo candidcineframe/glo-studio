@@ -115,6 +115,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Make one before a big change: `git push origin HEAD:refs/heads/backup-2026-12-12-before-x`.
 - Never commit to or delete a backup branch.
 - `backup-2026-12-25-before-supplier-orders` is the live app just before supplier orders and the Office page (no database change went with them).
+- `backup-2026-12-25-before-wedding-icon` is the live app just before the Our Wedding icon on the couple's page.
 - `backup-2026-12-25-before-glass-icons` is the live app just before the bright glass app icons.
 - `backup-2026-12-25-before-one-logo` is the live app just before one logo per company everywhere.
 - `backup-2026-12-25-before-white-look` is the live app just before the white look, the new colours and the line icons.
