@@ -53,12 +53,12 @@ function yesAsk(id){const r=L.find(x=>x.id===id);if(!r||!r.want)return;
 const b=(t,r,a,c)=>`<button class="btn sm ${c}" data-dr="${a}" data-id="${esc(r.id)}">${t}</button>`;
 function needs(){return L.map(r=>{const w=r.status==='waiting',busy=r.jobs.length>0,who=[r.phone,r.venue].filter(Boolean).join(' · '),d=day(r.date),n=names(r);
   if(r.status==='requested'){const no=busy&&r.want.only;return{icon:'💍',title:`${d}: ${n} would like to book`,detail:[want(r),busy?'This day already has a job: '+jobs(r):'Nothing else that day',who,r.want.note?'Note: '+r.want.note:'',no?'Gold and Platinum are closed on a day with a job':''].filter(Boolean).join(' · '),
-    btn:wa(r)+' '+b('Not free',r,'taken','')+' '+(no?'':b('Confirm booking…',r,'yesask','ok'))}}
+    btn:wa(r)+' '+b('Not free',r,'taken','')+' '+(no?'':b('Confirm booking…',r,'yesask','pri'))}}
   if(r.opened&&r.status==='free')return{icon:'🔓',title:`${d}: booking is open for ${n}`,detail:[busy?'Also that day: '+jobs(r):'',who,'no package chosen yet'].filter(Boolean).join(' · '),btn:b('Close booking',r,'talk','')};
   if(busy)return{icon:'📞',title:`${d}: talk to ${n}`,detail:['This day already has a job: '+jobs(r),who,w?'they are told you will contact them at '+at(r.replyBy):'they are told you will contact them'].join(' · '),
     btn:wa(r)+' '+b('Not free',r,'taken','')+' '+b('Open booking…',r,'openask','')};
-  if(w||r.status==='talk')return{icon:'📅',title:`${d}: are you free? ${n}`,detail:['Nothing booked that day',who,w?'the app says it looks free at '+at(r.replyBy):'they are waiting for you'].join(' · '),btn:b('Free ✓',r,'free','ok')+' '+b('Not free',r,'taken','')};
-  return{icon:'📅',title:`${d}: the app told ${n} it looks free`,detail:['Nothing booked that day',who].join(' · '),btn:b('Yes, free ✓',r,'free','ok')+' '+b('Not free',r,'taken','')}})}
+  if(w||r.status==='talk')return{icon:'📅',title:`${d}: are you free? ${n}`,detail:['Nothing booked that day',who,w?'the app says it looks free at '+at(r.replyBy):'they are waiting for you'].join(' · '),btn:b('Say yes, free',r,'free','pri')+' '+b('Not free',r,'taken','')};
+  return{icon:'📅',title:`${d}: the app told ${n} it looks free`,detail:['Nothing booked that day',who].join(' · '),btn:b('Say yes, free',r,'free','pri')+' '+b('Not free',r,'taken','')}})}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-dr]');if(!t||!t.dataset.id)return;const a=t.dataset.dr;if(a==='openask')return openAsk(t.dataset.id);if(a==='yesask')return yesAsk(t.dataset.id);const P={};if(a==='confirm')for(const i of document.querySelectorAll('[data-drp]')){const n=i.dataset.drp,no=[...document.querySelectorAll('[data-drn]')].some(x=>x.dataset.drn===n&&x.checked),v=i.value.replace(/[\s,]|Rs\.?/gi,'');
     if(no?v:!/^\d{1,8}$/.test(v)||!+v){X().toast(no?n+': clear the price, or take off the Not included tick':'Type a price for '+n+', or tick Not included');return}P[n]=no?0:+v}
   t.disabled=true;if(a==='open'||a==='confirm')X().closeModal();answer(t.dataset.id,a,Object.keys(P).length?P:null)});
