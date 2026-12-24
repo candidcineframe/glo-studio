@@ -79,7 +79,7 @@ const ACTIONS=[
  ['gs','support','❓ Help & Get support','help support problem issue how to not working error stuck question guide handbook'],
  ['a','outpic','📷 Supplier bill photo','supplier bill photo invoice picture scan'],
  ['a','extview','📦 Outside work — place an order with a supplier','outside work supplier order frame samanala yadhu fancy museum whatsapp'],
- ['a','outtodo','✅ To check — what the counter did','to check bill photos supplier bills anusha accounts',mgr],
+ ['a','outtodo','🔎 To check — what the counter did','to check bill photos supplier bills anusha accounts',mgr],
  ['a','rcvopen','📦 Stock arrived — record a delivery','stock update stock arrived delivery received goods stock in']];
 function screens(W){const out=[];
   if(ccf()){const L=(window.CCF&&CCF.tabs?CCF.tabs():[]);for(const [k,l] of L){const sc=score(l+' '+k+' ccf candid',W);if(sc)out.push({sc,html:row('📂',esc(l),'Candid Cine Frame screen',`data-ca="tab" data-v="${esc(k)}"`)})}}
