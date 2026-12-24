@@ -14,10 +14,10 @@ const S={tok:'',who:null,view:null,q:[],lang:'en',open:0,noSignal:false,online:t
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 let on=()=>{};const net=()=>{const e=new Error('no signal');e.net=true;return e};
 const setOnline=v=>{if(S.online!==v){S.online=v;on('net')}};
-async function rpc(act,arg){
+async function rpc(act,arg,ms=20000){
  if(S.noSignal){setOnline(false);throw net()}
  if(demo){await new Promise(r=>setTimeout(r,60));setOnline(true);return demo.rpc(S.tok,act,{...arg,lang:S.lang})}
- let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+ let r;const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
  try{r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/staff_link',{method:'POST',signal:c.signal,cache:'no-store',headers:{apikey:CFG.supabaseKey,'content-type':'application/json'},body:JSON.stringify({p_token:S.tok,p_act:act,p_arg:{...arg,lang:S.lang}})});
   if(r.status>=500||r.status===429||r.status===408)throw 0;const j=await r.json();setOnline(true);
   if(!r.ok){const e=new Error(j.message||'refused');throw e}return j}
@@ -25,19 +25,33 @@ async function rpc(act,arg){
  finally{clearTimeout(t)}}
 /* ---------- the list of changes that still have to go ---------- */
 const saveQ=()=>kv.set('q',S.q);let busy=false;
-async function flush(){if(busy||!S.tok||!S.open)return;busy=true;let sent=0;
- try{while(S.q.length){const w=S.q[0];let r;try{r=await rpc(w.act,w.arg)}catch(e){if(e.net)break;r={ok:false,error:'refused'}}
-   if(!r.ok&&(r.error==='pin'||r.error==='phone')){lost(r.error);break}
-   S.q.shift();await saveQ();sent++;if(!r.ok)on('refused',{w,error:r.error})}
-  await shoot.flush()}finally{busy=false}
- if(S.online&&S.open&&(S.q.length||shoot.count))setTimeout(flush,600);
+/* send the waiting changes that pick() finds, one after the other; the answer is how many went */
+async function drain(pick,ms){let n=0,w;while(S.open&&(w=S.q.find(pick))){let r;try{r=await rpc(w.act,w.arg,ms)}catch(e){if(e.net)break;r={ok:false,error:'refused'}}
+  if(!r.ok&&(r.error==='pin'||r.error==='phone')){lost(r.error);break}
+  S.q=S.q.filter(x=>x!==w);await saveQ();n++;if(!r.ok)on('refused',{w,error:r.error})}return n}
+/* photos, sounds and files go beside the rest (w.big), so an emergency never waits behind a photo on slow internet */
+let bigRun=null;const flushBig=()=>bigRun||(bigRun=drain(w=>w.big,120000).then(async n=>{if(n)await load()}).finally(()=>{bigRun=null}));
+async function flush(){if(busy||!S.tok||!S.open)return;busy=true;let sent=0;if(S.q.some(w=>w.big))flushBig();
+ try{sent=await drain(w=>!w.big);await shoot.flush()}finally{busy=false}
+ if(S.online&&S.open&&(S.q.some(w=>!w.big)||shoot.count))setTimeout(flush,600);
  if(sent)await load();return sent}
 /* do one thing: keep it on the phone first, then send. The promise says whether it reached the server now. */
-async function act(name,arg,co){const w={act:name,arg:{id:uid(),...arg,...(co?{co}:{})},ts:new Date().toISOString()};S.q.push(w);await saveQ();on('q');await flush();return{id:w.arg.id,sent:!S.q.includes(w)}}
+async function act(name,arg,co){const w={act:name,arg:{id:uid(),...arg,...(co?{co}:{})},ts:new Date().toISOString()};if(arg.img||arg.aud||arg.file)w.big=1;S.q.push(w);await saveQ();on('q');if(w.big){do{await flushBig()}while(S.online&&S.open&&S.q.includes(w))}else await flush();return{id:w.arg.id,sent:!S.q.includes(w)}}
+/* take back a change that has not gone yet; false if it is already on its way or gone */
+async function drop(id){const w=S.q.find(x=>x.arg.id===id);if(!w)return false;S.q=S.q.filter(x=>x!==w);await saveQ();on('q');return true}
+/* ---------- photos, sounds and files: fetched one by one when they are looked at, the newest 60 stay on the phone ---------- */
+const media=(()=>{const url={},wait={};let keys=null;
+ const blob=d=>{const i=d.indexOf(',');const b=atob(d.slice(i+1)),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return new Blob([u],{type:d.slice(5,i).replace(/;base64$/,'')})};
+ async function keep(k,d){url[k]=URL.createObjectURL(blob(d));keys=keys||await kv.get('mkeys')||[];keys=keys.filter(x=>x!==k);keys.push(k);await kv.set('m:'+k,d);while(keys.length>60)await kv.set('m:'+keys.shift(),undefined);await kv.set('mkeys',keys)}
+ /* the address of it if it is here already */
+ const have=k=>url[k]||'';
+ async function get(k,kind,mid,n){if(url[k])return url[k];if(wait[k])return wait[k];return wait[k]=(async()=>{try{let d=await kv.get('m:'+k);if(d)url[k]=URL.createObjectURL(blob(d));else{const r=await rpc('media',{kind,mid,n:n||0,...(co?{co}:{})},120000);if(!r.ok)throw new Error(r.error);await keep(k,r.data)}return url[k]}finally{delete wait[k]}})()}
+ async function clear(){for(const k in url){URL.revokeObjectURL(url[k]);delete url[k]}for(const k of keys||await kv.get('mkeys')||[])kv.set('m:'+k,undefined);keys=[];kv.set('mkeys',undefined)}
+ return{have,get,keep,clear,blob}})();
 /* ---------- reading ---------- */
 let co='',seq=0;
 async function load(){if(!S.tok||!S.open)return false;const n=++seq;try{const v=await rpc('load',co?{co}:{});if(n!==seq)return true;if(!v.ok){lost(v.error);return false}const was=S.view;S.view=v;kv.set('view',v);on('view',{was});return true}catch(e){if(!e.net)console.warn(e);return false}}
-function lost(why){if(why==='phone'){S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear()}S.open=0;kv.set('open',0);on('lock',{why})}
+function lost(why){if(why==='phone'){S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear();media.clear();kv.set('board',undefined)}S.open=0;kv.set('open',0);on('lock',{why})}
 const HOURS=18;
 async function start(){if(demo){demo.start(await kv.get('demo'),d=>kv.set('demo',JSON.parse(JSON.stringify(d))));if(demo.boot)await demo.boot(S,kv)}
  S.tok=await kv.get('tok')||'';S.who=await kv.get('who')||null;S.q=await kv.get('q')||[];S.view=await kv.get('view')||null;S.lang=await kv.get('lang')||S.lang;S.theme=await kv.get('theme')||'';S.shootOn=!!(await kv.get('shootOn'));
@@ -69,8 +83,8 @@ const shoot=(()=>{let rows={},Q={},pulling=false,ready=false,cb=()=>{};const sav
     catch(e){if(e.net)return;r={error:'refused'}}
     if(r.error==='ver')continue;if(r.error==='pin'||r.error==='phone')return lost(r.error);delete Q[k];await saveQ();on('q');on('refused',{w:{act:'shoot'},error:r.error});break}}}
  return{pull,put,coll,merge,flush:flushS,get count(){return Object.keys(Q).length},get ready(){return ready},on:f=>{cb=f},clear(){rows={};Q={};ready=false},async start(){rows=await kv.get('shoot')||{};Q=await kv.get('shootq')||{};ready=Object.keys(rows).length>0}}})();
-return{S,kv,uid,act,load,start,join,pin,newPin,lock,rpc,flush,tick,shoot,on:f=>{on=f},get demo(){return demo},get waiting(){return S.q.length+shoot.count},
+return{S,kv,uid,act,drop,media,load,start,join,pin,newPin,lock,rpc,flush,tick,shoot,on:f=>{on=f},get demo(){return demo},get waiting(){return S.q.length+shoot.count},
  setCo:c=>{co=c;return load()},get co(){return co},
  lang(l){S.lang=l;kv.set('lang',l)},setTheme(t){S.theme=t;kv.set('theme',t)},setShoot(v){S.shootOn=v;kv.set('shootOn',v)},
  /* test copy only: be another made-up person on this phone */
- async as(c,sid){S.tok=demo.phone(c,sid,S.lang);S.who=demo.whois(c,sid);co='';S.view=null;S.q=[];shoot.clear();S.shootOn=false;S.open=0;for(const[k,v]of Object.entries({tok:S.tok,who:S.who,view:undefined,q:[],shoot:undefined,shootq:undefined,open:0,shootOn:false}))await kv.set(k,v)}}})();
+ async as(c,sid){S.tok=demo.phone(c,sid,S.lang);S.who=demo.whois(c,sid);co='';S.view=null;S.q=[];shoot.clear();await media.clear();S.shootOn=false;S.open=0;for(const[k,v]of Object.entries({tok:S.tok,who:S.who,view:undefined,q:[],shoot:undefined,shootq:undefined,board:undefined,open:0,shootOn:false}))await kv.set(k,v)}}})();

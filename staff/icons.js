@@ -23,5 +23,15 @@ photo:'<circle class="f" cx="9" cy="10" r="2"/><rect x="3" y="4" width="18" heig
 contact:'<circle class="f" cx="12" cy="10" r="2.500"/><rect x="5" y="3" width="14" height="18" rx="2.500"/><circle cx="12" cy="10" r="2.500"/><path d="M8.500 17c.6-1.700 1.900-2.500 3.500-2.500s2.900.8 3.500 2.500M3 8h2M3 16h2"/>',
 gear:'<circle class="f" cx="15" cy="8" r="2.700"/><circle class="f" cx="9" cy="16" r="2.700"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/><path d="M3.500 8h8.800M17.700 8h2.800M3.500 16h2.800M11.700 16h8.800"/>',
 cross:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
-person:'<circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4 3.300-6 7.500-6s6.900 2 7.500 6"/>'
+person:'<circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4 3.300-6 7.500-6s6.900 2 7.500 6"/>',
+file:'<path class="f" d="M6 13h12v8H6z"/><path d="M7.500 3H14l5 5v11a2 2 0 0 1-2 2H7.500a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 16.500h4"/>',
+mic:'<rect class="f" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M9 21h6"/>',
+flag:'<path class="f" d="M6 4.500h12l-3 4 3 4H6z"/><path d="M6 21V4.500h12l-3 4 3 4H6"/>',
+smile:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.700 2.400 2.500 4 2.500s3-.8 4-2.500M9 9.500v.1M15 9.500v.1"/>',
+play:'<path class="f" d="M8 5l11 7-11 7z"/><path d="M8 5l11 7-11 7z"/>',
+stop:'<rect class="f" x="7" y="7" width="10" height="10" rx="2"/><rect x="7" y="7" width="10" height="10" rx="2"/>',
+bulb:'<path class="f" d="M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3z"/><path d="M12 3a6 6 0 0 0-3.500 10.900V16h7v-2.100A6 6 0 0 0 12 3zM9.500 19h5M10.500 21.500h3"/>',
+heart:'<path class="f" d="M12 20C5 15.500 3.500 12 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3-1.500 6.500-8.500 11z"/><path d="M12 20C5 15.500 3.500 12 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3-1.500 6.500-8.500 11z"/>',
+broom:'<path class="f" d="M8 12h8l2 9H6z"/><path d="M12 3v9M8 12h8l2 9H6zM10 17v4M14 17v4"/>',
+info:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/>'
 };
