@@ -23,6 +23,7 @@ insert into docs(path, coll, data) values
 \i setup-read-limits.sql
 \i setup-roster.sql
 \i setup-staff-apps.sql
+\i setup-money-log.sql
 \i setup-staff-link.sql
 \i setup-staff-link.sql
 create schema net; create table net.asked(n bigserial, url text, headers jsonb); create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.asked(url, headers) values ($1, $4) returning n $$;

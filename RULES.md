@@ -12,6 +12,28 @@ The playbook itself (rules R1 to R43) is the owner's Google Doc "Gopal's app pla
 | P6 | **No tiny letters that are hard to read.** Logos by space: GLO alone by default (`glo-mark.svg`); GLO DIGITAL only with room, from about 55px tall (`glo-digital.svg`); the line "PHOTO, PRINT, FRAME" only in a few large places, from about 90px (`glo-wordmark.png`). CCF: always the full logo (`ccf-logo.png`: camera, handwritten ccf, name, line below), the same file as on www.candidcineframe.com, black on light and `ccf-logo-white.png` on dark, never slate or another colour. Only app and tab icons, and the Shoot layouts when the name is switched off, show the camera part alone (`ccf-camera.png`). Turned down by the owner or taken out: `ccf-mark.svg`, `ccf-side*.svg`, `ccf-logo-slate.png`, `glo-badge.png`, `glo-round.jpg`: do not use them. The letters GLO are GLO's own yellow `#BE8927` on every palette, light or dark; that yellow is used nowhere else, and never in the CCF logo. Dark screens use the `-white` files, never a colour filter. Typed text is always "Candid Cine Frame", three words (web addresses, handles and hashtags stay joined) | open | Owner, 24 and 25 Dec 2026 |
 | P3 | Design reference for Candid Cine Frame: "Studio maroon" (maroon, off-white, thin lines, serif titles), tokens in `win.css`. The owner approved the CCF design on 23 Dec 2026 | open | Owner, 23 Dec 2026 |
 
+## Locked parts (R33)
+Nobody changes these, human or AI, without the owner's yes in writing. Each one stands on something the owner decided; the owner may add or take off lines.
+
+| Part | Where | Why |
+|---|---|---|
+| Salary, payslips, incentive, EPF and ETF, late and half-day rules | `pay-tools.js`, `hr-tools.js`, Settings → Salary rules | Agreed rates are fixed until the owner says otherwise (23 Dec 2026) |
+| Roster and opening hours | `roster-tools.js`, `setup-roster.sql`, `dayHours()` | One change at a time, owner approves (15 Dec 2026) |
+| Attendance: PIN clock-in, server time, owner-only corrections | `att-fix.js`, `setup-att-time.sql`, `staff_clock()` | Salary is counted from it |
+| Sign-in, PINs and who may read what | `setup-pin.sql`, `setup-read-limits.sql`, `setup-private-pay.sql` | Security (23 Dec 2026) |
+| Money records: lock on paid bills, record of changes | `money-log.js`, `setup-money-log.sql` | R3, R4, R8 |
+| Couple, gallery and quotation links already sent to customers | `couple.html`, `gallery.html`, `quote.html` and their server functions | Sent links must keep working |
+| Any change to the live database, and any delete of data | Supabase | Export or back up first |
+
+## How this project differs from the playbook
+| Rule | Here |
+|---|---|
+| R15 AI drafts only | The Inbox files a document first and the owner reviews it after, with OK or Recall (owner, 21 Dec 2026). Everywhere else AI only drafts |
+| R16 Free first | The Inbox tries Claude first and falls back to the free reader; it never stops (owner, 21 Dec 2026) |
+| R21 Languages | English and Tamil only, no Sinhala (owner, 23 and 25 Dec 2026). See P1 |
+| R28 Private code | The GitHub repository stays public for now (owner, 25 Dec 2026). So no secret, PIN, client detail or bank number goes in any file |
+| R30 Open functions | 43 functions can be called without signing in. They serve customers' links, the online store, the counter app and the watch, and each one checks its own code, PIN or key |
+
 ## Check of the new look (23 Dec 2026)
 The new look is not live. This check applies to the branch `glo-new-look`.
 
