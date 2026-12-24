@@ -1,3 +1,5 @@
+-- DO NOT RUN on the live database: the CCF AI STUDIO project's staff login (supabase/desk/setup-desk.sql in ai-studio) is partly there and defines some of the same functions
+-- (_desk_parts, desk_undo, desk_new_job). One of the two logins is to be kept; being agreed since 25 Dec 2026.
 -- AI Studio on the staff's Macs: the company of a computer, the job screen, the place at clock in, the chat.
 -- Run setup-work-times.sql first (the notice, the work times and the owner's live view are there). Also needs setup-pin.sql, setup-read-limits.sql,
 -- setup-rec-lock.sql and setup-staff-apps.sql. Adds tables and functions, changes no table or rule that was there. Safe to run twice.
@@ -62,10 +64,10 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', p_id, 'no', d->'no', 'title', coalesce(d->>'title', ''), 'customer', coalesce(d->>'client', ''),
     'kind', coalesce(d->>'kind', 'event'), 'status', coalesce(d->>'status', 'active'),
     'date', (select min(e->>'date') from jsonb_array_elements(case when jsonb_typeof(d->'events') = 'array' then d->'events' else '[]' end) e where e->>'date' ~ '^\d{4}-\d\d-\d\d$'),
-    'parts', (select coalesce(jsonb_agg(jsonb_build_object('part', p, 'who', nullif(d->'team'->>p, ''), 'name', public._desk_name(nullif(d->'team'->>p, '')),
+    'parts', (select coalesce(jsonb_agg(jsonb_build_object('part', p, 'who', nullif(d->'team'->>p, ''), 'name', public._work_name(nullif(d->'team'->>p, '')),
         'due', nullif(case p when 'video' then d->>'vpromise' when 'album' then d->>'apromise' end, ''),
         'closed', coalesce(d->'steps', '{}') ? case p when 'photo' then 'pdeliver' when 'album' then 'albumDone' else 'vdelivered' end,
-        'ticks', (select coalesce(jsonb_object_agg(a, jsonb_build_object('at', d->'steps'->public._desk_step(p, a)->>'ts', 'by', public._desk_name(d->'steps'->public._desk_step(p, a)->>'by'))), '{}')
+        'ticks', (select coalesce(jsonb_object_agg(a, jsonb_build_object('at', d->'steps'->public._desk_step(p, a)->>'ts', 'by', public._work_name(d->'steps'->public._desk_step(p, a)->>'by'))), '{}')
           from unnest(array['approval', 'printing', 'done']) a where coalesce(d->'steps', '{}') ? public._desk_step(p, a))) order by n), '[]')
       from unnest(public._desk_parts(d)) with ordinality x(p, n)),
     'links', (select coalesce(jsonb_agg(jsonb_build_object('name', l.k, 'url', l.u) order by l.k), '[]') from (
@@ -75,17 +77,17 @@ language sql stable security definer set search_path = public as $$
     'drives', (select coalesce(jsonb_agg(jsonb_build_object('drive', coalesce((select c.data->>'name' from public.docs c where c.path = 'co/ccf/drives/' || (v->>'drive') limit 1), v->>'drive'), 'folder', coalesce(v->>'folder', '')) order by n), '[]')
         from jsonb_array_elements(case when jsonb_typeof(d->'drives') = 'array' then d->'drives' else '[]' end) with ordinality y(v, n)),
     'folders', (select coalesce(jsonb_agg(jsonb_build_object('device', f.device, 'path', f.path) order by f.at desc), '[]') from public.job_folders f where f.job = p_id),
-    'live', (select coalesce(jsonb_agg(jsonb_build_object('who', w.co || ':' || w.sid, 'name', public._desk_name(case when w.co = 'gd' and w.sid = 'owner' then 'vasanth' else w.sid end), 'part', w.part) order by w.since), '[]')
+    'live', (select coalesce(jsonb_agg(jsonb_build_object('who', w.co || ':' || w.sid, 'name', public._work_name(case when w.co = 'gd' and w.sid = 'owner' then 'vasanth' else w.sid end), 'part', w.part) order by w.since), '[]')
         from public.work_live w where w.job = p_id and w.since > now() - interval '18 hours')) $$;
 
 -- Everything for the job screen. p_find null: the active jobs. With words: also older ones, by number, title or customer.
 -- A helper gets the jobs they work on; any other job only by its exact number.
 create or replace function public.desk_home(p_find text default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); r text; me text; f text := lower(btrim(coalesce(p_find, ''))); jobs jsonb;
+declare s public.pin_sessions := public._work_me(); r text; me text; f text := lower(btrim(coalesce(p_find, ''))); jobs jsonb;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  r := public._desk_role(s); me := public._desk_actor(s);
+  r := public._work_role(s); me := public._work_actor(s);
   if r <> 'none' then
     select coalesce(jsonb_agg(public._desk_job(x.id, x.data) order by x.no desc nulls last), '[]') into jobs from (
       select split_part(path, '/', 4) id, data, case when data->>'no' ~ '^\d{1,9}$' then (data->>'no')::int end no from public.docs j
@@ -99,20 +101,20 @@ begin
   return jsonb_build_object('ok', true, 'role', r, 'me', me, 'jobs', coalesce(jobs, '[]'),
     'working', (select jsonb_build_object('job', w.job, 'part', w.part, 'since', w.since) from public.work_live w where w.co = s.co and w.sid = s.sid and w.job is not null and w.job not like 'gd:%' and w.since > now() - interval '18 hours'),
     'recent', (select coalesce(jsonb_agg(distinct m.job), '[]') from public.desk_moves m where m.co = s.co and m.sid = s.sid and m.undone_at is null and m.at > now() - interval '30 days'),
-    'shortcuts', (select data from public.desk_cfg where key = 'shortcuts'),
-    'settings', (select data from public.desk_cfg where key = 'settings'));
+    'shortcuts', (select data from public.work_cfg where key = 'shortcuts'),
+    'settings', (select data from public.work_cfg where key = 'settings'));
 end $$;
 
 -- One tap on a job: work (from now on my time is on it), approval, printing, done; stop = on no job any more. Answers with the job as it is afterwards.
 -- 'done' in the answer is true when this call changed something. Errors: login, id, no (not allowed), job, part, act, bill.
 create or replace function public.desk_act(p_id text, p_job text, p_part text, p_act text, p_level text default null, p_at timestamptz default null, p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); r text; me text; d jsonb; k text; st jsonb; t timestamptz := least(coalesce(p_at, now()), now()); ts text;
+declare s public.pin_sessions := public._work_me(); r text; me text; d jsonb; k text; st jsonb; t timestamptz := least(coalesce(p_at, now()), now()); ts text;
   rates jsonb; ref text := 'co/ccf/jobs/' || coalesce(p_job, ''); did boolean := false;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
-  r := public._desk_role(s); me := public._desk_actor(s);
+  r := public._work_role(s); me := public._work_actor(s);
   if r = 'none' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   if p_act = 'stop' then                                                         -- gone home, or somebody else sits down
     update public.work_live set job = null, part = null, since = t, src = p_src, app = null, seen_at = null where co = s.co and sid = s.sid and since <= t and not (src is not distinct from 'photoapp' and job is not null);   -- an order taken in the Photo app stays
@@ -165,7 +167,7 @@ end $$;
 -- Takes back one's own tap, as long as nobody has changed that step since.
 create or replace function public.desk_undo(p_id text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); m public.desk_moves; d jsonb; st jsonb;
+declare s public.pin_sessions := public._work_me(); m public.desk_moves; d jsonb; st jsonb;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   select * into m from public.desk_moves where id = p_id and co = s.co and sid = s.sid;
@@ -175,7 +177,7 @@ begin
     st := d->'steps'->m.step;
     if d is null or st->>'ref_id' is distinct from p_id or st ? 'cby' or st ? 'link' then return jsonb_build_object('ok', false, 'error', 'undo'); end if;
     d := d || jsonb_build_object('steps', (d->'steps') - m.step, 'log', coalesce(d->'log', '[]') || jsonb_build_array(jsonb_build_object(
-      'ts', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'by', public._desk_actor(s), 's', 'undid-' || m.step)));
+      'ts', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'by', public._work_actor(s), 's', 'undid-' || m.step)));
     update public.docs set data = d, updated_at = clock_timestamp() where path = 'co/ccf/jobs/' || m.job;
     update public.desk_moves set undone_at = now() where id = p_id;
   end if;
@@ -185,11 +187,11 @@ end $$;
 -- A new job, as in the Management app: the team makes album-only jobs, the owner events too. Its number is the next one there.
 create or replace function public.desk_new_job(p_id text, p_title text, p_customer text default '', p_kind text default 'out', p_date text default null, p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); r text; me text; d jsonb; n int; ts text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+declare s public.pin_sessions := public._work_me(); r text; me text; d jsonb; n int; ts text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
-  r := public._desk_role(s); me := public._desk_actor(s);
+  r := public._work_role(s); me := public._work_actor(s);
   if not (r = 'owner' or (r = 'team' and p_kind = 'out')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   if p_kind not in ('out', 'event') or length(btrim(coalesce(p_title, ''))) not between 2 and 120 or length(coalesce(p_customer, '')) > 120
     or (p_kind = 'event' and coalesce(p_date, '') !~ '^\d{4}-\d\d-\d\d$') then return jsonb_build_object('ok', false, 'error', 'details'); end if;
@@ -211,13 +213,13 @@ end $$;
 
 create or replace function public.desk_folder(p_job text, p_device text, p_path text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me();
+declare s public.pin_sessions := public._work_me();
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  if public._desk_role(s) = 'none' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  if public._work_role(s) = 'none' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   if not exists (select 1 from public.docs where path = 'co/ccf/jobs/' || p_job) then return jsonb_build_object('ok', false, 'error', 'job'); end if;
   if coalesce(p_path, '') !~ '^(/|[A-Za-z]:\\|\\\\)' or length(p_path) > 1000 or length(coalesce(p_device, '')) not between 1 and 80 then return jsonb_build_object('ok', false, 'error', 'folder'); end if;
-  insert into public.job_folders(job, device, path, by) values (p_job, p_device, p_path, public._desk_actor(s))
+  insert into public.job_folders(job, device, path, by) values (p_job, p_device, p_path, public._work_actor(s))
     on conflict (job, device) do update set path = excluded.path, by = excluded.by, at = now();
   return jsonb_build_object('ok', true);
 end $$;
@@ -225,12 +227,12 @@ end $$;
 -- The owner's settings: 'helpers' = GLO people who may work on Candid Cine Frame jobs, 'shortcuts' = the apps beside a job, 'settings' = {lockAfter, idleAfter} in minutes.
 create or replace function public.desk_set(p_key text, p_data jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me();
+declare s public.pin_sessions := public._work_me();
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  if public._desk_role(s) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
+  if public._work_role(s) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   if p_key not in ('helpers', 'shortcuts', 'settings') or jsonb_typeof(p_data) is distinct from (case when p_key = 'settings' then 'object' else 'array' end) or length(p_data::text) > 20000 then return jsonb_build_object('ok', false, 'error', 'details'); end if;
-  insert into public.desk_cfg(key, data, by) values (p_key, p_data, 'vasanth') on conflict (key) do update set data = excluded.data, by = excluded.by, at = now();
+  insert into public.work_cfg(key, data, by) values (p_key, p_data, 'vasanth') on conflict (key) do update set data = excluded.data, by = excluded.by, at = now();
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -257,7 +259,7 @@ create policy clock_places_owner on public.clock_places for select to authentica
 -- One place for the clock-in of a day: a second one changes nothing. Going home may come again after a corrected tap, so all are kept.
 create or replace function public.clock_place(p_id text, p_type text, p_at timestamptz, p_lat double precision default null, p_lon double precision default null, p_acc double precision default null, p_device text default null, p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); t timestamptz := least(coalesce(p_at, now()), now());
+declare s public.pin_sessions := public._work_me(); t timestamptz := least(coalesce(p_at, now()), now());
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
@@ -283,7 +285,7 @@ language sql stable security definer set search_path = public as $$
 -- may this person read and write there?
 create or replace function public._chat_may(s public.pin_sessions, ch text) returns boolean
 language plpgsql stable security definer set search_path = public as $$
-declare me text := public._desk_actor(s); a record; b record; o text;
+declare me text := public._work_actor(s); a record; b record; o text;
 begin
   select * into a from public._chat_people() p where p.id = me;
   if a.id is null and me <> 'vasanth' then return false; end if;
@@ -291,7 +293,7 @@ begin
   if ch in ('all~gd', 'all~ccf') then return me = 'vasanth' or case ch when 'all~gd' then a.gd else a.ccf end; end if;
   if ch ~ '^job~[A-Za-z0-9_-]{1,60}$' then
     if not exists (select 1 from public.docs where path = 'co/ccf/jobs/' || substr(ch, 5)) then return false; end if;
-    return me = 'vasanth' or a.ccf or (public._desk_role(s) = 'helper' and exists (select 1 from public.desk_moves m where m.job = substr(ch, 5) and m.co = s.co and m.sid = s.sid and m.undone_at is null));
+    return me = 'vasanth' or a.ccf or (public._work_role(s) = 'helper' and exists (select 1 from public.desk_moves m where m.job = substr(ch, 5) and m.co = s.co and m.sid = s.sid and m.undone_at is null));
   end if;
   if ch ~ '^dm~[^~]+~[^~]+$' then
     if me = split_part(ch, '~', 2) then o := split_part(ch, '~', 3); elsif me = split_part(ch, '~', 3) then o := split_part(ch, '~', 2); else return false; end if;
@@ -305,10 +307,10 @@ end $$;
 -- The list of chats: teams, people, and jobs that concern this person; the last words and what is not read yet.
 create or replace function public.chat_home() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); me text; rd jsonb; cl jsonb;
+declare s public.pin_sessions := public._work_me(); me text; rd jsonb; cl jsonb;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
-  me := public._desk_actor(s);
+  me := public._work_actor(s);
   select coalesce(data->'ch', '{}'), coalesce(data->'clr', '{}') into rd, cl from public.docs where path = 'co/ccf/reads/' || me;
   rd := coalesce(rd, '{}'); cl := coalesce(cl, '{}');
   return jsonb_build_object('ok', true, 'me', me, 'chats', (
@@ -323,7 +325,7 @@ begin
             or exists (select 1 from jsonb_each(case when jsonb_typeof(j.data->'steps') = 'object' then j.data->'steps' else '{}' end) t where t.value->>'by' = me)
             or exists (select 1 from jsonb_array_elements(case when jsonb_typeof(j.data->'events') = 'array' then j.data->'events' else '[]' end) e, jsonb_array_elements(case when jsonb_typeof(e->'crew') = 'array' then e->'crew' else '[]' end) w where w->>'who' = me)
             or exists (select 1 from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = 'job~' || split_part(j.path, '/', 4) and c.data->>'from' = me)))
-    select coalesce(jsonb_agg(jsonb_build_object('ch', w.ch, 'title', w.title, 'kind', w.kind, 'unread', u.n, 'at', l.data->>'ts', 'from', public._desk_name(l.data->>'from'),
+    select coalesce(jsonb_agg(jsonb_build_object('ch', w.ch, 'title', w.title, 'kind', w.kind, 'unread', u.n, 'at', l.data->>'ts', 'from', public._work_name(l.data->>'from'),
         'text', left(case when coalesce(l.data->>'text', '') <> '' then l.data->>'text' when l.data ? 'img' then '📷' when l.data ? 'aud' then '🎤' end, 120)) order by w.n, l.data->>'ts' desc nulls last, w.title), '[]')
     from want w
       left join lateral (select c.data from public.docs c where c.coll = 'co/ccf/chat' and c.data->>'ch' = w.ch and c.data->>'ts' > coalesce(cl->>w.ch, '') order by c.data->>'ts' desc limit 1) l on true
@@ -334,20 +336,20 @@ end $$;
 -- The last 80 messages; p_before: older than this time. Pictures and voice only as a mark, see chat_picture.
 create or replace function public.chat_open(p_ch text, p_before text default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); me text; cl text;
+declare s public.pin_sessions := public._work_me(); me text; cl text;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if not public._chat_may(s, coalesce(p_ch, '')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
-  me := public._desk_actor(s); select data->'clr'->>p_ch into cl from public.docs where path = 'co/ccf/reads/' || me;
-  return jsonb_build_object('ok', true, 'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', split_part(x.path, '/', 4), 'from', x.data->>'from', 'name', public._desk_name(x.data->>'from'), 'mine', x.data->>'from' = me,
+  me := public._work_actor(s); select data->'clr'->>p_ch into cl from public.docs where path = 'co/ccf/reads/' || me;
+  return jsonb_build_object('ok', true, 'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', split_part(x.path, '/', 4), 'from', x.data->>'from', 'name', public._work_name(x.data->>'from'), 'mine', x.data->>'from' = me,
       'text', coalesce(x.data->>'text', ''), 'at', x.data->>'ts', 'important', coalesce(x.data->>'imp', '') = 'true', 'picture', x.data ? 'img', 'voice', x.data ? 'aud',
-      'seen', case when x.data->>'from' = me then (select coalesce(jsonb_agg(public._desk_name(split_part(r.path, '/', 4))), '[]') from public.docs r where r.coll = 'co/ccf/reads' and split_part(r.path, '/', 4) <> me and r.data->'ch'->>p_ch >= x.data->>'ts') end) order by x.data->>'ts'), '[]')
+      'seen', case when x.data->>'from' = me then (select coalesce(jsonb_agg(public._work_name(split_part(r.path, '/', 4))), '[]') from public.docs r where r.coll = 'co/ccf/reads' and split_part(r.path, '/', 4) <> me and r.data->'ch'->>p_ch >= x.data->>'ts') end) order by x.data->>'ts'), '[]')
     from (select path, data from public.docs where coll = 'co/ccf/chat' and data->>'ch' = p_ch and data->>'ts' > coalesce(cl, '') and (p_before is null or data->>'ts' < p_before) order by data->>'ts' desc limit 80) x));
 end $$;
 
 create or replace function public.chat_picture(p_id text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); d jsonb;
+declare s public.pin_sessions := public._work_me(); d jsonb;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   select data into d from public.docs where path = 'co/ccf/chat/' || p_id and coll = 'co/ccf/chat';
@@ -358,7 +360,7 @@ end $$;
 -- p_id makes a repeat send harmless. The time is the server's, so that a message written without internet is not taken for an old, read one.
 create or replace function public.chat_send(p_id text, p_ch text, p_text text, p_img text default null, p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); p text; ts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+declare s public.pin_sessions := public._work_me(); p text; ts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
@@ -366,7 +368,7 @@ begin
   if (btrim(coalesce(p_text, '')) = '' and p_img is null) or length(p_text) > 2000 or length(p_img) > 600000 or (p_img is not null and p_img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then return jsonb_build_object('ok', false, 'error', 'message'); end if;
   p := 'co/ccf/chat/' || p_ch || '~' || p_id;
   insert into public.docs(path, coll, data, ts, updated_at) values (p, 'co/ccf/chat',
-    jsonb_build_object('ch', p_ch, 'from', public._desk_actor(s), 'text', btrim(coalesce(p_text, '')), 'ts', ts, 'src', coalesce(p_src, 'app')) || case when p_img is null then '{}' else jsonb_build_object('img', p_img) end, ts, clock_timestamp())
+    jsonb_build_object('ch', p_ch, 'from', public._work_actor(s), 'text', btrim(coalesce(p_text, '')), 'ts', ts, 'src', coalesce(p_src, 'app')) || case when p_img is null then '{}' else jsonb_build_object('img', p_img) end, ts, clock_timestamp())
     on conflict (path) do nothing;
   return jsonb_build_object('ok', true);
 end $$;
@@ -374,11 +376,11 @@ end $$;
 -- read up to now: the same mark the Management app uses, so that both agree
 create or replace function public.chat_read(p_ch text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._desk_me(); me text; nowts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+declare s public.pin_sessions := public._work_me(); me text; nowts text := to_char(clock_timestamp() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if not public._chat_may(s, coalesce(p_ch, '')) then return jsonb_build_object('ok', false, 'error', 'no'); end if;
-  me := public._desk_actor(s);
+  me := public._work_actor(s);
   insert into public.docs as d (path, coll, data, ts, updated_at) values ('co/ccf/reads/' || me, 'co/ccf/reads', jsonb_build_object('ch', jsonb_build_object(p_ch, nowts)), nowts, clock_timestamp())
     on conflict (path) do update set data = d.data || jsonb_build_object('ch', coalesce(d.data->'ch', '{}') || jsonb_build_object(p_ch, nowts)), updated_at = clock_timestamp();
   return jsonb_build_object('ok', true);

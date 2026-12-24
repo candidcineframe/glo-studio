@@ -60,7 +60,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `pay-tools.js`, `hr-tools.js` | Salary, payslips, letters (owner approval needed for changes) |
 | `roster-tools.js` + `setup-roster.sql` | Roster saving (one person + one day per save, server-side), set-month lock, same-section rule, leave requests (`leavereq`) for the owner. See rule 14 |
 | `att-fix.js` | Fix attendance window for the owner (change, add, remove taps) |
-| `desk-live.js` | Owner only: who works on which job or order in AI Studio or the GLO Photo app right now, on top of Working now of each company (what the apps send: WORK-TIMES.md) (`window.DESKLIVE`; needs `desk_live` from setup-work-times.sql, shows nothing without it) |
+| `desk-live.js` | Owner only: who works on which job or order in AI Studio or the GLO Photo app right now, on top of Working now of each company (what the apps send: WORK-TIMES.md) (`window.DESKLIVE`; needs `work_now` from setup-work-times.sql, shows nothing without it) |
 | `embed.js` | Counter, Jobs, Orders and Chat inside the GLO Photo app (does nothing in a normal browser). Its other half is `studio_page.py` in the private repo glo-photo-studio |
 | `counter-duty.js` + `setup-counter-duty.sql` | Hand Over Counter and its log. See rule 20 |
 | `setup-staff-apps.sql` | `staff_clock()` and `staff_names()`: clock-in and names for the GLO Photo app and AI Studio |

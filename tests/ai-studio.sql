@@ -41,7 +41,7 @@ create function fails(q text) returns boolean language plpgsql as $$ begin execu
 \i setup-work-times.sql
 \i setup-work-times.sql
 set role authenticated; select ses('alone'); select pin_check('gd', 'owner', '1111', true);
-select ck('work times alone: the live view works', desk_live() = '{"ok":true,"people":[]}'); select ck('work times alone: no job screen, chat or place', to_regproc('desk_home') is null and to_regproc('chat_home') is null and to_regclass('clock_places') is null);
+select ck('work times alone: the live view works', work_now() = '{"ok":true,"people":[]}'); select ck('work times alone: no job screen, chat or place', to_regproc('desk_home') is null and to_regproc('chat_home') is null and to_regclass('clock_places') is null);
 select ses(''); reset role;
 \i setup-ai-studio.sql
 \i setup-ai-studio.sql
@@ -63,7 +63,7 @@ select ck('new words ask again', notice_mine('n124') = '{"ok":true,"accepted":fa
 select ck('the first one stays', notice_accept('n123','en',repeat('x',30))->>'ok' = 'true');
 select ck('staff cannot read the list', (select count(*) from notice_accepts) = 0);
 select ck('nobody writes it directly', fails($$insert into notice_accepts(co,sid,version,lang,words) values ('gd','m','n123','en','x')$$) and fails($$delete from notice_accepts$$) and fails($$update notice_accepts set sid = 'm'$$));
-select ck('the helper is not reachable', fails('select _desk_me()'));
+select ck('the helper is not reachable', fails('select _work_me()'));
 select ses('s2'); select pin_check('ccf','c1','5555',true);
 select ck('another person, another answer', notice_mine('n123') = '{"ok":true,"accepted":false}');
 select ses('s3','crew@x');
@@ -122,7 +122,7 @@ select ck('the team makes no events, and a title is needed', desk_new_job('nnnnn
 select ck('folder', desk_folder('aa','Mac 1','/Volumes/M2/731') @> '{"ok":true}' and desk_folder('aa','Mac 1','../x')->>'error' = 'folder' and desk_folder('zz','Mac 1','/x')->>'error' = 'job');
 select ck('it comes back with the job', j(desk_home(),'aa')->'folders' = '[{"device":"Mac 1","path":"/Volumes/M2/731"}]');
 select ck('settings are the owner''s', desk_set('helpers','["b"]')->>'error' = 'no' and (select count(*) from desk_moves) = 0 and (select count(*) from work_live) = 0);
-select ck('nobody writes the tables directly', fails($$insert into work_live values ('ccf','c1','aa','photo',now())$$) and fails($$update desk_moves set sid = 'x'$$) and fails($$delete from job_folders$$) and fails($$insert into desk_cfg(key,data) values ('helpers','["a"]')$$) and fails($$select _desk_job('aa','{}')$$));
+select ck('nobody writes the tables directly', fails($$insert into work_live values ('ccf','c1','aa','photo',now())$$) and fails($$update desk_moves set sid = 'x'$$) and fails($$delete from job_folders$$) and fails($$insert into work_cfg(key,data) values ('helpers','["a"]')$$) and fails($$select _desk_job('aa','{}')$$));
 select ses('s1'); select pin_check('gd','a','3333',true);
 select ck('GLO staff see no Candid Cine Frame job', desk_home() @> '{"role":"none","jobs":[]}' and desk_home('731')->'jobs' = '[]' and desk_act('gggggggggg01','aa','album','work')->>'error' = 'no' and desk_folder('aa','M','/x')->>'error' = 'no');
 select ses('s4');
@@ -209,9 +209,9 @@ select ses('s1');
 select ck('chat: a GLO person sees none of it', chat_open('dm~c1~vasanth')->>'error' = 'no' and chat_picture('dm~c1~vasanth~mmmmmmmmmm01')->>'error' = 'no' and chat_open('all~ccf')->>'error' = 'no' and chat_home()::text not like '%Hello%');
 
 -- ===== the owner's live view =====
-select ck('live: not for staff', desk_live()->>'error' = 'no');
-select ses('s2'); select ck('live: not for the CCF team', desk_live()->>'error' = 'no');
-select ses('s4'); select ck('live: the owner', (select jsonb_array_length(x->'places') = 2 from jsonb_array_elements(desk_live()->'people') x where x->>'who' = 'ccf:c1'));
+select ck('live: not for staff', work_now()->>'error' = 'no');
+select ses('s2'); select ck('live: not for the CCF team', work_now()->>'error' = 'no');
+select ses('s4'); select ck('live: the owner', (select jsonb_array_length(x->'places') = 2 from jsonb_array_elements(work_now()->'people') x where x->>'who' = 'ccf:c1'));
 select ck('chat and live: helpers are not reachable', fails('select * from _chat_people()') and fails('select _chat_may(null, ''all'')'));
 
 -- ===== the company of a computer =====
@@ -239,7 +239,7 @@ select ses('g2'); select pin_check('ccf', 'c1', '5555', true);
 select ck('glo: the CCF team''s time is taken', work_save(jsonb_build_array(w('gggggggggg05', '3 minutes', '1 minute', 60, '{"job":"gd:mx1"}')), now())->'bad' = '[]');
 select ck('glo: their time is kept without it', (select o->'job' = 'null' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'gggggggggg05'));
 select ses('g3'); select pin_check('gd', 'owner', '1111', true);
-select ck('glo: the owner sees it live', desk_live()::text like '%GD-0823 · Mrs G%');
+select ck('glo: the owner sees it live', work_now()::text like '%GD-0823 · Mrs G%');
 select ck('glo: helpers are not reachable', fails('select _work_label(''gd:mx1'')'));
 
 -- ===== the GLO Photo app reports here too =====
@@ -267,7 +267,7 @@ select ck('photo app: not for the CCF team', work_save('[]', now(), null, 'PC 1'
 select ses('p3'); select ck('photo app: no PIN, nothing', work_on('mx2', null, 'gd:a', 'nphoto1')->>'error' = 'login');
 select pin_check('gd', 'owner', '1111', true);
 select ck('photo app: not for the owner', work_on('mx2', null, 'gd:owner', 'nphoto1')->>'error' = 'company');
-select ck('photo app: the owner sees it', (select x @> '{"src":"photoapp","job":"gd:mx2","label":"GD-0824 · Mr H","app":"GLO Photo app"}' from jsonb_array_elements(desk_live()->'people') x where x->>'who' = 'gd:a') and desk_live()::text !~ '4321|0779998887');
+select ck('photo app: the owner sees it', (select x @> '{"src":"photoapp","job":"gd:mx2","label":"GD-0824 · Mr H","app":"GLO Photo app"}' from jsonb_array_elements(work_now()->'people') x where x->>'who' = 'gd:a') and work_now()::text !~ '4321|0779998887');
 select ses('p1'); select ck('photo app: on none any more', work_on(null, null, 'gd:a', 'nphoto1') @> '{"ok":true,"done":true}'); select ck('photo app: once is enough', work_on(null, null, 'gd:a', 'nphoto1') @> '{"done":false}');
 select ck('photo app: helpers are not reachable', fails('select _work_part(''gd:mx1'', null)') and fails('select _work_src(null, ''photoapp'')') and fails('select _work_twice(null)'));
 select ck('photo app: only for the person it means', work_save('[]', now(), null, 'PC 1', 'photoapp', 'gd:b', 'nphoto1')->>'error' = 'person' and work_save('[]', now(), null, 'PC 1', 'photoapp', null, 'nphoto1')->>'error' = 'person' and work_on('mx2', null, 'gd:b', 'nphoto1')->>'error' = 'person' and work_save('[]', now(), null, 'Mac', 'aistudio', 'ccf:c1')->>'error' = 'person');
