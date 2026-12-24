@@ -15,6 +15,9 @@ For each such job this script:
     thumbnail at 72%. Sub-folders become sections (one row per event on couple.html).
   * Photos already there (same section + file name) are skipped, so re-runs are safe.
 
+GLO Digital albums (glo_run): the same for a folder linked on an album in the Management app, into GLO's own tables and
+file store, with GLO's logo, through album_drive_jobs / album_drive_put (setup-glo-gallery.sql). The two companies never mix.
+
 Secrets (GitHub → Settings → Secrets → Actions), never in this repo:
   SUPABASE_SERVICE_KEY  Supabase secret key (sb_secret_… or service_role)
   GOOGLE_API_KEY        Google Cloud API key with the Drive API enabled
@@ -34,6 +37,7 @@ REMAKE = os.environ.get('REMAKE') == '1'                  # re-make existing pre
 PREVIEW_PX = int(os.environ.get('PREVIEW_PX', '1600'))     # 21 Dec 2026: 1600 px / 75% to save storage (owner's choice)
 PREVIEW_Q = int(os.environ.get('PREVIEW_Q', '75'))
 LOGO = os.path.join(os.path.dirname(__file__), '..', 'assets', 'ccf-logo-white.png')
+GLO_LOGO = os.path.join(os.path.dirname(__file__), '..', 'assets', 'glo-digital-white.png')
 IMG_RE = re.compile(r'\.(jpe?g|png|webp|tiff?|heic|heif)$', re.I)
 
 S = requests.Session()
@@ -62,16 +66,16 @@ def rest_all(path, page=1000):
         off += page
 
 
-def put_file(path, data):
-    r = S.post(f'{SB_URL}/storage/v1/object/gallery/{path}', data=data, timeout=120,
+def put_file(path, data, store='gallery'):
+    r = S.post(f'{SB_URL}/storage/v1/object/{store}/{path}', data=data, timeout=120,
                headers={'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000'})
     if r.status_code >= 300:
         raise RuntimeError(f'upload {path}: {r.status_code} {r.text[:200]}')
 
 
-def activity(action, detail):
+def activity(action, detail, co='ccf'):
     try:
-        rest('POST', 'activity_log', json={'co': 'ccf', 'who': 'Auto (Drive import)', 'device': 'GitHub',
+        rest('POST', 'activity_log', json={'co': co, 'who': 'Auto (Drive import)', 'device': 'GitHub',
                                            'action': action, 'detail': detail[:500]})
     except Exception as e:
         log('activity log failed:', e)
@@ -141,23 +145,22 @@ def fetch_image(p):
 
 
 # ---------- images (same sizes as gallery-admin.js addImages) ----------
-_logo = None
+_logo = {}
 
 
-def logo():
-    global _logo
-    if _logo is None:
-        _logo = Image.open(LOGO).convert('RGBA')
-    return _logo
+def logo(path=LOGO):
+    if path not in _logo:
+        _logo[path] = Image.open(path).convert('RGBA')
+    return _logo[path]
 
 
-def render(im, max_side, q, wm):
+def render(im, max_side, q, wm, mark=LOGO):
     w0, h0 = im.size
     k = min(1, max_side / max(w0, h0))
     w, h = round(w0 * k), round(h0 * k)
     out = im.resize((w, h), Image.LANCZOS) if k < 1 else im.copy()
     if wm:
-        L = logo()
+        L = logo(mark)
         lw = round(max(w, h) * 0.11); lh = round(lw * L.height / L.width); m = round(min(w, h) * 0.03)
         lg = L.resize((lw, lh), Image.LANCZOS)
         a = lg.getchannel('A')
@@ -293,6 +296,73 @@ def run_job(jid, j, link, budget):
     return done
 
 
+# ---------- GLO Digital albums ----------
+def rpc(fn, args):
+    return rest('POST', 'rpc/' + fn, json=args)
+
+
+def glo_jobs():
+    try:
+        L = rpc('album_drive_jobs', {'p_days': DAYS})
+    except RuntimeError as e:
+        if ' 404 ' in str(e):      # the GLO gallery is not on the server yet
+            return []
+        raise
+    return [a for a in L or [] if not ONLY_JOB or a['no'] == ONLY_JOB]
+
+
+def run_glo(a, budget):
+    def finish(**info):
+        r = rpc('album_drive_put', {'p_g': a['g'], 'p_list': [], 'p_info': info}) or {}
+        if not r.get('ok') and r.get('error') != 'sent': raise RuntimeError(f"album not updated: {r.get('error')}")
+    try:
+        photos = list_photos(folder_id(a['link']), resource_key(a['link']))
+    except RuntimeError as e:
+        log(f"{a['no']}: folder not readable: {e}")
+        if not DRY and re.search(r': (403|404) ', str(e)):
+            finish(seen=0, added=0, failed=0, err='The folder could not be opened. Share it as "Anyone with the link" in Google Drive.')
+            return 0
+        raise
+    key = lambda p: ((p['section'] or '')[:100]) + '|' + p['name'][:200]
+    have = set(a['have'])
+    todo = sorted((p for p in photos if key(p) not in have), key=lambda p: (nat(p['section'] or ''), nat(p['name'])))
+    log(f"{a['no']}: Drive {len(photos)} · in gallery {len(have)} · to copy {len(todo)}")
+    if DRY: return 0
+    done, errs, rows, stop, sort = 0, [], [], False, a['sort'] or 0
+
+    def flush():
+        nonlocal done, rows, stop
+        if not rows: return
+        r = rpc('album_drive_put', {'p_g': a['g'], 'p_list': rows}) or {}
+        if r.get('ok'): done += len(rows)
+        else:
+            stop = True; log('  the album took no more photos:', r.get('error'))
+            if r.get('error') != 'sent': errs.extend(x['name'] for x in rows)
+        rows = []
+
+    for p in todo[:budget]:
+        try:
+            im = ImageOps.exif_transpose(Image.open(io.BytesIO(fetch_image(p)))).convert('RGB')
+            pv, w, h = render(im, PREVIEW_PX, PREVIEW_Q, True, GLO_LOGO)
+            th, _, _ = render(im, 480, 72, False)
+            uid = 'd-' + p['id'][:78]; base = f"{a['g']}/photo/{uid}"
+            put_file(base + '.jpg', pv, 'glo-album'); put_file(base + '_t.jpg', th, 'glo-album')
+            sort += 1
+            rows.append({'uid': uid, 'kind': 'photo', 'name': p['name'][:200], 'section': (p['section'] or '')[:100], 'path': base + '.jpg',
+                         'thumb': base + '_t.jpg', 'w': w, 'h': h, 'bytes': len(pv) + len(th), 'sort': sort})
+        except Blocked as e:
+            log('  Google is limiting downloads; stopping this run, the next run continues:', e); break
+        except Exception as e:
+            errs.append(p['name']); log('  failed', p['name'], e)
+        if len(rows) >= 20: flush()
+        if stop: break
+    flush()
+    finish(seen=len(photos), added=done, failed=len(errs))
+    if done or errs: activity('uploaded to album', f"{a['no']} · {done} photos from Drive" + (f" · {len(errs)} failed: " + '; '.join(errs[:3]) if errs else ''), 'gd')
+    log(f"{a['no']}: copied {done}, failed {len(errs)}")
+    return done
+
+
 def main():
     budget, bad = MAX_PER_RUN, 0
     for jid, j, link in jobs():
@@ -301,6 +371,16 @@ def main():
             budget -= run_job(jid, j, link, budget)
         except Exception as e:
             bad += 1; log(f'{jid}: ERROR {e}')
+    try:
+        albums = glo_jobs()
+    except Exception as e:
+        albums = []; bad += 1; log(f'GLO albums: ERROR {e}')
+    for a in albums:
+        if budget <= 0: break
+        try:
+            budget -= run_glo(a, budget)
+        except Exception as e:
+            bad += 1; log(f"{a['no']}: ERROR {e}")
     if bad: sys.exit(1)   # a red run on GitHub emails the repo owner
 
 
