@@ -1,6 +1,6 @@
 /* Keeps the staff link on the phone, so it opens without signal. Studio data is not kept here: api.js keeps that.
    New version: change V. */
-const V='staff-3',SHELL=['./','staff.css?v=3','icons.js?v=3','api.js?v=3','more.js?v=3','home.js?v=3','app.js?v=3','fonts/jakarta.woff2','fonts/playfair-600.woff2','shoot.html','shoot-join.js?v=1','shoot-frame.js?v=1','../config.js?v=30261211a','../assets/glo-mark.svg','../assets/glo-mark-white.svg','../assets/ccf-side.svg','../assets/ccf-side-white.svg'];
+const V='staff-4',SHELL=['./','staff.css?v=4','icons.js?v=4','api.js?v=4','more.js?v=4','home.js?v=4','alerts.js?v=4','app.js?v=4','fonts/jakarta.woff2','fonts/playfair-600.woff2','shoot.html','shoot-join.js?v=1','shoot-frame.js?v=1','../config.js?v=20261211a','../assets/glo-mark.svg','../assets/glo-mark-white.svg','../assets/ccf-logo.png','../assets/ccf-logo-white.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('staff-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;const own=u.origin===location.origin&&/\/(staff|shoot|assets)\/|\/config\.js/.test(u.pathname),font=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);if(!own&&!font)return;
@@ -10,3 +10,9 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   if(old&&!nav){e.waitUntil(net.catch(()=>{}));return old}
   if(old)return Promise.race([net,new Promise((_,no)=>setTimeout(no,3500))]).catch(()=>old);
   return net})())});
+/* an alert from the server (supabase/functions/staff-alert). iPhone wants every alert to be shown; elsewhere nothing is shown while the app is open in front */
+self.addEventListener('push',e=>e.waitUntil((async()=>{let d={};try{d=e.data.json()}catch(x){}
+ const seen=(await clients.matchAll({type:'window',includeUncontrolled:true})).some(c=>c.visibilityState==='visible'&&c.focused);if(seen&&!/iPhone|iPad|Macintosh/.test(navigator.userAgent))return;
+ const ccf=d.go&&d.go.co==='ccf';await self.registration.showNotification(d.t||'Staff link',{body:d.b||'',tag:d.tag||'staff',renotify:true,icon:ccf?'../assets/ccf-icon-192.png':'../assets/icon-192.png',data:d.go||null})})()));
+self.addEventListener('notificationclick',e=>{e.notification.close();const go=e.notification.data;e.waitUntil((async()=>{const w=(await clients.matchAll({type:'window',includeUncontrolled:true})).find(c=>new URL(c.url).pathname.startsWith(new URL('./',self.location).pathname));
+ if(w){if(go)w.postMessage({go});return w.focus()}return clients.openWindow('./'+(go&&go.co==='ccf'?'?ccf':'?gd')+(go?'#go='+encodeURIComponent(JSON.stringify(go)):''))})())});

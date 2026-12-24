@@ -51,7 +51,7 @@ const media=(()=>{const url={},wait={};let keys=null;
 /* ---------- reading ---------- */
 let co='',seq=0;
 async function load(){if(!S.tok||!S.open)return false;const n=++seq;try{const v=await rpc('load',co?{co}:{});if(n!==seq)return true;if(!v.ok){lost(v.error);return false}const was=S.view;S.view=v;kv.set('view',v);on('view',{was});return true}catch(e){if(!e.net)console.warn(e);return false}}
-function lost(why){if(why==='phone'){S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear();media.clear();kv.set('board',undefined)}S.open=0;kv.set('open',0);on('lock',{why})}
+function lost(why){if(why==='phone'){if(!demo&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager&&r.pushManager.getSubscription()).then(s=>s&&s.unsubscribe()).catch(()=>{});kv.set('alerts',undefined);S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear();media.clear();kv.set('board',undefined)}S.open=0;kv.set('open',0);on('lock',{why})}
 const HOURS=18;
 async function start(){if(demo){demo.start(await kv.get('demo'),d=>kv.set('demo',JSON.parse(JSON.stringify(d))));if(demo.boot)await demo.boot(S,kv)}
  S.tok=await kv.get('tok')||'';S.who=await kv.get('who')||null;S.q=await kv.get('q')||[];S.view=await kv.get('view')||null;S.lang=await kv.get('lang')||S.lang;S.theme=await kv.get('theme')||'';S.shootOn=!!(await kv.get('shootOn'));

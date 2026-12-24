@@ -3,9 +3,10 @@ const fs=require('fs'),path=require('path'),R=path.join(__dirname,'../..'),O=pro
 global.window={};require('../../staff/shoot-join.js');
 let h=rd('staff/index.html').replace(', viewport-fit=cover','').replace('<title>Staff</title>','<title>Staff link test copy</title>\n<meta name="claude:search" content="A test copy of a staff phone page for a photo studio and a wedding film company, with made-up people: PIN, roster, own work and handing it over, emergency, leave, chat, and a Shoot mode for the wedding crew.">')
  .replace(/<script>\n\/\* each company[\s\S]*?<\/script>/,'').replace(/<script>if\('serviceWorker'[\s\S]*?<\/script>/,'').replace(/<script src="\.\.\/config\.js[^>]*><\/script>/,'<script>window.SL_ASSETS="assets/";window.SL_SANDBOX="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"</script>\n<script src="demo.js"></script>').replace(/\?v=\d+"/g,'"').replace('<script src="app.js"></script>','<script src="app.js"></script>\n<script src="try.js"></script>');
-wr('index.html',h);for(const f of['staff.css','icons.js','api.js','more.js','home.js','app.js','shoot-frame.js'])wr(f,rd('staff/'+f));for(const f of['demo.js','try.js'])wr(f,rd('tests/staff-demo/'+f));
+wr('index.html',h);for(const f of['staff.css','icons.js','api.js','more.js','home.js','alerts.js','app.js','shoot-frame.js'])wr(f,rd('staff/'+f));for(const f of['demo.js','try.js'])wr(f,rd('tests/staff-demo/'+f));
 for(const f of['jakarta.woff2','playfair-600.woff2','LICENSE.txt']){fs.mkdirSync(path.join(O,'fonts'),{recursive:true});fs.copyFileSync(path.join(R,'staff/fonts',f),path.join(O,'fonts',f))}
-for(const f of['glo-mark.svg','glo-mark-white.svg','ccf-side.svg','ccf-side-white.svg'])wr('assets/'+f,rd('assets/'+f));
+for(const f of['glo-mark.svg','glo-mark-white.svg',])wr('assets/'+f,rd('assets/'+f));
+for(const f of['ccf-logo.png','ccf-logo-white.png'])fs.copyFileSync(path.join(R,'assets',f),path.join(O,'assets',f));
 // CCF Shoot for the test copy: the same page without its reference photos of people and without real staff names
 let s=window.SHOOTJOIN(rd('shoot/index.html'),{shoot:'./',staff:'./'}).replace(/<base href="[^"]*">/,'').replace(/(shoot-frame\.js)\?v=\d+/,'$1');
 s=s.split('\n').map(l=>/^(const REFIDEAS=|Object\.assign\(REFIDEAS)/.test(l)?l.replace(/"img": "data:image[^"]*"/g,'"img": ""'):l).join('\n');

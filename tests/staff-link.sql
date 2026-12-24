@@ -25,6 +25,9 @@ insert into docs(path, coll, data) values
 \i setup-staff-apps.sql
 \i setup-staff-link.sql
 \i setup-staff-link.sql
+create schema net; create table net.asked(n bigserial, url text, headers jsonb); create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.asked(url, headers) values ($1, $4) returning n $$;
+\i setup-staff-alerts.sql
+\i setup-staff-alerts.sql
 alter table docs enable row level security;
 update staff_pins set must_change = false where sid <> 'b';
 create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
@@ -113,6 +116,30 @@ select ck('fine, says Vasanth', sl('a','placeok','{"tap":"tapaaaa0001"}')->>'err
 select ck('far from the studio', sl('own','studio','{"lat":6.9,"lng":79.86}') @> '{"ok":true}' and sl('b','clock',jsonb_build_object('id','tapbbbb0001','type','in','ts',now(),'where','studio')) @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'places') = 0 and sl('a','clockplace','{"tap":"tapbbbb0001","lat":6.95,"lng":79.86,"acc":20}') @> '{"ok":true}' and jsonb_array_length(sl('own','load')->'places') = 0
   and sl('b','clockplace','{"tap":"tapbbbb0001","lat":6.95,"lng":79.86,"acc":20}') @> '{"ok":true}' and (sl('own','load')->'places'->0->>'dist')::int between 5400 and 5600 and not sl('own','load')->'places'->0 ? 'lat');
 select ck('wedding crew too', sl('c1','clock',jsonb_build_object('id','tapcccc0001','type','in','ts',now(),'where','shoot')) @> '{"ok":true}' and dt('co/ccf/presence/c1~' || dd(0))->'ev'->0 @> '{"t":"in"}' and sl('c1','clock',jsonb_build_object('id','tapcccc0002','type','out','ts',now())) @> '{"ok":true}' and sl('c1','clock',jsonb_build_object('id','tapcccc0003','type','in','ts',now())) @> '{"ok":true}' and jsonb_array_length(sl('c1','load')->'taps') = 2);
+-- alerts while the app is closed
+reset role;
+create function al(act text, a jsonb default '{}') returns jsonb language sql security definer as $$ select staff_alert(act, a) $$;
+create function rings() returns text language sql security definer as $$ select coalesce(string_agg(x->>'k' || ':' || (x->>'co') || ':' || split_part(x->>'endpoint', '/', 4) || ':' || (x->>'name'), ' ' order by x->>'endpoint', x->>'k'), '') from jsonb_array_elements(staff_alert('take')) x $$;
+create function sub(w text) returns jsonb language sql as $$ select sl(w, 'alerts', jsonb_build_object('endpoint', 'https://fcm.googleapis.com/' || w, 'p256dh', repeat('B', 87), 'auth', repeat('A', 22))) $$;
+create function asked() returns bigint language sql security definer as $$ select count(*) from net.asked $$;
+set role anon;
+select ck('only the server may ask who rings', fails($$select staff_alert('keys')$$) and fails($$select * from link_push$$) and fails($$select _sl_wake()$$));
+select ck('alerts wait for the key', sl('a','load')->'push' = 'null' and al('keys', '{"pub":"PUB","priv":"PRIV"}') = '{"pub":"PUB","priv":"PRIV"}' and al('keys', '{"pub":"NEW","priv":"NEW"}')->>'pub' = 'PUB' and sl('a','load')->>'push' = 'PUB' and sl('a','load')::text !~ 'PRIV');
+select ck('only real alert services', sl('a','alerts','{"endpoint":"https://evil.example/x","p256dh":"x","auth":"y"}')->>'error' = 'sub' and sl('a','alerts',jsonb_build_object('endpoint','https://fcm.googleapis.com.evil.example/x','p256dh',repeat('B',87),'auth',repeat('A',22)))->>'error' = 'sub');
+select rings(); select sub('a'), sub('b'), sub('own'), sub('c1');
+select sl('b','say','{"id":"ring001","ch":"dm~a~b","text":"secret words"}'); select ck('one to one rings one phone, without the text', al('take')::text !~ 'secret' and rings() = '');
+select sl('b','say','{"id":"ring002","ch":"dm~a~b","text":"x"}'); select ck('who: ', rings() = 'chat:gd:a:Bala');
+select sl('a','say','{"id":"ring003","ch":"all~gd","text":"x"}'); select ck('team, not the writer, not the other company', rings() = 'chat:gd:b:Anu chat:gd:own:Anu');
+select sl('c1','say','{"id":"ring004","ch":"dm~c1~vasanth","text":"x"}'); select ck('Vasanth from both companies', rings() = 'chat:ccf:own:Crew One');
+select sl('a','sos','{"id":"ring005","kind":"sick","text":"Sick"}'); select ck('an emergency rings once', rings() = 'sos:gd:own:Anu'); select sl('a','sosoff','{"id":"ring005"}'); select rings();
+select sl('a','leave',jsonb_build_object('id','ring006','days',jsonb_build_array(dd(60)),'why','other')); select ck('leave rings Vasanth only', rings() = 'leave:gd:own:Anu'); select sl('a','unleave','{"id":"ring006"}');
+reset role; select asked() n0 \gset
+insert into docs(path, coll, data) values ('co/ccf/chat/oldone', 'co/ccf/chat', '{"ch":"dm~a~b","from":"b","text":"x","ts":"2026-01-01T00:00:00.000Z"}'), ('co/gd/orders/quiet', 'co/gd/orders', '{"status":"delivered"}');
+select ck('a backup put back rings nobody', asked() = :n0 and rings() = '');
+alter table link_alert rename to link_alert_x; insert into docs(path, coll, data) values ('co/ccf/chat/ringx', 'co/ccf/chat', jsonb_build_object('ch', 'dm~a~b', 'from', 'b', 'text', 'x', 'ts', _sl_iso(now()))); alter table link_alert_x rename to link_alert;
+select ck('a fault in the alerts never stops a message', dt('co/ccf/chat/ringx') is not null); delete from docs where path in ('co/ccf/chat/ringx', 'co/ccf/chat/oldone', 'co/gd/orders/quiet');
+insert into docs(path, coll, data) values ('co/gd/holidays/' || left(dd(0), 7), 'co/gd/holidays', jsonb_build_object('days', jsonb_build_object(dd(0), 'Unduvap Full Moon Poya Day'))); select ck('Poya starts at 10', sl('own','load')->>'lateAt' = '10:10'); delete from docs where coll = 'co/gd/holidays'; set role anon;
+select al('gone', '{"list":["https://fcm.googleapis.com/b"]}'); select sl('own','alerts'); select sl('a','say','{"id":"ring007","ch":"all~gd","text":"x"}'); select ck('switched off means quiet', rings() = '');
 -- leave with work, approval
 select ck('bad days', sl('b','leave','{"id":"leave01","days":[]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["2020-01-01"]}')->>'error' = 'days' and sl('b','leave','{"id":"leave01","days":["x"]}')->>'error' = 'days');
 select sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(1),dd(2)),'why','family','note','secret reason','work','[{"job":"o1","to":"a"},{"job":"o2","to":""},{"job":"o9","to":"a"}]'::jsonb)), sl('b','leave',jsonb_build_object('id','leave01','days',jsonb_build_array(dd(5))));

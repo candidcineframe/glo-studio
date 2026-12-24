@@ -4,7 +4,7 @@
 -- Why like this: every studio device shares one sign-in that can read almost everything, so it must never be on a personal phone. A staff phone has no
 -- sign-in at all. It holds a long secret of its own (only its hash is kept here) and can call ONE function, staff_link(), which gives that one person
 -- their own roster, work, leave, emergencies and chats of their own company, and nothing else (no prices, no customer phone numbers).
--- Safe to run twice. Undo: drop policy "staff link private" on public.docs; drop function public.staff_link(text, text, jsonb); drop table public.link_phones, public.link_codes, public.link_tries, public.link_chat; (and the _sl_ functions)
+-- Safe to run twice. Undo: drop policy "staff link private" on public.docs; drop function public.staff_link(text, text, jsonb); drop table public.link_phones, public.link_codes, public.link_tries, public.link_chat, public.link_push, public.link_alert, public.link_keys; (and the _sl_ functions)
 create table if not exists public.link_phones (
   id text primary key default encode(extensions.gen_random_bytes(8), 'hex'), token_hash text not null unique, co text not null, sid text not null,
   lang text not null default 'en', made_at timestamptz not null default now(), seen_at timestamptz, pin_at timestamptz, off boolean not null default false);
@@ -12,6 +12,12 @@ create table if not exists public.link_codes (code_hash text primary key, co tex
 create table if not exists public.link_tries (at timestamptz not null default now());
 -- chat without its photos and sounds: a phone asks every 15 seconds, and reading the full messages each time would mean reading every photo again
 create table if not exists public.link_chat (path text primary key, upd timestamptz, ch text, sender text, body text, ts text, x jsonb not null default '{}');
+-- alerts while the app is closed (setup-staff-alerts.sql): where to reach a phone, what is waiting to ring, and the studio's key pair
+create table if not exists public.link_push (phone text primary key references public.link_phones(id) on delete cascade, endpoint text not null unique, p256dh text not null, auth text not null, at timestamptz not null default now());
+create table if not exists public.link_alert (id text primary key, at timestamptz not null default now(), co text, k text not null, who text, ch text, imp boolean not null default false, sent timestamptz);
+create table if not exists public.link_keys (id int primary key check (id = 1), pub text, priv text, url text, apikey text);
+alter table public.link_push enable row level security; alter table public.link_alert enable row level security; alter table public.link_keys enable row level security;
+revoke all on public.link_push, public.link_alert, public.link_keys from public, anon, authenticated;
 alter table public.link_phones enable row level security; alter table public.link_codes enable row level security; alter table public.link_tries enable row level security; alter table public.link_chat enable row level security;
 revoke all on public.link_phones, public.link_codes, public.link_tries, public.link_chat from public, anon, authenticated;
 
@@ -169,8 +175,9 @@ begin
    'notices', coalesce((select case when jsonb_typeof(data->'notices') = 'array' then data->'notices' end from public.docs where path = case p_co when 'ccf' then 'co/ccf/cfg/settings' else 'co/gd/cfg/stafflink' end), '[]'),   -- CCF: the same notices as on CCF Home
    'taps', public._clock_out(public._clock_taps(p_co, p_sid, today)),
    'lateAt', case when p_co = 'ccf' then coalesce((select data->>'graceTime' from public.docs where path = 'co/ccf/cfg/settings'), '09:10') else (   -- the same rule as dayHours() and lateMins() in app.js: 10 minutes after the start
-      select to_char((case when extract(isodow from today::date) = 7 or exists (select 1 from public.docs h where h.coll = 'co/gd/holidays' and h.data->>'date' = today and h.data->>'name' ~* 'poya') then coalesce(data->'payRules'->>'hStart', '10:00') else coalesce(data->>'startTime', '09:00') end)::time + interval '10 minutes', 'HH24:MI')
+      select to_char((case when extract(isodow from today::date) = 7 or exists (select 1 from public.docs h where h.path = 'co/gd/holidays/' || left(today, 7) and (h.data->'types'->today ? 'poya' or h.data->'days'->>today ~* 'poya')) then coalesce(data->'payRules'->>'hStart', '10:00') else coalesce(data->>'startTime', '09:00') end)::time + interval '10 minutes', 'HH24:MI')
       from (select coalesce((select data from public.docs where path = 'co/gd/cfg/settings'), '{}') as data) c) end,
+   'push', (select pub from public.link_keys where id = 1),
    'studio', exists (select 1 from public.docs where path = 'co/' || p_co || '/cfg/stafflink' and data ? 'place'),
    'here', case when own then (select coalesce(jsonb_agg(jsonb_build_object('sid', p.id, 'taps', public._clock_out(public._clock_taps(p_co, p.id, today))) order by p.n), '[]') from public._sl_people(p_co) p where p.role <> 'owner' and (p.role <> 'freelancer' or jsonb_array_length(public._clock_taps(p_co, p.id, today)) > 0)) end,
    'places', case when own then (select coalesce(jsonb_agg((data - 'lat' - 'lng' - 'acc') || jsonb_build_object('id', id) order by data->>'ts'), '[]') from public._sl_list('co/' || p_co || '/clockplace')
@@ -221,6 +228,12 @@ begin
     co := a->>'co'; select * into me from public._sl_people(co) where role = 'owner' limit 1; if me.id is null then return '{"ok":false,"error":"who"}'; end if; end if;
   cid := public._sl_cid(co, me.id);
   if p_act = 'load' then perform public._sl_chat(); return public._sl_view(co, me.id); end if;
+  if p_act = 'alerts' then                                                                                  -- this phone wants alerts, or no longer
+    if coalesce(a->>'endpoint', '') = '' then delete from public.link_push where phone = ph.id; return ok; end if;
+    if length(a->>'endpoint') > 1000 or a->>'endpoint' !~ '^https://([a-z0-9-]+[.])*(googleapis[.]com|push[.]apple[.]com|push[.]services[.]mozilla[.]com|notify[.]windows[.]com)/' or coalesce(a->>'p256dh', '') !~ '^[A-Za-z0-9_-]{87}$' or coalesce(a->>'auth', '') !~ '^[A-Za-z0-9_-]{22}$' then return '{"ok":false,"error":"sub"}'; end if;
+    delete from public.link_push where endpoint = a->>'endpoint' and phone <> ph.id;
+    insert into public.link_push(phone, endpoint, p256dh, auth) values (ph.id, a->>'endpoint', a->>'p256dh', a->>'auth') on conflict (phone) do update set endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, at = now(); return ok;
+  end if;
   if p_act = 'board' then return public._sl_board(co, me.id, own); end if;
   if p_act = 'media' then                                                                                   -- one photo, sound or file, only if this person may see where it belongs
     v := coalesce(a->>'mid', ''); t := a->>'kind'; if v !~ '^[A-Za-z0-9_~.-]{1,200}$' then return gone; end if;
@@ -398,7 +411,7 @@ begin
     delete from public.link_codes k where k.co = here.co and k.sid = a->>'sid';
     loop t := lpad(((('x' || encode(gen_random_bytes(6), 'hex'))::bit(48)::bigint) % 100000000)::text, 8, '0'); exit when not exists (select 1 from public.link_codes where code_hash = public._sl_hash('code|' || t)); end loop;
     insert into public.link_codes values (public._sl_hash('code|' || t), co, a->>'sid', now() + interval '24 hours'); return jsonb_build_object('ok', true, 'code', t);
-  elsif p_act = 'phoneoff' then update public.link_phones p set off = true where p.id = aid and p.co = here.co; return ok; end if;
+  elsif p_act = 'phoneoff' then update public.link_phones p set off = true where p.id = aid and p.co = here.co; delete from public.link_push where phone = aid and exists (select 1 from public.link_phones p where p.id = aid and p.off); return ok; end if;
   return '{"ok":false,"error":"act"}';
 end $$;
 

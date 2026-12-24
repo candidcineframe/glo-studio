@@ -1,7 +1,7 @@
 const {chromium}=require(process.env.PW||'playwright-core');
 const http=require('http'),fs=require('fs'),path=require('path');const ROOT=path.join(__dirname,'../..');
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',json:'application/json',svg:'image/svg+xml'};
-const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(p==='/config.js'){r.setHeader('content-type','text/javascript');return r.end(fs.readFileSync(f,'utf8').replace(/(supabaseUrl|supabaseKey|supabaseAnonKey|url|key|anon)(["']?\s*:\s*)(["'`])[^"'`]*\3/gi,'$1$2""'))}
+const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';const f=path.join(ROOT,p);if(p==='/config.js'){r.setHeader('content-type','text/javascript');return r.end(fs.readFileSync(f,'utf8').replace(/(supabaseUrl|supabaseKey|supabaseAnonKey|url|key|anon)(["']?\s*:\s*)(["'`])[^"'`]*\3/gi,'$1$2""'))}
  if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'application/octet-stream');r.end(fs.readFileSync(f))}).listen(0);
 const day=n=>{const d=new Date(Date.now()+n*864e5);return new Date(d.getTime()+5.5*36e5).toISOString().slice(0,10)},ts=(n,h=6)=>day(n)+'T0'+h+':00:00.000Z';
 function data(){const A={},g='co/gd/',c='co/ccf/';
