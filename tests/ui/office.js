@@ -59,8 +59,8 @@ await p.check('[data-oftick] >> nth=1');await p.check('[data-oftick] >> nth=2');
 
 // into the app
 const inbox=()=>p.evaluate(()=>GLOAPP.S.inbox.map(x=>({st:x.status,f:x.filed&&x.filed.coll,t:x.read&&x.read.title})));await p.evaluate(()=>{GLOAPP.Store.upload=async f=>({ref:'doc:t'+f.size,name:f.name,type:f.type})});
-await of('save');await ready();await p.fill('#ofn','Kept file');const i0=(await inbox()).length;await p.click('[data-o=keep]');await wait(500);let I=await inbox();ok(I.length===i0+1&&I.find(x=>x.t==='Kept file'&&x.st==='ok'&&x.f==='kept'),'Keep in All documents');await p.evaluate(()=>GLOAPP.goTab('money','files'));await wait(300);ok(/Kept file/.test(await p.innerText('#main')),'it is listed in Money, All documents');await p.evaluate(()=>GLOAPP.goTab('office'));await wait(400);
-await of('save');await ready();await p.click('[data-o=inbox]');await wait(600);ok((await inbox()).length===i0+2,'Send to the Inbox');
+await of('save');await ready();await p.fill('#ofn','Kept file');const i0=(await inbox()).length;await p.click('[data-o=keep]');await wait(500);let I=await inbox();ok(I.length===i0+1&&I.find(x=>x.t==='Kept file'&&x.st==='ok'&&x.f==='kept'),'Keep in All documents');ok(/Saved in Money/.test(await toast())&&!await p.evaluate(()=>OFFICE.dirty()),'and says so');await p.evaluate(()=>GLOAPP.goTab('money','files'));await wait(300);ok(/Kept file/.test(await p.innerText('#main')),'it is listed in Money, All documents');await p.evaluate(()=>GLOAPP.goTab('office'));await wait(400);
+await of('save');await ready();await p.click('[data-o=inbox]');await wait(600);ok((await inbox()).length===i0+2&&/Sent to Money/.test(await toast()),'Send to the Inbox');
 await p.evaluate(()=>{window.OPENED=[];window.open=u=>{OPENED.push(u);return{}}});await of('save');await ready();await p.click('[data-o=print]');await wait(200);ok(await p.evaluate(()=>/^blob:/.test(OPENED[0])),'Open to print opens the PDF');await close();
 
 // closing asks first
