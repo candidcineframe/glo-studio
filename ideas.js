@@ -41,7 +41,7 @@ const st=document.createElement('style');st.textContent=`
 .idm .cm{padding:8px 10px;border-radius:10px;background:var(--golds,#fbf3d8);margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .idm .gal{display:flex;gap:8px;flex-wrap:wrap}.idm .gal img{max-width:180px;max-height:140px;border-radius:8px;cursor:zoom-in}
 .idm .stbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.idm .stbar .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.idm .stbar .on{background:var(--dk);color:var(--ondk);border-color:var(--dk)}
 .ib-big{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.ib-big img{max-width:94vw;max-height:92vh;border-radius:8px}
 `;document.head.appendChild(st);
 

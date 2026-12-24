@@ -194,7 +194,7 @@ function planLine(sid){const p=planToday(sid);if(p===null)return'';return p?`<di
 /* Working now (Candid Cine Frame team only — GLO Digital counter staff have their own page) */
 const NOW_OWN={notified:'photo',received:'photo',edited:'photo',pdeliver:'photo',design:'album',preview:'album',printing:'album',qc:'album',albumDone:'album',vedit:'video',vpreview:'video',vfinal:'video',vdelivered:'video'};
 const NOW_WAIT={selected:'customer selection',confirmed:'customer confirmation'};
-function pbar(d,t){const p=t?Math.round(d*100/t):0;return`<div style="height:8px;background:#eee;border-radius:6px;margin:6px 0 2px;overflow:hidden"><div style="height:100%;width:${p}%;background:var(--grn)"></div></div><div class="sm mut">${d} of ${t} done today${t?' · '+p+'%':''}</div>`}
+function pbar(d,t){const p=t?Math.round(d*100/t):0;return`<div style="height:8px;background:#eee;border-radius:6px;margin:6px 0 2px;overflow:hidden"><div style="height:100%;width:${p}%;background:var(--goldf)"></div></div><div class="sm mut">${d} of ${t} done today${t?' · '+p+'%':''}</div>`}
 function vNow(){const d=G.todayK(),now=Date.now();
   const P={};const get=id=>P[id]||(P[id]={now:[],next:[],done:[]});
   const jl=j=>`<b>${esc(String(j.no||''))}</b> ${esc(j.title||j.client||'')}`;
@@ -236,7 +236,7 @@ function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
   for(const j of A)for(const[f]of flags(j)){if(f==='late')late++;else if(f==='wait')wait++;}
   const t=today(),wk=addD(t,7);soon=A.filter(j=>evDates(j).some(d=>d>=t&&d<=wk)).length;one=A.filter(j=>done(j,'backup')&&!done(j,'backup2')).length;
-  return`<button class="chip c-red" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week"><span>● ${soon}<span class="xl"> event${soon===1?'':'s'}</span> this week</span></button><button class="chip c-gry" data-ca="jf" data-v="waiting"><span>${wait} waiting<span class="xl"> on customer</span></span></button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy"><span>${one} with<span class="xl"> only</span> 1 backup</span></button>`:''}`;
+  return`<button class="chip ${late?'c-red':'c-gry'}" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week"><span>● ${soon}<span class="xl"> event${soon===1?'':'s'}</span> this week</span></button><button class="chip c-gry" data-ca="jf" data-v="waiting"><span>${wait} waiting<span class="xl"> on customer</span></span></button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy"><span>${one} with<span class="xl"> only</span> 1 backup</span></button>`:''}`;
 }
 const JF4=['active','week','waiting','late'];
 const bkWhat=j=>((j.steps||{}).backup||{}).what||'both';
@@ -765,7 +765,7 @@ function vPay(){
   <p class="sm mut">Commission is added automatically when an event is marked done (crew pay) and when selection, editing or album design is ticked (album design pay counts once the album is <b>back from the printer and quality checked</b>). Other work: tap <b>Add my work</b>. <b>Work is paid by the month it is entered</b>: November work entered in December is paid with December's commission. ⚠ marks an amount different from the usual rate or a possible double entry.</p>
   <p class="sm mut">📝 <b>Type straight into the table</b> like Excel — changes save when you leave the cell. ${payCan(sid)?'You can change or delete your own lines.':''} Grey lines come from the job steps automatically and change there.</p>
   ${(()=>{const cm=G.mkey(new Date());return months.includes(cm)?'':`<h3>${G.monL(cm)} · to pay ${rs(0)}</h3>${payTable(sid,[],[],cm)}`})()}
-  ${months.map(m=>{const e=E.filter(x=>pmOf(x)===m),p=P.filter(x=>String(x.date).startsWith(m));const ok=(set().payOk||{})[sid+'~'+m];return`<h3>${G.monL(m)} · to pay ${rs(G.sum(e,x=>x.amt))} ${ok?`<span class="pill p-ready">✅ Approved by owner ${G.fmtD(G.dkey(ok.ts))}</span>`:(me()&&me().role==='owner'?`<button class="btn sm pri" data-ca="payok" data-id="${esc(sid)}" data-v="${m}">Approve ${G.monL(m)}</button>`:'<span class="pill">⏳ Waiting owner approval</span>')}<span class="sm mut"> (paid on the 15th of the next month)</span>${p.length?' · paid '+rs(G.sum(p,x=>x.amt)):''}</h3>${payTable(sid,e,p,m)}`}).join('')||'<div class="empty">Nothing yet.</div>'}`;
+  ${months.map(m=>{const e=E.filter(x=>pmOf(x)===m),p=P.filter(x=>String(x.date).startsWith(m));const ok=(set().payOk||{})[sid+'~'+m];return`<h3>${G.monL(m)} · to pay ${rs(G.sum(e,x=>x.amt))} ${ok?`<span class="pill p-ready">✓ Approved by owner ${G.fmtD(G.dkey(ok.ts))}</span>`:(me()&&me().role==='owner'?`<button class="btn sm pri" data-ca="payok" data-id="${esc(sid)}" data-v="${m}">Approve ${G.monL(m)}</button>`:'<span class="pill">⏳ Waiting owner approval</span>')}<span class="sm mut"> (paid on the 15th of the next month)</span>${p.length?' · paid '+rs(G.sum(p,x=>x.amt)):''}</h3>${payTable(sid,e,p,m)}`}).join('')||'<div class="empty">Nothing yet.</div>'}`;
 }
 function payEntry(type){const sid=ui.who;if(type!=='earn')return payEntryOld(type);
   const r=set().rates,KIND=[['full','Event (full day)',r.full],['half','Event (half day)',r.half],['p30','30 photos pack',r.p30],['p100','100 photos pack',r.p100],['album','Album design (per sheet)',r.sheet],['mini','Mini album design (per sheet)',r.sheetMini],['editS','Photo editing · Silver',r.editSilver],['editG','Photo editing · Gold',r.editGold],['sel','Photo selection',r.selection],['out','Outside album (per sheet)',r.sheet],['other','Other (transport, extra hour…)',0]];
@@ -973,7 +973,7 @@ function dashDefs(c){return{
   focus:{t:'Focus (late)',icon:'⚠️',desc:'Jobs that are late',w:2,html:()=>hFocus(c)},
   bal:{t:'Balances to collect',icon:'💰',desc:'Client balances, overdue first',w:2,html:()=>hBal(c)},
   leads:{t:'Enquiries',icon:'📇',desc:'New enquiries from the last 60 days',w:2,bare:1,html:()=>window.SHARE?SHARE.leadsCard():''},
-  todo:{t:'To do',icon:'✅',desc:'Your CCF to-do list',w:2,html:hTodo},
+  todo:{t:'To do',icon:'📝',desc:'Your CCF to-do list',w:2,html:hTodo},
   plan:{t:"Today's plan",icon:'🗓',desc:"Your plan for today",w:4,on:false,bare:1,html:()=>hPlan(c)},
   short:{t:'Shortcuts',icon:'🔗',desc:'Big buttons to Jobs, Calendar, Payments and more',w:2,on:false,html:()=>DASH.shortcuts('ccf',[['jobs','Jobs','🎬'],['cal','Calendar','📅'],['quotes','Quotations','📝'],['money','Payments','💳'],['gal','Galleries','🖼'],['pay','Commissions','🧮'],['now','Working now','🟢']])},
   note:{t:'My note',icon:'🗒',desc:'A note for yourself, kept on every device',w:2,on:false,html:()=>DASH.noteHtml('ccf')}
@@ -1046,13 +1046,13 @@ const sharedRead=(pid,ch)=>{const r=(C.reads||[]).find(x=>x.id===pid);return r&&
 let readT={};function pushRead(ch){const id=myCid();if(!id)return;const latest=C.chat.filter(x=>x.ch===ch).reduce((a,x)=>x.ts>a?x.ts:a,'');if(!latest||sharedRead(id,ch)>=latest)return;
   clearTimeout(readT[ch]);readT[ch]=setTimeout(()=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,ch:{...(r.ch||{}),[ch]:G.nowISO()}})},800)}
 /* my status: shown next to my name so others know whether to call, chat or wait */
-const STAT={chat:'💬 Chat only – no calls',cust:'🧍 With a customer',busy:'🔴 Busy',lunch:'🍱 At lunch',out:'🚗 Out of the studio'};
+const STAT={chat:'💬 Chat only – no calls',cust:'🧍 With a customer',busy:'Busy',lunch:'🍱 At lunch',out:'🚗 Out of the studio'};
 const STEXP={cust:60,lunch:75};   // minutes; the rest last until the end of the day
 function statOf(pid){const r=(C.reads||[]).find(x=>x.id===pid),s=r&&r.st;if(!s||!STAT[s.k]||!s.ts)return'';if(G.dkey(s.ts)!==G.todayK())return'';if(STEXP[s.k]&&(Date.now()-new Date(s.ts))/60000>STEXP[s.k])return'';return s.k}
 const stTag=pid=>{const k=statOf(pid);return k?' · '+STAT[k].split(' – ')[0]:''};
 const stNote=ch=>{if(!ch||!ch.startsWith('dm~'))return'';const o=ch.split('~').slice(1).find(x=>x!==myCid()),k=o&&statOf(o);return k?`<div class="stnote">${esc(pname(o))}: ${esc(STAT[k])}</div>`:''};
-const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="My status"><option value="">🟢 Available</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`};
-function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast(k?'Status: '+STAT[k]:'Status: 🟢 Available');fui.key='';floatChat(true);if(ui.tab==='chat'&&$q('#cbox'))G.render()}
+const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="My status"><option value="">Available</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`};
+function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast(k?'Status: '+STAT[k]:'Status: Available');fui.key='';floatChat(true);if(ui.tab==='chat'&&$q('#cbox'))G.render()}
 document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('stsel'))setStat(e.target.value)});
 /* pop-up: every new message stays on screen until "Seen" */
 function popList(){const id=myCid();if(!id)return[];const L=lastRead();return C.chat.filter(x=>x.from!==id&&visible(x.ch)&&forMe(x.ch)&&x.ts>(L[id+'|'+x.ch]||'')&&!(ui.tab==='chat'&&ui.ch===x.ch&&!document.hidden&&$q('#cbox'))&&!(fui.open&&fui.ch===x.ch&&!document.hidden)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
@@ -1097,7 +1097,7 @@ const dropCh=t=>{if(!t||!t.closest)return null;if(t.closest('#chatpanel'))return
 document.addEventListener('dragover',e=>{if(dropCh(e.target)&&[...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
 document.addEventListener('drop',e=>{const d=dropCh(e.target);if(!d)return;const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();sendImg(d[0],f,d[1])});
 document.addEventListener('paste',e=>{const t=e.target;if(!t||(t.id!=='cmsg'&&t.id!=='jmsg'&&t.id!=='fmsg'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();const ch=t.id==='cmsg'?ui.ch:t.id==='fmsg'?fui.ch:'job~'+ui.open;sendImg(ch,it.getAsFile(),t)});
-/* quick replies: one tap sends 👍 ❤️ 🙏 ✅ OK Done… without typing */
+/* quick replies: one tap sends 👍 ❤️ 🙏 ✓ OK Done… without typing */
 const QUICK=['👍','❤️','🙏','✅','👌','OK','Done','Thank you','Noted'];
 const quickBar=t=>`<div class="qbar" role="group" aria-label="Quick replies">${QUICK.map(q=>`<button type="button" class="qb" data-ca="qsend" data-t="${t}" data-v="${esc(q)}" title="Send ${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
 function quickSend(t,text){const ch=t==='fmsg'?fui.ch:t==='jmsg'?'job~'+ui.open:ui.ch;if(!ch||!myCid())return;put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text,ts:G.nowISO()});markRead(ch);liveChat();if(t==='jmsg')setTimeout(()=>{const x=$q('#jchat');if(x){x.innerHTML=chatList(ch);x.scrollTop=x.scrollHeight}},150)}
