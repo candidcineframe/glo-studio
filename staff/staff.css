@@ -1,9 +1,9 @@
 /* Staff link. Colours are the studio palette of 25 Dec 2026 (branch claude/matte-colours, HANDOVER rule 8): take changes from there, don't invent any here.
    First colour for everything, --red only for late, an emergency or a problem and never as a filled box. No letters under 11px. */
 :root{color-scheme:light;--bg:#fff;--card:#f3f7f4;--card2:#e2ebe5;--line:#d5e1da;--mut:#54665c;--ink:#26362e;--pri:#b7cfc2;--ong:#26362e;--dk:#5c7a6c;--ond:#fff;--red:#985058}
-:root[data-co=ccf]{--card:#faf5f5;--card2:#efe3e4;--line:#e6d7d9;--mut:#6a585b;--ink:#382a2d;--pri:#dfc5ca;--ong:#382a2d;--dk:#88606a;--red:#456477}
+:root[data-co=ccf]{--card:#f8f6f3;--card2:#ece7df;--line:#dfd8cd;--mut:#625a4f;--ink:#33291f;--pri:#d6c9b6;--ong:#33291f;--dk:#7a6650;--red:#456477}
 :root[data-theme=dark]{color-scheme:dark;--bg:#121715;--card:#1a211e;--card2:#242d29;--line:#2f3a35;--mut:#a3b1a9;--ink:#eaf1ed;--red:#dba4aa}
-:root[data-theme=dark][data-co=ccf]{--bg:#171314;--card:#211b1c;--card2:#2d2527;--line:#3a3032;--mut:#b5a5a8;--ink:#f3ecee;--red:#a3c0d0}
+:root[data-theme=dark][data-co=ccf]{--bg:#151311;--card:#1f1c18;--card2:#2b2721;--line:#3a342c;--mut:#b3a999;--ink:#f2ede5;--red:#a3c0d0}
 :root[data-theme=dark]{--ring:var(--pri)}:root{--ring:var(--dk)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,Roboto,'Noto Sans Tamil','Segoe UI',sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
