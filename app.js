@@ -14,7 +14,8 @@ const todayK=()=>dkey(new Date());
 const nowISO=()=>new Date().toISOString();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-const fmtT=s=>s?new Date(s).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):'';
+const hhmm=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}); // made once: a new one for each message made a long chat slow
+const fmtT=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'Invalid Date':hhmm.format(d)};
 const fmtD=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
 const fmtDY=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
 const fmtDT=s=>s?(dkey(s)===todayK()?T('Today')+' ':fmtD(s)+', ')+fmtT(s):'—';

@@ -96,5 +96,10 @@ if(part(9)){ // what staff send from the staff link: files, stories, profile pic
   await p.click('#cbox .cfile');await p.waitForSelector('.cov a[target=_blank]');ok(/^blob:/.test(await p.getAttribute('.cov a[target=_blank]','href')),'a PDF can be opened');await p.shot('link-pdf');await p.end()}
  {const p=await open('own',{w:390,h:844,touch:1,dark:1});await p.shot('link-own390');await p.tap('.csug');await p.shot('link-sug390');const w=await p.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelector('.covb').getBoundingClientRect().right-innerWidth]);ok(w[0]<=0&&w[1]<=0,'phone, dark: suggestions fit '+w);await p.end()}
 }
+if(part(9)){ // before the staff link is live there is none of its data: nothing of it shows
+ const none=D=>{for(const k in D)if(/\/(linkfile|story|avatar)\/|co\/ccf\/voice\//.test(k)||D[k].file)delete D[k]};
+ for(const[w,o]of[['ctr',{}],['ctr',{w:390,h:844,touch:1}],['own',{}],['own',{w:390,h:844,touch:1}]]){const p=await open(w,{...o,data:none}),e=[];p.on('pageerror',x=>e.push(x.message));await wait(3000);
+  const s=await p.evaluate(()=>[document.querySelector('#csto').offsetHeight,document.querySelector('#csug').textContent.trim(),document.querySelectorAll('[data-ca=sugopen],.cfile,.csto,.cav img').length]);ok(!s[0]&&!s[1]&&!s[2]&&!e.length&&(await p.rows()).length>2,'without the staff link nothing of it shows, no errors: '+w+(o.w||'')+' '+s+e);await p.end()}
+}
 {const css=require('fs').readFileSync(require('path').join(__dirname,'../../chat.css'),'utf8');ok(!/#[0-9a-f]{3,8}\b(?![^{]*\{)/i.test(css.replace(/\/\*[\s\S]*?\*\//g,''))&&!/--grn/.test(css),'only the colours of the app, green not used')}
 ok(!errs.length,'no script errors '+errs.join(' | '));await b.close();done();console.log(`${n-bad} of ${n} passed`);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
