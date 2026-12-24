@@ -1,6 +1,6 @@
-/* Fine line icons on the Candid Cine Frame side (owner, 24 Dec 2026: the old icons looked old-fashioned).
+/* Fine line icons in the whole app, both companies (owner, 25 Dec 2026: the emojis look outdated, "not up to the standard look").
    The screens keep writing the plain sign (🧾, 📅 …) in their text; here it is drawn as a line icon with a soft touch of the brand colour (var --goldf).
-   Only while Candid Cine Frame is on screen. GLO DIGITAL keeps its own signs, and what people write (chat, notes, message texts) is never changed.
+   What people write themselves (chat, notes, message texts) is never changed.
    New icon: add its drawing to I (24 × 24; class "f" = the soft filled part) and its sign to M. Styles: .ci in index.html. */
 window.ICONS=(()=>{
 const I={
@@ -72,15 +72,39 @@ palette:'<path class="f" d="M12 3a9 9 0 0 0 0 18c2 0 2-1.500 1.500-2.500-.6-1.50
 food:'<path class="f" d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M3.500 11h17a8.500 8.500 0 0 1-17 0zM9 3.500c-1 1.500 1 2.500 0 4M14 3.500c-1 1.500 1 2.500 0 4"/>',
 beach:'<path class="f" d="M4 11a8.500 8.500 0 0 1 16 0z"/><path d="M4 11a8.500 8.500 0 0 1 16 0zM12 5v15M8 20.500h8"/>',
 dot:'<circle class="d" cx="12" cy="12" r="6"/>',
+joy:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9 9.700v.1M15 9.700v.1M7.500 13h9a4.500 4.500 0 0 1-9 0z"/>',
+smile:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9 9.700v.1M15 9.700v.1M8 14c1 1.500 2.300 2.200 4 2.200s3-.7 4-2.200"/>',
+meh:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9 9.700v.1M15 9.700v.1M8.500 15h7"/>',
+worry:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9 9.700v.1M15 9.700v.1M8.500 16c1-.9 2.100-1.300 3.500-1.300s2.500.4 3.500 1.300"/>',
+sad:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9 9.700v.1M15 9.700v.1M8 16.700c1-1.500 2.300-2.200 4-2.200s3 .7 4 2.200"/>',
+thumb:'<path class="f" d="M3 10.500h4V20H3z"/><path d="M7 10.500v9.500H4.500A1.500 1.500 0 0 1 3 18.500V12a1.500 1.500 0 0 1 1.500-1.500zM7 10.500L11 3.500c1.500 0 2.500 1 2.500 2.500v3.500H19a2 2 0 0 1 2 2.300l-1.100 6.500A2 2 0 0 1 17.900 20H7"/>',
+heart:'<path class="f" d="M12 20C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.700-9 11.200z"/><path d="M12 20C5 15.500 3 12 3 8.800A4.800 4.800 0 0 1 12 6.500a4.800 4.800 0 0 1 9 2.300c0 3.200-2 6.700-9 11.200z"/>',
+gift:'<path class="f" d="M3 8h18v4H3z"/><path d="M4.500 12v8h15v-8M3 8h18v4H3zM12 8v12M12 8C9 8 7 7 7 5.300S10.500 2.800 12 8zM12 8c3 0 5-1 5-2.700S13.500 2.800 12 8z"/>',
+down:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4.500 20h15"/>',
+upa:'<path d="M12 20V9M7.500 13L12 8.500l4.500 4.500M4.500 4h15"/>',
+square:'<rect x="4.500" y="4.500" width="15" height="15" rx="3"/>',
+shop:'<path class="f" d="M3 9l2-5h14l2 5z"/><path d="M4.500 11v9h15v-9M3 9l2-5h14l2 5c0 1.500-1.200 2.500-3 2.500S15 10.500 15 9c0 1.500-1.200 2.500-3 2.500S9 10.500 9 9c0 1.500-1.200 2.500-3 2.500S3 10.500 3 9zM10 20v-5h4v5"/>',
+cup:'<path class="f" d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0z"/><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500H4c0 3 1.200 4.700 3.700 5M16.500 5.500H20c0 3-1.200 4.700-3.700 5M12 14.500V18M8.500 20.500c0-1.700 1.500-2.500 3.500-2.500s3.500.8 3.500 2.500z"/>',
+drop:'<path class="f" d="M12 3c4 4.700 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.300 6-11z"/><path d="M12 3c4 4.700 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.300 6-11z"/>',
+bolt:'<path class="f" d="M13 3L5 13.500h6L10 21l8.500-11H12.500z"/><path d="M13 3L5 13.500h6L10 21l8.500-11H12.500z"/>',
+house:'<path class="f" d="M5.500 9.500L12 4l6.500 5.500V20h-13z"/><path d="M3.500 11L12 4l8.500 7M5.500 9.500V20h13V9.500M10 20v-5.500h4V20"/>',
+fall:'<path class="f" d="M4 7.500l5.500 5.500 4-3.500L20 16.500V20H4z"/><path d="M4 7.500l5.500 5.500 4-3.500L20 16.500M15.500 16.500H20V12"/>',
+cross:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+flag:'<path class="f" d="M5.500 4.500h12l-2.500 4 2.500 4h-12z"/><path d="M5.500 21V4M5.500 4.500h12l-2.500 4 2.500 4h-12"/>',
+play:'<path class="f" d="M8 5.500l10 6.500-10 6.500z"/><path d="M8 5.500l10 6.500-10 6.500z"/>',
+prev:'<path class="f" d="M16 5.500L6 12l10 6.500z"/><path d="M16 5.500L6 12l10 6.500z"/>',
+back:'<path d="M9 5L4.500 9.500 9 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/>',
+staro:'<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',
+updown:'<path d="M12 4v16M8.500 7.500L12 4l3.500 3.500M8.500 16.500L12 20l3.500-3.500"/>',
 stop:'<rect class="d" x="6" y="6" width="12" height="12" rx="2.500"/>'
 };
-const M={'🧾':'bill','💳':'card','📝':'note','📄':'note','🗒':'note','✎':'pen','✏':'pen','✍':'pen','➕':'plus','📇':'contact','🪪':'contact','🌙':'moon','📊':'chart','🖨':'print','💼':'case','🖼':'photo','🔔':'bell','📢':'horn','⏰':'clock','🕘':'clock','⏱':'clock','📅':'cal','🗓':'cal','📆':'cal','👥':'people','👤':'person','🧍':'person','🧑':'person','🗣':'person','⚠':'warn','💰':'coins','💵':'coins','💸':'coins','✅':'check','☑':'check','🔗':'link','🎬':'film','🧮':'calc','💬':'chat','📋':'list','📷':'camera','📸':'camera','🗑':'bin','📦':'box','📁':'folder','📂':'folder','🗂':'folder','🎤':'mic','🧰':'tools','🤖':'spark','✨':'spark','🆕':'spark','🧹':'broom','📞':'phone','📲':'phone','❓':'help','❔':'help','📥':'inbox','📤':'send','🔁':'again','💍':'rings','🏦':'bank','☁':'cloud','🌫':'cloud','⛅':'cloud','🌤':'sun','☀':'sun','🌡':'sun','🌧':'rain','🌦':'rain','⛈':'storm','⏳':'wait','🚫':'no','❌':'no','📎':'clip','📍':'pin','📌':'pin','📈':'up','💾':'save','👀':'eye','🏷':'tag','🔒':'lock','🔓':'open','🔍':'find','🔎':'find','📧':'mail','✉':'mail','📘':'book','📖':'book','📒':'book','📚':'book','📗':'book','🌐':'globe','⚙':'gear','🚗':'car','🚚':'car','🖥':'screen','⭐':'star','💡':'bulb','🤒':'ill','🎨':'palette','🍱':'food','🏖':'beach','🟢':'dot','🔴':'dot','⏹':'stop'};
+const M={'🌸':'spark','🏛':'bank','💄':'palette','🧵':'tag','🎂':'gift','👪':'people','😄':'joy','😋':'joy','🙂':'smile','😊':'smile','😐':'meh','🤔':'meh','😟':'worry','😢':'sad','👍':'thumb','👌':'thumb','👋':'smile','🙏':'heart','🤝':'heart','❤':'heart','💪':'star','🎉':'spark','🎁':'gift','⬇':'down','⬆':'upa','⬜':'square','🏪':'shop','🏆':'cup','🚽':'drop','💧':'drop','⚡':'bolt','🏠':'house','🍚':'food','📉':'fall','💲':'coins','✖':'cross','⚑':'flag','▶':'play','◀':'prev','↩':'back','★':'star','☆':'staro','↕':'updown','🧾':'bill','💳':'card','📝':'note','📄':'note','🗒':'note','✎':'pen','✏':'pen','✍':'pen','➕':'plus','📇':'contact','🪪':'contact','🌙':'moon','📊':'chart','🖨':'print','💼':'case','🖼':'photo','🔔':'bell','📢':'horn','⏰':'clock','🕘':'clock','⏱':'clock','📅':'cal','🗓':'cal','📆':'cal','👥':'people','👤':'person','🧍':'person','🧑':'person','🗣':'person','⚠':'warn','💰':'coins','💵':'coins','💸':'coins','✅':'check','☑':'check','🔗':'link','🎬':'film','🧮':'calc','💬':'chat','📋':'list','📷':'camera','📸':'camera','🗑':'bin','📦':'box','📁':'folder','📂':'folder','🗂':'folder','🎤':'mic','🧰':'tools','🤖':'spark','✨':'spark','🆕':'spark','🧹':'broom','📞':'phone','📲':'phone','❓':'help','❔':'help','📥':'inbox','📤':'send','🔁':'again','💍':'rings','🏦':'bank','☁':'cloud','🌫':'cloud','⛅':'cloud','🌤':'sun','☀':'sun','🌡':'sun','🌧':'rain','🌦':'rain','⛈':'storm','⏳':'wait','🚫':'no','❌':'no','📎':'clip','📍':'pin','📌':'pin','📈':'up','💾':'save','👀':'eye','🏷':'tag','🔒':'lock','🔓':'open','🔍':'find','🔎':'find','📧':'mail','✉':'mail','📘':'book','📖':'book','📒':'book','📚':'book','📗':'book','🌐':'globe','⚙':'gear','🚗':'car','🚚':'car','🖥':'screen','⭐':'star','💡':'bulb','🤒':'ill','🎨':'palette','🍱':'food','🏖':'beach','🟢':'dot','🔴':'dot','⏹':'stop'};
 /* the four signs that carry a meaning keep their colour */
 const C={'⚠':'amb','✅':'grn','☑':'grn','🟢':'grn','🔴':'red','⏹':'red','🚫':'red','❌':'red'};
 const RX=new RegExp('('+Object.keys(M).join('|')+')\\uFE0F?','gu');
-/* what people type or read as a message stays as it was written */
-const SKIP='textarea,input,select,option,script,style,pre,svg,.ci,.msgb,.cp-m,.qbar,.qb,.stnote,[contenteditable]';
-const NAME={find:'Search',gear:'<circle class="f" cx="15" cy="8" r="2.700"/><circle class="f" cx="9" cy="16" r="2.700"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/><path d="M3.500 8h8.800M17.700 8h2.800M3.500 16h2.800M11.700 16h8.800"/>',pen:'Change',bin:'Remove',chat:'Chat',mic:'Voice',clip:'Add a file'};
+/* what people type or read as a message stays as it was written (mark such a place with data-typed) */
+const SKIP='textarea,input,script,style,pre,svg,.ci,.msgb,.cp-m,.qbar,.qb,.stnote,[data-typed],[contenteditable]';
+const NAME={play:'Next',prev:'Back',star:'Pinned',staro:'Pin',cross:'Close',find:'Search',gear:'<circle class="f" cx="15" cy="8" r="2.700"/><circle class="f" cx="9" cy="16" r="2.700"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/><path d="M3.500 8h8.800M17.700 8h2.800M3.500 16h2.800M11.700 16h8.800"/>',pen:'Change',bin:'Remove',chat:'Chat',mic:'Voice',clip:'Add a file'};
 const NS='http://www.w3.org/2000/svg';
 function make(sign,label){const s=document.createElementNS(NS,'svg'),k=sign.replace('\uFE0F','');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','ci'+(C[k]?' ci-'+C[k]:''));s.dataset.e=sign;
   if(label){s.setAttribute('role','img');s.setAttribute('aria-label',label)}else s.setAttribute('aria-hidden','true');s.innerHTML=I[M[k]];return s}
@@ -89,16 +113,13 @@ function draw(root){
   RX.lastIndex=0;if(!RX.test(root.nodeType===3?root.nodeValue:root.textContent))return;
   const L=[];if(root.nodeType===3)L.push(root);else{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(w.nextNode())L.push(w.currentNode)}
   for(const n of L){const t=n.nodeValue,p=n.parentElement;RX.lastIndex=0;if(!p||!RX.test(t)||p.closest(SKIP))continue;
+    const o=p.closest('option');if(o){if(o.hasAttribute('value'))n.nodeValue=t.replace(RX,'').trimStart();continue}   // a drop-down line can't hold a drawing: words only
     const f=document.createDocumentFragment(),b=p.closest('button,a,summary'),only=b&&!b.title&&!b.getAttribute('aria-label')&&!b.textContent.replace(RX,'').trim();let at=0;RX.lastIndex=0;   // matchAll goes on from lastIndex
-    for(const m of t.matchAll(RX)){f.append(t.slice(at,m.index),make(m[0],only?NAME[M[m[1]]]||M[m[1]]:''));at=m.index+m[0].length}
-    f.append(t.slice(at));n.replaceWith(f)}
+    const toast=p.id==='toast';   // the note at the bottom may quote a message: only the sign at its start is ours
+    for(const m of t.matchAll(RX)){if(toast&&m.index>1)break;f.append(t.slice(at,m.index),make(m[0],only?NAME[M[m[1]]]||M[m[1]]:''));at=m.index+m[0].length}
+    f.append(t.slice(at));if(at)n.replaceWith(f)}
 }
-const undo=root=>root.querySelectorAll('.ci').forEach(s=>s.replaceWith(s.dataset.e));
-const on=()=>!!(window.GLOAPP&&GLOAPP.me&&GLOAPP.me()&&GLOAPP.inCCF());
-let was=false;
-function look(list){const now=on();
-  if(now!==was){was=now;now?draw(document.body):undo(document.body);return}   // the search bar and the chat button stay on the page when the company changes
-  if(now)for(const r of list)for(const n of r.addedNodes)if(n.isConnected)draw(n)}
-new MutationObserver(look).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(l=>{for(const r of l)for(const n of r.addedNodes)if(n.isConnected)draw(n)}).observe(document.body,{childList:true,subtree:true});
+draw(document.body);
 return{I,M};
 })();
