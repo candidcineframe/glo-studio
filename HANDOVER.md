@@ -118,7 +118,6 @@ Redrawn as sharp drawings, same designs. The rule is P6 in RULES.md. Never recol
 - All in `assets/`. Dark screens use the `-white` file, never a colour filter. The swaps are in the LOGOS block of index.html.
 - The letters GLO are always `#BE8927`, on every palette; DIGITAL and the small line stay black or white. That yellow is used nowhere else, and there is no yellow in the CCF logo. GLO has no gold corner any more.
 - No tiny letters that are hard to read. Typed text is always "Candid Cine Frame", three words.
-- **Waiting for the owner:** the new small CCF logo (`ccf-mark.svg`) is ready but not used yet. Phones and the sign-in tile still show `ccf-logo.png`. After the yes, put `ccf-mark.svg` / `ccf-mark-white.svg` in the LOGOS block (phone header and `.sil`) and in the sign-in tile in app.js.
 - Still the old badge "GLO PHOTO STUDIO 2006": sign-in page and app icon.
 
 ## The new look (23 Dec 2026): not live
