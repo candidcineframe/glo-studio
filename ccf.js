@@ -1065,6 +1065,8 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
     <div class="row end"><button class="btn" data-ca="popopen" data-v="${esc(L[L.length-1].ch)}">Open chat</button><button class="btn pri" data-ca="popseen">Seen</button></div>${myCid()==='vasanth'?'<p class="sm mut" style="margin:6px 0 0">Tap a message to see it in full and reply. They stay on your Dashboard under Needs you until you clear them.</p>':''}</div>`;
   if(el){el.innerHTML=h;el.className=imp?'imp':'corner'}else{const d=document.createElement('div');d.id='chatpop';d.className=imp?'imp':'corner';d.innerHTML=h;document.body.appendChild(d)}
   if(isNew)beep();floatChat()}
+/* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);if(ui.open&&$q('#jchat'))markRead('job~'+ui.open);popCheck()});
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
@@ -1079,7 +1081,7 @@ const DEL_MIN=15,oldShow={};
 const myClr=ch=>{const r=(C.reads||[]).find(x=>x.id===myCid())||{};return(r.clr||{})[ch]||''};
 function clearChat(ch){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const {id:_,...rest}=r;put('reads',id,{...rest,clr:{...(r.clr||{}),[ch]:G.nowISO()}});oldShow[ch]=false;liveChat();G.toast('Chat cleared – old messages hidden. Tap "Show" to see them.')}
 const canDel=x=>{const m=me();if(!m)return false;if(m.role==='owner')return true;return x.from===myCid()&&(Date.now()-Date.parse(x.ts))<DEL_MIN*60000};
-function chatList(ch){const A=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));markRead(ch);
+function chatList(ch){const A=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));if(!document.hidden)markRead(ch);
   const clr=myClr(ch),nOld=clr?A.filter(x=>String(x.ts)<=clr).length:0,L=(oldShow[ch]||!clr?A:A.filter(x=>String(x.ts)>clr)).slice(-200);
   const bar=`<div class="sm mut row" style="justify-content:space-between;gap:6px;margin-bottom:6px">${nOld?`<span>${oldShow[ch]?'Showing '+nOld+' old messages':nOld+' old messages hidden'} · <button class="lnk sm" data-ca="chold" data-v="${esc(ch)}">${oldShow[ch]?'Hide':'Show'}</button></span>`:'<span></span>'}${L.length?`<button class="lnk sm" data-ca="chclr" data-v="${esc(ch)}" title="Hide all messages so far (only for you). You can still see them with Show.">🧹 Clear chat</button>`:''}</div>`;
   const id=myCid(),to=ch=>isTeamCh(ch)?people().filter(p=>inCo(p.id,teamOf(ch))).map(p=>p.id):ch.startsWith('job~')?[...jobAudience(ch.slice(4))]:ch.split('~').slice(1);
