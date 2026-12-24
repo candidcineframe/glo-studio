@@ -166,7 +166,7 @@ function nRow(co,r){const c=clrOf(co,r.k);return`<div class="nrow${c?' ncl':' nw
 /* everything in full: tap a count, a section title or "N waiting" */
 function needsModal(co,sec){ui.nsec=sec||'';ui.nitem=null;const rows=((ui.err[co]||{}).rows)||[];
   const L=rows.filter(r=>sec==='done'?!!clrOf(co,r.k):(!clrOf(co,r.k)&&(!sec||r.action===sec)));
-  const t=sec==='blocked'?'🚫 Staff were stopped':sec==='error'?'⚠️ App errors':sec==='done'?'✅ Done':'🔔 Blocks and errors waiting';
+  const t=sec==='blocked'?'🚫 Staff were stopped':sec==='error'?'⚠️ App errors':sec==='done'?'✓ Done':'🔔 Blocks and errors waiting';
   X().modal(`<h3>${t} (${L.length})</h3><p class="sm mut">Last 3 days. Tap any one to see it in full. Mark them as done one by one, or all at once.</p>
   <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['','All waiting'],['blocked','Staff stopped'],['error','App errors'],['done','Done']].map(([v,l])=>`<button class="btn sm${(sec||'')===v?' pri':''}" data-dw="nall" data-co="${co}" data-v="${v}">${l}</button>`).join('')}</div>
   <div id="nlist">${L.length?L.map(r=>sec==='done'?`<div class="nrow ncl"><button class="nrt" data-dw="nitem" data-co="${co}" data-id="${esc(r.k)}"><b>${who(r)}</b> <span class="mut">· ${X().fmtDT(r.ts)}</span><br><span class="sm">${esc(String(r.detail||'').slice(0,140))}</span></button>${rowBtn('Undo',`data-dw="nunclr" data-co="${co}" data-id="${esc(r.k)}"`)}</div>`:nRow(co,r)).join(''):`<p style="color:var(--grn)"><b>✓ Nothing here.</b></p>`}</div>
@@ -238,8 +238,8 @@ function needsHtml(co,items){
   ${Q.map(x=>`<div class="dwn nwt"><span>${x.kind==='leave'?'🗓':x.kind==='error'?'⚠️':'📝'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}<br><span class="sm mut">${x.byName||x.by?esc(x.byName||x.by)+' · ':''}${X().fmtDT(x.ts)}</span></span>${x.tab?rowBtn('Open',co==='ccf'?`data-ca="tab" data-v="${esc(x.tab)}"`:`data-dw="go" data-co="${co}" data-v="${esc(x.tab)}" data-g="${esc(x.sub||'')}"`):''}${rowBtn('Mark as done',`data-dw="qdone" data-co="${co}" data-id="${esc(x.id)}"`)}</div>`).join('')}
   ${blk.length?`<div class="dwn nwt" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="blocked"><b>🚫 Staff were stopped (${blk.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">The app said no to them. Tap one to see it in full, message them about it or mark it as done.</div>${blk.map(r=>nRow(co,r)).join('')}</div>`:''}
   ${er.length?`<div class="dwn nwt" style="display:block"><button class="nhd" data-dw="nall" data-co="${co}" data-v="error"><b>⚠️ App errors (${er.length})</b> <span class="sm">· see all ›</span></button><div class="sm mut">Something went wrong on these screens. Tap one to see it in full, copy it for Claude or mark it as done.</div>${er.map(r=>nRow(co,r)).join('')}</div>`:''}
-  ${done.length?`<div class="sm" style="margin-top:6px;color:var(--grn)">✅ ${done.length} done in the last 2 days · <button class="lnk" data-dw="nall" data-co="${co}" data-v="done">see or undo</button></div>`:''}
-  ${Qd.map(x=>`<div class="dwn dwok" style="opacity:.75"><span>✅</span><span style="flex:1;color:var(--grn)"><b>${esc(x.title)}</b> <span class="sm">done ${X().fmtDT(x.doneTs)}</span></span></div>`).join('')}
+  ${done.length?`<div class="sm" style="margin-top:6px;color:var(--grn)">✓ ${done.length} done in the last 2 days · <button class="lnk" data-dw="nall" data-co="${co}" data-v="done">see or undo</button></div>`:''}
+  ${Qd.map(x=>`<div class="dwn dwok" style="opacity:.75"><span>✓</span><span style="flex:1;color:var(--grn)"><b>${esc(x.title)}</b> <span class="sm">done ${X().fmtDT(x.doneTs)}</span></span></div>`).join('')}
   ${err&&err.fail?`<p class="sm mut">Couldn't read blocks and errors right now (${esc(err.fail)}).</p>`:''}`;
 }
 
