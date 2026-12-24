@@ -42,6 +42,9 @@ await money('paid');await p.evaluate(()=>document.querySelector('[data-a="pmopen
 await put('expenses','e1',{...e,status:'paid',from:'Bank',bankLine:'b1',paidDate:day(0)});await put('bank','b1',{...await S('bank','b1'),exps:['e1']});await act('editbill',{id:'e1'});await wait(200);for(const i of[1,2]){await p.evaluate(()=>document.querySelector('[data-ml="unbank"]').click());await wait(400)}
 ok((await S('expenses','e1')).status==='unpaid'&&!(await S('bank','b1')).exps.length,'owner takes the bank line off');
 
+// the server refuses (its rules are in setup-money-log.sql): the old value comes back and nothing waits to be sent later
+const rf=await p.evaluate(async()=>{const G=GLOAPP,W=G.Store.write;G.Store.write=async()=>{throw Object.assign(new Error('GLO-LOCK: Paid, so it is locked. Only the owner can change it.'),{code:'42501'})};const e=G.S.expenses.find(x=>x.id==='e2');await G.put('expenses','e2',{...e,amt:1});G.Store.write=W;return[G.S.expenses.find(x=>x.id==='e2').amt,Object.keys(localStorage).filter(k=>/queue|gloQ/i.test(k)).map(k=>localStorage.getItem(k)).join(''),document.querySelector('#toast')?.textContent]});
+ok(rf[0]===27400&&!/expenses\/e2/.test(rf[1])&&/Not saved: Paid/.test(rf[2]||''),'a refusal by the server: old value back, reason shown, nothing kept for later');
 // lists behind totals: every tappable total opens, and its sum is the total
 const sweep=async(name)=>{const L=await p.evaluate(()=>[...document.querySelectorAll('#main [data-ln]')].map(x=>[x.dataset.ln,x.dataset.v,(x.querySelector('td.r')||x.querySelector('b')||{}).textContent||'']));let k=0;
   for(const [a,v,b] of L){await p.evaluate(([a,v])=>[...document.querySelectorAll('#main [data-ln]')].find(x=>x.dataset.ln===a&&x.dataset.v===v).click(),[a,v]);await wait(120);const m=await txt();const s=(m.match(/· (Rs\.? ?-?[\d,.]+)/)||[])[1]||'',num=x=>Math.abs(parseFloat(String(x).replace(/[^\d.]/g,'').replace(/^\./,''))||0);if(!m)console.log('   no window:',a,v);
