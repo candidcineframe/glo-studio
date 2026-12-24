@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-24 · Claude · setup-ai-studio.sql: desk_company sets which company an AI Studio computer is for. Only the owner or accounts, with their own PIN; nobody is signed in by it; each change is a line in the activity log ("changed company"). 119 checks. NOT run on the live database yet · Vasanth wants the company chosen on the sign-in screen, locked
 - 2026-12-24 · Claude · New desk-live.js: on top of CCF → Working now the owner sees which job each Mac is on, the minutes today and where staff clocked in (from AI Studio). Branch only, NOT live; shows nothing until setup-ai-studio.sql is on the database · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · setup-ai-studio.sql: place at clock in and going home (clock_places, clock_place; only the owner reads it), the chat for AI Studio with the same messages and rules as here (chat_home, chat_open, chat_picture, chat_send, chat_read) and the owner's live view (desk_live). 111 checks. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · setup-ai-studio.sql: work times for AI Studio (table work_sessions, functions work_save, work_day; owner reads all, staff only their own day; never used for pay). 83 checks. NOT run on the live database yet · Vasanth approved the AI Studio plan

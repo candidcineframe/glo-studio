@@ -207,3 +207,16 @@ select ck('live: not for staff', desk_live()->>'error' = 'no');
 select ses('s2'); select ck('live: not for the CCF team', desk_live()->>'error' = 'no');
 select ses('s4'); select ck('live: the owner', (select jsonb_array_length(x->'places') = 2 from jsonb_array_elements(desk_live()->'people') x where x->>'who' = 'ccf:c1'));
 select ck('chat and live: helpers are not reachable', fails('select * from _chat_people()') and fails('select _chat_may(null, ''all'')'));
+
+-- ===== the company of a computer =====
+select ses('s9');
+select ck('company: only a supervisor', desk_company('ccf', 'gd', 'gd', 'a', '3333')->>'error' = 'supervisor' and desk_company('ccf', 'gd', 'ccf', 'c1', '5555')->>'error' = 'supervisor' and desk_company('ccf', 'gd', 'gd', 'nobody', '1')->>'error' = 'supervisor');
+select ck('company: the PIN counts', desk_company('ccf', 'gd', 'gd', 'm', '0000')->>'error' = 'wrong');
+select ck('company: only the two', desk_company('x', 'gd', 'gd', 'm', '6666')->>'error' = 'company' and desk_company(null, 'gd', 'gd', 'm', '6666')->>'error' = 'company');
+select ck('company: set and changed', desk_company('gd', null, 'gd', 'owner', '1111', 'Mac 1', 'aistudio') = '{"ok":true}' and desk_company('ccf', 'gd', 'gd', 'm', '6666', 'Mac 1', 'aistudio') = '{"ok":true}' and desk_company('ccf', 'ccf', 'gd', 'm', '6666', 'Mac 1', 'aistudio') = '{"ok":true}');
+select ck('company: nobody is signed in by it', pin_who() = '' and notice_mine('n123')->>'error' = 'login');
+select ses('s3', 'crew@x'); select ck('company: not from a crew phone', desk_company('ccf', 'gd', 'gd', 'm', '6666')->>'error' = 'login');
+reset role;
+select ck('company: two lines in the log', (select array_agg(who || '|' || co || '|' || device || '|' || detail order by id) from activity_log where action = 'changed company') = array['Boss|gd|Mac 1|aistudio · not set → GLO DIGITAL', 'Mala|ccf|Mac 1|aistudio · GLO DIGITAL → Candid Cine Frame']);
+update staff_pins set must_change = true where sid = 'm'; set role authenticated; select ses('s9');
+select ck('company: not with an old PIN', desk_company('gd', 'ccf', 'gd', 'm', '6666')->>'error' = 'change');

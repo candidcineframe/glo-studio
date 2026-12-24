@@ -47,6 +47,29 @@ end $$;
 revoke all on function public._desk_me(), public.notice_mine(text), public.notice_accept(text, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.notice_mine(text), public.notice_accept(text, text, text, text, text) to authenticated;
 
+-- ===== The company of a computer =====
+-- Set on the sign-in screen, by the owner or a manager (accounts) with their own PIN. Signs nobody in. Every change is a line in the activity log.
+create or replace function public.desk_company(p_to text, p_from text, p_co text, p_sid text, p_pin text, p_device text default null, p_src text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v text; q public.staff_pins;
+begin
+  if auth.uid() is null or public.my_staff() is not null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if coalesce(p_to, '') not in ('gd', 'ccf') or coalesce(p_from, 'gd') not in ('gd', 'ccf') then return jsonb_build_object('ok', false, 'error', 'company'); end if;
+  select * into q from public.staff_pins where co = p_co and sid = p_sid;
+  if coalesce(q.level, '') not in ('owner', 'manager') then return jsonb_build_object('ok', false, 'error', 'supervisor'); end if;
+  v := public._pin_try(p_co, p_sid, p_pin);
+  if v <> 'ok' then return jsonb_build_object('ok', false, 'error', v); end if;
+  if q.must_change then return jsonb_build_object('ok', false, 'error', 'change'); end if;
+  if p_from is distinct from p_to then
+    insert into public.activity_log(ts, co, who, device, action, detail)
+    values (now(), p_to, coalesce(public._pin_person(p_co, p_sid)->>'name', p_sid), left(p_device, 80), 'changed company', left(coalesce(p_src, 'app'), 40) || ' · '
+      || case p_from when 'gd' then 'GLO DIGITAL' when 'ccf' then 'Candid Cine Frame' else 'not set' end || ' → ' || case p_to when 'gd' then 'GLO DIGITAL' else 'Candid Cine Frame' end);
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.desk_company(text, text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.desk_company(text, text, text, text, text, text, text) to authenticated;
+
 -- ===== The job screen (stage 2) =====
 -- The app gets job number, names, dates, links and folders. Never a price, a payment, a phone number, an email or a note.
 create table if not exists public.desk_cfg (key text primary key, data jsonb not null, by text, at timestamptz not null default now());  -- helpers, shortcuts
