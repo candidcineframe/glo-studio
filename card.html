@@ -8,7 +8,7 @@
 :root{--bg:#0b0a09;--bg2:#151310;--ink:#f4efe5;--mut:#a7a093;--line:#2c2820;--gold:#e2b857;--gold2:#f3d58a;--gold3:#b8892d;--mar:#7a1424;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
 .wrap{max-width:460px;margin:0 auto;padding:34px 18px 40px;text-align:center}
-.wrap>img{height:74px}
+.wrap>img{height:54px;width:auto;max-width:100%;object-fit:contain}
 h1{font:500 30px/1.15 'Cormorant Garamond',serif;margin:16px 0 4px}
 .tag{font:italic 500 19px 'Cormorant Garamond',serif;color:var(--gold2);margin:0 0 14px}
 .intro{color:var(--mut);margin:0 0 22px}
@@ -33,7 +33,7 @@ function vcard(D){const v=['BEGIN:VCARD','VERSION:3.0','FN:Candid Cine Frame','O
   return URL.createObjectURL(new Blob([v],{type:'text/vcard'}))}
 function paint(D){
   const maps=D.maps||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Candid Cine Frame '+(D.address||'')));
-  document.getElementById('app').innerHTML=`<img src="assets/ccf-logo-white.png" alt="Candid Cine Frame"><h1>Candid Cine Frame</h1><p class="tag">Every tradition, every ritual</p><p class="intro">${esc(D.intro)}</p>
+  document.getElementById('app').innerHTML=`<img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"><h1>Candid Cine Frame</h1><p class="tag">Every tradition, every ritual</p><p class="intro">${esc(D.intro)}</p>
   <div class="btns">
    <a class="b pri" href="https://wa.me/${wa(D.whatsapp||D.phone)}?text=${encodeURIComponent('Hi Candid Cine Frame, I would like to know about your packages.')}" target="_blank" rel="noopener"><span>💬</span><div>WhatsApp us<small>${esc(D.whatsapp||D.phone)}</small></div></a>
    ${D.work?`<a class="b" href="${esc(D.work)}" target="_blank" rel="noopener"><span>🎬</span><div>See our work</div></a>`:''}

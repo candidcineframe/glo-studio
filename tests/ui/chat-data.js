@@ -18,7 +18,7 @@ root.chatData=function(D,now=Date.now()){const c='co/ccf/',iso=m=>new Date(now-m
   m('all','vasanth',D1*3,'Happy new month to everyone.');
   m(ccf,'des',140,'Album pages are done');m(ccf,'cam',44,'Batteries and cards are ready for the weekend');m(job,'cam',D1+60,'Hall load in is at 7:30 in the morning');m(job,'des',50,'Selection list is in the folder https://drive.example/made-up');
   m(dm('cam','vasanth'),'vasanth',D1+30,'Call me after the shoot');m(dm('cam','vasanth'),'cam',D1+20,'Sure');
-  const r=(id,ch,st)=>D[c+'reads/'+id]={ch,...(st?{st:{k:st,ts:iso(20)}}:{})},t=iso;
+  const r=(id,ch,st)=>D[c+'reads/'+id]={ch,...(st?{st:{k:st,ts:iso(Math.min(20,(now/6e4+330)%1440))}}:{})},t=iso;
   r('vasanth',{[gd]:t(12),[dm('ctr','vasanth')]:t(17),[dm('acc','vasanth')]:t(100),[ccf]:t(100),[dm('cam','vasanth')]:t(D1),all:t(10),[job]:t(D1)});
   r('ctr',{[gd]:t(20),[dm('ctr','vasanth')]:t(100),[dm('ctr','ph')]:t(60),[dm('ctr','acc')]:t(60),all:t(10)});
   r('ph',{[gd]:t(5),[dm('ctr','ph')]:t(30),[dm('ph','vasanth')]:t(D1),all:t(10)},'cust');
