@@ -118,7 +118,7 @@ const secDone=k=>{const q=todo().filter(x=>x.k===k);return q.length&&q.every(x=>
 
 /* ---------- PIN ---------- */
 function pinView(msg){typed='';stopChat();
-  $('#root').innerHTML=`<main class="lock"><img src="assets/ccf-logo-slate.png" alt="Candid Cine Frame"><h1>Our Wedding</h1><p>Type the 6-digit PIN from<br>our WhatsApp message</p>
+  $('#root').innerHTML=`<main class="lock"><img src="assets/ccf-side-slate.svg" alt="Candid Cine Frame"><h1>Our Wedding</h1><p>Type the 6-digit PIN from<br>our WhatsApp message</p>
   <div class="dots" id="dots">${'<i></i>'.repeat(6)}</div><div class="perr" id="perr" role="alert">${esc(msg||'')}</div>
   <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<span></span><button data-k="0">0</button><button class="t" data-k="del">Delete</button></div></main>`}
 function dots(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<typed.length))}
@@ -188,7 +188,7 @@ function todoView(){edit={k:'info'};const T=todo(),q=(t,A)=>A.length?`<h2 class=
 
 /* ---------- home ---------- */
 function cover(){const d=mainEvent().date,n=d?Math.round((new Date(d)-new Date(today()))/864e5):null;
-  return`<header class="cover">${SPRIG}<img src="assets/ccf-logo-slate.png" alt="Candid Cine Frame"><h1>${esc(names())}</h1><p>${d?esc(fmtL(d)):'Your date will show here'}</p>${(D.job||{}).no?`<p>Order no. ${esc(D.job.no)}</p>`:''}${isOver()?opener():''}${n>0?`<span class="days">${n} day${n>1?'s':''} to go</span>`:n===0?'<span class="days">Today is the day</span>':''}</header>`}
+  return`<header class="cover">${SPRIG}<img src="assets/ccf-side-slate.svg" alt="Candid Cine Frame"><h1>${esc(names())}</h1><p>${d?esc(fmtL(d)):'Your date will show here'}</p>${(D.job||{}).no?`<p>Order no. ${esc(D.job.no)}</p>`:''}${isOver()?opener():''}${n>0?`<span class="days">${n} day${n>1?'s':''} to go</span>`:n===0?'<span class="days">Today is the day</span>':''}</header>`}
 const steps=[['Booked',j=>true],['Wedding day',j=>j.steps.shot],['Photos and videos backed up',j=>j.steps.backup],['Photos ready to choose',j=>j.steps.notified,j=>j.photo!==false],['Photo selection received',j=>j.steps.selected,j=>j.photo!==false,'Choose your photos'],
   ['Album design ready',j=>j.steps.preview,j=>j.album],['Album confirmed',j=>j.steps.confirmed,j=>j.album],['Album printing',j=>j.steps.printing,j=>j.album],['Album ready',j=>j.steps.albumDone,j=>j.album],['Film preview ready',j=>j.steps.vpreview,j=>j.video],['Film delivered',j=>j.steps.vdelivered,j=>j.video]];
 const lastOf=k=>(X.approvals||[]).filter(a=>a.kind===k).pop();

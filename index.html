@@ -23,8 +23,7 @@ h1,h2,h3,.btn,.tab,.ib,.ono,.tile b,.gt b,.hero b{font-family:Montserrat,'Noto S
 h1{font-size:clamp(22px,3vw,30px);margin:0 0 14px;line-height:1.15;font-weight:800}h2{font-size:19px;margin:22px 0 10px}h3{font-size:16px;margin:16px 0 8px}
 .mut{color:var(--mut)}.sm{font-size:13px}.r{text-align:right}.nw{white-space:nowrap}.ta{font-family:'Noto Sans Tamil',Inter,sans-serif}
 header{display:flex;align-items:center;gap:10px;padding:6px max(2vw,12px);border-bottom:3px solid var(--goldf);flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:5}
-.logo{height:40px;width:auto;display:block}:root[data-theme=dark] .logo{filter:invert(1) hue-rotate(180deg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo{filter:invert(1) hue-rotate(180deg)}}
+.logo{height:40px;width:auto;display:block}
 .co{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
 nav{display:flex;gap:2px;overflow-x:auto;flex:1 1 auto}
 nav a{flex:none;padding:8px 12px;border-radius:10px;color:var(--mut);text-decoration:none;font:700 14px Montserrat,'Noto Sans Tamil',sans-serif;min-height:40px;display:flex;align-items:center}
@@ -134,21 +133,29 @@ pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 .scroll{overflow-x:auto}
 .cosw button{font-size:11px;letter-spacing:.04em;white-space:nowrap}
-header .logo.ccf{height:46px;width:auto}@media(prefers-color-scheme:dark){header .logo.ccf,.login img.round[src*=ccf]{filter:invert(1) hue-rotate(180deg)}}
+
 .stps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.stps span{width:58px;flex:none}.stps i{flex:1;height:7px;border-radius:4px;background:var(--line)}.stps i.d{background:var(--grn)}.stps i.c{background:var(--amb)}.stps i.n{background:var(--goldf)}
 .wf{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.wf>b{display:block;margin-bottom:4px}.wf .row{min-height:34px}
 #sheet h3{margin:16px 0 6px}#sheet>.x+.row,#sheet>.x+h2{padding-right:44px}
 @media(max-width:700px){.cosw button{font-size:10px;padding:4px 6px}}
+/* LOGOS (owner, 24 Dec 2026): small spaces show GLO alone, and only the CCF camera on phones; "DIGITAL" only from about 55px tall, and the full logo with its bottom line only from about 90px.
+   Dark screens use the white drawings, never a colour filter. */
+.logo{height:34px;margin-block:4px}.logo.ccf{height:42px;margin-block:0}
+:root[data-theme=dark] .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root[data-theme=dark] .logo.ccf{content:url(assets/ccf-side-white.svg)}:root[data-theme=dark] .sil{content:url(assets/ccf-mark-white.svg)}:root[data-theme=dark] .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo:not(.ccf){content:url(assets/glo-mark-white.svg)}:root:not([data-theme=light]) .logo.ccf{content:url(assets/ccf-side-white.svg)}:root:not([data-theme=light]) .sil{content:url(assets/ccf-mark-white.svg)}:root:not([data-theme=light]) .login img.round[src*=ccf]{content:url(assets/ccf-side-white.svg)}}
+@media(max-width:700px){header .logo.ccf{content:url(assets/ccf-mark.svg);height:38px}header .logo:not(.ccf){height:28px}}
+@media(max-width:700px){:root[data-theme=dark] header .logo.ccf{content:url(assets/ccf-mark-white.svg)}}
+@media(max-width:700px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) header .logo.ccf{content:url(assets/ccf-mark-white.svg)}}
 /* owner's top bar: logo, company switch, name, My PIN, Help and Switch user on one line, sections on the next (owner, 24 Dec 2026) */
 header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}header.own .hq{display:none}header.own .helpb{order:3}header.own nav{order:2;flex:1 0 100%}
-@media(max-width:700px){header.own .logo.ccf{height:38px}header.own .logo{height:32px}header.own>.co{display:none}header.own .me{flex:1 1 0;flex-wrap:wrap;justify-content:flex-end;gap:0 7px;font-size:12px}header.own .me .lnk{padding:4px 0;font-size:12px;min-height:28px}header.own .lang button{min-height:28px}header.own .me::after{content:'';flex:0 0 100%;order:1}header.own .cosw,header.own .lang{order:0}header.own .dot,header.own .men{order:2}header.own .me .lnk{order:3}}
+@media(max-width:700px){header.own>.co{display:none}header.own .me{flex:1 1 0;flex-wrap:wrap;justify-content:flex-end;gap:0 7px;font-size:12px}header.own .me .lnk{padding:4px 0;font-size:12px;min-height:28px}header.own .lang button{min-height:28px}header.own .me::after{content:'';flex:0 0 100%;order:1}header.own .cosw,header.own .lang{order:0}header.own .dot,header.own .men{order:2}header.own .me .lnk{order:3}}
 .palb{border:1px solid var(--line);background:var(--bg);border-radius:50%;width:32px;height:32px;padding:0;display:grid;place-items:center;cursor:pointer;flex:none}.palb i{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,#b99a5b 33%,#3b5666 33% 66%,#6e2d3b 66%)}.embed .palb{display:none}
 .palpick{display:grid;gap:10px}.palpick .btn{justify-content:flex-start;gap:12px}.palpick i{width:22px;height:22px;border-radius:50%}.palpick [aria-pressed=true]{outline:2px solid var(--ink)}.palpick [aria-pressed=true]::after{content:'In use';margin-left:auto;font-weight:600;font-size:13px;color:var(--mut)}
 @media(max-width:700px){header.own .palb{width:28px;height:28px}}
 .strip.one{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.strip.one>*{flex:none}
 @media(max-width:700px){.strip.one{gap:5px;padding-top:5px;padding-bottom:5px}.strip.one .xl{display:none}.strip.one .chip{padding-left:8px;padding-right:8px;font-size:12px}}
 .hhero{display:flex;flex-wrap:wrap;align-items:center;gap:18px;background:linear-gradient(135deg,var(--h1),var(--h2));color:#f3efe6;border-radius:18px;padding:18px 22px;margin-bottom:14px}
-.hhero img{height:78px;width:auto;filter:invert(1) hue-rotate(180deg)}.hhero h1{margin:0;color:#f3efe6}.hhero .mut{color:color-mix(in srgb,var(--hl) 45%,#ddd)}
+.hhero img{height:62px;width:auto;max-width:100%}.hhero h1{margin:0;color:#f3efe6}.hhero .mut{color:color-mix(in srgb,var(--hl) 45%,#ddd)}
 .hbtns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}.hb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:108px;min-height:86px;border-radius:14px;border:1px solid color-mix(in srgb,var(--hl) 40%,transparent);background:#ffffff10;color:inherit;font:600 14px Montserrat,sans-serif;cursor:pointer}.hb span{font-size:26px}.hb:hover{background:color-mix(in srgb,var(--hl) 20%,transparent)}
 #sheet .hb{color:var(--ink);background:var(--bg);border-color:var(--line)}
 .notice{background:var(--golds);border:1px solid var(--goldf);border-radius:12px;padding:10px 14px;margin-bottom:14px}.nrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:3px 0}
@@ -241,19 +248,19 @@ header{top:var(--gsbh,0px)}
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612242356"</script>
+<script>window.APP_BUILD="202612250000"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261224a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="vendor-ai.js?v=20261203a"></script>
 <script src="gallery-admin.js?v=20261224a"></script>
 <script src="share-tools.js?v=20261224p1"></script>
-<script src="win.js?v=20261223n"></script>
+<script src="win.js?v=20261224L1"></script>
 <script src="palette.js?v=20261224b"></script>
-<script src="ccf.js?v=20261224p1"></script>
+<script src="ccf.js?v=20261224L1"></script>
 <script src="ccf-win.js?v=20261223n"></script>
 <script src="doc-read.js?v=20261221a"></script>
-<script src="app.js?v=20261224p2"></script>
+<script src="app.js?v=20261224L1"></script>
 <script src="counter-duty.js?v=20261224a"></script>
 <script src="att-fix.js?v=20261224p1"></script>
 <script src="dash.js?v=20261224p1"></script>
