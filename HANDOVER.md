@@ -116,6 +116,7 @@ Redrawn as sharp drawings, same designs. The rule is P6 in RULES.md. Never recol
 | Some room (from about 55px tall for GLO) | `glo-digital.svg`: GLO + DIGITAL | `ccf-side.svg`: camera and full name side by side |
 | Large, only a few places (from about 90px) | `glo-wordmark.png`: with PHOTO, PRINT, FRAME | `ccf-logo.png`: with the line below |
 
+- The small Candid Cine Frame logo waits for the owner's own yes. It is one block in index.html, from `SMALL CCF LOGO, start` to `SMALL CCF LOGO, end`: delete that block and phones and the sign-in tile show the full logo again, as live now. Nothing else depends on it.
 - All in `assets/`. Dark screens use the `-white` file, never a colour filter. The swaps are in the LOGOS block of index.html.
 - The letters GLO are always `#BE8927`, on every palette; DIGITAL and the small line stay black or white. That yellow is used nowhere else, and there is no yellow in the CCF logo. GLO has no gold corner any more.
 - No tiny letters that are hard to read. Typed text is always "Candid Cine Frame", three words.
