@@ -96,11 +96,13 @@ select ck('choose again', album_act(:'g','reopen')->>'ok' = 'true' and o('album.
 set role anon; select album_send(:'g','photos'); set role authenticated;
 select ck('a photo taken away is not counted, and comes back', album_off(:'g', array[1::bigint], true)->>'n' = '1' and album_list()->'jobs'->0->>'picks' = '1' and album_off(:'g', array[1::bigint], false)->>'n' = '1' and album_list()->'jobs'->0->>'picks' = '2');
 -- pages
-select ck('no pages, no preview', album_act(:'g','preview','{"sheets":30}')->>'error' = 'pages');
+select ck('no pages, no preview', album_act(:'g','preview','{"sheets":30}')->>'error' = 'pages' and album_act(:'g','pages')->>'error' = 'pages');
 select ck('sheets and price are checked', album_act(:'g','preview','{"sheets":0}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":"x"}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":30,"price":-5}')->>'error' = 'details' and album_act(:'g','preview','{"sheets":30,"price":0}')->>'error' = 'details');
 select album_put(:'g', pg('page_r1_01','page','01.jpg')); select album_put(:'g', pg('page_r1_02','page','02.jpg'));
 set role anon; select ck('pages stay hidden until they are sent', jsonb_array_length(album_open(:'g')->'items') = 3 and album_open(:'g')->'album' = '{}'); set role authenticated;
-select ck('preview goes out', album_act(:'g','preview','{"sheets":30,"price":46000,"msg":"Five more"}')->>'ok' = 'true' and o('status') = 'approval' and o('album.st') = 'check' and o('log.4.note') ~ 'planned 25 sheets, now 30 · price 40000 → 46000');
+select ck('the counter hears that pages wait', album_act(:'g','pages','{}','aistudio')->>'ok' = 'true' and o('album.pgs')::int > 0 and o('status') = 'progress' and o('album.st') = 'picked');
+select ck('preview goes out', album_act(:'g','preview','{"sheets":30,"price":46000,"msg":"Five more"}')->>'ok' = 'true' and o('status') = 'approval' and o('album.st') = 'check' and o('log.5.note') ~ 'planned 25 sheets, now 30 · price 40000 → 46000');
+select ck('and not any more once sent', o('album.pgs') = '0');
 select ck('the bill has not changed yet', o('total') = '36900' and o('lines.0.price') = '40000');
 select ck('AI Studio sees no price', album_get(:'g','aistudio')::text !~ '46000' and album_get(:'g')::text ~ '46000' and album_list()::text !~ '46000');
 set role anon;

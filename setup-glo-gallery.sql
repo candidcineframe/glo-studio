@@ -230,6 +230,7 @@ begin
 end $$;
 
 -- ready = photos can be chosen · reopen = the customer may choose again · preview = send the pages {sheets, price, msg, keep}
+-- pages = AI Studio: new pages are in, the counter types the price and sends them (preview)
 -- print = goes to print · close / open = the link · note = tick a note {id, done} · wipe = owner: forget the pictures (answers with the files to delete)
 create or replace function public.album_act(p_g text, p_act text, p_data jsonb default '{}', p_src text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -264,8 +265,12 @@ begin
     select data into d from public.docs where path = 'co/gd/orders/' || r.oid;
     select (e->>'price')::numeric into was from jsonb_array_elements(d->'lines') e where e->>'album' = 'true' limit 1;
     s := s || jsonb_build_object('album', jsonb_build_object('round', rnd, 'sheets', (p_data->>'sheets')::int, 'price', coalesce(pr, was), 'was', was, 'msg', coalesce(p_data->>'msg', ''), 'out', ts, 'by', me));
-    perform public._album_bill_set(r.oid, jsonb_build_object('st', 'check', 'round', rnd, 'asked', (p_data->>'sheets')::int), null, 'approval', me,
+    perform public._album_bill_set(r.oid, jsonb_build_object('st', 'check', 'pgs', 0, 'round', rnd, 'asked', (p_data->>'sheets')::int), null, 'approval', me,
       'album: pages sent, round ' || rnd || ', planned ' || coalesce(d->'album'->>'planned', '?') || ' sheets, now ' || (p_data->>'sheets') || case when pr is not null and pr <> was then ' · price ' || was || ' → ' || pr else '' end);
+  elsif p_act = 'pages' then
+    select count(*) into n from public.glo_album_item where g = p_g and kind = 'page' and round = coalesce((a->>'round')::int, 0) + 1 and not off and path is not null;
+    if n = 0 then return jsonb_build_object('ok', false, 'error', 'pages'); end if;
+    perform public._album_bill_set(r.oid, jsonb_build_object('pgs', n), null, null, me, 'album: ' || n || ' pages ready to send to the customer');
   elsif p_act = 'print' then                                                    -- allowed without the customer's yes, but the history says so
     perform public._album_bill_set(r.oid, jsonb_build_object('st', 'print'), null, 'progress', me, 'album: to print' || case when a->>'ok' is null then ' WITHOUT the customer''s yes' else '' end);
     s := s || jsonb_build_object('print', ts);

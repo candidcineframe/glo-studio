@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-24 · Claude · GLO album gallery: "Pages ready to send" on the job when the designer added the pages in AI Studio (album_act 'pages', album.pgs), so the counter knows to type the price and send them. Branch claude/glo-gallery, NOT live · the designer sees no prices
 - 2026-12-24 · Claude · Bill at the counter: the total and the Bill button follow while an open price is typed (they stayed at Rs. 0); customer's album page: the four steps fit on a phone in Tamil. Branch claude/glo-gallery, NOT live · seen while making the test copy
 - 2026-12-24 · Claude · Slow internet at start: "Still loading: the internet is slow. Your data is safe." until the settings arrive, instead of "The database is empty. Restore the data from a Supabase backup" after 8 seconds. An answer without a staff list now says not to restore. Test tests/ui/slow.js · Vasanth saw the old message in the Photo app on 24 Dec, 1:02 PM, while all records were there
 - 2026-12-24 · Claude · Live: embed.js and counter-duty.js (both do nothing for staff yet: no shop computer has the new Photo app, Hand Over Counter is off). setup-staff-apps.sql, then setup-counter-duty.sql, are run by Vasanth in the SQL editor right after · Vasanth chose "Now" after trying the practice copy

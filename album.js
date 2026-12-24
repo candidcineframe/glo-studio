@@ -4,7 +4,7 @@
 window.ALB=(()=>{
 const X=window.GLOAPP;const {S,esc,rs,num,toast,modal,closeModal,Store,uid,fmtDT,isOwner,isMgr,sname}=X;
 const T=s=>window.GLOT(s),$=s=>document.querySelector(s),me=()=>X.me(),on=()=>!!X.set().albumOn;
-X.addTA({'Albums':'ஆல்பங்கள்','Album':'ஆல்பம்','Sheets planned':'திட்டமிட்ட தாள்கள்','sheets':'தாள்கள்','Photos needed':'படங்கள் தேவை','Customer is choosing':'வாடிக்கையாளர் தேர்வு செய்கிறார்','Photos chosen':'படங்கள் தேர்வாகிவிட்டன','Customer checks the pages':'வாடிக்கையாளர் பக்கங்களைப் பார்க்கிறார்','Changes asked':'மாற்றம் கேட்டுள்ளார்','Accepted, ready to print':'ஏற்றுக்கொண்டார், அச்சிடலாம்','Printing':'அச்சில்',
+X.addTA({'Pages ready to send':'பக்கங்கள் அனுப்பத் தயார்','Albums':'ஆல்பங்கள்','Album':'ஆல்பம்','Sheets planned':'திட்டமிட்ட தாள்கள்','sheets':'தாள்கள்','Photos needed':'படங்கள் தேவை','Customer is choosing':'வாடிக்கையாளர் தேர்வு செய்கிறார்','Photos chosen':'படங்கள் தேர்வாகிவிட்டன','Customer checks the pages':'வாடிக்கையாளர் பக்கங்களைப் பார்க்கிறார்','Changes asked':'மாற்றம் கேட்டுள்ளார்','Accepted, ready to print':'ஏற்றுக்கொண்டார், அச்சிடலாம்','Printing':'அச்சில்',
 'Open album':'ஆல்பத்தைத் திற','Add photos':'படங்களைச் சேர்','Choose a folder':'Folder தேர்வு','Choose files':'கோப்புகள் தேர்வு','Photos are ready: tell the customer':'படங்கள் தயார்: வாடிக்கையாளருக்குச் சொல்','Add the album pages':'ஆல்பம் பக்கங்களைச் சேர்','Send the pages to the customer':'பக்கங்களை வாடிக்கையாளருக்கு அனுப்பு','Sheets now':'இப்போது தாள்கள்','Price of one album (Rs.)':'ஒரு ஆல்பத்தின் விலை (ரூ.)','Message for the customer (optional)':'வாடிக்கையாளருக்குச் செய்தி (விரும்பினால்)',
 'Only changed pages: keep the others':'மாறிய பக்கங்கள் மட்டும்: மற்றவை அப்படியே','Let the customer choose again':'மீண்டும் தேர்வு செய்ய விடு','To print':'அச்சுக்கு அனுப்பு','Type the planned sheets of the album':'ஆல்பத்தின் தாள் எண்ணிக்கையை எழுதுங்கள்','One album on a bill. Make a second bill for another album.':'ஒரு பில்லில் ஒரு ஆல்பம். மற்றொரு ஆல்பத்துக்கு இன்னொரு பில் போடுங்கள்.','See it as the customer':'வாடிக்கையாளர் பார்ப்பது போல் பார்','Copy file names':'கோப்புப் பெயர்களை நகலெடு','No albums here.':'இங்கு ஆல்பம் இல்லை.'});
 const ST={new:['Photos needed','c-amb'],pick:['Customer is choosing','c-gry'],picked:['Photos chosen','c-amb'],check:['Customer checks the pages','c-gry'],changes:['Changes asked','c-amb'],ok:['Accepted, ready to print','c-grn'],print:['Printing','c-grn']};
@@ -31,10 +31,11 @@ const MSG={ready:o=>hello(o)+(o.lang==='ta'?`உங்கள் படங்க�
  preview:o=>hello(o)+(o.lang==='ta'?`உங்கள் ஆல்பம் பக்கங்கள் தயார் (ஆர்டர் *${o.no}*). பக்கங்கள், தாள்கள், விலையைப் பார்த்து ஏற்கவும் அல்லது மாற்றம் கேட்கவும்:\n${link(o)}`:`your album pages are ready to check (order *${o.no}*).\nPlease look at the pages, the number of sheets and the price, then accept or ask for changes:\n${link(o)}`)};
 
 /* ---------- on the job card and the order ---------- */
-const chip=o=>{const s=ST[o.album.st]||ST.new;return`<span class="chip ${s[1]}">${esc(T(s[0]))}</span>`};
+const toSend=o=>o.album.pgs>0&&o.album.st!=='print';
+const chip=o=>{const s=toSend(o)?['Pages ready to send','c-amb']:ST[o.album.st]||ST.new;return`<span class="chip ${s[1]}">${esc(T(s[0]))}</span>`};
 const shText=o=>{const a=o.album;return a.sheets?`${a.sheets} ${T('sheets')}`:a.st==='check'&&a.asked&&a.asked!==a.planned?`${a.planned} → ${a.asked} ${T('sheets')}`:`${a.planned} ${T('sheets')}`};
 const card=o=>o.album?`<div class="row sm" style="gap:6px"><b>📖 ${T('Album')}</b> ${esc(shText(o))} ${chip(o)}${on()?`<button class="btn sm" data-alb="open" data-id="${esc(o.id)}">${T('Open album')}</button>`:''}</div>`:'';
-const mine=o=>['new','picked','changes','ok'].includes(o.album.st||'new')&&!['delivered','ready'].includes(o.status);
+const mine=o=>(toSend(o)||['new','picked','changes','ok'].includes(o.album.st||'new'))&&!['delivered','ready'].includes(o.status);
 const btn=()=>{if(!on())return'';const n=albums().filter(mine).length;return`<button class="btn sm" data-alb="list">📖 ${T('Albums')}${n?` (${n})`:''}</button>`};
 let lf='open';
 function listV(){const L=albums().filter(o=>lf==='all'||(lf==='mine'?mine(o):!['delivered'].includes(o.status))).sort((a,b)=>(mine(b)-mine(a))||String(a.due).localeCompare(String(b.due)));
