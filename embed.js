@@ -4,7 +4,7 @@
    and never signs anyone in or out. It tells the Photo app what is going on through the page title ("GLO1|{…}"), which nobody else reads. */
 (()=>{
 const H=window.GLO_EMBED;if(!H||H.v!==1)return;delete window.GLO_EMBED;
-const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat'];
+const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','hand'];
 let token=H.token||'',until=H.until||0,sb=null,waiting=[],app=null,want=null,work='jobs';
 /* same person after a reload keeps their section; the staff list calls the owner "owner", the PIN list "vasanth" */
 const sid=H.sid==='vasanth'?'owner':H.sid,old=(localStorage.getItem('gloMe')||'').split('|');
@@ -14,6 +14,7 @@ document.documentElement.classList.add('embed');
 const css=document.createElement('style');css.textContent=`.embed header>.logo,.embed header>.co,.embed .me>b,.embed .cosw,.embed .sectb,.embed [data-a="mypin"],.embed [data-a="logout"],.embed #chatfab,.embed [data-ca="notify"]{display:none!important}
 /* Jobs and Orders share one tab of the Photo app: only these two stay in the menu, and only there */
 .embed header>nav a{display:none}.embed[data-work] header>nav a[href="#jobs"],.embed[data-work] header>nav a[href="#orders"]{display:inline-block}
+.embed #ctralert{bottom:124px!important}
 .embed header{border-bottom-width:1px;padding-top:2px;padding-bottom:2px}`;document.head.appendChild(css);
 const live=()=>token&&Date.now()<until;
 const E=window.EMBED={
@@ -28,8 +29,9 @@ const E=window.EMBED={
 };
 function go(tab,no){if(!app||!app.me()||!TABS.includes(tab))return;want=null;app.go(tab,no||'')}
 /* what the Photo app shows on its tabs and as notices */
-function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),l=c&&[...c.querySelectorAll('.cp-m')].pop(),t=l&&[...l.children].map(x=>x.innerText.trim());
-  return{on:!!me,tab:app?app.tab():'',counter:!!me&&app.counter(),unread:me&&window.CCF?CCF.unread():0,ask:h?h.innerText.trim().slice(0,120):'',
+function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),a=$('#ctralert'),l=c&&[...c.querySelectorAll('.cp-m')].pop(),t=l&&[...l.children].map(x=>x.innerText.trim());
+  return{on:!!me,tab:app?app.tab():'',counter:!!me&&app.counter(),unread:me&&window.CCF?CCF.unread():0,holds:!!me&&!!window.DUTY&&DUTY.on()&&app.holds(),
+    ask:h?h.innerText.trim().slice(0,120):'',askTab:h&&h.dataset.tab||'',alert:a?a.dataset.text:'',
     chat:l?{id:l.dataset.id||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
 let last='';
 function tell(){const t=app&&app.tab(),w=t==='jobs'||t==='orders';if(w)work=t;document.documentElement.toggleAttribute('data-work',w);

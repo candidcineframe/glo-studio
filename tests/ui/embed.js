@@ -3,7 +3,7 @@
 const {data,srv,chromium,day,done}=require('./lib.js');const fs=require('fs'),path=require('path');
 const D=data();D['co/gd/chat/x']={};delete D['co/gd/chat/x'];
 D['co/ccf/chat/m1']={ch:['dm~',['ph','vasanth'].sort().join('~')].join(''),from:'vasanth',text:'Is the frame ready?',aud:'data:audio/mp4;base64,AAAA',ts:new Date(Date.now()-6e5).toISOString()};
-let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
+D['co/gd/cfg/settings'].handOver=true;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
 const now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
 const b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
@@ -19,7 +19,7 @@ async function app(embed,who){
     if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:cors});
     const send=j=>r.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify(j)});
     if(u.pathname.startsWith('/auth/')){log.auth++;return send({})}
-    if(u.pathname.includes('/rpc/')){const f=u.pathname.split('/').pop();log.rpc.push(f);return send(f==='pin_who'?'staff|'+who.pin:null)}
+    if(u.pathname.includes('/rpc/')){const f=u.pathname.split('/').pop();log.rpc.push(f);log.sent=q.postDataJSON();return send(f==='pin_who'?'staff|'+who.pin:f==='counter_hand'?{ok:true,holder:'ph'}:f==='counter_history'?[{ts:new Date().toISOString(),holder:'ph',was:'ctr',why:'handed',by:'ctr',cash:5000,expected:5200}]:null)}
     log.rest.push({m:q.method(),t:h.authorization,u:u.pathname+u.search,b:q.postData()});
     if(!u.pathname.endsWith('/docs')||q.method()!=='GET')return send(q.method()==='GET'?[]:{updated_at:new Date().toISOString()});
     const coll=(u.searchParams.get('coll')||'').replace('eq.','');
@@ -52,6 +52,10 @@ ok(!a.log.errs.length,'no script errors '+a.log.errs.join(' | '));await a.cx.clo
 // the counter person
 a=await app({v:1,sid:'ctr',day:day(0),token:'T1',until:now()+6e5},{pin:'ctr',tab:'counter'});s=await a.state();
 ok(s.on&&s.counter&&s.tab==='counter','Counter opens for the counter person');ok((await a.p.innerText('#main')).length>200,'the billing screen is there');
+ok(s.holds,'the Photo app knows who has the counter');
+await a.p.evaluate(()=>{GLOAPP.closeModal();EMBED.go('hand')});await wait(400);await a.p.fill('#dutycash','5000');await a.p.click('[data-duty="to"][data-id="ph"]');await wait(400);
+ok(a.log.rpc.includes('counter_hand')&&a.log.sent.p_to==='ph'&&a.log.sent.p_cash===5000&&typeof a.log.sent.p_expected==='number','Hand over counter asks the server');
+await a.p.evaluate(()=>DUTY.history());await wait(500);const lg=await a.p.innerText('#dutylog');ok(/Kavin/.test(lg)&&/Handed over by Nila/.test(lg)&&/200 against/.test(lg),'and the log is read from it');await a.p.evaluate(()=>GLOAPP.closeModal());
 if(process.env.SHOT)await a.p.screenshot({path:process.env.SHOT});ok(!a.log.errs.length,'no script errors '+a.log.errs.join(' | '));await a.cx.close();
 
 // someone else has signed in on the server meanwhile
