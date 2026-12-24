@@ -37,6 +37,7 @@ update staff_pins set must_change = false where sid <> 'b';
 create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
 create function ses(n text, e text default 'studio@x') returns void language sql as $$ select set_config('t.jwt', case when n = '' then '' else jsonb_build_object('sub','00000000-0000-0000-0000-000000000001','role','authenticated','email',e,'session_id',n)::text end, false) $$;
 create function fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
+\i setup-rec-lock.sql
 \i setup-ai-studio.sql
 \i setup-ai-studio.sql
 
@@ -63,3 +64,75 @@ select ses('s3','crew@x');
 select ck('a crew phone has no desk', notice_mine('n123')->>'error' = 'login');
 select ses('s4'); select pin_check('gd','owner','1111',true);
 select ck('the owner reads who, when and which words', (select count(*) = 1 and min(sid) = 'a' and min(lang) = 'ta' and min(words) = repeat('w',30) from notice_accepts));
+
+-- ===== the job screen =====
+reset role;
+insert into docs(path, coll, data) values
+ ('co/ccf/cfg/settings','co/ccf/cfg','{"jobFloor":700,"rates":{"editSilver":5100,"editGold":10100}}'),
+ ('co/ccf/drives/d01','co/ccf/drives','{"id":"d01","name":"Drive 01"}'),
+ ('co/ccf/jobs/aa','co/ccf/jobs','{"no":731,"title":"Wedding A","client":"Mrs A","phone":"0771234567","email":"a@x","notes":"secret note","status":"active","kind":"event","photo":true,"album":true,"video":true,"albumSheets":20,"events":[{"date":"2026-12-06"}],"steps":{"notified":{"ts":"2026-12-08T00:00:00Z","by":"c1","link":"https://drive.example/x"}},"drives":[{"drive":"d01","folder":"06 Wedding A"}]}'),
+ ('co/ccf/jobs/bb','co/ccf/jobs','{"no":732,"title":"Wedding B","client":"Mr B","status":"active","kind":"event","photo":true,"album":true,"team":{"photo":"c2"},"steps":{}}'),
+ ('co/ccf/jobs/cc','co/ccf/jobs','{"no":500,"title":"Old C","client":"Mr C","status":"done","kind":"event","photo":true,"album":false,"steps":{"edited":{"ts":"2026-01-01T00:00:00Z","by":"c1"}}}'),
+ ('co/ccf/jobs/dd','co/ccf/jobs','{"no":733,"title":"Gone D","status":"cancelled","kind":"event","photo":true}'),
+ ('co/ccf/money/aa','co/ccf/money','{"total":400000,"pays":[{"amt":50000}]}');
+create function n(p text) returns bigint language sql security definer as $$ select count(*) from public.docs where path like p $$;
+create function j(x jsonb, i text) returns jsonb language sql as $$ select o from jsonb_array_elements(x->'jobs') o where o->>'id' = i $$;
+create function dd(p text) returns jsonb language sql security definer as $$ select data from public.docs where path = p $$;
+set role authenticated;
+select ses('none'); select ck('no PIN: no jobs', desk_home()->>'error' = 'login' and desk_act('aaaaaaaaaa11','aa','photo','work')->>'error' = 'login' and desk_new_job('aaaaaaaaaa11','Title')->>'error' = 'login' and desk_undo('aaaaaaaaaa11')->>'error' = 'login' and desk_folder('aa','M','/x')->>'error' = 'login' and desk_set('helpers','[]')->>'error' = 'login');
+select ses('s2');
+select ck('the active jobs, newest first', (select string_agg(o->>'id', ',') from jsonb_array_elements(desk_home()->'jobs') o) = 'bb,aa');
+select ck('no price, phone, email or note', desk_home()::text !~ '077|400000|50000|secret|a@x');
+select ck('parts, ticks, links and folder', j(desk_home(),'aa') @> '{"date":"2026-12-06","links":[{"name":"notified","url":"https://drive.example/x"}],"drives":[{"drive":"Drive 01","folder":"06 Wedding A"}],"parts":[{"part":"photo","who":null,"ticks":{"approval":{"by":"Crew One"}}},{"part":"album"},{"part":"video"}]}');
+select ck('older ones by words or number', (select string_agg(o->>'id', ',') from jsonb_array_elements(desk_home('mr c')->'jobs') o) = 'cc' and j(desk_home('500'),'cc') is not null and desk_home('%')->'jobs' = '[]');
+select ck('cancelled is not there', desk_home('733')->'jobs' = '[]' and desk_act('aaaaaaaaaa12','dd','photo','work')->>'error' = 'job');
+select ck('start work', desk_act('aaaaaaaaaa13','aa','photo','work',null,now(),'aistudio') @> '{"ok":true,"done":true}');
+select ck('nobody had it: taken, as in the Management app', dd('co/ccf/jobs/aa') @> '{"team":{"photo":"c1"},"log":[{"by":"c1","s":"took-photo"}],"phone":"0771234567"}');
+select ck('seen as working', desk_home()->'working' @> '{"job":"aa","part":"photo"}' and j(desk_home(),'aa')->'live' @> '[{"who":"ccf:c1","name":"Crew One"}]');
+select ck('sent again changes nothing', desk_act('aaaaaaaaaa13','aa','photo','work') @> '{"ok":true,"done":false}');
+select ck('covering for somebody', desk_act('aaaaaaaaaa14','bb','photo','work') @> '{"done":true}');
+select ck('the job stays theirs', dd('co/ccf/jobs/bb')->'team' = '{"photo":"c2"}' and desk_home()->'working'->>'job' = 'bb');
+select ck('an older offline start does not win', desk_act('aaaaaaaaaa15','aa','photo','work',null,now() - interval '1 hour') @> '{"done":true}');
+select ck('still on the newer one', desk_home()->'working'->>'job' = 'bb');
+select ck('done', desk_act('aaaaaaaaaa16','aa','photo','done','Gold',now(),'aistudio') @> '{"done":true}');
+select ck('the step is ticked with the level and its rate', dd('co/ccf/jobs/aa')->'steps'->'edited' @> '{"by":"c1","level":"Gold","amt":10100,"src":"aistudio"}' and dd('co/ccf/jobs/aa')->'steps' ? 'notified');
+select ck('ticked already: nothing changes', desk_act('aaaaaaaaaa17','aa','photo','done') @> '{"ok":true,"done":false}' and desk_act('aaaaaaaaaa18','aa','photo','approval') @> '{"done":false}');
+select ck('the pay is not in the answer', desk_act('aaaaaaaaaa19','aa','photo','done')::text !~ '10100');
+select ck('printing waits for the final bill', desk_act('aaaaaaaaaa20','aa','album','printing')->>'error' = 'bill');
+reset role; update docs set data = data || '{"final":true}' where path = 'co/ccf/money/aa'; set role authenticated;
+select ck('then it goes', desk_act('aaaaaaaaaa20','aa','album','printing') @> '{"done":true}');
+select ck('marked for the details', dd('co/ccf/jobs/aa')->'steps'->'printing' @> '{"chk":true}');
+select ck('album designed with its sheets', desk_act('aaaaaaaaaa21','aa','album','done') @> '{"done":true}');
+select ck('no pay on it yet, as there', dd('co/ccf/jobs/aa')->'steps'->'design' @> '{"sheets":20}' and not dd('co/ccf/jobs/aa')->'steps'->'design' ?| array['amt','chk']);
+select ck('wrong part or tap', desk_act('aaaaaaaaaa22','bb','video','done')->>'error' = 'part' and desk_act('aaaaaaaaaa22','aa','photo','printing')->>'error' = 'act' and desk_act('A','aa','photo','done')->>'error' = 'id' and desk_act('aaaaaaaaaa22','aa',null,'done')->>'error' = 'part');
+select ck('undo', desk_undo('aaaaaaaaaa21') @> '{"ok":true}');
+select ck('the step is open again and both are in the log', not dd('co/ccf/jobs/aa')->'steps' ? 'design' and dd('co/ccf/jobs/aa')->'log' @> '[{"s":"design"},{"s":"undid-design"}]');
+select ck('undo twice is fine', desk_undo('aaaaaaaaaa21') @> '{"ok":true}');
+reset role; update docs set data = jsonb_set(data, '{steps,edited,cby}', '"vasanth"') where path = 'co/ccf/jobs/aa'; set role authenticated;
+select ck('a step that was changed since stays', desk_undo('aaaaaaaaaa16')->>'error' = 'undo');
+select ck('a new album job gets the next number', desk_new_job('nnnnnnnnnn01','Album E','Mrs E')->'job' @> '{"no":734,"title":"Album E","kind":"out","parts":[{"part":"album"}]}');
+select ck('sent again: the same job', desk_new_job('nnnnnnnnnn01','Album E','Mrs E')->'job'->>'no' = '734' and n('co/ccf/jobs/%') = 5);
+select ck('the team makes no events, and a title is needed', desk_new_job('nnnnnnnnnn02','Event','',  'event','2027-01-01')->>'error' = 'no' and desk_new_job('nnnnnnnnnn02',' ')->>'error' = 'details');
+select ck('folder', desk_folder('aa','Mac 1','/Volumes/M2/731') @> '{"ok":true}' and desk_folder('aa','Mac 1','../x')->>'error' = 'folder' and desk_folder('zz','Mac 1','/x')->>'error' = 'job');
+select ck('it comes back with the job', j(desk_home(),'aa')->'folders' = '[{"device":"Mac 1","path":"/Volumes/M2/731"}]');
+select ck('settings are the owner''s', desk_set('helpers','["b"]')->>'error' = 'no' and (select count(*) from desk_moves) = 0 and (select count(*) from work_live) = 0);
+select ck('nobody writes the tables directly', fails($$insert into work_live values ('ccf','c1','aa','photo',now())$$) and fails($$update desk_moves set sid = 'x'$$) and fails($$delete from job_folders$$) and fails($$insert into desk_cfg(key,data) values ('helpers','["a"]')$$) and fails($$select _desk_job('aa','{}')$$));
+select ses('s1'); select pin_check('gd','a','3333',true);
+select ck('GLO staff see no Candid Cine Frame job', desk_home() @> '{"role":"none","jobs":[]}' and desk_home('731')->'jobs' = '[]' and desk_act('gggggggggg01','aa','album','work')->>'error' = 'no' and desk_folder('aa','M','/x')->>'error' = 'no');
+select ses('s4');
+select ck('the owner chooses helpers', desk_set('helpers','["a"]') @> '{"ok":true}' and desk_set('other','[]')->>'error' = 'details' and desk_set('shortcuts',null)->>'error' = 'details');
+select ck('the owner makes an event', desk_new_job('nnnnnnnnnn03','Wedding F','','event','2027-01-10')->'job' @> '{"no":735,"date":"2027-01-10"}');
+select ck('the owner is not put on a job by looking at it', desk_act('oooooooooo01','nnnnnnnnnn03','photo','work') @> '{"done":true}');
+select ck('it stays free', dd('co/ccf/jobs/nnnnnnnnnn03')->'team' = '{}');
+select ck('the owner reads who did what', (select count(*) > 5 from desk_moves) and (select count(*) = 2 from work_live));
+select ses('s1');
+select ck('a helper sees none at first, one by its exact number', desk_home() @> '{"role":"helper","jobs":[]}' and j(desk_home('731'),'aa') is not null and desk_home('wedding')->'jobs' = '[]');
+select ck('and then the ones they work on', desk_act('gggggggggg02','bb','album','work') @> '{"done":true}');
+select ck('only that one', (select string_agg(o->>'id', ',') from jsonb_array_elements(desk_home()->'jobs') o) = 'bb' and coalesce(dd('co/ccf/jobs/bb')->'team'->>'album','') = '');
+select ck('a helper''s tick carries no pay', desk_act('gggggggggg03','bb','photo','done') @> '{"done":true}');
+select ck('the owner decides that', dd('co/ccf/jobs/bb')->'steps'->'edited' @> '{"by":"a","level":"Silver"}' and not dd('co/ccf/jobs/bb')->'steps'->'edited' ? 'amt');
+select ck('nobody undoes for another', desk_undo('aaaaaaaaaa20')->>'error' = 'undo');
+select ck('gone home: on no job any more', desk_act('gggggggggg04',null,null,'stop') @> '{"done":true}');
+select ck('nothing is shown as current', desk_home()->'working' = 'null');
+-- The Management app saves an old copy: refused, so it fetches the new one and puts both together.
+select ck('no tap is lost to an old copy', fails($$update docs set data = '{"no":732}', base_ver = '2020-01-01' where path = 'co/ccf/jobs/bb'$$));
