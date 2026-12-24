@@ -1,0 +1,156 @@
+/* The staff chat (24 Dec 2026): Chat tab, side panel and the messages in a job window. Page code: ccf.js, "the chat's look".
+   Approved pictures: WhatsApp Web layout on a computer, iPhone-style bubbles on a phone, the same colours as AI Studio and the GLO Photo app.
+   Colours: only the variables of index.html (HANDOVER.md rule 8), so the chat follows the studio (GLO DIGITAL or Candid Cine Frame),
+   light, dark, the Colours button and the GLO Photo app. Clocked in = a filled dot, a status = an outlined dot, red only for a problem. */
+:root{--c-pan:light-dark(var(--bg),var(--card));--c-bg:var(--card2);--c-line:var(--line);--c-fld:var(--bg);--c-in:var(--bg);--c-sel:var(--card2);--c-ink:var(--ink);--c-mut:var(--mut);
+--c-gold:var(--goldf);--c-mark:var(--dk);--c-on:var(--ong);--c-gtx:var(--gold);--c-red:var(--red);--c-pin:var(--card2)}
+.cx{color:var(--c-ink);background:var(--c-pan);font:14px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+.cx button{font-family:inherit}.cx :is(button,summary,input,select,textarea):focus-visible,.cbx:focus-visible{outline:2px solid var(--c-mark);outline-offset:-2px}
+main:has(>.cx.main){padding:0;max-width:none}
+.cx.main{display:grid;grid-template-columns:clamp(280px,28vw,360px) minmax(0,1fr);height:calc(100dvh - var(--t,200px) - var(--al,0px));min-height:420px}
+.cx.main>aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--c-line)}
+.cx.main>section{display:flex;flex-direction:column;min-height:0;background:var(--c-bg)}
+body:has(.cx.main) #verlab{display:none}
+/* round and square buttons */
+.cib{flex:none;width:36px;height:36px;border:0;border-radius:6px;background:none;color:var(--c-ink);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;gap:6px;font-size:13px;font-weight:600;position:relative}
+.cib:hover{background:var(--c-sel)}.cib input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;opacity:0;cursor:pointer}.cib:has(input:focus-visible){outline:2px solid var(--c-mark)}
+.cwarn span{display:none}.cwarn:has(:checked){width:auto;padding:0 10px;background:var(--c-red);color:var(--bg)}.cwarn:has(:checked) span{display:inline}
+.vrec.on{width:auto;padding:0 10px;background:var(--c-red);color:var(--bg);border-color:transparent}.ccall[data-c]{width:auto;padding:0 10px;background:var(--c-sel);height:auto;min-height:36px;max-width:190px;text-align:left;line-height:1.25}
+.cmenu{position:relative;flex:none}.cmenu summary{list-style:none;color:var(--c-ink);padding:0}.cmenu summary::-webkit-details-marker{display:none}
+.cmenu>div{position:absolute;right:0;top:100%;z-index:6;min-width:210px;padding:4px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.cmenu>div button{display:block;width:100%;min-height:44px;border:0;border-radius:5px;background:none;color:var(--c-ink);text-align:left;padding:8px 12px;font-size:14px;cursor:pointer}.cmenu>div button:hover{background:var(--c-sel)}
+/* list */
+.clh{display:flex;align-items:center;gap:4px;padding:10px 10px 6px 14px}.clh h1{flex:1;margin:0;font:700 18px/1.3 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+.clt{display:flex;flex-direction:column;gap:8px;padding:0 14px 10px;border-bottom:1px solid var(--c-line)}
+.clt .stsel{min-height:36px;font-size:14px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink)}
+.cco{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--c-bg)}.cco button{flex:1;min-height:30px;border:0;border-radius:5px;background:none;color:var(--c-ink);font-size:13px;cursor:pointer}.cco [aria-pressed=true]{background:var(--c-in);font-weight:600}
+.cq{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);color:var(--c-mut)}.cq input{flex:1;margin:0;min-height:0;height:100%;border:0;padding:0;background:none;color:var(--c-ink);font-size:14px;outline:0!important}.cq:focus-within{outline:2px solid var(--c-mark)}
+.cfl{display:flex;flex-wrap:wrap;gap:6px}.cfl button{min-height:32px;padding:0 clamp(8px,.9vw,12px);border:1px solid var(--c-line);border-radius:18px;background:var(--c-in);color:var(--c-ink);font-size:13px;cursor:pointer}.cfl [aria-pressed=true]{border-color:var(--c-mark);background:var(--c-sel);font-weight:600}
+.cmiss{display:flex;align-items:center;gap:8px;min-height:36px;border:0;padding:0;background:none;color:var(--c-red);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.clist{flex:1;min-height:0;overflow-y:auto}
+.chi{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;border-bottom:1px solid var(--c-line);border-radius:0;background:none;color:var(--c-ink);font-size:14px;text-align:left;cursor:pointer}.chi:hover{background:var(--c-bg)}.chi.on{background:var(--c-sel)}
+.cdot{display:none}.cm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cr{display:flex;align-items:center;gap:8px}.cr>b{flex:0 1 auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr time{margin-left:auto;flex:none;font-size:12px;color:var(--c-mut)}.new .cr time{color:var(--c-gtx);font-weight:600}
+.cl2{gap:6px;min-height:20px;font-size:13px;color:var(--c-mut)}.cp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctag{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--c-line);border-radius:5px;padding:0 5px;font-size:12px;font-weight:600;color:var(--c-mut)}
+.cbd{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--c-gold);color:var(--c-on);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cimp{display:flex;color:var(--c-red)}.cnone{margin:0;padding:28px 16px;text-align:center;color:var(--c-mut)}
+.cav{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--bg);background:var(--c-mut);font-size:14px;font-weight:600}.cav.g{background:var(--c-gold);color:var(--c-on)}
+.ctk{display:inline-flex;flex:none;color:var(--c-mut)}.ctk.all{color:var(--c-gtx)}
+/* one chat */
+.cch{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 14px;background:var(--c-pan);border-bottom:1px solid var(--c-line)}.cch .cm{gap:1px}.cch .cm b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small{font-size:12px;color:var(--c-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small:empty{display:none}.cch small b{font-size:12px!important;color:var(--c-gtx)}
+.cbk{display:none}
+.chatbox{background:var(--c-bg);color:var(--c-ink);border-radius:10px;padding:10px 12px;gap:0;font:14px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+.cbx{flex:1;min-height:0;max-height:none;margin:0;border-radius:0;padding:16px 32px}.cbx>:first-child{margin-top:auto}
+.cday{align-self:center;margin:12px 0 4px;padding:4px 10px;border-radius:6px;background:var(--c-pan);color:var(--c-mut);font-size:12px}.cday b{font-weight:500}.cph{display:none}
+.cmw{display:flex;flex-direction:column;align-items:flex-start;margin-top:10px;flex:none}.cmw.mine{align-items:flex-end}.cmw.run{margin-top:3px}
+.msgb{position:relative;max-width:min(520px,86%);padding:7px 12px;border:0;border-radius:8px;background:var(--c-in);color:var(--c-ink);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}.msgb.mine{align-self:auto;background:var(--c-gold);color:var(--c-on)}.msgb.mine :is(.cmt,.ctk,.cmo,.cimpt){color:inherit}
+.cwho{font-size:12px;font-weight:600;color:var(--c-gtx)}.cimpt{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--c-red)}
+.ctx{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:0 14px}.ctx>span:first-child:not(.cmt){flex:1 1 auto}.ctx a{color:inherit;text-decoration:underline;word-break:break-all}
+.cmt{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--c-mut);white-space:nowrap}
+.cmo{position:absolute;top:3px;right:3px;width:26px;height:26px;border:0;border-radius:13px;background:inherit;color:var(--c-mut);display:flex;align-items:center;justify-content:center;padding:0;opacity:0;cursor:pointer}.msgb:hover .cmo,.cmo:focus-visible,.cmo[aria-expanded=true]{opacity:1}
+.mine .cdet{text-align:right}.cdet{max-width:min(520px,86%);padding:3px 4px 0;font-size:12px;color:var(--c-mut)}.cdet button{border:0;background:none;color:var(--c-red);font:600 13px Inter,'Noto Sans Tamil',sans-serif;min-height:32px;padding:0 6px;cursor:pointer}
+.msgb .cimg{margin:2px 0 0;border:0;max-width:min(300px,100%);max-height:260px;object-fit:cover}
+.cvn{display:flex;align-items:center;gap:10px;font-size:12px}.cvn button{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--c-gold);color:var(--c-on);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.cvn>span{display:flex;align-items:center;gap:2px;height:24px}.cvn i{width:3px;border-radius:2px;background:currentColor;opacity:.4}.cvn i.d{opacity:1}
+.cold{align-self:center;border:0;background:none;color:var(--c-gtx);font:600 12px Inter,'Noto Sans Tamil',sans-serif;min-height:36px;cursor:pointer}.cbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+/* writing */
+.cin{background:var(--c-pan);border-top:1px solid var(--c-line);padding:6px 14px 10px}.cinr{display:flex;align-items:flex-end;gap:6px}
+.cin textarea{flex:1;margin:0;min-height:38px;height:38px;max-height:140px;padding:8px 14px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);color:var(--c-ink);font-size:14px;line-height:20px;resize:none}.cin textarea::placeholder{color:var(--c-mut)}
+.csnd{flex:none;width:38px;height:38px;border:0;border-radius:8px;background:var(--c-gold);color:var(--c-on);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.cin .qb{min-height:32px;border-color:var(--c-line);background:var(--c-in);color:var(--c-ink);font-size:14px}
+/* side panel: one column, the list and then the chat */
+#chatpanel{background:var(--c-pan);border-left:1px solid var(--c-line)}#chatpanel .cbk{display:block}#chatpanel .cbx{padding:12px}#chatpanel .cch{gap:6px;padding:8px 8px}#chatpanel .cin{padding:4px 10px 10px}#chatpanel .cinr{gap:2px}
+/* phone: full screen, iPhone-style bubbles in our gold */
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){
+.cx{font-size:15px;font-family:-apple-system,'SF Pro Text',Inter,'Noto Sans Tamil',system-ui,sans-serif}
+.cx.main{display:block;height:auto;min-height:0;background:var(--c-fld)}.cx.main>aside{border:0}.cx.main:not(.conv)>section,.cx.main.conv>aside{display:none}.cx.main:not(.conv) .clist{overflow:visible}
+.cx.main.conv{position:fixed;left:0;right:0;top:var(--vo,0);height:calc(var(--vh,100dvh) - var(--al,0px));z-index:15}.cx.main.conv>section{height:100%}
+#chatpanel{border:0;width:100vw;top:var(--vo,0);bottom:auto;height:var(--vh,100dvh)}
+.cib{width:44px;height:44px;border-radius:50%;color:var(--c-gtx)}.cbk{display:block}
+.clh{padding:14px 8px 8px 16px;background:var(--c-pan)}.clh h1{flex:none;font-size:26px;font-weight:700;letter-spacing:-.4px}
+.clt{gap:10px;padding:0 16px 12px;background:var(--c-pan)}.clt .stsel{min-height:44px;font-size:16px}.cco button{min-height:38px;font-size:14px}.cq{height:44px;border-radius:12px;background:var(--c-bg);border-color:transparent}.cq input{font-size:17px}.cfl button{min-height:38px;font-size:14px}.cmiss{min-height:44px;font-size:14px}
+body:has(.cx.main) #strip{display:none}
+.clist{background:var(--c-fld)}.cx.main .clist{padding-bottom:24px}
+.chi{gap:10px;padding:0 16px 0 8px;border:0;font-size:17px;background:none!important}.cdot{display:block;flex:none;width:10px;height:10px;border-radius:50%}.new .cdot{background:var(--c-mark)}.chi .cav{width:48px;height:48px;font-size:17px}.chi .cm{padding:13px 0;border-bottom:1px solid var(--c-line)}.cr time{font-size:14px}.cl2{font-size:15px}
+.cch{gap:4px;padding:6px 4px;min-height:64px}#chatpanel .cch{padding:6px 4px}.cch .cav{width:36px;height:36px;margin-right:6px}
+.cx .cbx,#chatpanel .cbx{padding:10px 16px 12px;background:var(--c-fld)}.cx.conv{background:var(--c-pan)}
+.cph{display:revert}.cpc,.cx .cmt,.cx .cmo:not(:focus-visible){display:none}.cx .cday{background:none}.cday b{font-weight:600}
+.cx .cwho.cph{font-weight:400;color:var(--c-mut);padding:0 0 3px 14px}
+.cx .msgb{max-width:276px;padding:9px 14px;font-size:17px;line-height:1.3;border-radius:20px 20px 20px 6px;background:var(--c-pin)}.cx .msgb.mine{border-radius:20px 20px 6px 20px;background:var(--c-gold);color:var(--c-on)}.cx .msgb.mine .cimpt{color:var(--c-on)}.cx .msgb:has(.cimg){padding:9px}.cx .msgb .cimg{margin:0}
+.mine .cvn button{background:var(--c-on);color:var(--c-gold)}.cdet{padding:4px 4px 0}.cdet button{min-height:44px}
+.cin,#chatpanel .cin{padding:4px 8px calc(8px + env(safe-area-inset-bottom));border:0}.cin .qb{min-height:44px;min-width:44px}.cinr{gap:0}.cin textarea{min-height:44px;height:44px;padding:11px 16px;border-radius:22px;font-size:17px;line-height:22px;margin:0 4px}.csnd{width:44px;height:44px;border-radius:50%;background:var(--c-gold);color:var(--c-on)}
+.cin textarea:placeholder-shown~.vrec~.csnd{display:none}.vrec.on~.csnd{display:none}
+}
+@media(hover:none){.cx .cmo{display:none}}
+@media print{#chatpanel,#chatfab{display:none}}
+
+/* on the Chat tab and in the open side panel the list already shows a new message, so only Important ones pop up there */
+body:has(.cx.main) :is(#chatpop.corner,#chatfab),.fpopen #chatpop.corner{display:none}
+/* "For the counter" (counter-duty.js) is a strip below the chat here, never on top of it */
+body:has(.cx.main) #ctralert{left:0!important;right:0;bottom:0!important;width:auto!important;max-height:40dvh;overflow:auto;border-width:2px 0 0!important;border-radius:0!important;box-shadow:none!important;padding:8px 14px!important;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+body:has(.cx.main) #ctralert>.row{order:1;margin-left:auto}body:has(.cx.main):has(#ctralert){padding-bottom:var(--al,0px)}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){body:has(.cx.main) #ctralert>.row{order:0;width:100%}}
+
+/* the look of the picture Vasanth chose (24 Dec 2026), computer only: two rounded cards, a picture beside each message, time and ticks under it, one message box. The phone stays as it was */
+.cma,.cft,.cpd{display:none}.cav{position:relative}.cpd{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;box-sizing:border-box;border:2px solid var(--c-card,var(--c-pan));border-radius:50%;background:var(--c-mark)}.cpd.away{background:var(--c-card,var(--c-pan));box-shadow:inset 0 0 0 3px var(--wt)}
+@media(min-width:761px) and (min-height:501px),(min-width:761px) and (pointer:fine),(min-width:761px) and (pointer:none){
+.cx{--c-card:light-dark(var(--bg),var(--card));--c-in:var(--card2);--c-mine:var(--c-gold);--c-mtx:var(--c-on);--c-soft:var(--card2)}
+.cx.main{gap:12px;padding:12px;background:var(--bg);box-sizing:border-box}
+.cx.main>aside,.cx.main>section{border:1px solid var(--c-line);border-radius:16px;background:var(--c-card);overflow:hidden}
+.clh{padding:16px 12px 10px 20px}.clh h1{font-size:22px}.clt{padding:0 16px 12px;border:0;gap:10px}
+.cx .cq{height:42px;border-color:transparent;border-radius:12px;background:var(--c-soft)}
+.clist{padding:0 8px 8px}
+.chi{position:relative;min-height:76px;padding:12px;border:0;border-radius:12px;gap:14px}.chi+.chi::before{content:"";position:absolute;top:0;left:12px;right:12px;border-top:1px solid var(--c-line)}.chi.on::before,.chi.on+.chi::before{border-color:transparent}
+.chi .cav{width:48px;height:48px;font-size:16px}.chi .cr>b{font-size:15px}.cbd{min-width:22px;height:22px;border-radius:11px}
+.cx.main .cch{min-height:76px;padding:12px 16px 12px 20px;gap:14px;background:none;border-color:var(--c-line)}.cx.main .cch>.cav{width:52px;height:52px;font-size:17px}.cx.main .cch .cm b{font-size:18px;font-weight:700}.cx.main .cch small,.cx.main .cch small b{font-size:13px!important}
+.cx .cbx{background:none}.cx.main .cbx{padding:16px 20px}
+.cx .cday{background:var(--c-soft)}
+.cx .cmw{position:relative;margin-top:16px}.cx .cmw.run{margin-top:4px}
+.cx .msgb{padding:11px 18px;border-radius:14px;font-size:15px;line-height:1.45}.cx .msgb.mine{background:var(--c-mine);color:var(--c-mtx)}.cx .msgb.mine :is(.cimpt,.cmo){color:inherit}.cx .msgb:has(.cimg){padding:8px}.cx .msgb .cimg{max-width:300px;max-height:280px;margin:0;border-radius:8px}.cx .msgb:has(.cimg) .ctx>span:first-child:not(.cmt){max-width:300px;padding:2px 10px 4px}.cx .msgb:has(.cimg) .ctx:not(:has(>span:not(.cmt))){display:none}
+.cx .msgb.mine .cvn button{background:var(--c-mtx);color:var(--c-mine)}
+.cx .cmt{display:none}.cx .cft{display:flex;align-items:center;gap:6px;padding:5px 6px 0;font-size:12px;color:var(--c-mut)}
+.cx.main .cmw:not(.mine){padding-left:52px}.cx.main .cma{display:block;position:absolute;left:0;top:0}.cma .cav{width:40px;height:40px;font-size:14px}.cpd{display:block}.cma .cpd{display:none}
+.cx.main .cin{border:0;background:none;padding:4px 20px 16px}.cx.main .cinr{position:relative;align-items:center;gap:4px;min-height:52px;padding:0 8px}
+.cx.main .cinr::before{content:"";position:absolute;inset:0 60px 0 0;border:1px solid transparent;border-radius:14px;background:var(--c-soft)}.cx.main .cinr:has(textarea:focus)::before{border-color:var(--c-mark)}
+.cx.main .cinr>*{position:relative}.cx.main .cwarn{order:1}.cx.main .cinr textarea{order:2;border:0;background:none;font-size:15px;outline:0;padding:9px 6px}.cx.main .cinr>.cib:not(.cwarn){order:3}.cx.main .cinr>.vrec{order:4}
+.cx.main .csnd{order:5;width:52px;height:52px;border-radius:14px;margin:0 -8px 0 8px;align-self:flex-end}
+}
+@media(min-width:761px) and (max-width:1100px) and (min-height:501px),(min-width:761px) and (max-width:1100px) and (pointer:fine){.cx.main{gap:8px;padding:8px}.cx.main .cbx{padding:12px 16px}}
+
+/* ---------- easy to reach and to read on every screen (25 Dec 2026) ---------- */
+/* a narrow row: name and time first, then the status and the company below, so the name is never pushed out */
+.clist{container-type:inline-size}
+.cr1>.ctag{flex-shrink:1}.cr1>b{min-width:4em}
+@container (max-width:360px){.cr1{flex-wrap:wrap;gap:3px 8px}.cr1>b{flex:1 1 0}.cr1 time{order:1}.cr1>.ctag{order:3;max-width:70%}.cr1:has(.ctag)::after{content:"";order:2;flex-basis:100%}}
+/* phone: the status sits beside the title, and the app's search bar gives its place to the list (the chat has its own search) */
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){
+body:has(.cx.main) #gsb{display:none}
+.clh{flex-wrap:wrap}.clh .stsel{flex:1 1 100px;margin:0 0 0 8px;min-height:44px;font-size:15px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink);text-overflow:ellipsis}
+.cfl button,.cco button{min-height:44px;min-width:44px}
+.cx.conv .cch .cm b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+}
+/* a phone held sideways: the messages need the height */
+@media(max-height:500px) and (pointer:coarse){.cx.conv .cin .qbar{display:none}.cx.conv .cch{min-height:52px;padding:2px 4px}}
+/* a tablet: the computer layout with finger-size buttons */
+@media(min-width:761px) and (min-height:501px) and (pointer:coarse){.cib{width:44px;height:44px}.cx .cin .qb,.cfl button,.clt .stsel,.cco button,.cmiss,.cold{min-height:44px}.cfl button{min-width:44px}.cx .cq{height:44px}}
+/* the company tag is short and is never cut; the long Tamil title on a very small phone gives the status its own line */
+.ctag.cco{flex-shrink:0}
+@media(max-width:360px){.clh.ta .stsel{order:5;flex-basis:100%;margin:4px 0 0}.clh.ta h1{flex:1}}
+.cin textarea::placeholder{white-space:nowrap}
+
+/* ---------- from the staff link: pictures, stories, files, suggestions (25 Dec 2026) ---------- */
+.cav img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.cstos{display:flex;gap:4px;overflow-x:auto;padding:8px 10px;border-bottom:1px solid var(--c-line);flex:none;scrollbar-width:thin}.cstos[hidden]{display:none}
+.csto{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 0;border:0;background:none;color:var(--c-ink);font-size:12px;cursor:pointer}.csto>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csto .cav{width:44px;height:44px;outline:2px solid var(--c-line);outline-offset:2px}.csto.new{font-weight:600}.csto.new .cav{outline-color:var(--c-mark)}.csto .cpd{display:none}
+.cfile{display:flex;align-items:center;gap:10px;min-height:48px;max-width:100%;padding:6px 10px;margin:2px 0;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font-size:14px;text-align:left;cursor:pointer}.cfile svg{flex:none}.cfile b{font-weight:600;overflow-wrap:anywhere}.cfile small{font-size:12px}
+.csug{color:var(--c-gtx)}
+.cov{position:fixed;inset:0;z-index:9990;display:flex;align-items:center;justify-content:center;padding:16px;background:rgb(0 0 0/.55);font:15px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+.covb{display:flex;flex-direction:column;gap:12px;width:min(520px,100%);max-height:100%;padding:16px;border-radius:16px;background:var(--bg);color:var(--c-ink);overflow:hidden}
+.covh{display:flex;align-items:center;gap:10px;flex:none}.covh b{font-size:17px;overflow-wrap:anywhere}.cov small{font-size:13px;color:var(--c-mut)}.cov .cib{width:44px;height:44px}.cov .btn{min-height:44px}
+.covf{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.cov pre{margin:0;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;background:var(--c-bg);font:14px/1.5 Inter,'Noto Sans Tamil',sans-serif}
+.cov.sto .covb{height:min(760px,100%)}.stob{display:flex;gap:4px;flex:none}.stob i{flex:1;height:3px;border-radius:2px;background:var(--c-line)}.stob .on{background:var(--c-mark)}
+.stos{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px;border-radius:12px;background:var(--c-bg);overflow:hidden}.stos img{flex:1;min-height:0;width:100%;object-fit:contain}.stos p{margin:0;text-align:center;overflow-wrap:anywhere}.stos .cap{flex:none;padding:0 12px 12px}.stos .say{padding:24px;font-size:24px;line-height:1.35;overflow-y:auto}
+.cov footer{display:flex;align-items:center;gap:8px;flex:none}.cov footer>span{flex:1;font-size:13px;color:var(--c-mut)}
+.covs{overflow-y:auto;min-height:0}.covs section{padding:12px 0 12px 12px;border-top:1px solid var(--c-line);border-left:3px solid transparent}.covs section.new{border-left-color:var(--c-mark)}.covs p{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}.covs .ans{padding:8px 12px;border-radius:8px;background:var(--c-bg)}.covs h3{margin:16px 0 8px;font-size:15px}.covs textarea{width:100%;margin-bottom:8px}.covs .cimg{margin:0 0 8px}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){.cov{padding:0}.covb{width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.cov.sto .covb,.cov.sug .covb{height:100%;border-radius:0}.cov.fil{align-items:flex-end}.cov.fil .covb{border-radius:16px 16px 0 0}}
