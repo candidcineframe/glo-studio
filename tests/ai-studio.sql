@@ -136,3 +136,30 @@ select ck('gone home: on no job any more', desk_act('gggggggggg04',null,null,'st
 select ck('nothing is shown as current', desk_home()->'working' = 'null');
 -- The Management app saves an old copy: refused, so it fetches the new one and puts both together.
 select ck('no tap is lost to an old copy', fails($$update docs set data = '{"no":732}', base_ver = '2020-01-01' where path = 'co/ccf/jobs/bb'$$));
+
+-- ===== work times =====
+reset role;
+create function w(i text, a interval, b interval, act int, extra jsonb default '{}') returns jsonb language sql as $$ select jsonb_build_object('id', i, 'job', 'aa', 'part', 'photo', 'app', 'com.adobe.Photoshop', 'name', 'Photoshop', 'folder', '/v/731', 'files', '{"1.psd":60}'::jsonb, 'saved', '["1.psd"]'::jsonb, 'savedCount', 1, 'start', now() - a, 'end', now() - b, 'active', act, 'idle', 0) || extra $$;
+create function rows() returns bigint language sql security definer as $$ select count(*) from public.work_sessions $$;
+set role authenticated;
+select ses('none'); select ck('work: no PIN, nothing', work_save('[]', now())->>'error' = 'login' and work_day()->>'error' = 'login');
+select ses('s2');
+select ck('work: saved', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '2 minutes', 60)), now(), 'Photoshop', 'Mac 1', 'aistudio') = '{"ok":true,"bad":[]}');
+select ck('work: the same row, longer', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '1 minute', 110)), now(), 'Photoshop') = '{"ok":true,"bad":[]}');
+select ck('work: still one row', rows() = 1);
+select ck('work: moved to another job', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '1 minute', 110, '{"job":"bb"}')), now())->'bad' = '[]');
+select ck('work: my day', work_day()->'rows'->0 @> '{"job":"bb","label":"732 · Wedding B","active":110,"files":{"1.psd":60},"saved":["1.psd"]}' and jsonb_array_length(work_day()->'rows') = 1);
+select ck('work: bad rows come back, good ones are kept', work_save(jsonb_build_array(w('wwwwwwwwww02', '3 minutes', '1 minute', 5000), w('wwwwwwwwww03', '1 minute', '3 minutes', 1), w('X', '3 minutes', '1 minute', 1), w('wwwwwwwwww04', '3 minutes', '1 minute', 1, '{"start":"nonsense"}'), w('wwwwwwwwww05', '3 minutes', '1 minute', 5)), now())->'bad' = '["wwwwwwwwww02","wwwwwwwwww03","X","wwwwwwwwww04"]');
+select ck('work: it is there', rows() = 2);
+select ck('work: a Mac whose clock is an hour ahead', work_save(jsonb_build_array(w('wwwwwwwwww06', '-57 minutes', '-59 minutes', 60)), now() + interval '1 hour')->'bad' = '[]');
+select ck('work: put right', (select (o->>'end')::timestamptz between now() - interval '2 minutes' and now() from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'wwwwwwwwww06'));
+select ck('work: a job that is not there is left out, the time stays', work_save(jsonb_build_array(w('wwwwwwwwww07', '3 minutes', '1 minute', 5, '{"job":"zz"}')), now())->'bad' = '[]');
+select ck('work: kept without the job', (select o->'job' = 'null' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'wwwwwwwwww07'));
+select ck('work: not a list, or not directly', work_save('{}', now())->>'error' = 'details' and fails($$insert into work_sessions(id,co,sid,app,app_name,start_at,end_at,active_s,idle_s) values ('x','ccf','c1','a','a',now(),now(),0,0)$$) and fails($$delete from work_sessions$$) and (select count(*) from work_sessions) = 0);
+select ck('work: nobody else''s day', work_day(null, 'gd:a')->>'error' = 'no');
+select ses('s1');
+select ck('work: another person can''t change my row', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '0 minutes', 170)), now())->'bad' = '["wwwwwwwwww01"]' and jsonb_array_length(work_day()->'rows') = 0);
+select ses('s4');
+select ck('work: the owner sees all', (select count(*) = 4 from work_sessions) and jsonb_array_length(work_day(null, 'ccf:c1')->'rows') = 4 and (select app is null and seen_at is not null from work_live where co = 'ccf' and sid = 'c1'));
+select ck('settings', desk_set('settings', '{"idleAfter":3,"lockAfter":10}') @> '{"ok":true}' and desk_set('settings', '[]')->>'error' = 'details');
+select ck('settings come with the jobs', desk_home()->'settings' = '{"idleAfter":3,"lockAfter":10}');

@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-24 · Claude · setup-ai-studio.sql: work times for AI Studio (table work_sessions, functions work_save, work_day; owner reads all, staff only their own day; never used for pay). 83 checks. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · setup-ai-studio.sql grows the job screen for AI Studio (desk_home, desk_act, desk_undo, desk_new_job, desk_folder, desk_set; tables desk_cfg, desk_moves, work_live, job_folders). No prices, phones or notes leave it. 65 checks in tests/ai-studio.sh. NOT run on the live database yet · Vasanth approved the AI Studio plan
 - 2026-12-24 · Claude · New script setup-staff-apps.sql (staff_clock, staff_names) with its test: one clock-in for the GLO Photo app and AI Studio. NOT run on the live database yet · Vasanth approved both app plans
 - 2026-12-23 · Claude · CCF job window: owner-only Remove and Put back on old emails, the old order book entry and files (nothing is deleted; mail/oldorders keep `off[jobId]`, files move to `filesOff`). New "Google Drive photos" line in Client gallery saves `job.galDrive`; tools/drive_import.py reads it before the Sent for selection link. Help topics and tests/ui/links.js added · Owner asked, 23 Dec: job 731 showed an email of another customer that had been given the same number, he must be able to remove such things himself, and he could not see where to add the Google Drive folder.
