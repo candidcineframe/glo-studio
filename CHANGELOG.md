@@ -2,7 +2,9 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Scan and PDF: on phones Add, Undo, Close and Save stand in one row so the page starts higher; stamp buttons readable on the dark screen. Branch only, NOT live · Vasanth: everything easy to reach on phone and computer
 - 2026-12-25 · Claude · Office page (scan and PDF): own blue and yellow removed, marks on the page and backgrounds now use the app's colour variables, so a later palette follows by itself. Branch only, NOT live · Vasanth: the colours go to all apps
+- 2026-12-25 · Claude · Phone and computer layout check of the supplier screens: the open tab slides into sight on phones (app.js), larger Change supplier link, extra charges boxes no longer cut, no tick on Confirm the bill and Mark as checked. Branch only, NOT live · Vasanth: everything easy to reach on phone and computer
 - 2026-12-25 · Claude · Branch supplier-orders joined with main: the six colours, new logos and the rule "a green tick only when it is done" (no tick on Yes, the order is placed / Ticked ones arrived / Checked, it has arrived / Save photo). Branch only, NOT live · Vasanth: the colour palette goes to every app
 - 2026-12-25 · Claude · Chat: a message in a chat left open stays unread while the page is hidden, with its pop-up; before, the sender saw it as seen though nobody had read it (ccf.js). The look did not change · Vasanth said yes to fixing it in the live app
 - 2026-12-25 · Claude · Counter: the Sri Lankan government emblem is off the Passport and NIC acknowledgement buttons (app.js, index.html; picture file removed) · Vasanth: it doesn't help anything, remove it
