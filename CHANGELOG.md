@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Chat: a message in a chat left open stays unread while the page is hidden, with its pop-up; before, the sender saw it as seen though nobody had read it (ccf.js). The look did not change · Vasanth said yes to fixing it in the live app
 - 2026-12-25 · Claude · Staff chat uses only the app's six colours (light, dark, Colours button); clocked-in dot in the brand colour, status an amber ring, no green. On branch claude/staff-chat-look, NOT live · Vasanth: the chat must follow the colour palette we decided
 - 2026-12-25 · Claude · Staff chat, computers only: two rounded cards, initials beside messages, own messages in solid gold, time and ticks under the bubble, one message box with Send beside it, dot for clocked in (green) or a status (amber); follows the Colours button. Phone unchanged. Test data also works just after midnight. On branch claude/staff-chat-look, NOT live · Design notes of the GLO PHOTO APP project, from the picture Vasanth sent
 - 2026-12-25 · Claude · Counter: the Sri Lankan government emblem is off the Passport and NIC acknowledgement buttons (app.js, index.html; picture file removed) · Vasanth: it doesn't help anything, remove it
