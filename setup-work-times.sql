@@ -101,13 +101,22 @@ create policy work_sessions_owner on public.work_sessions for select to authenti
 
 -- Two apps report here: AI Studio (src 'aistudio') and the GLO Photo app (src 'photoapp', GLO's people and GLO's orders only).
 -- A job is a Candid Cine Frame job, or a GLO order (passport photos, prints, frames, albums): 'gd:' and the order's id. GLO's are for GLO's people and the owner.
+-- AI Studio's staff login (supabase/desk/setup-desk.sql of the ai-studio repo) may be on this database or not. Its GLO work with no bill yet is 'gd:extra-<number>'.
+create or replace function public._work_extra(j text) returns text      -- its title, or null: no such work
+language plpgsql stable security definer set search_path = public as $$
+declare t text;
+begin
+  if j !~ '^gd:extra-[0-9]{1,15}$' or to_regclass('public.desk_extra_jobs') is null then return null; end if;
+  select 'W-' || x.id || ' · ' || x.title into t from public.desk_extra_jobs x where x.id = substr(j, 10)::bigint;
+  return t;
+end $$;
 create or replace function public._work_may(s public.pin_sessions, j text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select case when j like 'gd:%' then s.co = 'gd' and exists (select 1 from public.docs where path = 'co/gd/orders/' || substr(j, 4))
+  select case when j like 'gd:%' then s.co = 'gd' and (exists (select 1 from public.docs where path = 'co/gd/orders/' || substr(j, 4)) or public._work_extra(j) is not null)
     else public._work_role(s) <> 'none' and exists (select 1 from public.docs where path = 'co/ccf/jobs/' || j) end $$;
 create or replace function public._work_label(j text) returns text
 language sql stable security definer set search_path = public as $$
-  select case when j like 'gd:%' then (select concat_ws(' · ', data->>'no', nullif(data->>'name', '')) from public.docs where path = 'co/gd/orders/' || substr(j, 4))
+  select case when j like 'gd:%' then coalesce((select concat_ws(' · ', data->>'no', nullif(data->>'name', '')) from public.docs where path = 'co/gd/orders/' || substr(j, 4)), public._work_extra(j))
     else (select concat_ws(' · ', data->>'no', coalesce(nullif(data->>'title', ''), data->>'client')) from public.docs where path = 'co/ccf/jobs/' || j) end $$;
 create or replace function public._work_part(j text, p text) returns text      -- a GLO order has no parts, only an album is one
 language sql stable security definer set search_path = public as $$
@@ -125,13 +134,14 @@ language sql stable security definer set search_path = public as $$
 create or replace function public._work_last(s public.pin_sessions) returns text          -- today's last clock tap: in, lunch, back, brk, brkback, out or null
 language sql stable security definer set search_path = public as $$
   select public._clock_taps(s.co, s.sid, to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD'))->-1->>'type' $$;
-revoke all on function public._work_may(public.pin_sessions, text), public._work_label(text), public._work_part(text, text), public._work_no(public.pin_sessions, text, text, text), public._work_last(public.pin_sessions) from public, anon, authenticated;
+revoke all on function public._work_extra(text), public._work_may(public.pin_sessions, text), public._work_label(text), public._work_part(text, text), public._work_no(public.pin_sessions, text, text, text), public._work_last(public.pin_sessions) from public, anon, authenticated;
 
 -- Saves up to 100 rows for the person of the PIN sign-in. The same row may come again, longer than before or moved to another job.
 -- p_now is the Mac's own clock at this moment: a Mac whose clock is wrong is put right. Answers with the ids it could not take.
-create or replace function public.work_save(p_list jsonb, p_now timestamptz, p_live text default null, p_device text default null, p_src text default null, p_who text default null, p_notice text default null) returns jsonb
+-- _work_save is the part both doors use: work_save here (PIN sign-in), and work_desk_save of AI Studio's staff login (ai-studio, supabase/desk/setup-work.sql).
+create or replace function public._work_save(s public.pin_sessions, p_list jsonb, p_now timestamptz, p_live text, p_device text, p_src text, p_who text, p_notice text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare s public.pin_sessions := public._work_me(); x jsonb; off interval; a timestamptz; b timestamptz; act int; idl int; bad jsonb := '[]'; j text; n int; no text := public._work_no(s, p_src, p_who, p_notice);
+declare x jsonb; off interval; a timestamptz; b timestamptz; act int; idl int; bad jsonb := '[]'; j text; n int; no text := public._work_no(s, p_src, p_who, p_notice);
   photo boolean := p_src is not distinct from 'photoapp'; v_last text;
 begin
   if no is not null then return jsonb_build_object('ok', false, 'error', no); end if;
@@ -166,6 +176,8 @@ begin
   perform public._work_clean();
   return jsonb_build_object('ok', true, 'bad', bad, 'last', v_last);
 end $$;
+create or replace function public.work_save(p_list jsonb, p_now timestamptz, p_live text default null, p_device text default null, p_src text default null, p_who text default null, p_notice text default null) returns jsonb
+language sql security definer set search_path = public as $$ select public._work_save(public._work_me(), p_list, p_now, p_live, p_device, p_src, p_who, p_notice) $$;
 
 -- The GLO order this person works on from now (an order's id), or null: on none any more. For the Photo app; AI Studio's jobs go through desk_act.
 -- A late one (written without internet) never takes the place of a newer one, and null only ends what the Photo app itself began.
@@ -194,9 +206,9 @@ language sql stable security definer set search_path = public as $$
     from public.work_sessions a where a.co = w.co and a.sid = w.sid and lower(a.app) = lower(w.app) and a.src is distinct from 'photoapp' and a.start_at < w.end_at and a.end_at > w.start_at), 0) end $$;
 
 -- One day of one's own. The owner may ask for anybody's ('ccf:id').
-create or replace function public.work_day(p_day date default null, p_who text default null) returns jsonb
+create or replace function public._work_day(s public.pin_sessions, p_day date, p_who text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare s public.pin_sessions := public._work_me(); d date := coalesce(p_day, (now() at time zone 'Asia/Colombo')::date); c text := s.co; i text := s.sid;
+declare d date := coalesce(p_day, (now() at time zone 'Asia/Colombo')::date); c text := s.co; i text := s.sid;
 begin
   if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
   if p_who is not null and p_who <> s.co || ':' || s.sid then
@@ -207,7 +219,9 @@ begin
       'part', w.part, 'app', w.app, 'name', w.app_name, 'folder', w.folder, 'files', w.files, 'saved', w.saved, 'savedCount', w.saved_count, 'fileCount', w.file_count, 'start', w.start_at, 'end', w.end_at, 'active', greatest(w.active_s - public._work_twice(w), 0), 'idle', case when public._work_twice(w) > 0 then 0 else w.idle_s end, 'src', w.src) order by w.start_at), '[]')
     from public.work_sessions w where w.co = c and w.sid = i and w.start_at >= d::timestamp at time zone 'Asia/Colombo' and w.start_at < (d + 1)::timestamp at time zone 'Asia/Colombo'));
 end $$;
-revoke all on function public._work_twice(public.work_sessions), public.work_on(text, timestamptz, text, text, text), public.work_save(jsonb, timestamptz, text, text, text, text, text), public.work_day(date, text) from public, anon, authenticated;
+create or replace function public.work_day(p_day date default null, p_who text default null) returns jsonb
+language sql stable security definer set search_path = public as $$ select public._work_day(public._work_me(), p_day, p_who) $$;
+revoke all on function public._work_twice(public.work_sessions), public._work_save(public.pin_sessions, jsonb, timestamptz, text, text, text, text, text), public._work_day(public.pin_sessions, date, text), public.work_on(text, timestamptz, text, text, text), public.work_save(jsonb, timestamptz, text, text, text, text, text), public.work_day(date, text) from public, anon, authenticated;
 grant execute on function public.work_on(text, timestamptz, text, text, text), public.work_save(jsonb, timestamptz, text, text, text, text, text), public.work_day(date, text) to authenticated;
 
 -- How long the details are kept: one setting, OFF until the owner sets it (work_keep). After that many whole months a row becomes a total per person, month
@@ -258,6 +272,16 @@ begin
   return query select p.co, p.sid, jsonb_agg(jsonb_build_object('type', p.type, 'at', p.at, 'lat', p.lat, 'lon', p.lon, 'acc', p.acc, 'device', p.device) order by p.at) from public.clock_places p where p.at >= d0 group by p.co, p.sid;
 end $$;
 
+-- The job in hand comes from AI Studio's staff login too, where that is on this database (desk_live). The owner stands there once for each company.
+create or replace function public._work_desk_live(d0 timestamptz) returns table (co text, sid text, job text, part text, since timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if to_regclass('public.desk_live') is null then return; end if;
+  return query select distinct on (c, l.sid) case when l.sid = 'owner' then 'gd' else l.co end c, l.sid,
+      case when l.state = 'here' then case when l.co = 'gd' then 'gd:' || l.job else l.job end end, case when l.state = 'here' then l.part end, coalesce(l.since, l.updated_at)
+    from public.desk_live l where l.updated_at >= d0 order by c, l.sid, l.updated_at desc;
+end $$;
+
 -- Who works on what at this moment, their minutes today, and where they clocked in. Only for the owner.
 create or replace function public.work_now() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -265,12 +289,15 @@ declare d0 timestamptz := (now() at time zone 'Asia/Colombo')::date::timestamp a
 begin
   if split_part(public.pin_who(), '|', 1) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   return jsonb_build_object('ok', true, 'people', (select coalesce(jsonb_agg(jsonb_build_object('who', x.co || ':' || x.sid, 'name', public._work_name(x.sid), 'co', x.co,
-      'job', l.job, 'src', l.src, 'label', public._work_label(l.job), 'part', l.part, 'since', l.since,
+      'job', i.job, 'src', i.src, 'label', public._work_label(i.job), 'part', i.part, 'since', i.since,
       'app', case when l.seen_at > now() - interval '3 minutes' then l.app end, 'seen', l.seen_at,
       'jobs', (select coalesce(jsonb_agg(jsonb_build_object('job', g.job, 'label', public._work_label(g.job), 'active', g.a, 'idle', g.i) order by g.a desc), '[]')
         from (select w.job, sum(greatest(w.active_s - public._work_twice(w), 0)) a, sum(case when public._work_twice(w) > 0 then 0 else w.idle_s end) i from public.work_sessions w where w.co = x.co and w.sid = x.sid and w.start_at >= d0 group by w.job) g),
       'places', coalesce(q.places, '[]')) order by l.seen_at desc nulls last), '[]')
-    from (select co, sid from public.work_live where seen_at >= d0 or since >= d0 union select co, sid from public.work_sessions where start_at >= d0 union select z.co, z.sid from public._work_places(d0) z) x left join public.work_live l on l.co = x.co and l.sid = x.sid left join public._work_places(d0) q on q.co = x.co and q.sid = x.sid));
+    from (select co, sid from public.work_live where seen_at >= d0 or since >= d0 union select co, sid from public.work_sessions where start_at >= d0 union select z.co, z.sid from public._work_places(d0) z union select z.co, z.sid from public._work_desk_live(d0) z) x left join public.work_live l on l.co = x.co and l.sid = x.sid
+      -- whichever of the two was begun last; a job beats no job
+      left join lateral (select * from (select l.job, l.part, l.since, l.src union all select y.job, y.part, y.since, 'aistudio' from public._work_desk_live(d0) y where y.co = x.co and y.sid = x.sid) both_of
+        order by both_of.job is not null desc, both_of.since desc nulls last limit 1) i on true left join public._work_places(d0) q on q.co = x.co and q.sid = x.sid));
 end $$;
-revoke all on function public._work_places(timestamptz), public.work_now() from public, anon, authenticated;
+revoke all on function public._work_places(timestamptz), public._work_desk_live(timestamptz), public.work_now() from public, anon, authenticated;
 grant execute on function public.work_now() to authenticated;
