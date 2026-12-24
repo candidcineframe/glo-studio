@@ -1,5 +1,5 @@
 /* What the staff's computers with AI Studio or the GLO Photo app say right now: who works on which job or order, minutes today, where they
-   clocked in. Owner only. Shown on top of "Working now" of each company (ccf.js, app.js), with that company's people. The server decides who may ask (desk_live in setup-ai-studio.sql); while that script is not
+   clocked in. Owner only. Shown on top of "Working now" of each company (ccf.js, app.js), with that company's people. The server decides who may ask (desk_live in setup-work-times.sql); while that script is not
    on the database, or no computer has such an app yet, nothing is shown here. */
 (()=>{
 let G=null,co='ccf',last=null,off=false,busy=false,timer=0;

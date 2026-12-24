@@ -38,8 +38,14 @@ create function ck(n text, b boolean) returns void language plpgsql as $$ begin 
 create function ses(n text, e text default 'studio@x') returns void language sql as $$ select set_config('t.jwt', case when n = '' then '' else jsonb_build_object('sub','00000000-0000-0000-0000-000000000001','role','authenticated','email',e,'session_id',n)::text end, false) $$;
 create function fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
 \i setup-rec-lock.sql
+\i setup-work-times.sql
+\i setup-work-times.sql
+set role authenticated; select ses('alone'); select pin_check('gd', 'owner', '1111', true);
+select ck('work times alone: the live view works', desk_live() = '{"ok":true,"people":[]}'); select ck('work times alone: no job screen, chat or place', to_regproc('desk_home') is null and to_regproc('chat_home') is null and to_regclass('clock_places') is null);
+select ses(''); reset role;
 \i setup-ai-studio.sql
 \i setup-ai-studio.sql
+\i setup-work-times.sql
 
 set role anon;
 select ck('no sign-in: nothing', fails($$select notice_mine('n123')$$) and fails('select * from notice_accepts'));
@@ -144,8 +150,8 @@ create function rows() returns bigint language sql security definer as $$ select
 set role authenticated;
 select ses('none'); select ck('work: no PIN, nothing', work_save('[]', now())->>'error' = 'login' and work_day()->>'error' = 'login');
 select ses('s2');
-select ck('work: saved', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '2 minutes', 60)), now(), 'Photoshop', 'Mac 1', 'aistudio') = '{"ok":true,"bad":[]}');
-select ck('work: the same row, longer', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '1 minute', 110)), now(), 'Photoshop') = '{"ok":true,"bad":[]}');
+select ck('work: saved', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '2 minutes', 60)), now(), 'Photoshop', 'Mac 1', 'aistudio') @> '{"ok":true,"bad":[]}');
+select ck('work: the same row, longer', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '1 minute', 110)), now(), 'Photoshop') @> '{"ok":true,"bad":[]}');
 select ck('work: still one row', rows() = 1);
 select ck('work: moved to another job', work_save(jsonb_build_array(w('wwwwwwwwww01', '3 minutes', '1 minute', 110, '{"job":"bb"}')), now())->'bad' = '[]');
 select ck('work: my day', work_day()->'rows'->0 @> '{"job":"bb","label":"732 · Wedding B","active":110,"files":{"1.psd":60},"saved":["1.psd"]}' and jsonb_array_length(work_day()->'rows') = 1);
@@ -241,25 +247,45 @@ reset role;
 update docs set data = data || '{"total":4321,"phone":"0779998887"}' where path = 'co/gd/orders/mx2';
 delete from work_sessions; delete from work_live;
 set role authenticated; select ses('p1'); select pin_check('gd', 'a', '3333', true);
-select ck('photo app: nothing before its own notice', work_save('[]', now(), null, 'PC 1', 'photoapp')->>'error' = 'notice' and work_on('mx2')->>'error' = 'notice');
-select ck('photo app: AI Studio''s notice is not enough', notice_accept('nstudio1', 'en', repeat('w', 30), 'aistudio', 'Mac') = '{"ok":true}' and work_on('mx2')->>'error' = 'notice');
+select ck('photo app: nothing before its own notice', work_save('[]', now(), null, 'PC 1', 'photoapp', 'gd:a', 'nphoto1')->>'error' = 'notice' and work_on('mx2', null, 'gd:a', 'nphoto1')->>'error' = 'notice');
+select ck('photo app: AI Studio''s notice is not enough', notice_accept('nstudio1', 'en', repeat('w', 30), 'aistudio', 'Mac') = '{"ok":true}' and work_on('mx2', null, 'gd:a', 'nphoto1')->>'error' = 'notice');
 select ck('photo app: its notice', notice_accept('nphoto1', 'en', repeat('p', 30), 'photoapp', 'PC 1') = '{"ok":true}');
-select ck('photo app: on an order', work_on('mx2') @> '{"ok":true,"done":true,"label":"GD-0824 · Mr H"}');
-select ck('photo app: the same again keeps the start', work_on('mx2') @> '{"ok":true,"done":false}');
-select ck('photo app: only orders that are there, only this app', work_on('no')->>'error' = 'job' and work_on('mx2', now(), 'aistudio')->>'error' = 'details');
-select ck('photo app: an old one from offline time changes nothing', work_on('mx1', now() - interval '1 hour') @> '{"ok":true,"done":false}');
-select ck('photo app: saved, never on a CCF job', work_save(jsonb_build_array(w('pppppppppp01', '10 minutes', '5 minutes', 240, '{"job":"gd:mx2","app":"glo-photo-studio","name":"GLO Photo app","idle":30}'), w('pppppppppp02', '5 minutes', '4 minutes', 60, '{"job":"bb"}')), now(), 'GLO Photo app', 'PC 1', 'photoapp') = '{"ok":true,"bad":[]}');
+select ck('photo app: on an order', work_on('mx2', null, 'gd:a', 'nphoto1') @> '{"ok":true,"done":true,"label":"GD-0824 · Mr H"}');
+select ck('photo app: the same again keeps the start', work_on('mx2', null, 'gd:a', 'nphoto1') @> '{"ok":true,"done":false}');
+select ck('photo app: only orders that are there, only this app', work_on('no', null, 'gd:a', 'nphoto1')->>'error' = 'job' and work_on('mx2', now(), 'gd:a', 'nphoto1', 'aistudio')->>'error' = 'details');
+select ck('photo app: an old one from offline time changes nothing', work_on('mx1', now() - interval '1 hour', 'gd:a', 'nphoto1') @> '{"ok":true,"done":false}');
+select ck('photo app: saved, never on a CCF job', work_save(jsonb_build_array(w('pppppppppp01', '10 minutes', '5 minutes', 240, '{"job":"gd:mx2","app":"glo-photo-studio","name":"GLO Photo app","idle":30}'), w('pppppppppp02', '5 minutes', '4 minutes', 60, '{"job":"bb"}')), now(), 'GLO Photo app', 'PC 1', 'photoapp', 'gd:a', 'nphoto1') @> '{"ok":true,"bad":[]}');
 select ck('photo app: the CCF job is left out, the time stays', (select o->'job' = 'null' and o->>'src' = 'photoapp' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'pppppppppp02'));
 select ck('photo app: AI Studio does not take the order for its own job', desk_home()->'working' = 'null');
 select ck('two apps: the one that sees nothing leaves the other', work_save('[]', now(), null, 'PC 1', 'aistudio') @> '{"ok":true}'); select ck('two apps: going home in AI Studio leaves the order', desk_act('pppppppppp99', null, null, 'stop') @> '{"done":false}');
 select ck('two apps: AI Studio''s row', work_save(jsonb_build_array(w('pppppppppp03', '20 minutes', '15 minutes', 300, '{"job":null}')), now(), null, 'PC 1', 'aistudio')->'bad' = '[]');
-select ck('two apps: both rows are taken', work_save(jsonb_build_array(w('pppppppppp04', '20 minutes', '14 minutes', 360, '{"job":"gd:mx2"}')), now(), 'GLO Photo app', 'PC 1', 'photoapp')->'bad' = '[]');
+select ck('two apps: both rows are taken', work_save(jsonb_build_array(w('pppppppppp04', '20 minutes', '14 minutes', 360, '{"job":"gd:mx2"}')), now(), 'GLO Photo app', 'PC 1', 'photoapp', 'gd:a', 'nphoto1')->'bad' = '[]');
 select ck('two apps: the same minutes are counted once', (select (o->>'active')::int = 60 from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'pppppppppp04') and (select (o->>'active')::int = 300 from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'pppppppppp03'));
-select ck('photo app: no price and no phone number', (work_day()::text || work_on('mx2')::text || desk_home()::text) !~ '4321|0779998887');
+select ck('photo app: no price and no phone number', (work_day()::text || work_on('mx2', null, 'gd:a', 'nphoto1')::text || desk_home()::text) !~ '4321|0779998887');
 select ses('p2'); select pin_check('ccf', 'c1', '5555', true);
-select ck('photo app: not for the CCF team', work_save('[]', now(), null, 'PC 1', 'photoapp')->>'error' = 'company' and work_on('mx2')->>'error' = 'company');
-select ses('p3'); select ck('photo app: no PIN, nothing', work_on('mx2')->>'error' = 'login');
+select ck('photo app: not for the CCF team', work_save('[]', now(), null, 'PC 1', 'photoapp', 'ccf:c1', 'nphoto1')->>'error' = 'company' and work_on('mx2', null, 'ccf:c1', 'nphoto1')->>'error' = 'company');
+select ses('p3'); select ck('photo app: no PIN, nothing', work_on('mx2', null, 'gd:a', 'nphoto1')->>'error' = 'login');
 select pin_check('gd', 'owner', '1111', true);
+select ck('photo app: not for the owner', work_on('mx2', null, 'gd:owner', 'nphoto1')->>'error' = 'company');
 select ck('photo app: the owner sees it', (select x @> '{"src":"photoapp","job":"gd:mx2","label":"GD-0824 · Mr H","app":"GLO Photo app"}' from jsonb_array_elements(desk_live()->'people') x where x->>'who' = 'gd:a') and desk_live()::text !~ '4321|0779998887');
-select ses('p1'); select ck('photo app: on none any more', work_on(null) @> '{"ok":true,"done":true}'); select ck('photo app: once is enough', work_on(null) @> '{"done":false}');
+select ses('p1'); select ck('photo app: on none any more', work_on(null, null, 'gd:a', 'nphoto1') @> '{"ok":true,"done":true}'); select ck('photo app: once is enough', work_on(null, null, 'gd:a', 'nphoto1') @> '{"done":false}');
 select ck('photo app: helpers are not reachable', fails('select _work_part(''gd:mx1'', null)') and fails('select _work_src(null, ''photoapp'')') and fails('select _work_twice(null)'));
+select ck('photo app: only for the person it means', work_save('[]', now(), null, 'PC 1', 'photoapp', 'gd:b', 'nphoto1')->>'error' = 'person' and work_save('[]', now(), null, 'PC 1', 'photoapp', null, 'nphoto1')->>'error' = 'person' and work_on('mx2', null, 'gd:b', 'nphoto1')->>'error' = 'person' and work_save('[]', now(), null, 'Mac', 'aistudio', 'ccf:c1')->>'error' = 'person');
+select ck('photo app: an older notice does not count', notice_accept('nphoto0', 'en', repeat('o', 30), 'photoapp', 'PC 1') = '{"ok":true}' and work_on('mx2', null, 'gd:a', 'nphoto2')->>'error' = 'notice' and work_on('mx2', null, 'gd:a')->>'error' = 'notice');
+select ck('photo app: counts, no names', work_save(jsonb_build_array(w('pppppppppp05', '3 minutes', '1 minute', 60, '{"job":"gd:mx2","app":"glo-photo-studio","fileCount":7}')), now(), 'GLO Photo app', 'PC 1', 'photoapp', 'gd:a', 'nphoto1')->'bad' = '[]');
+select ck('photo app: names that come anyway are dropped', (select o @> '{"files":{},"saved":[],"folder":null,"fileCount":7,"savedCount":1}' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'pppppppppp05'));
+select staff_clock('lunchtap0001', 'in', now(), 'photoapp') is not null; select staff_clock('lunchtap0002', 'lunch', now(), 'photoapp') is not null;
+select ck('photo app: at lunch', work_save('[]', now(), 'Photoshop', 'PC 1', 'photoapp', 'gd:a', 'nphoto1')->>'last' = 'lunch');
+reset role; select ck('photo app: not shown as working at lunch', (select app is null from work_live where co = 'gd' and sid = 'a'));
+
+-- ===== how long it is kept =====
+insert into work_sessions(id, co, sid, job, app, app_name, start_at, end_at, active_s, idle_s, src) select 'old' || n, 'gd', 'a', 'gd:mx2', 'a', 'a', now() - interval '200 days', now() - interval '200 days' + interval '1 hour', 600, 60, 'photoapp' from generate_series(1, 3) n;
+select _work_clean(); select ck('keep: off, nothing goes', (select count(*) = 3 from work_sessions where id like 'old%') and (select count(*) = 0 from work_totals));
+set role authenticated; select ck('keep: only the owner', work_keep(3)->>'error' = 'no' and fails('select _work_clean()'));
+select ses('p3'); select ck('keep: never too short', work_keep(1)->>'error' = 'details'); select ck('keep: three months', work_keep(3) @> '{"ok":true,"months":3}');
+select ses('p1'); select ck('keep: the next save cleans', work_save('[]', now(), null, 'PC 1', 'photoapp', 'gd:a', 'nphoto1') @> '{"ok":true}');
+select ck('keep: staff cannot read the totals', (select count(*) from work_totals) = 0);
+reset role; select ck('keep: old details became one total', (select count(*) = 0 from work_sessions where id like 'old%') and (select count(*) = 1 and max(active_s) = 1800 and max(idle_s) = 180 and max(job) = 'gd:mx2' from work_totals));
+select ck('keep: the new ones stay', (select count(*) >= 5 from work_sessions));
+select _work_clean(); select ck('keep: once a day', (select max(active_s) = 1800 from work_totals));
+set role authenticated; select ses('p3'); select ck('keep: off again', work_keep(null) @> '{"ok":true,"months":null}');
