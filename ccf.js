@@ -4,7 +4,7 @@ window.CCF=(()=>{
 let G=null;               // helpers from app.js
 const B='co/ccf/';
 const C={reads:[],settings:null,team:[],quotes:[],jobs:[],money:[],drives:[],aus:[],pay:{},exp:[],chat:[],presence:[],todo:[],mail:[],oldorders:[],notice:[],imports:[],loaded:false};
-const ui={tab:'home',more:false,srch:false,ch:'all',ptab:'cust',pdate:null,jf:'active',q:'',dq:'',month:null,who:null};
+const ui={tab:'home',more:false,srch:false,ch:'',ptab:'cust',pdate:null,jf:'active',q:'',dq:'',month:null,who:null};
 let started=false;
 
 /* ---------- defaults ---------- */
@@ -1035,11 +1035,10 @@ const isTeamCh=ch=>ch in TEAMCH;
 const teamOf=ch=>ch==='all~gd'?'gd':ch==='all~ccf'?'ccf':'both';
 const cfOpts=()=>{const c=coOf(myCid());return c==='both'?['both','gd','ccf']:[c]};
 const cfNow=()=>{const o=cfOpts();if(!o.includes(fui.cf))fui.cf=o[0];return fui.cf};
-const CFL={both:'Both',gd:'GD',ccf:'CCF'};
-const cfBar=act=>{const o=cfOpts();if(o.length<2)return'';const k=cfNow();return`<div class="row" role="group" aria-label="Company" style="gap:4px;margin:0 0 8px">${o.map(x=>`<button class="btn sm${x===k?' pri':''}" data-ca="${act}" data-v="${x}" aria-pressed="${x===k}">${CFL[x]}</button>`).join('')}</div>`};
+const CFL={both:'Both',gd:'GLO',ccf:'CCF'};
+const cfBar=act=>{const o=cfOpts();if(o.length<2)return'';const k=cfNow();return`<div class="cco" role="group" aria-label="${esc(cT('Company'))}">${o.map(x=>`<button type="button" data-ca="${act}" data-v="${x}" aria-pressed="${x===k}">${esc(cT(CFL[x]))}</button>`).join('')}</div>`};
 const chFor=k=>(k==='both'?['all','all~gd','all~ccf']:coOf(myCid())==='both'?['all~'+k]:['all~'+k,'all']).filter(visible);
 const peopleFor=k=>{const id=myCid();return people().filter(p=>p.id!==id&&(k==='both'?true:inCo(p.id,k))&&(coOf(id)==='both'||p.id==='vasanth'||inCo(p.id,coOf(id))))};
-const chLabel=ch=>{const id=myCid();return isTeamCh(ch)?TEAMCH[ch]:ch.startsWith('dm~')?'👤 '+pname(ch.split('~').slice(1).find(x=>x!==id)):'📁 '+jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:'Job'})};
 const visible=ch=>{const id=myCid();return (isTeamCh(ch)&&inCo(id,teamOf(ch)))||(ch.startsWith('job~')&&inCo(id,'ccf'))||(ch.startsWith('dm~')&&ch.split('~').includes(id))};
 const lastRead=()=>{let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}const id=myCid(),r=(C.reads||[]).find(x=>x.id===id);if(r)for(const k in r.ch||{}){const kk=id+'|'+k;if(!L[kk]||L[kk]<r.ch[k])L[kk]=r.ch[k]}return L};
 const sharedRead=(pid,ch)=>{const r=(C.reads||[]).find(x=>x.id===pid);return r&&r.ch&&r.ch[ch]||''};
@@ -1049,10 +1048,8 @@ let readT={};function pushRead(ch){const id=myCid();if(!id)return;const latest=C
 const STAT={chat:'💬 Chat only – no calls',cust:'🧍 With a customer',busy:'🔴 Busy',lunch:'🍱 At lunch',out:'🚗 Out of the studio'};
 const STEXP={cust:60,lunch:75};   // minutes; the rest last until the end of the day
 function statOf(pid){const r=(C.reads||[]).find(x=>x.id===pid),s=r&&r.st;if(!s||!STAT[s.k]||!s.ts)return'';if(G.dkey(s.ts)!==G.todayK())return'';if(STEXP[s.k]&&(Date.now()-new Date(s.ts))/60000>STEXP[s.k])return'';return s.k}
-const stTag=pid=>{const k=statOf(pid);return k?' · '+STAT[k].split(' – ')[0]:''};
-const stNote=ch=>{if(!ch||!ch.startsWith('dm~'))return'';const o=ch.split('~').slice(1).find(x=>x!==myCid()),k=o&&statOf(o);return k?`<div class="stnote">${esc(pname(o))}: ${esc(STAT[k])}</div>`:''};
-const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="My status"><option value="">🟢 Available</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`};
-function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast(k?'Status: '+STAT[k]:'Status: 🟢 Available');fui.key='';floatChat(true);if(ui.tab==='chat'&&$q('#cbox'))G.render()}
+const statSel=id=>{const k=statOf(myCid());return`<select class="stsel" id="${id}" aria-label="${esc(cT('My status'))}"><option value="">${esc(cT('🟢 Available'))}</option>${Object.entries(STAT).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(cT(l))}</option>`).join('')}</select>`};
+function setStat(k){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r};delete o.id;put('reads',id,{...o,st:k?{k,ts:G.nowISO()}:null});G.toast(k?'Status: '+STAT[k]:'Status: 🟢 Available');fui.key='';floatChat(true)}
 document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('stsel'))setStat(e.target.value)});
 /* pop-up: every new message stays on screen until "Seen" */
 function popList(){const id=myCid();if(!id)return[];const L=lastRead();return C.chat.filter(x=>x.from!==id&&visible(x.ch)&&forMe(x.ch)&&x.ts>(L[id+'|'+x.ch]||'')&&!(ui.tab==='chat'&&ui.ch===x.ch&&!document.hidden&&$q('#cbox'))&&!(fui.open&&fui.ch===x.ch&&!document.hidden)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
@@ -1072,36 +1069,126 @@ function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.ch
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
 let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch));seenTs=mx;
   if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/icon-192.png?r=2'})}catch(e){}}
-  if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,60)+' · tap to open',()=>{fui.open=true;fui.ch=x.ch;floatChat(true)})}}
+  if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,60)+' · tap to open',()=>showChat(x.ch))}}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
 /* clear chat: hides older messages for me only (saved in my reads, so phone + PC match); delete: own message within 15 minutes, owner any time */
 const DEL_MIN=15,oldShow={};
 const myClr=ch=>{const r=(C.reads||[]).find(x=>x.id===myCid())||{};return(r.clr||{})[ch]||''};
-function clearChat(ch){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const {id:_,...rest}=r;put('reads',id,{...rest,clr:{...(r.clr||{}),[ch]:G.nowISO()}});oldShow[ch]=false;liveChat();G.toast('Chat cleared – old messages hidden. Tap "Show" to see them.')}
+function clearChat(ch){const id=myCid();if(!id)return;const r=(C.reads||[]).find(x=>x.id===id)||{};const {id:_,...rest}=r;put('reads',id,{...rest,clr:{...(r.clr||{}),[ch]:G.nowISO()}});oldShow[ch]=false;delete cl.at[ch];cxRebuild();liveChat();G.toast('Chat cleared – old messages hidden. Tap "Show" to see them.')}
 const canDel=x=>{const m=me();if(!m)return false;if(m.role==='owner')return true;return x.from===myCid()&&(Date.now()-Date.parse(x.ts))<DEL_MIN*60000};
-function chatList(ch){const A=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));markRead(ch);
-  const clr=myClr(ch),nOld=clr?A.filter(x=>String(x.ts)<=clr).length:0,L=(oldShow[ch]||!clr?A:A.filter(x=>String(x.ts)>clr)).slice(-200);
-  const bar=`<div class="sm mut row" style="justify-content:space-between;gap:6px;margin-bottom:6px">${nOld?`<span>${oldShow[ch]?'Showing '+nOld+' old messages':nOld+' old messages hidden'} · <button class="lnk sm" data-ca="chold" data-v="${esc(ch)}">${oldShow[ch]?'Hide':'Show'}</button></span>`:'<span></span>'}${L.length?`<button class="lnk sm" data-ca="chclr" data-v="${esc(ch)}" title="Hide all messages so far (only for you). You can still see them with Show.">🧹 Clear chat</button>`:''}</div>`;
-  const id=myCid(),to=ch=>isTeamCh(ch)?people().filter(p=>inCo(p.id,teamOf(ch))).map(p=>p.id):ch.startsWith('job~')?[...jobAudience(ch.slice(4))]:ch.split('~').slice(1);
-  const body=L.map((x,i)=>{let seen='';if(x.from===id&&i>=L.length-30){const R=to(x.ch).filter(p=>p!==id),yes=R.filter(p=>sharedRead(p,x.ch)>=x.ts),no=R.filter(p=>!yes.includes(p));seen=`<div class="sm seen">${yes.length?'✓✓ Seen by '+yes.map(p=>esc(pname(p))).join(', '):'✓ Sent'}${no.length&&yes.length?' · <span class="mut">not yet: '+no.map(p=>esc(pname(p))).join(', ')+'</span>':no.length?' · <span class="mut">not seen yet</span>':''}</div>`}
-    return`<div class="msgb${x.from===id?' mine':''}"><div class="sm">${x.imp?'<b style="color:var(--red)">⚠️ Important</b> · ':''}<b>${esc(pname(x.from))}</b> <span class="mut">${G.fmtDT(x.ts)}</span>${canDel(x)?` <button class="lnk sm" data-ca="chdel" data-v="${esc(x.id)}" title="Delete this message for everyone" aria-label="Delete message">🗑</button>`:''}</div>${esc(x.text||'').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="word-break:break-all">$1</a>').replace(/\n/g,'<br>')}${x.img?`<img class="cimg" src="${esc(x.img)}" alt="Photo" data-ca="cimgview">`:''}${x.aud?`<div class="vmsg">🎤 ${x.secs?x.secs+'s':''}<audio controls preload="none" src="${esc(x.aud)}"></audio></div>`:''}${seen}</div>`}).join('')||(nOld?'<p class="sm mut">No new messages.</p>':'<p class="sm mut">No messages yet.</p>');return bar+body}
+/* ---------- the chat's look (24 Dec 2026, step 1 of "One chat for every app"): styles in chat.css ----------
+   Two places use the same parts: 'c' = the Chat tab (ids cbox, cmsg…, chat in ui.ch), 'f' = the side panel (ids fbox, fmsg…, chat in fui.ch).
+   Computer: list on the left, chat on the right. Phone and side panel: the list, then one chat (class conv). The stored messages did not change. */
+const CTA={'Chats':'அரட்டைகள்','New chat':'புதிய அரட்டை','More':'மேலும்','Back to chats':'அரட்டைகளுக்குத் திரும்பு','Close chat':'அரட்டையை மூடு','Search a name or message':'பெயர் அல்லது செய்தியைத் தேடு','All':'அனைத்தும்','Unread':'படிக்காதவை','Groups':'குழுக்கள்','My status':'என் நிலை','Company':'நிறுவனம்','Both':'இரண்டும்',
+ '🟢 Available':'🟢 பேசலாம்','💬 Chat only – no calls':'💬 அரட்டை மட்டும் – அழைக்க வேண்டாம்','🧍 With a customer':'🧍 வாடிக்கையாளருடன்','🔴 Busy':'🔴 வேலையாக இருக்கிறேன்','🍱 At lunch':'🍱 மதிய உணவு','🚗 Out of the studio':'🚗 வெளியே',
+ 'Turn on alerts':'அறிவிப்புகளை இயக்கு','Missed calls':'தவறிய அழைப்புகள்','No unread messages.':'படிக்காத செய்திகள் இல்லை.','Nothing found.':'எதுவும் கிடைக்கவில்லை.','No groups.':'குழுக்கள் இல்லை.','No messages yet.':'இன்னும் செய்திகள் இல்லை.','No new messages.':'புதிய செய்திகள் இல்லை.',
+ 'Monday':'திங்கள்','Tuesday':'செவ்வாய்','Wednesday':'புதன்','Thursday':'வியாழன்','Friday':'வெள்ளி','Saturday':'சனி','Sunday':'ஞாயிறு','{} missed calls without a reason':'காரணம் சொல்லாத {} தவறிய அழைப்பு','1 missed call without a reason':'காரணம் சொல்லாத 1 தவறிய அழைப்பு',
+ 'Photo':'புகைப்படம்','Voice note':'குரல் செய்தி','Important':'முக்கியம்','You':'நீங்கள்','you':'நீங்கள்','Today':'இன்று','Yesterday':'நேற்று','Type a message':'செய்தியை எழுதவும்','Send':'அனுப்பு','Send a photo':'புகைப்படம் அனுப்பு','Mark as important: it stays on their screen until they press Seen':'முக்கியம்: Seen அழுத்தும் வரை அவர்கள் திரையில் இருக்கும்',
+ 'Record a voice note':'குரல் செய்தி பதிவு செய்','Play voice note':'குரல் செய்தியைக் கேள்','Stop':'நிறுத்து','Quick replies':'விரைவு பதில்கள்','Clear chat (only for me)':'அரட்டையை அழி (எனக்கு மட்டும்)','Show old messages':'பழைய செய்திகளைக் காட்டு','Hide old messages':'பழைய செய்திகளை மறை','{} old messages hidden':'{} பழைய செய்திகள் மறைக்கப்பட்டுள்ளன',
+ 'Seen by {}':'பார்த்தவர்: {}','Not yet: {}':'இன்னும் பார்க்கவில்லை: {}','Not seen yet':'இன்னும் யாரும் பார்க்கவில்லை','Sent':'அனுப்பப்பட்டது','Seen':'பார்த்துவிட்டார்','Delete':'நீக்கு','Delete? Tap again':'நீக்கவா? மீண்டும் அழுத்தவும்','Time, seen by, delete':'நேரம், பார்த்தவர், நீக்கு','{} unread':'{} படிக்காதவை','Choose a chat':'ஒரு அரட்டையைத் தேர்வு செய்யவும்','Job':'வேலை',
+ 'GLO Digital team':'GLO Digital குழு','CCF team':'CCF குழு','Everyone (GD + CCF)':'அனைவரும் (GD + CCF)'};
+/* one language at a time: Tamil on the GLO side when the device is on தமிழ்; the CCF screens are in English, as before */
+const cT=(s,...a)=>{const g=window.GLOAPP;let t=(g&&g.lang()==='ta'&&!g.inCCF()&&CTA[s])||s;for(const x of a)t=t.replace('{}',()=>x);return t};
+const CIC={people:'<path d="M5 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M19 21a7 7 0 0 0-3-5.7"/>',photo:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-4.5-4.5L8 20"/>',warn:'<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',send:'<path d="m5 12 7-7 7 7M12 19V5"/>',search:'<path d="m21 21-4.3-4.3M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/>',pen:'<path d="M13 21h8M15 5l4 4M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',back:'<path d="m15 18-6-6 6-6"/>',tick:'<path d="M20 6 9 17l-5-5"/>',ticks:'<path d="M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',play:'<path d="M7 4v16l13-8z"/>',stop:'<path d="M7 7h10v10H7z"/>',call:'<path d="M22 17v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2 4.200 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.700l.9 3.300a2 2 0 0 1-.5 2L8 10.500a16 16 0 0 0 5.500 5.500l1.500-1.400a2 2 0 0 1 2-.5l3.300.9A2 2 0 0 1 22 17z"/>',down:'<path d="m6 9 6 6 6-6"/>'};
+const cic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CIC[n]}</svg>`;
+const cbtn=(ca,n,l,x='')=>`<button type="button" class="cib" data-ca="${ca}" aria-label="${esc(cT(l))}" title="${esc(cT(l))}" ${x}>${cic(n)}</button>`;
+const narrow=()=>matchMedia('(max-width:760px)').matches;
+const cl={f:'all',q:'',pick:false,more:'',scroll:{},at:{}},draft={};
+const dmOther=ch=>ch.split('~').slice(1).find(x=>x!==myCid())||myCid();
+const chName=ch=>isTeamCh(ch)?cT(TEAMCH[ch].replace(/^\S+ /,'')):ch.startsWith('dm~')?pname(dmOther(ch)):jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:cT('Job')});
+const chCo=ch=>isTeamCh(ch)?teamOf(ch):ch.startsWith('dm~')?coOf(dmOther(ch)):'ccf';
+const chTo=ch=>isTeamCh(ch)?people().filter(p=>inCo(p.id,teamOf(ch))).map(p=>p.id):ch.startsWith('job~')?[...jobAudience(ch.slice(4))]:ch.split('~').slice(1);
+const stText=k=>k?cT(STAT[k]).replace(/^\S+ /,''):'';
+const msgWhat=x=>x.text?String(x.text).replace(/\s+/g,' '):x.img?cT('Photo'):x.aud?cT('Voice note')+(x.secs?', '+msec(x.secs):''):'';
+const msec=s=>Math.floor(num(s)/60)+':'+G.pad(Math.round(num(s))%60);
+const mtime=ts=>window.GLOAPP?GLOAPP.fmtT(ts):'';
+const mday=(ts,long)=>{const d=G.dkey(ts),t=today();return d===t?cT('Today'):d===addD(t,-1)?cT('Yesterday'):long?G.fmtD(d):d>addD(t,-7)?cT(new Date(ts).toLocaleDateString('en-GB',{weekday:'long'})):new Date(ts).toLocaleDateString(cT('Today')==='Today'?'en-GB':'ta-LK',{day:'numeric',month:'short',...(d.slice(0,4)===t.slice(0,4)?{}:{year:'2-digit'})})};
+function avatar(ch,s=20){if(!ch.startsWith('dm~'))return`<span class="cav g${chCo(ch)==='ccf'?' ccf':''}" aria-hidden="true">${cic('people',s)}</span>`;
+  const n=String(pname(dmOther(ch))).trim(),w=n.split(/\s+/),t=(w[1]?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase();let h=0;for(const c of n)h+=c.charCodeAt(0);return`<span class="cav p${h%4}" aria-hidden="true">${esc(t)}</span>`}
+const seenBy=x=>{const R=chTo(x.ch).filter(p=>p!==x.from),yes=R.filter(p=>sharedRead(p,x.ch)>=x.ts);return{yes,no:R.filter(p=>!yes.includes(p))}};
+const ticks=(x,s=seenBy(x))=>`<span class="ctk${s.yes.length&&!s.no.length?' all':''}" role="img" aria-label="${esc(cT(s.yes.length?'Seen':'Sent'))}">${cic(s.yes.length?'ticks':'tick',15)}</span>`;
+/* the rows: every chat I may see in the chosen company, with its last message; newest first, chats without messages last */
+function chRows(){const id=myCid(),k=cfNow(),P=new Set(peopleFor(k).map(p=>p.id)),last=new Map(),C0=(C.reads||[]).find(x=>x.id===id)||{},clr=C0.clr||{};
+  for(const x of C.chat){const y=last.get(x.ch);if(x.ch&&(!y||String(x.ts)>String(y.ts)))last.set(x.ch,x)}
+  const all=new Set([...chFor(k),...[...last.keys()].filter(ch=>visible(ch)&&(ch.startsWith('dm~')?P.has(dmOther(ch)):ch.startsWith('job~')&&k!=='gd'&&liveJobCh(ch)))]);
+  return[...all].map(ch=>{const x=last.get(ch);return{ch,ts:x?String(x.ts):'',x:x&&String(x.ts)>(clr[ch]||'')?x:null,n:forMe(ch)?unreadIn(ch):0}}).sort((a,b)=>b.ts.localeCompare(a.ts))}
+function listRows(p){const cur=p==='f'?fui.ch:ui.ch,q=cl.q.trim().toLowerCase(),me0=myCid(),act=p==='f'?'fsel':'chsel',tag=coOf(me0)==='both'&&cfNow()==='both';
+  const ppl=skip=>peopleFor(cfNow()).map(o=>dmCh(me0,o.id)).filter(ch=>!skip.has(ch)).map(ch=>({ch,ts:'',x:null,n:0})).sort((a,b)=>chName(a.ch).localeCompare(chName(b.ch)));
+  let L=cl.pick?ppl(new Set()):chRows();
+  if(!cl.pick&&cl.f==='unread')L=L.filter(r=>r.n||r.ch===cur);if(!cl.pick&&cl.f==='groups')L=L.filter(r=>!r.ch.startsWith('dm~'));
+  if(q){if(!cl.pick&&cl.f==='all')L=[...L,...ppl(new Set(L.map(r=>r.ch)))];
+    L=L.map(r=>{if(chName(r.ch).toLowerCase().includes(q))return r;if(cl.pick)return null;const clr=myClr(r.ch),m=C.chat.filter(x=>x.ch===r.ch&&String(x.ts)>clr&&String(x.text||'').toLowerCase().includes(q)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0];return m?{...r,x:m,ts:String(m.ts)}:null}).filter(Boolean)}
+  if(!L.length)return`<p class="cnone">${esc(cT(q?'Nothing found.':cl.f==='unread'?'No unread messages.':cl.f==='groups'?'No groups.':'No messages yet.'))}</p>`;
+  return L.map(({ch,ts,x,n})=>{const dm=ch.startsWith('dm~'),co=chCo(ch),st=dm&&stText(statOf(dmOther(ch))),mine=x&&x.from===me0;
+    return`<button type="button" class="chi${cur===ch?' on':''}${n?' new':''}" data-ca="${act}" data-v="${esc(ch)}"${cur===ch?' aria-current="true"':''}><i class="cdot"></i>${avatar(ch)}<span class="cm"><span class="cr"><b>${esc(chName(ch))}</b>${st?`<span class="ctag">${esc(st)}</span>`:''}${tag&&co!=='both'?`<span class="ctag">${co==='gd'?'GLO':'CCF'}</span>`:''}${ts?`<time>${esc(G.dkey(ts)===today()?mtime(ts):mday(ts))}</time>`:''}</span>
+    ${x?`<span class="cr cl2">${mine?ticks(x):''}${x.imp?`<span class="cimp" role="img" aria-label="${esc(cT('Important'))}">${cic('warn',14)}</span>`:''}<span class="cp">${esc((mine||dm?'':pname(x.from)+': ')+msgWhat(x).slice(0,120))}</span>${n?`<span class="cbd" aria-label="${esc(cT('{} unread',n))}">${n}</span>`:''}</span>`:cl.pick||!dm?'':'<span class="cr cl2"></span>'}</span></button>`}).join('')}
+function listPane(p){const f=p==='f',open=myCid()==='vasanth'?missedRows(31):[],no=open.filter(z=>!z.r).length,al='Notification' in window&&Notification.permission!=='granted'&&!window.EMBED;
+  const menu=[al?`<button type="button" data-ca="notify">${esc(cT('Turn on alerts'))}</button>`:'',open.length?`<button type="button" data-ca="mclist">${esc(cT('Missed calls'))} (${open.length})</button>`:''].join('');
+  return`<div class="clh">${cl.pick?cbtn('cpick','back','Back to chats'):''}<h1>${esc(cT(cl.pick?'New chat':'Chats'))}</h1>${cl.pick?'':cbtn('cpick','pen','New chat')+cmenu(menu)}${f?cbtn('fclose','x','Close chat'):''}</div>
+  <div class="clt">${cl.pick?'':statSel(p+'st')}${cfBar(f?'fcf':'ccf_cf')}<label class="cq">${cic('search',16)}<input id="${p}lq" type="search" autocomplete="off" placeholder="${esc(cT('Search a name or message'))}" aria-label="${esc(cT('Search a name or message'))}" value="${esc(cl.q)}"></label>
+  ${cl.pick?'':`<div class="cfl" role="group">${[['all','All'],['unread','Unread'],['groups','Groups']].map(([v,l])=>`<button type="button" data-ca="cflt" data-v="${v}" aria-pressed="${cl.f===v}">${esc(cT(l))}</button>`).join('')}</div>`}
+  ${no?`<button type="button" class="cmiss" data-ca="mclist">${cic('call',16)} ${esc(no>1?cT('{} missed calls without a reason',no):cT('1 missed call without a reason'))}</button>`:''}</div><div class="clist" id="${p}list">${listRows(p)}</div>`}
+const cmenu=h=>h?`<details class="cmenu"><summary class="cib" aria-label="${esc(cT('More'))}" title="${esc(cT('More'))}">${cic('dots')}</summary><div>${h}</div></details>`:'';
+function chSub(ch){const id=myCid();if(ch.startsWith('dm~')){const o=dmOther(ch),k=statOf(o);return k?`<b>${esc(stText(k))}</b>`:esc((people().find(p=>p.id===o)||{}).co||'')}
+  const N=chTo(ch).filter(p=>p!==id).map(pname);return esc([...N.slice(0,6),...(N.length>6?['+'+(N.length-6)]:[]),...(chTo(ch).includes(id)?[cT('you')]:[])].join(', '))}
+function convPane(p){const f=p==='f',ch=f?fui.ch:ui.ch;if(!ch)return`<p class="cnone">${esc(cT('Choose a chat'))}</p>`;
+  const clr=myClr(ch),box=chatList(ch,1),old=clr&&C.chat.some(x=>x.ch===ch&&String(x.ts)<=clr);
+  const menu=`<button type="button" data-ca="chclr" data-v="${esc(ch)}">${esc(cT('Clear chat (only for me)'))}</button>${old?`<button type="button" data-ca="chold" data-v="${esc(ch)}">${esc(cT(oldShow[ch]?'Hide old messages':'Show old messages'))}</button>`:''}`;
+  return`<div class="cch">${`<span class="cbk">${cbtn(f?'fback':'cback','back','Back to chats')}</span>`}${avatar(ch)}<span class="cm"><b>${esc(chName(ch))}</b><small id="${p}sub">${chSub(ch)}</small></span>${mcBtn(ch)}${cmenu(menu)}${f?cbtn('fclose','x','Close chat'):''}</div>
+  <div class="chatbox cbx${ch.startsWith('dm~')?' dm':''}" id="${p}box" tabindex="0" aria-label="${esc(chName(ch))}">${box}</div>
+  <div class="cin">${quickBar(p+'msg')}<div class="cinr"><label class="cib" title="${esc(cT('Send a photo'))}">${cic('photo')}<input type="file" accept="image/*" id="${p}img" aria-label="${esc(cT('Send a photo'))}"></label><label class="cib cwarn" title="${esc(cT('Mark as important: it stays on their screen until they press Seen'))}"><input type="checkbox" id="${p}imp" aria-label="${esc(cT('Important'))}">${cic('warn')}<span>${esc(cT('Important'))}</span></label><textarea id="${p}msg" rows="1" placeholder="${esc(cT('Type a message'))}" aria-label="${esc(cT('Type a message'))}">${esc(draft[ch]||'')}</textarea>${vbtn(p+'msg',ch)}<button type="button" class="csnd" data-ca="${p}send" aria-label="${esc(cT('Send'))}" title="${esc(cT('Send'))}">${cic('send')}</button></div></div>`}
+/* after a new message, a read mark or a status: change the rows and the messages only, so the search box, the menu and what is being typed stay */
+function cxRefresh(p){const f=p==='f',ch=f?fui.ch:ui.ch,b=$q('#'+p+'box'),l=$q('#'+p+'list'),s=$q('#'+p+'sub');if(b){b.innerHTML=chatList(ch,1);cxScroll(b,ch)}if(s)s.innerHTML=chSub(ch);if(l){const y=l.scrollTop;l.innerHTML=listRows(p);l.scrollTop=y}}
+function cxRebuild(){fui.key=fui.view='';floatChat(true);if($q('.cx.main'))G.render()}
+/* stay at the newest message, or where the person was reading */
+function cxScroll(b,ch){const y=cl.at[ch];b.scrollTop=y==null?b.scrollHeight:y}
+const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px'};
+function cxFit(){const m=$q('.cx.main'),v=window.visualViewport,r=document.documentElement.style;if(m)m.style.setProperty('--t',Math.max(0,Math.round(m.getBoundingClientRect().top+scrollY))+'px');if(v&&(m||fui.open)){r.setProperty('--vh',Math.round(v.height)+'px');r.setProperty('--vo',Math.round(v.offsetTop)+'px')}}
+function cxReady(root){if(!root)return;const p=root.id==='chatpanel'?'f':'c',ch=p==='f'?fui.ch:ui.ch,b=root.querySelector('.cbx'),l=root.querySelector('.clist'),t=root.querySelector('textarea');cxFit();if(b)cxScroll(b,ch);if(l)l.scrollTop=cl.scroll[p]||0;if(t&&t.value)grow(t)}
+addEventListener('resize',()=>cxFit());if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,()=>{cxFit();const b=narrow()&&$q('.cx.conv .cbx');if(b&&n==='resize')cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)});
+matchMedia('(max-width:760px)').addEventListener('change',()=>{if(G&&$q('.cx.main'))G.render()});
+document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList)return;if(b.classList.contains('cbx')){if(b.clientHeight)cl.at[b.id==='fbox'?fui.ch:ui.ch]=b.scrollHeight-b.scrollTop-b.clientHeight<60?null:b.scrollTop}else if(b.classList.contains('clist'))cl.scroll[b.id[0]]=b.scrollTop},true);
+document.addEventListener('load',e=>{const b=e.target.classList&&e.target.classList.contains('cimg')&&e.target.closest('.cbx');if(b)cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)},true);
+document.addEventListener('input',e=>{const t=e.target,p=(t.id||'')[0];if(t.id==='clq'||t.id==='flq'){cl.q=t.value;const l=$q('#'+p+'list');if(l){l.innerHTML=listRows(p);l.scrollTop=0}}if(t.id==='cmsg'||t.id==='fmsg'){draft[p==='f'?fui.ch:ui.ch]=t.value;grow(t)}});
+document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.cmenu[open]'))if(!d.contains(e.target))d.open=false});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=$q('.cmenu[open]');if(d){d.open=false;d.querySelector('summary').focus()}});
+/* one player for all voice notes, outside #app, so a new message does not stop it. embed.js looks for an <audio> inside .vmsg */
+const vp={id:''};
+function vPlay(id){const x=C.chat.find(m=>m.id===id);if(!x||!x.aud)return;let h=$q('#cvplay');if(!h){h=document.createElement('div');h.id='cvplay';h.className='vmsg';h.hidden=true;document.body.appendChild(h)}
+  let a=h.querySelector('audio');if(vp.id===id&&a&&!a.paused){a.pause();return}
+  if(!a||vp.id!==id){h.innerHTML='<audio preload="none"></audio>';a=h.firstChild;vp.id=id;a.setAttribute('src',x.aud);for(const n of['play','pause','ended','timeupdate','error'])a.addEventListener(n,()=>vShow(a,x))}a.play().catch(()=>{})}
+function vShow(a,x){const on=!a.paused&&!a.ended&&!a.error,k=on?a.currentTime/(num(x.secs)||a.duration||1):0;for(const v of document.querySelectorAll('.cvn'))if(v.dataset.id===x.id){const b=v.querySelector('button');if(b.dataset.on!==String(on)){b.dataset.on=on;b.innerHTML=cic(on?'stop':'play',16)}v.querySelectorAll('i').forEach((i,n)=>i.classList.toggle('d',n/24<k))}}
+const vNote=x=>{let h=7;const on=vp.id===x.id&&(a=>a&&!a.paused&&!a.ended)($q('#cvplay audio'));return`<div class="cvn" data-id="${esc(x.id)}"><button type="button" data-ca="vplay" data-v="${esc(x.id)}" data-on="${!!on}" aria-label="${esc(cT('Play voice note'))}">${cic(on?'stop':'play',16)}</button><span aria-hidden="true">${Array.from({length:24},(_,i)=>`<i style="height:${6+(h=(h*31+String(x.id).charCodeAt(i%String(x.id).length))%97)%17}px"></i>`).join('')}</span>${x.secs?msec(x.secs):''}</div>`};
+function chatList(ch,cx){const A=C.chat.filter(x=>x.ch===ch).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));markRead(ch);
+  const clr=myClr(ch),nOld=clr?A.filter(x=>String(x.ts)<=clr).length:0,L=(oldShow[ch]||!clr?A:A.filter(x=>String(x.ts)>clr)).slice(-200),id=myCid(),dm=ch.startsWith('dm~');
+  const old=nOld&&!oldShow[ch]?`<button type="button" class="cold" data-ca="chold" data-v="${esc(ch)}">${esc(cT('{} old messages hidden',nOld))} · ${esc(cT('Show old messages'))}</button>`:'';
+  const bar=cx?old:`<div class="cbar">${old||(nOld?`<button type="button" class="cold" data-ca="chold" data-v="${esc(ch)}">${esc(cT('Hide old messages'))}</button>`:'<span></span>')}${L.length?`<button type="button" class="cold" data-ca="chclr" data-v="${esc(ch)}">${esc(cT('Clear chat (only for me)'))}</button>`:''}</div>`;
+  const lastMine=L.reduce((a,x)=>x.from===id?x.id:a,'');let pv=null;
+  return bar+(L.map(x=>{const mine=x.from===id,day=!pv||G.dkey(pv.ts)!==G.dkey(x.ts),gap=pv?Date.parse(x.ts)-Date.parse(pv.ts):0,run=!day&&pv.from===x.from&&gap<3e5&&!pv.imp&&!x.imp;pv=x;
+    const S=mine?seenBy(x):null,open=cl.more===x.id,nm=a=>a.map(p=>esc(pname(p))).join(', ');
+    const seen=S?(S.yes.length?cT('Seen by {}',nm(S.yes))+(S.no.length?' · '+cT('Not yet: {}',nm(S.no)):''):cT('Not seen yet')):'';
+    const det=open?`<div class="cdet">${esc(mtime(x.ts))}${seen?' · '+seen:''}${canDel(x)?` <button type="button" data-ca="chdel" data-v="${esc(x.id)}">${esc(cT('Delete'))}</button>`:''}</div>`:mine&&x.id===lastMine&&S.yes.length?`<div class="cdet">${seen}</div>`:'';
+    return`${day?`<div class="cday"><b>${esc(mday(x.ts,1))}</b><span class="cph"> ${esc(mtime(x.ts))}</span></div>`:gap>36e5?`<div class="cday cph">${esc(mtime(x.ts))}</div>`:''}<div class="cmw${mine?' mine':''}${run?' run':''}">${!mine&&!dm&&!run?`<b class="cwho cph">${esc(pname(x.from))}</b>`:''}<div class="msgb${mine?' mine':''}" data-ca="cmoreb" data-v="${esc(x.id)}">${!mine&&!dm&&!run?`<b class="cwho cpc">${esc(pname(x.from))}</b>`:''}${x.imp?`<span class="cimpt">${cic('warn',14)}${esc(cT('Important'))}</span>`:''}${x.img?`<img class="cimg" src="${esc(x.img)}" alt="${esc(cT('Photo'))}" data-ca="cimgview">`:''}${x.aud?vNote(x):''}<span class="ctx">${x.text?`<span>${esc(x.text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>')}</span>`:''}<span class="cmt">${esc(mtime(x.ts))}${mine?ticks(x,S):''}</span></span><button type="button" class="cmo" data-ca="cmore" data-v="${esc(x.id)}" aria-expanded="${open}" aria-label="${esc(cT('Time, seen by, delete'))}" title="${esc(cT('Time, seen by, delete'))}">${cic('down',16)}</button></div>${det}</div>`}).join('')||`<p class="cnone">${esc(cT(nOld?'No new messages.':'No messages yet.'))}</p>`)}
 function shrinkImg(file,max,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>no(new Error('Could not read the picture'));im.src=u})}
+/* empty the box, forget the saved words, show the newest message */
+function sentNow(ch,inp){if(inp){inp.value='';if(inp.tagName==='TEXTAREA')grow(inp)}delete draft[ch];delete cl.at[ch];markRead(ch);liveChat()}
 async function sendImg(ch,file,inp){if(!file||!/^image\//.test(file.type))return;G.toast('Sending photo…');try{let d=await shrinkImg(file,1400,.7);if(d.length>450000)d=await shrinkImg(file,1000,.55);if(d.length>600000){G.toast('Picture too big');return}
-  const id=ch+'~'+G.uid();put('chat',id,{ch,from:myCid(),text:inp&&inp.value.trim()?inp.value.trim().slice(0,2000):'',img:d,ts:G.nowISO()});if(inp)inp.value='';markRead(ch);liveChat();G.toast('Photo sent')}catch(e){G.toast(e.message)}}
+  const id=ch+'~'+G.uid();put('chat',id,{ch,from:myCid(),text:inp&&inp.value.trim()?inp.value.trim().slice(0,2000):'',img:d,ts:G.nowISO()});sentNow(ch,inp);G.toast('Photo sent')}catch(e){G.toast(e.message)}}
 document.addEventListener('change',async e=>{if(e.target&&e.target.id==='jfadd'){const jid=e.target.dataset.id,fs=[...e.target.files];e.target.value='';const j=C.jobs.find(x=>x.id===jid);if(!j||!fs.length)return;G.toast('Saving…');const add=[];for(const f of fs){const x=await saveFile(f);if(x)add.push({...x,ts:G.nowISO()})}if(add.length){const jj=C.jobs.find(x=>x.id===jid)||j;put('jobs',jid,{...jj,files:[...(jj.files||[]),...add]});G.toast(add.length+' added');setTimeout(()=>jobModal(jid),150)}}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='xhr'){saveSet({extraHour:num(e.target.value)});G.toast('Saved')}if(e.target&&e.target.id==='fimg'){const f=e.target.files[0];e.target.value='';sendImg(fui.ch,f,$q('#fmsg'))}if(e.target&&e.target.id==='cimg'){const f=e.target.files[0];e.target.value='';sendImg(ui.ch,f,$q('#cmsg'))}if(e.target&&e.target.id==='jimg'&&ui.open){const f=e.target.files[0];e.target.value='';sendImg('job~'+ui.open,f,$q('#jmsg'));setTimeout(()=>{const x=$q('#jchat');if(x)x.innerHTML=chatList('job~'+ui.open)},200)}});
 /* drag & drop a photo onto any chat (main chat, floating panel, job chat) */
-const dropCh=t=>{if(!t||!t.closest)return null;if(t.closest('#chatpanel'))return[fui.ch,$q('#fmsg')];if(t.closest('#jchat')||t.closest('#jmsg'))return['job~'+ui.open,$q('#jmsg')];if(t.closest('#cbox')||t.closest('#cmsg')||(ui.tab==='chat'&&t.closest('main,#app,body')&&$q('#cbox')))return[ui.ch,$q('#cmsg')];return null};
+const dropCh=t=>{if(!t||!t.closest)return null;if(t.closest('#chatpanel'))return[fui.ch,$q('#fmsg')];if(t.closest('#jchat')||t.closest('#jmsg'))return['job~'+ui.open,$q('#jmsg')];if(t.closest('#cbox')||t.closest('#cmsg')||t.closest('.cx.main section'))return[ui.ch,$q('#cmsg')];return null};
 document.addEventListener('dragover',e=>{if(dropCh(e.target)&&[...(e.dataTransfer&&e.dataTransfer.types||[])].includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
 document.addEventListener('drop',e=>{const d=dropCh(e.target);if(!d)return;const f=[...(e.dataTransfer&&e.dataTransfer.files||[])].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();sendImg(d[0],f,d[1])});
 document.addEventListener('paste',e=>{const t=e.target;if(!t||(t.id!=='cmsg'&&t.id!=='jmsg'&&t.id!=='fmsg'))return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();const ch=t.id==='cmsg'?ui.ch:t.id==='fmsg'?fui.ch:'job~'+ui.open;sendImg(ch,it.getAsFile(),t)});
 /* quick replies: one tap sends 👍 ❤️ 🙏 ✅ OK Done… without typing */
 const QUICK=['👍','❤️','🙏','✅','👌','OK','Done','Thank you','Noted'];
-const quickBar=t=>`<div class="qbar" role="group" aria-label="Quick replies">${QUICK.map(q=>`<button type="button" class="qb" data-ca="qsend" data-t="${t}" data-v="${esc(q)}" title="Send ${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
-function quickSend(t,text){const ch=t==='fmsg'?fui.ch:t==='jmsg'?'job~'+ui.open:ui.ch;if(!ch||!myCid())return;put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text,ts:G.nowISO()});markRead(ch);liveChat();if(t==='jmsg')setTimeout(()=>{const x=$q('#jchat');if(x){x.innerHTML=chatList(ch);x.scrollTop=x.scrollHeight}},150)}
+const quickBar=t=>`<div class="qbar" role="group" aria-label="${esc(cT('Quick replies'))}">${QUICK.map(q=>`<button type="button" class="qb" data-ca="qsend" data-t="${t}" data-v="${esc(q)}" title="Send ${esc(q)}">${esc(q)}</button>`).join('')}</div>`;
+function quickSend(t,text){const ch=t==='fmsg'?fui.ch:t==='jmsg'?'job~'+ui.open:ui.ch;if(!ch||!myCid())return;put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text,ts:G.nowISO()});delete cl.at[ch];markRead(ch);liveChat();if(t==='jmsg')setTimeout(()=>{const x=$q('#jchat');if(x){x.innerHTML=chatList(ch);x.scrollTop=x.scrollHeight}},150)}
 /* voice messages: only in direct chats with the owner (1 minute max) */
 const canVoice=ch=>!!ch&&ch.startsWith('dm~')&&ch.split('~').includes('vasanth');
-const vbtn=(t,ch)=>canVoice(ch)?`<button type="button" class="btn sm vrec${rec?' on':''}" data-ca="vrec" data-t="${t}" title="Record a voice message (tap again to send)">${rec?'⏹ Send':'🎤'}</button>`:'';
+const vrecIn=s=>rec?cic('send',18)+`<span>${esc(cT('Send'))} ${s||0}s</span>`:cic('mic');
+const vbtn=(t,ch)=>canVoice(ch)?`<button type="button" class="cib vrec${rec?' on':''}" data-ca="vrec" data-t="${t}" aria-label="${esc(cT('Record a voice note'))}" title="Record a voice message (tap again to send)">${vrecIn()}</button>`:'';
 let rec=null;
 async function voiceToggle(t){if(rec){rec.stop();return}
   const ch=t==='fmsg'?fui.ch:ui.ch;if(!canVoice(ch))return G.toast('Voice messages are only for chats with Vasanth');
@@ -1110,54 +1197,47 @@ async function voiceToggle(t){if(rec){rec.stop();return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
   let mr;try{mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:24000}:{})}catch(e){mr=new MediaRecorder(st)}
   const parts=[],t0=Date.now();rec=mr;mr.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  const tick=setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000);document.querySelectorAll('.vrec').forEach(b=>{b.textContent='⏹ Send '+sec+'s';b.classList.add('on')});if(sec>=60&&mr.state==='recording')mr.stop()},500);
-  mr.onstop=async()=>{clearInterval(tick);st.getTracks().forEach(x=>x.stop());rec=null;document.querySelectorAll('.vrec').forEach(b=>{b.textContent='🎤';b.classList.remove('on')});
+  const tick=setInterval(()=>{const sec=Math.round((Date.now()-t0)/1000);document.querySelectorAll('.vrec').forEach(b=>{b.innerHTML=vrecIn(sec);b.classList.add('on')});if(sec>=60&&mr.state==='recording')mr.stop()},500);
+  mr.onstop=async()=>{clearInterval(tick);st.getTracks().forEach(x=>x.stop());rec=null;document.querySelectorAll('.vrec').forEach(b=>{b.innerHTML=vrecIn();b.classList.remove('on')});
     const secs=Math.round((Date.now()-t0)/1000);if(secs<1||!parts.length)return G.toast('Too short – hold on a little longer');
     const blob=new Blob(parts,{type:mr.mimeType||mt||'audio/webm'});if(blob.size>750000)return G.toast('Voice message too long');
     const d=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(blob)});
-    put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:'',aud:d,secs,ts:G.nowISO()});markRead(ch);liveChat();G.toast('Voice message sent')};
-  mr.start(1000);G.toast('Recording… tap ⏹ Send when finished')}
+    put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:'',aud:d,secs,ts:G.nowISO()});delete cl.at[ch];markRead(ch);liveChat();G.toast('Voice message sent')};
+  mr.start(1000);G.toast('Recording… tap Send when finished')}
 /* missed calls: owner records an unanswered call; staff must reply with the reason (kept as a record) */
-const mcBtn=ch=>myCid()==='vasanth'&&ch&&ch.startsWith('dm~')?`<button type="button" class="btn sm" data-ca="mcall" data-v="${esc(ch)}" title="I called and they did not answer – ask for the reason">📞 Missed call</button>`:'';
-function missedCall(ch,b){const o=ch.split('~').slice(1).find(x=>x!=='vasanth');if(!o)return;if(b&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again: '+pname(o)+' missed your call';return}
+const mcBtn=ch=>myCid()==='vasanth'&&ch&&ch.startsWith('dm~')?`<button type="button" class="cib ccall" data-ca="mcall" data-v="${esc(ch)}" aria-label="Missed call" title="I called and they did not answer – ask for the reason">${cic('call')}</button>`:'';
+function missedCall(ch,b){const o=ch.split('~').slice(1).find(x=>x!=='vasanth');if(!o)return;if(b&&!b.dataset.c){const h=b.innerHTML;b.dataset.c=1;b.textContent='Tap again: '+pname(o)+' missed your call';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.innerHTML=h}},5000);return}
   const t=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   put('chat',ch+'~mc'+G.uid(),{ch,from:'vasanth',mc:true,imp:true,ts:G.nowISO(),text:`📞 Missed call: I called you at ${t} and you did not answer. Please reply here with the reason.\n📞 நான் ${t}-க்கு அழைத்தேன், நீங்கள் பதில் அளிக்கவில்லை. காரணத்தை இங்கே எழுதுங்கள்.`});
-  markRead(ch);liveChat();G.toast('Missed call recorded – '+pname(o)+' must reply with the reason');if(ui.tab==='chat'&&$q('#cbox'))G.render()}
+  delete cl.at[ch];markRead(ch);cxRebuild();G.toast('Missed call recorded – '+pname(o)+' must reply with the reason')}
 function missedRows(days){const since=new Date(Date.now()-(days||31)*864e5).toISOString();return C.chat.filter(x=>x.mc&&x.ts>=since).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).map(x=>{const o=x.ch.split('~').slice(1).find(y=>y!=='vasanth');const r=C.chat.filter(y=>y.ch===x.ch&&y.from===o&&y.ts>x.ts).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))[0];return{x,o,r}})}
-function missedView(){if(myCid()!=='vasanth')return'';const R=missedRows(31);if(!R.length)return'';const open=R.filter(z=>!z.r).length;
-  return`<details class="card mcl"${open?' open':''}><summary><b>📞 Missed calls</b> <span class="sm mut">last 31 days · ${R.length} call${R.length>1?'s':''}${open?` · <b style="color:var(--red)">${open} without a reason</b>`:''}</span></summary><table class="stack"><thead><tr><th>Who</th><th>Called</th><th>Their reason</th></tr></thead><tbody>${R.map(z=>`<tr><td>${esc(pname(z.o))}</td><td class="nw">${G.fmtDT(z.x.ts)}</td><td>${z.r?esc(z.r.text||(z.r.aud?'🎤 Voice message':'📷 Photo'))+` <span class="sm mut">(${G.fmtDT(z.r.ts)})</span>`:'<b style="color:var(--red)">No reason yet</b>'}</td></tr>`).join('')}</tbody></table></details>`}
-function sendChat(ch,inp){if(!inp||!inp.value.trim())return;const ie=$q('#'+inp.id.replace(/msg$/,'imp')),imp=!!(ie&&ie.checked);const id=ch+'~'+G.uid();put('chat',id,{ch,from:myCid(),text:inp.value.trim().slice(0,2000),ts:G.nowISO(),...(imp?{imp:true}:{})});inp.value='';if(ie)ie.checked=false;markRead(ch);liveChat()}
+function missedModal(){if(myCid()!=='vasanth')return;const R=missedRows(31),open=R.filter(z=>!z.r).length;
+  G.modal(`<h2>Missed calls</h2><p class="sm mut">Last 31 days · ${R.length} call${R.length===1?'':'s'}${open?` · <b style="color:var(--red)">${open} without a reason</b>`:''}. Tap a name to open the chat.</p><table class="stack"><thead><tr><th>Who</th><th>Called</th><th>Their reason</th></tr></thead><tbody>${R.map(z=>`<tr><td><button class="lnk" data-ca="mcopen" data-v="${esc(z.x.ch)}">${esc(pname(z.o))}</button></td><td class="nw">${G.fmtDT(z.x.ts)}</td><td>${z.r?esc(z.r.text||(z.r.aud?'Voice note':'Photo'))+` <span class="sm mut">(${G.fmtDT(z.r.ts)})</span>`:'<b style="color:var(--red)">No reason yet</b>'}</td></tr>`).join('')}</tbody></table><div class="row end"><button class="btn" data-a="close">Close</button></div>`)}
+function sendChat(ch,inp){if(!inp||!inp.value.trim())return;const ie=$q('#'+inp.id.replace(/msg$/,'imp')),imp=!!(ie&&ie.checked);const id=ch+'~'+G.uid();put('chat',id,{ch,from:myCid(),text:inp.value.trim().slice(0,2000),ts:G.nowISO(),...(imp?{imp:true}:{})});if(ie)ie.checked=false;sentNow(ch,inp)}
 /* floating chat: bubble + side panel that stays open while you use the app */
 const fui={open:false,ch:'',key:'',cf:''};
 function jobUnread(){const chs=new Set(C.chat.map(x=>x.ch).filter(c=>c.startsWith('job~')&&forMe(c)));let n=0;for(const c of chs)n+=unreadIn(c);return n}
 /* finished / cancelled jobs drop out of the chat list unless there is an unread message (still open from the job itself) */
 const liveJobCh=ch=>{const j=C.jobs.find(x=>'job~'+x.id===ch);if(!j||!['done','cancelled'].includes(j.status))return true;return unreadIn(ch)>0};
-function fchans(){const id=myCid(),k=cfNow(),L=chFor(k).map(c=>[c,TEAMCH[c]]);for(const p of peopleFor(k))L.push([dmCh(id,p.id),'👤 '+p.name+stTag(p.id)]);
-  const J=[];for(const x of C.chat.slice().sort((a,b)=>String(b.ts).localeCompare(String(a.ts))))if(k!=='gd'&&visible(x.ch)&&x.ch.startsWith('job~')&&forMe(x.ch)&&!J.includes(x.ch)&&liveJobCh(x.ch))J.push(x.ch);for(const ch of J.slice(0,15))L.push([ch,chLabel(ch)]);
-  if(!fui.ch||!visible(fui.ch))fui.ch=L[0]?L[0][0]:'';if(!L.some(x=>x[0]===fui.ch))L.push([fui.ch,chLabel(fui.ch)]);return L}
-function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=!!(G&&me()&&C.chat)&&!$q('#cbox');
+/* open one chat where the person is: in the Chat tab when it is showing, else in the side panel */
+function showChat(ch){const e=$q('#chatpop');if(e)e.remove();cl.pick=false;delete cl.at[ch];if($q('.cx.main')){ui.ch=ch;G.render()}else{fui.open=true;fui.ch=ch;floatChat(true)}}
+function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=!!(G&&me()&&C.chat)&&!$q('.cx.main');
   document.body.classList.toggle('fpopen',show&&fui.open);
-  if(!show){if(fab)fab.remove();if(pn)pn.remove();return}
+  if(!show){if(fab)fab.remove();if(pn)pn.remove();fui.view='';return}
   const n=unread()+jobUnread();if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.dataset.ca='fchat';fab.title='Team chat';document.body.appendChild(fab)}
   const fh='💬'+(n?`<span class="badge">${n}</span>`:'');if(fab.innerHTML!==fh)fab.innerHTML=fh;fab.style.display=fui.open?'none':'';
-  if(!fui.open){if(pn)pn.remove();fui.key='';return}
-  if(!pn){pn=document.createElement('aside');pn.id='chatpanel';pn.setAttribute('aria-label','Team chat');document.body.appendChild(pn);
-    pn.innerHTML=`<div class="fph"><select id="fch" aria-label="Choose chat"></select><button class="btn sm" data-ca="fclose" aria-label="Close chat">×</button></div><div id="fcf" style="padding:0 10px"></div><div class="fst"><span class="sm mut">My status</span><span id="fstw"></span></div><div class="chatbox" id="fbox"></div><div class="fpin"><div id="fnote"></div>${quickBar('fmsg')}<textarea id="fmsg" rows="2" placeholder="Type a message… (Enter to send)"></textarea><div class="row"><label class="btn sm" style="cursor:pointer" title="Send a photo or screenshot">📷<input type="file" accept="image/*" id="fimg" hidden></label><span id="fvw"></span><label class="ck sm"><input type="checkbox" id="fimp"> ⚠️ Important</label><span class="sp"></span><button class="btn pri sm" data-ca="fsend">Send</button></div></div>`;
-    $q('#fch').onchange=e=>{fui.ch=e.target.value;floatChat(true)};$q('#fmsg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat(fui.ch,$q('#fmsg'))}};force=true}
-  const last=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,''),key=fui.cf+'|'+fui.ch+'|'+C.chat.length+'|'+last+'|'+JSON.stringify((C.reads||[]).map(r=>[r.ch&&r.ch[fui.ch]||'',r.st?r.st.k+r.st.ts:'']))+'|'+Math.floor(Date.now()/60000);
-  if(!force&&key===fui.key)return;fui.key=key;
-  const fc=$q('#fcf');if(fc)fc.innerHTML=cfBar('fcf');const sel=$q('#fch');if(document.activeElement!==sel)sel.innerHTML=fchans().map(([v,l])=>{const u=v===fui.ch?0:unreadIn(v);return`<option value="${esc(v)}"${v===fui.ch?' selected':''}>${esc(l)}${u?' ('+u+')':''}</option>`}).join('');
-  const fw=$q('#fstw');if(fw&&document.activeElement!==$q('#fst'))fw.innerHTML=statSel('fst');const fn=$q('#fnote');if(fn)fn.innerHTML=stNote(fui.ch);const fv=$q('#fvw');if(fv&&!rec)fv.innerHTML=vbtn('fmsg',fui.ch)+mcBtn(fui.ch);
-  const b=$q('#fbox');b.innerHTML=chatList(fui.ch);b.scrollTop=b.scrollHeight}
-setInterval(()=>{try{floatChat();const id=G&&me()?myCid():'';if(id!==fui.me){fui.me=id;if(id)popCheck()}}catch(e){}},2500);
-function liveChat(){setTimeout(()=>{try{floatChat()}catch(e){}},0);const b=$q('#cbox');if(b){b.innerHTML=chatList(ui.ch);b.scrollTop=b.scrollHeight}const jb=$q('#jchat');if(jb&&ui.open){jb.innerHTML=chatList('job~'+ui.open);jb.scrollTop=jb.scrollHeight}}
-function vChat(){const id=myCid(),k=cfNow(),T=chFor(k);if(!visible(ui.ch))ui.ch=T[0]||'';
-  const P=peopleFor(k),jobs=k==='gd'?[]:[...new Set(C.chat.filter(x=>x.ch.startsWith('job~')&&visible(x.ch)&&liveJobCh(x.ch)).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).map(x=>x.ch))].slice(0,12);
-  const label=ch=>isTeamCh(ch)?TEAMCH[ch]:ch.startsWith('dm~')?(o=>'👤 '+pname(o)+stTag(o))(ch.split('~').slice(1).find(x=>x!==id)):'📁 '+jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:'Job'});
-  const item=ch=>{const n=unreadIn(ch);return`<button class="chi${ui.ch===ch?' on':''}" data-ca="chsel" data-v="${esc(ch)}">${esc(label(ch))}${n?` <span class="badge">${n}</span>`:''}</button>`};
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Team chat</h1><span class="sp"></span><label class="sm mut" style="display:flex;gap:6px;align-items:center">My status ${statSel('cst')}</label>${'Notification' in window&&Notification.permission!=='granted'?'<button class="btn sm" data-ca="notify">Turn on alerts</button>':''}</div>
-  ${missedView()}<div class="chatw"><aside>${cfBar('ccf_cf')}${T.map(item).join('')}<div class="sm mut" style="margin:8px 0 4px">Direct messages</div>${P.map(p=>item(dmCh(id,p.id))).join('')}${jobs.length?'<div class="sm mut" style="margin:8px 0 4px">Job threads</div>'+jobs.map(item).join(''):''}</aside>
-  <section><h3 style="margin-top:0">${esc(label(ui.ch))}</h3><div class="chatbox big" id="cbox">${chatList(ui.ch)}</div>${stNote(ui.ch)}${quickBar('cmsg')}<div class="row" style="flex-wrap:nowrap"><input id="cmsg" placeholder="Type a message… (Enter to send)" style="flex:1"><label class="ck sm" title="Pops up and stays until they press Seen"><input type="checkbox" id="cimp"> ⚠️ Important</label><label class="btn" title="Send a screenshot or photo" style="cursor:pointer">📷<input type="file" accept="image/*" id="cimg" hidden></label>${vbtn('cmsg',ui.ch)}${mcBtn(ui.ch)}<button class="btn pri" data-ca="csend">Send</button></div><p class="sm mut">📷 sends a photo or screenshot. You can also paste a screenshot (Command/Ctrl + V) in the message box. Customer messages stay on WhatsApp. Alerts appear while GLO Studio is open.</p></section></div>${(setTimeout(()=>{const b=$q('#cbox');if(b)b.scrollTop=b.scrollHeight},30),'')}`}
+  if(!fui.open){if(pn)pn.remove();fui.key=fui.view='';return}
+  if(!pn){pn=document.createElement('aside');pn.id='chatpanel';pn.setAttribute('aria-label','Team chat');document.body.appendChild(pn);fui.view=''}
+  if(fui.ch&&!visible(fui.ch))fui.ch='';
+  const last=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,''),key=C.chat.length+'|'+last+'|'+JSON.stringify((C.reads||[]).map(r=>[r.ch||'',r.st?r.st.k+r.st.ts:'']))+'|'+Math.floor(Date.now()/60000);
+  const view=[myCid(),cfNow(),fui.ch,cl.pick,cl.f,cT('Chats')].join('|');
+  if(view!==fui.view){fui.view=view;fui.key=key;pn.className='cx one'+(fui.ch?' conv':'');pn.innerHTML=fui.ch?convPane('f'):listPane('f');cxReady(pn);return}
+  if(!force&&key===fui.key)return;fui.key=key;cxRefresh('f')}
+setInterval(()=>{try{floatChat();const id=G&&me()?myCid():'';if(id!==fui.me){fui.me=id;if(id)popCheck()}cxFit()}catch(e){}},2500);
+function liveChat(){setTimeout(()=>{try{floatChat()}catch(e){}},0);if($q('.cx.main'))cxRefresh('c');const jb=$q('#jchat');if(jb&&ui.open){jb.innerHTML=chatList('job~'+ui.open);jb.scrollTop=jb.scrollHeight}}
+function vChat(){const T=chFor(cfNow());if(ui.ch&&!visible(ui.ch))ui.ch='';if(!ui.ch&&!narrow())ui.ch=T[0]||'';
+  const conv=convPane('c');setTimeout(()=>cxReady($q('.cx.main')),0);
+  return`<div class="cx main${ui.ch?' conv':''}"><aside aria-label="${esc(cT('Chats'))}">${listPane('c')}</aside><section>${conv}</section></div>`}
 /* ---------- v3: presence & team ---------- */
 function presence(kind){const m=me();if(!m||m.co!=='ccf')return;const id=m.id+'~'+today(),p=C.presence.find(x=>x.id===id)||{sid:m.id,date:today()};const n={...p,last:G.nowISO()};if(kind==='in'&&!p.in){n.in=G.nowISO();n.ev=[...(p.ev||[]),{t:'in',ts:n.in,auto:true}]}if(kind==='out'){n.out=G.nowISO();n.ev=[...(p.ev||[]),{t:'out',ts:n.out}]}put('presence',id,n)}
 /* clock: lunch / short break / back / going home — PIN each time */
@@ -1243,7 +1323,7 @@ document.addEventListener('click',e=>{
     gdord:()=>{const j=C.jobs.find(x=>x.id===id);if(j)gdOrderModal(j)},mclose:()=>G.closeModal(),
     tab:()=>{ui.tab=v;G.render()},
     jf:()=>{ui.tab='jobs';ui.jf=v;ui.q='';G.render()},
-    job:()=>jobModal(id),ptasks:()=>personModal(v),pchat:()=>{G.closeModal();fui.open=true;fui.ch=v;floatChat(true)},focusall:()=>focusModal(),balall:()=>balAllModal(),balrow:()=>balModal(id),balpay:()=>{G.closeModal();payModal(id)},stepedit:()=>stepEdit(id,b.dataset.k),
+    job:()=>jobModal(id),ptasks:()=>personModal(v),pchat:()=>{G.closeModal();showChat(v)},focusall:()=>focusModal(),balall:()=>balAllModal(),balrow:()=>balModal(id),balpay:()=>{G.closeModal();payModal(id)},stepedit:()=>stepEdit(id,b.dataset.k),
     step:()=>stepModal(id,b.dataset.k),
     qdel:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=q.status==='booked'?'Delete? (job '+(q.jobNo||'')+' stays)':'Tap again to delete';return}put('quotes',id,null);G.toast('Quotation '+q.no+' deleted')},
     chkall:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm all';return}const st={};for(const[k,v]of Object.entries(j.steps||{})){const o={...v};if(o.chk){delete o.chk;o.cby=me().id;o.cts=G.nowISO()}st[k]=o}put('jobs',id,{...j,steps:st});const mm=money(j);if(mm&&(mm.pays||[]).some(p=>p.chk))put('money',id,{...mm,pays:mm.pays.map(p=>{if(!p.chk)return p;const q={...p};delete q.chk;q.cby=me().id;q.cts=G.nowISO();return q})});G.toast('All confirmed');setTimeout(()=>jobModal(id),100)},
@@ -1293,13 +1373,17 @@ document.addEventListener('click',e=>{
     expense:()=>expModal(id),rmexp:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}put('exp',id,null)},
     invoice:()=>invoiceFor(id),invnew:()=>invoicePick(),
     ausprint:()=>ausPrint(),
-    chsel:()=>{ui.ch=v;markRead(v);G.render()},
+    chsel:()=>{cl.pick=false;delete cl.at[v];ui.ch=v;markRead(v);G.render()},fsel:()=>{cl.pick=false;delete cl.at[v];fui.ch=v;floatChat(true)},
+    cback:()=>{ui.ch='';G.render()},fback:()=>{fui.ch='';floatChat(true)},cpick:()=>{cl.pick=!cl.pick;cl.q='';cl.scroll={};cxRebuild()},cflt:()=>{cl.f=v;cl.scroll={};cxRebuild()},
+    mclist:()=>missedModal(),mcopen:()=>{G.closeModal();showChat(v)},vplay:()=>vPlay(v),cmore:()=>{cl.more=cl.more===v?'':v;liveChat();cxRefresh('f');const x=[...document.querySelectorAll('.cmo')].find(y=>y.dataset.v===v);if(x)x.focus()},
+    /* phone: tap the message itself. Links and picked-out words keep working */
+    cmoreb:()=>{const l=e.target.closest('a');if(l){window.open(l.href,'_blank','noopener');return}if(!narrow()||String(getSelection()))return;cl.more=cl.more===v?'':v;liveChat();cxRefresh('f')},
     qsend:()=>quickSend(b.dataset.t,v),mcall:()=>missedCall(v,b),vrec:()=>voiceToggle(b.dataset.t),
-    popseen:()=>popSeen(),popopen:()=>{const e=$q('#chatpop');if(e)e.remove();fui.open=true;fui.ch=v;floatChat(true);setTimeout(popSeen,600)},
-    fchat:()=>{fui.open=true;floatChat(true);setTimeout(()=>{const t=$q('#fmsg');if(t)t.focus()},50)},fclose:()=>{fui.open=false;floatChat(true)},fsend:()=>sendChat(fui.ch,$q('#fmsg')),
+    popseen:()=>popSeen(),popopen:()=>{showChat(v);setTimeout(popSeen,600)},
+    fchat:()=>{fui.open=true;floatChat(true)},fclose:()=>{fui.open=false;floatChat(true)},fsend:()=>sendChat(fui.ch,$q('#fmsg')),
     fcf:()=>{fui.cf=v;fui.ch='';floatChat(true)},ccf_cf:()=>{fui.cf=v;ui.ch='';G.render()},
-    chclr:()=>clearChat(v),chold:()=>{oldShow[v]=!oldShow[v];liveChat()},
-    chdel:()=>{const x=C.chat.find(m=>m.id===v);if(!x||!canDel(x)){G.toast('Messages can be deleted only within '+DEL_MIN+' minutes');return}if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Delete? tap again';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑'}},4000);return}put('chat',v,null);liveChat();G.toast('Message deleted')},
+    chclr:()=>clearChat(v),chold:()=>{oldShow[v]=!oldShow[v];cxRebuild();liveChat()},
+    chdel:()=>{const x=C.chat.find(m=>m.id===v);if(!x||!canDel(x)){G.toast('Messages can be deleted only within '+DEL_MIN+' minutes');return}if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=cT('Delete? Tap again');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent=cT('Delete')}},4000);return}put('chat',v,null);liveChat();G.toast('Message deleted')},
     csend:()=>sendChat(ui.ch,$q('#cmsg')),cimgview:()=>{const d=document.createElement('div');d.className='cbig';d.innerHTML=`<img src="${esc(b.getAttribute('src'))}" alt="Photo">`;d.onclick=()=>d.remove();document.body.appendChild(d)},jsend:()=>{sendChat('job~'+id,$q('#jmsg'));setTimeout(()=>{const x=$q('#jchat');if(x)x.innerHTML=chatList('job~'+id)},150)},
     notify:()=>{if('Notification' in window)Notification.requestPermission().then(p=>G.toast(p==='granted'?'Notifications on while the app is open':'Notifications were not allowed'))},
     endday:()=>endDayModal(),clock:()=>clockModal(v),
@@ -1317,7 +1401,7 @@ document.addEventListener('click',e=>{
   };
   if(A[a]){e.preventDefault();A[a]()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cmsg'){e.preventDefault();sendChat(ui.ch,e.target)}if(e.key==='Enter'&&e.target.id==='jmsg'){e.preventDefault();const b=$q('[data-ca=jsend]');if(b)b.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&(e.target.id==='cmsg'||e.target.id==='fmsg')){e.preventDefault();sendChat(e.target.id==='fmsg'?fui.ch:ui.ch,e.target)}if(e.key==='Enter'&&e.target.id==='jmsg'){e.preventDefault();const b=$q('[data-ca=jsend]');if(b)b.click()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.pc)window._payFocus=t.dataset.id+'|'+t.dataset.pc});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t&&t.dataset&&t.dataset.pc&&t.tagName==='INPUT'){e.preventDefault();t.blur()}});
 document.addEventListener('input',e=>{const t=e.target;if(!G)return;
@@ -1361,7 +1445,7 @@ function notifyOwner(text,imp){if(!myCid()||myCid()==='vasanth')return;const ch=
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
 return{x:{C,set,put,money,moneyTotal,moneyPaid,extraSheets,nextJobNo,nextQuoteNo,nextRno,nextInv,mgr,canInv,jobLabel,firstDate,lastDate,done,stage,flags,videoDue,albumDue,advanceOf,albumList,pkgById,invoiceWA,quoteWA,printQuote,notifyOwner,jobOptions,tname,team,earnings,saveSet,addD,XCAT,unread:()=>unread(),jobUnread:()=>jobUnread(),clockState,stepModal,findJobForBank,addBankPay,myCid},
-  jobs:()=>C.jobs||[],drvRow:j=>drvRow(j),putDoc:(coll,id,d)=>put(coll,id,d),team:()=>C.team||[],stage:j=>stage(j),dashnote:()=>C.dashnote||[],chats:()=>C.chat,pname:id=>pname(id),markRead:ch=>markRead(ch),lastReadOf:ch=>lastRead()[myCid()+'|'+ch]||'',openChat:ch=>{const e=$q('#chatpop');if(e)e.remove();fui.open=true;fui.ch=ch;floatChat(true)},readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
+  jobs:()=>C.jobs||[],drvRow:j=>drvRow(j),putDoc:(coll,id,d)=>put(coll,id,d),team:()=>C.team||[],stage:j=>stage(j),dashnote:()=>C.dashnote||[],chats:()=>C.chat,pname:id=>pname(id),markRead:ch=>markRead(ch),lastReadOf:ch=>lastRead()[myCid()+'|'+ch]||'',openChat:ch=>showChat(ch),readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
   member:id=>(C.team||[]).find(t=>t.id===id),
