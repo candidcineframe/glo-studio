@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Counter: the Sri Lankan government emblem is off the Passport and NIC acknowledgement buttons (app.js, index.html; picture file removed) · Vasanth: it doesn't help anything, remove it
 - 2026-12-25 · Claude · New logos live (all but the small CCF camera logo, which waits for the owner; phones keep the full CCF logo), logo section in HANDOVER.md · Vasanth said yes to the logos and asked for the details in all the documents
 - 2026-12-25 · Claude · Small Candid Cine Frame logo: the same camera with spaced capitals C C F in the lettering of the full name, instead of the joined script (ccf-mark.svg, -white). Rule P6. Ready, not used yet · Vasanth: the small one didn't match; keep the camera, use the normal font with the spacing
 - 2026-12-24 · Claude · Logos redrawn as sharp drawings: GLO without the gold corner and in its own yellow (#BE8927) on every palette, GLO alone in the top bar, CCF camera and name side by side (camera alone on phones), white versions for dark screens instead of a colour filter, GLO DIGITAL on bills. Same sizes rule on forms, gallery, vendor, package, card and couple pages. Rule P6 · Vasanth: remove the corner frame, no tiny letters, GLO is the brand
