@@ -115,6 +115,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Make one before a big change: `git push origin HEAD:refs/heads/backup-2026-12-12-before-x`.
 - Never commit to or delete a backup branch.
 - `backup-2026-12-25-before-supplier-orders` is the live app just before supplier orders and the Office page (no database change went with them).
+- `backup-2026-12-25-before-glass-icons` is the live app just before the bright glass app icons.
 - `backup-2026-12-25-before-one-logo` is the live app just before one logo per company everywhere.
 - `backup-2026-12-25-before-white-look` is the live app just before the white look, the new colours and the line icons.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
@@ -128,13 +129,14 @@ Redrawn as sharp drawings, same designs. The rule is P6 in RULES.md. Never recol
 | Small (top bars) | `glo-mark.svg`: GLO alone | `ccf-logo.png`: the full logo |
 | Some room (from about 55px tall for GLO): sign-in page, printed lists | `glo-digital.svg`: GLO + DIGITAL | `ccf-logo.png` |
 | Large, only a few places (from about 90px) | `glo-wordmark.png`: with PHOTO, PRINT, FRAME | `ccf-logo.png` |
-| App icon, browser tab | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon-mask-512.png` (Android round): GLO on white | `ccf-icon-192.png`, `ccf-icon-512.png`, `ccf-touch-icon.png`, `ccf-icon-mask-512.png`: the camera part on off-white, as on the website. `shoot-icon-*.png`: the same with SHOOT |
+| App icon, browser tab | not the logo: the bright glass icons in `assets/app/`, see below | the same |
 
 - All in `assets/`. Dark screens use the `-white` file, never a colour filter. The swaps are in the LOGOS block of index.html.
 - The Candid Cine Frame file is the one on www.candidcineframe.com (owner, 25 Dec 2026: one logo in all the apps). Black on light, white on dark; no slate version any more.
 - The letters GLO are always `#BE8927`, on every palette; DIGITAL and the small line stay black or white. That yellow is used nowhere else, and there is no yellow in the CCF logo. GLO has no gold corner any more.
 - No tiny letters that are hard to read. Typed text is always "Candid Cine Frame", three words.
 - A page for Candid Cine Frame customers never carries the GLO icon in the browser tab.
+- **App icons (owner, 25 Dec 2026): the bright glass set, one sign for each app**, in `assets/app/<app>/`: `icon-180.png` (iPhone), `icon-192.png`, `icon-512.png`, `icon-mask-512.png` (Android round), `tab-48.png` (simpler, for the browser tab). `management-app` golden G, `ccf-shoot` play sign, `our-wedding` two rings, `ccf-website` web page and pointer (also customer pages), `glo-staff` and `ccf-staff` for the staff link. Large pictures, the drawings and the script that draws them: project files, `app-icons/bright-glass-2026-12-25/`. The older `icon-*.png`, `ccf-icon-*.png`, `ccf-touch-icon.png` and `shoot-icon-*.png` stay for the couples' page and for older links.
 - Old files kept only because other places may still link to them, do not use: `glo-badge.png`, `glo-round.jpg`, `ccf-mark*.svg`, `ccf-side*.svg`, `ccf-logo-slate.png`.
 - When a logo picture changes, raise its `?r=` or `?v=` number wherever it is named, and `VERSION` in planner-sw.js.
 
