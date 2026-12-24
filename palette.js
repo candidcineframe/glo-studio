@@ -3,7 +3,7 @@
    Not shown inside the GLO Photo app. Owner, 25 Dec 2026. */
 window.PAL=(()=>{
 const P={gd:[['','Sage green and dusty red','#b7cfc2','#985058'],['mist','Mist blue and terracotta','#bccdd6','#94523f'],['olive','Soft olive and plum','#d0d2ae','#7c4a68']],
-  ccf:[['','Soft maroon and muted blue','#dfc5ca','#456477'],['clay','Warm clay and deep blue','#e3c9b9','#3d6375'],['violet','Soft violet and bronze','#d2c8de','#7a5520']]};
+  ccf:[['','Stone brown and muted blue','#d6c9b6','#456477'],['clay','Warm clay and deep blue','#e3c9b9','#3d6375'],['violet','Soft violet and bronze','#d2c8de','#7a5520']]};
 const R=document.documentElement;let who='';
 const list=()=>P[R.dataset.co==='ccf'?'ccf':'gd'],key=()=>'gloPal:'+who+':'+(R.dataset.co==='ccf'?'ccf':'gd');
 const get=()=>{try{const v=who&&localStorage.getItem(key());return list().some(p=>p[0]===v)?v:''}catch(e){return''}};
