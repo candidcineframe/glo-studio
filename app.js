@@ -122,6 +122,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   async init(){
     if(CFG.supabaseUrl&&CFG.supabaseKey){
       await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      if(window.EMBED){this.sb=EMBED.client(CFG.supabaseUrl,CFG.supabaseKey);this.mode='supabase';this.session=EMBED.session;return}   // inside the GLO Photo app (embed.js)
       this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'glo-auth',lock:async(_n,_t,fn)=>await fn()}});
       this.mode='supabase';try{const {data}=await Promise.race([this.sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);this.session=data.session}catch(e){console.warn('getSession',e);this.session=null}
       this.sb.auth.onAuthStateChange((_e,s)=>{this.session=s});return;
@@ -384,6 +385,7 @@ function render(){
   if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Restore the data from a Supabase backup (Database → Backups).</p></main>`;return}
   if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
   if(Store.mode==='supabase'&&devBlocked()){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>This device is blocked</h1><p class="mut">Ask the owner to unblock it in Settings → Devices.</p></main>';return}
+  if(!me&&window.EMBED){app.innerHTML='<main class="login"><p class="mut">Sign in with your PIN in the GLO Photo app.<br>GLO Photo செயலியில் உங்கள் PIN மூலம் உள்நுழையவும்.</p></main>';return}
   if(!me){app.innerHTML=vLogin();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!isOwner()&&isLocked(me.id)){app.innerHTML=vLocked();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!mySect){const sx=(ls.get('gloMe')||'').split('|')[2];const ok=sx&&staffSects(me).includes(sx);const t0=ui.tab;enterSect(ok?sx:mainSect(me));if(location.hash.length>1)ui.tab=t0;if(mySect==='counter')setTimeout(openCashAsk,800);setTimeout(cleanAsk,2500)}
@@ -1309,7 +1311,7 @@ function taskPop(){try{if(!me||isOwner())return;const L=myTasks().filter(t=>t.st
   beepOnce();ls.set('gloTask|'+me.id,[...heard,...fresh.map(t=>t.id)].slice(-200).join(','));
   modal(`<h2>📌 ${fresh.length>1?fresh.length+' '+T('new tasks from the boss'):T('New task from the boss')}</h2>${fresh.map(t=>taskCard(t,true)).join('')}<div class="row end"><button class="btn" data-a="close">OK</button></div>`)}catch(e){}}
 setInterval(taskPop,22e3);setTimeout(taskPop,5e3);
-function newOrderPop(){try{const L=myNewOrders();if(!L.length)return;if($('#modal').classList.contains('on')&&!$('#nopop'))return;if(editing()&&!$('#nopop'))return;
+function newOrderPop(){try{if(window.EMBED)return;const L=myNewOrders();if(!L.length)return;if($('#modal').classList.contains('on')&&!$('#nopop'))return;if(editing()&&!$('#nopop'))return;
   const heard=new Set(String(ls.get('gloBeep|'+me.id)||'').split(',').filter(Boolean)),fresh=L.filter(o=>!heard.has(o.id));
   if(!fresh.length&&$('#nopop'))return;if(!fresh.length)return;
   if(fresh.length){beepOnce();ls.set('gloBeep|'+me.id,[...heard,...fresh.map(o=>o.id)].slice(-200).join(','))}
@@ -2462,7 +2464,7 @@ function tWork(){
 }
 /* devices */
 const devId=(()=>{let d=ls.get('gloDev');if(!d){d='dv'+uid();ls.set('gloDev',d)}return d})();
-function devName(){const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Device')+' · '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser')}
+function devName(){if(window.EMBED)return EMBED.dev;const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Device')+' · '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser')}
 let devBeat=0;function deviceBeat(){if(Store.mode!=='supabase'||restrictedSid||!me||!S.cfg.staff.length)return;if(Date.now()-devBeat<5*60000)return;devBeat=Date.now();const d=S.devices.find(x=>x.id===devId)||{};put('devices',devId,{...d,name:d.name||devName(),ua:navigator.userAgent.slice(0,160),last:nowISO(),user:me.name,account:Store.session?Store.session.user.email:''})}
 const devBlocked=()=>{const d=S.devices.find(x=>x.id===devId);return!!(d&&d.blocked)&&!(Store.session&&Store.session.user.email===CFG.ownerEmail)};
 function sDev(){const L=S.devices.slice().sort((a,b)=>String(b.last).localeCompare(String(a.last)));
@@ -2489,6 +2491,11 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:'',st:'todo',ts});if(ext.length)o.ext=ext;
   put('orders',id,o);return o}
 window.GLOAPP={...API,inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
+if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,go:(t,no)=>{
+  if(t==='counter'&&mySect!=='counter'&&staffSects(me).includes('counter'))enterSect('counter');
+  if(no){ui.oq=no;t='orders'}
+  if(ui.tab!==t||no){ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)}
+  const o=no&&S.orders.find(x=>x.no===no);if(o)orderModal(o.id);else if(t==='counter')setTimeout(openCashAsk,300)}});
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
@@ -2515,7 +2522,7 @@ let started=false,pendingCcf=null;
 async function afterAuth(){
   if(started)return;started=true;
   if(Store.mode==='supabase'&&Store.session&&Store.session.user.email!==CFG.ownerEmail){try{const {data}=await Store.sb.from('restricted_users').select('staff_id,company').eq('email',Store.session.user.email.toLowerCase()).maybeSingle();if(data&&data.staff_id)restrictedSid=data.staff_id}catch(e){}}
-  {const raw=ls.get('gloMe')||'',id=raw.split('|')[0].replace(/^ccf:/,'');if(!restrictedSid&&Store.mode==='supabase'&&(!id||raw.split('|')[1]!==todayK()||!(await pinStill(id)))){if(raw)ls.set('gloMe',null);if(Store.session&&Store.session.user.email!==CFG.ownerEmail)await Promise.race([Store.sb.rpc('pin_end').then(()=>{},()=>{}),new Promise(r=>setTimeout(r,3000))])}}
+  {const raw=ls.get('gloMe')||'',id=raw.split('|')[0].replace(/^ccf:/,'');if(!restrictedSid&&Store.mode==='supabase'&&(!id||raw.split('|')[1]!==todayK()||!(await pinStill(id)))){if(raw)ls.set('gloMe',null);if(!window.EMBED&&Store.session&&Store.session.user.email!==CFG.ownerEmail)await Promise.race([Store.sb.rpc('pin_end').then(()=>{},()=>{}),new Promise(r=>setTimeout(r,3000))])}}
   if(window.CCF)CCF.start(API);
   setInterval(()=>{try{if(!me||isOwner())return;if(isLocked(me.id)&&!$('#nrtx'))render();else{nrWarn();taskNudge()}}catch(e){}},60000);
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}

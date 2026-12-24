@@ -1,0 +1,35 @@
+/* The Management app's own Counter, Jobs, Orders and Chat screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
+   Does nothing in a normal browser: the Photo app sets window.GLO_EMBED before any script runs.
+   The Photo app holds the studio sign-in and the PIN sign-in. This page only gets short-lived access tokens from it, keeps none of them,
+   and never signs anyone in or out. It tells the Photo app what is going on through the page title ("GLO1|{…}"), which nobody else reads. */
+(()=>{
+const H=window.GLO_EMBED;if(!H||H.v!==1)return;delete window.GLO_EMBED;
+const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat'];
+let token=H.token||'',until=H.until||0,sb=null,waiting=[],app=null,want=null;
+/* same person after a reload keeps their section; the staff list calls the owner "owner", the PIN list "vasanth" */
+const sid=H.sid==='vasanth'?'owner':H.sid,old=(localStorage.getItem('gloMe')||'').split('|');
+localStorage.setItem('gloMe',sid+'|'+H.day+(old[0]===sid&&old[2]?'|'+old[2]:''));localStorage.setItem('gloCo','gd');
+if(H.lang)localStorage.setItem('gloLang',H.lang);
+document.documentElement.classList.add('embed');
+const css=document.createElement('style');css.textContent=`.embed header>.logo,.embed header>.co,.embed header>nav,.embed .me>b,.embed .cosw,.embed .sectb,.embed [data-a="mypin"],.embed [data-a="logout"],.embed #chatfab{display:none!important}
+.embed header{border-bottom-width:1px;padding-top:2px;padding-bottom:2px}`;document.head.appendChild(css);
+const live=()=>token&&Date.now()<until;
+const E=window.EMBED={
+  session:{user:{id:'',email:''}},
+  dev:'GLO Photo app',
+  client(url,key){sb=window.supabase.createClient(url,key,{accessToken:E.token});if(live())sb.realtime.setAuth(token);return sb},
+  /* a fresh token, or wait for the Photo app to hand one over (after the computer slept, for example) */
+  token(){return live()?Promise.resolve(token):new Promise((ok,no)=>{const w={ok};waiting.push(w);setTimeout(()=>{waiting=waiting.filter(x=>x!==w);no(new Error('The GLO Photo app has no sign-in right now'))},15000)})},
+  give(t,u){const fresh=t!==token;token=t;until=u;for(const w of waiting.splice(0))w.ok(t);if(fresh&&sb)sb.realtime.setAuth(t)},
+  start(a){app=a;if(want)go(want[0],want[1])},
+  go(tab,no){want=[tab,no];go(tab,no)},
+};
+function go(tab,no){if(!app||!app.me()||!TABS.includes(tab))return;want=null;app.go(tab,no||'')}
+/* what the Photo app shows on its tabs and as notices */
+function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),l=c&&[...c.querySelectorAll('.cp-m')].pop(),t=l&&[...l.children].map(x=>x.innerText.trim());
+  return{on:!!me,tab:app?app.tab():'',unread:me&&window.CCF?CCF.unread():0,ask:h?h.innerText.trim().slice(0,120):'',
+    chat:l?{id:l.dataset.id||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
+let last='';
+function tell(){if(want)go(want[0],want[1]);let s;try{s=JSON.stringify(state())}catch(e){return}if(s!==last){last=s;document.title='GLO1|'+s}}
+setInterval(tell,500);
+})();

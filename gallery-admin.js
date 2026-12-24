@@ -135,7 +135,7 @@ function filmNotes(V,c,vr){
   return`<div class="card" style="padding:10px">${V.length>1?'':''}${N.map(n=>`<label class="ck sm${+n.round!==vr?' mut':''}"><input type="checkbox" data-gdone="${n.id}" ${n.done?'checked':''}> <span><b style="color:var(--gold)">${tc(n.t)}</b> ${V.length>1?`<span class="mut">(${esc((V.find(v=>+v.id===+n.item_id)||{}).name||'')})</span> `:''}${esc(n.body)}</span></label>`).join('')}</div>`}
 
 /* ---------------- uploads ---------------- */
-async function token(){const {data}=await sb().auth.getSession();return data&&data.session?data.session.access_token:(window.GLO_CONFIG||{}).supabaseKey}
+async function token(){if(window.EMBED)return EMBED.token();const {data}=await sb().auth.getSession();return data&&data.session?data.session.access_token:(window.GLO_CONFIG||{}).supabaseKey}
 function xhrPut(path,blob,type,onp){return new Promise(async(ok,no)=>{const x=new XMLHttpRequest();x.open('POST',CFGU()+'/storage/v1/object/gallery/'+path.split('/').map(encodeURIComponent).join('/'));
   x.setRequestHeader('Authorization','Bearer '+await token());x.setRequestHeader('apikey',(window.GLO_CONFIG||{}).supabaseKey);x.setRequestHeader('x-upsert','true');x.setRequestHeader('Content-Type',type||'application/octet-stream');x.setRequestHeader('cache-control','max-age=31536000');
   if(onp)x.upload.onprogress=e=>onp(e.loaded,e.total);x.onload=()=>x.status<300?ok():no(new Error(parseErr(x.responseText)||('HTTP '+x.status)));x.onerror=()=>no(new Error('network'));x.send(blob)})}
