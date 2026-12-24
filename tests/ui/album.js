@@ -16,7 +16,7 @@ await p.evaluate(id=>{const b=document.createElement('button');b.dataset.a='add'
 const act=await p.evaluate(()=>document.querySelector('.ib[data-a]')?.dataset.a);await p.evaluate(a=>{document.querySelector('#tadd').dataset.a=a;document.querySelector('#tadd').click()},act);await wait(200);
 ok((await p.innerText('#bill')).includes('Sheets planned'),'the bill asks for the planned sheets');await shot('bill');
 await p.fill('#phone','0771112223');await p.evaluate(()=>{document.querySelector('#bill details').open=true});await p.fill('[data-c="name"]','Nirmala');await p.click('#bill [data-a="bill"]');await wait(200);ok(!await ord(),'no bill without a price');
-await p.fill('[data-line="0"]','40000');await p.click('#bill [data-a="bill"]');await wait(200);ok(!await ord()&&(await p.innerText('#toast')).includes('planned sheets'),'nor without the sheets');
+await p.fill('[data-line="0"]','40000');ok((await p.innerText('#bill')).includes('40,000'),'the total follows the typed price');await p.click('#bill [data-a="bill"]');await wait(200);ok(!await ord()&&(await p.innerText('#toast')).includes('planned sheets'),'nor without the sheets');
 await p.evaluate(()=>document.querySelector('#tadd')?.click());await wait(200);ok((await p.innerText('#toast')).includes('One album on a bill'),'one album on a bill');
 await p.fill('[data-c="albSheets"]','25');await p.fill('[data-c="paid"]','10000');await p.click('#bill [data-a="bill"]');await wait(400);let o=await ord();
 ok(o&&/^GD-\d{4}$/.test(o.no)&&o.album.planned===25&&/^[a-f0-9]{24}$/.test(o.album.g)&&o.lines[0].album&&o.total===40000,'billed '+(o&&o.no));

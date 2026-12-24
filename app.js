@@ -2178,7 +2178,7 @@ document.addEventListener('input',e=>{
   if(t.id==='supq'){ui.supq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#supq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
-  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();return}
+  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();const tb=$('#bill .total b'),bb=$('#bill [data-a="bill"]');if(tb)tb.textContent=rs(cartTotal());if(bb)bb.textContent=T('Bill')+' '+rs(cartTotal());return}
   const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
     if(c==='due'){cart.due=t.value;cart.dueManual=true;return}
     if(c.startsWith('frame.'))cart.frame[c.slice(6)]=t.value;else cart[c]=t.value;
