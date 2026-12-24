@@ -900,9 +900,20 @@ function hctx(){const t=today(),to=addD(t,14),s=set(),m=me();
   const ppl=team().filter(x=>x.role!=='freelancer'&&(mgr()||x.id===m.id));
   const bal=mgr()?C.jobs.filter(j=>j.status!=='cancelled').map(j=>{const mm=money(j);if(!mm)return null;const b=moneyTotal(j,mm)-moneyPaid(mm);return b>0?{j,b,due:firstDate(j)?addD(firstDate(j),-s.balanceDays):''}:null}).filter(Boolean).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')):[];
   return{t,s,m,ev,focus,ppl,bal}}
-function hHero(c){const m=c.m,hr=new Date().getHours(),hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
-  return`<section class="hhero"><img src="assets/ccf-side-white.svg" alt="Candid Cine Frame"><div><h1>${hi}, ${esc(String(m.name).split(' ')[0])}</h1><div class="mut">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
-  <div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>`}
+/* the small row of buttons on top of Home; no greeting (owner, 25 Dec 2026: "not necessary") */
+function hHero(c){const m=c.m;
+  return`<section class="hhero"><div class="hbtns">${mgr()?`<button class="hb" data-ca="invnew"><span>🧾</span>New invoice</button><button class="hb" data-ca="pay2"><span>💳</span>Payment</button><button class="hb" data-ca="newquote"><span>📝</span>Quotation</button>`:''}<button class="hb" data-ca="newjob"${mgr()?'':' data-v="out"'}><span>➕</span>New job</button><button class="hb" data-sh="open"><span>📇</span>Share our details</button>${m.co==='ccf'?`<button class="hb" data-ca="endday"><span>🌙</span>End my day</button>`:''}</div></section>`}
+/* Weather widget: the forecast that is already loaded for the event dates */
+const wxDays=()=>Object.keys(C.wx||{}).filter(d=>d>=today()).sort().slice(0,5);
+function hWeather(){if(!C.wx)return'<p class="mut">Loading the forecast…</p>';const L=wxDays();if(!L.length)return'<p class="mut">The forecast could not be loaded. It is tried again when you open the app.</p>';
+  const ev=new Set(C.jobs.filter(j=>j.status!=='cancelled').flatMap(j=>(j.events||[]).map(e=>e.date)));
+  return L.map(d=>`<div class="wxr"><span>${WX[C.wx[d].c]||'🌡️'}</span><b>${d===today()?'Today':new Date(d+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</b><span class="mut">${ev.has(d)?'Event day':''}</span><span>${C.wx[d].t}° · ${C.wx[d].p??0}% rain</span></div>`).join('')+'<p class="sm mut" style="margin:8px 0 0">Colombo</p>'}
+/* Messages widget: the owner's Candid Cine Frame chats only, newest first; GLO DIGITAL chats stay on the GLO DIGITAL side */
+function msgChs(){const id=myCid(),ok=ch=>visible(ch)&&(isTeamCh(ch)?teamOf(ch)!=='gd':ch.startsWith('dm~')?inCo(ch.split('~').slice(1).find(x=>x!==id),'ccf'):true),L={};
+  for(const x of C.chat||[])if(ok(x.ch)&&(!L[x.ch]||x.ts>L[x.ch].ts))L[x.ch]=x;
+  return Object.values(L).map(x=>({x,n:unreadIn(x.ch)})).sort((a,b)=>(b.n>0)-(a.n>0)||b.x.ts.localeCompare(a.x.ts))}
+const short=(t,n=100)=>{const a=[...t.replace(/\s+/g,' ').trim()];return a.length>n?a.slice(0,n-1).join('').replace(/\s+\S{0,12}$/,'')+'…':a.join('')};
+function hMsgs(){const L=msgChs();return L.slice(0,5).map(({x,n})=>`<button class="nrow msgw" data-dw="sopen" data-co="ccf" data-v="${esc(x.ch)}"><span><b>${esc(chLabel(x.ch))}</b> <span class="mut sm">${G.fmtDT(x.ts)}</span><br><span class="sm" data-typed>${esc(short((x.from===myCid()?'You: ':isTeamCh(x.ch)||x.ch.startsWith('job~')?pname(x.from)+': ':'')+(x.text||(x.aud?'Voice message':'Photo'))))}</span></span>${n?`<span class="badge">${n} new</span>`:''}</button>`).join('')+(L.length?'<div class="row end"><button class="lnk sm" data-ca="tab" data-v="chat">Open the chat ›</button></div>':'')||'<p class="mut">No messages yet.</p>'}
 function hNotices(){const notices=(C.settings&&C.settings.notices)||[];if(!notices.length&&!mgr())return'';
   return`<div class="notice">${notices.map(n=>`<div class="nrow"><span>📢 ${esc(n.text)} <span class="sm mut">— ${esc(tname(n.by)||n.byName||'')}, ${G.fmtD(G.dkey(n.ts))}</span></span>${mgr()?`<button class="lnk" data-ca="rmnotice" data-id="${esc(n.id)}">Remove</button>`:''}</div>`).join('')||'<span class="mut">No notices.</span>'}${mgr()?' <button class="btn sm" data-ca="notice">+ Notice for the team</button>':''}</div>`}
 function hPlan(c){return window.PLAN?PLAN.ccfBlock(c.m,tasksFor(c.m.id).map(x=>({text:STEPS[x.k].l+' · '+jobLabel(x.j),id:x.j.id}))):''}
@@ -953,6 +964,8 @@ const ccfNeeds=()=>DASH.needsHtml('ccf',needItems());
 /* one short line for a folded widget on the owner's Home */
 const nOf=(n,one,many,none)=>n?n+' '+(n===1?one:many):none;
 const foldSum={
+  wx:()=>{const d=today(),w=C.wx&&C.wx[d];return w?`Today ${w.t}°, ${w.p??0}% rain`:C.wx?'No forecast':'Loading'},
+  msgs:()=>{const n=msgChs().reduce((s,x)=>s+x.n,0);return n?{t:n+' new',bad:1}:'No new messages'},
   needs:()=>{const n=DASH.needsCount('ccf',needItems());return n?{t:n+' waiting',bad:1}:'All clear'},
   notices:()=>nOf(((C.settings&&C.settings.notices)||[]).length,'notice','notices','No notices'),
   promise:()=>{const L=promises(),l=L.filter(x=>x.date<today()).length;return l?{t:l+' late',bad:1}:nOf(L.length,'promised','promised','Nothing promised')},
@@ -964,7 +977,9 @@ const foldSum={
   leads:()=>window.SHARE&&SHARE.leadCount?nOf(SHARE.leadCount(),'open','open','None open'):''};
 const withSums=(D,c)=>{for(const k in foldSum)if(D[k])D[k].sum=()=>foldSum[k](c);return D};
 function dashDefs(c){return{
-  hero:{t:'Greeting & quick buttons',icon:'👋',desc:'New invoice, payment, quotation, new job, share our details',w:4,bare:1,html:()=>hHero(c)},
+  hero:{t:'Quick buttons',icon:'➕',desc:'New invoice, payment, quotation, new job, share our details',w:4,bare:1,html:()=>hHero(c)},
+  wx:{t:'Weather',icon:'🌤️',desc:'Colombo forecast for the next 5 days, event days marked',w:2,html:hWeather},
+  msgs:{t:'Messages',icon:'💬',desc:'Latest Candid Cine Frame chats, new ones first',w:2,html:hMsgs},
   needs:{t:'Needs you',icon:'🔔',desc:'Steps and payments to confirm, staff who were blocked, app errors and requests for you',w:4,html:ccfNeeds},
   notices:{t:'Notices for the team',icon:'📢',desc:'Notices the CCF team sees on their Home',w:4,bare:1,html:hNotices},
   promise:{t:'Promised deliveries',icon:'⏰',desc:'Dates you promised clients for videos and albums',w:2,html:promiseRows},
@@ -1098,6 +1113,7 @@ const cbtn=(ca,n,l,x='')=>`<button type="button" class="cib" data-ca="${ca}" ari
 const PHONE='(max-width:760px),(max-height:500px) and (pointer:coarse)',narrow=()=>matchMedia(PHONE).matches;
 const cl={f:'all',q:'',pick:false,more:'',scroll:{},at:{}},draft={};
 const dmOther=ch=>ch.split('~').slice(1).find(x=>x!==myCid())||myCid();
+const chLabel=ch=>(isTeamCh(ch)?TEAMCH[ch].match(/^\S+ /)[0]:ch.startsWith('dm~')?'👤 ':'📁 ')+chName(ch);   // with its sign, for the Messages box on Home
 const chName=ch=>isTeamCh(ch)?cT(TEAMCH[ch].replace(/^\S+ /,'')):ch.startsWith('dm~')?pname(dmOther(ch)):jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:cT('Job')});
 const chCo=ch=>isTeamCh(ch)?teamOf(ch):ch.startsWith('dm~')?coOf(dmOther(ch)):'ccf';
 const chTo=ch=>isTeamCh(ch)?people().filter(p=>inCo(p.id,teamOf(ch))).map(p=>p.id):ch.startsWith('job~')?[...jobAudience(ch.slice(4))]:ch.split('~').slice(1);
@@ -1127,7 +1143,7 @@ function listRows(p){const cur=p==='f'?fui.ch:ui.ch,q=cl.q.trim().toLowerCase(),
   if(!L.length)return`<p class="cnone">${esc(cT(q?'Nothing found.':cl.f==='unread'?'No unread messages.':cl.f==='groups'?'No groups.':'No messages yet.'))}</p>`;
   return L.map(({ch,ts,x,n})=>{const dm=ch.startsWith('dm~'),co=chCo(ch),st=dm&&stText(statOf(dmOther(ch))),mine=x&&x.from===me0;
     return`<button type="button" class="chi${cur===ch?' on':''}${n?' new':''}" data-ca="${act}" data-v="${esc(ch)}"${cur===ch?' aria-current="true"':''}><i class="cdot"></i>${avatar(ch)}<span class="cm"><span class="cr cr1"><b>${esc(chName(ch))}</b>${st?`<span class="ctag">${esc(st)}</span>`:''}${tag&&co!=='both'&&!ch.startsWith('all~')?`<span class="ctag cco">${co==='gd'?'GLO':'CCF'}</span>`:''}${ts?`<time>${esc(G.dkey(ts)===today()?mtime(ts):mday(ts))}</time>`:''}</span>
-    ${x?`<span class="cr cl2">${mine?ticks(x):''}${x.imp?`<span class="cimp" role="img" aria-label="${esc(cT('Important'))}">${cic('warn',14)}</span>`:''}<span class="cp">${esc((mine||dm?'':pname(x.from)+': ')+msgWhat(x).slice(0,120))}</span>${n?`<span class="cbd" aria-label="${esc(cT('{} unread',n))}">${n}</span>`:''}</span>`:cl.pick||!dm?'':'<span class="cr cl2"></span>'}</span></button>`}).join('')}
+    ${x?`<span class="cr cl2">${mine?ticks(x):''}${x.imp?`<span class="cimp" role="img" aria-label="${esc(cT('Important'))}">${cic('warn',14)}</span>`:''}<span class="cp" data-typed>${esc((mine||dm?'':pname(x.from)+': ')+msgWhat(x).slice(0,120))}</span>${n?`<span class="cbd" aria-label="${esc(cT('{} unread',n))}">${n}</span>`:''}</span>`:cl.pick||!dm?'':'<span class="cr cl2"></span>'}</span></button>`}).join('')}
 function listPane(p){const f=p==='f',open=myCid()==='vasanth'?missedRows(31):[],no=open.filter(z=>!z.r).length,al='Notification' in window&&Notification.permission!=='granted'&&!window.EMBED;
   const menu=[al?`<button type="button" data-ca="notify">${esc(cT('Turn on alerts'))}</button>`:'',open.length?`<button type="button" data-ca="mclist">${esc(cT('Missed calls'))} (${open.length})</button>`:''].join('');
   return`<div class="clh${cT('Chats')==='Chats'?'':' ta'}">${cl.pick?cbtn('cpick','back','Back to chats'):''}<h1>${esc(cT(cl.pick?'New chat':'Chats'))}</h1>${narrow()&&!cl.pick?statSel(p+'st'):''}${cl.pick?'':cbtn('cpick','pen','New chat')+cmenu(menu)}${f?cbtn('fclose','x','Close chat'):''}</div>
