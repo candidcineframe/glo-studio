@@ -1,0 +1,12 @@
+const L=require('./lib');const m=process.argv[2]==='m';(async()=>{let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x))};
+const o=m?{w:390,h:844,touch:true,dpr:2}:{dpr:2};const now=Date.now(),iso=x=>new Date(now-x*6e4).toISOString();
+const people=[{who:'ccf:des',name:'Mithra',co:'ccf',job:'j741',label:'741 · Reception <b>',part:'album',since:iso(95),app:'Photoshop',seen:iso(0),jobs:[{job:'j741',label:'741 · Reception <b>',active:4980,idle:600},{job:null,label:null,active:300,idle:0}],places:[{type:'in',at:iso(200),lat:6.8741,lon:79.8605,acc:42,device:'iMac'}]},
+ {who:'ccf:cam',name:'Arun',co:'ccf',job:null,label:null,part:null,since:iso(5),app:null,seen:iso(40),jobs:[],places:[{type:'in',at:iso(210),lat:null,lon:null,acc:null,device:'MacBook'}]}];
+const go=async(p,answer)=>{await p.evaluate(a=>{DESKLIVE.ask=async()=>{window.asked=(window.asked||0)+1;if(a==='none')throw{code:'PGRST202',message:'x'};return a}},answer);await p.evaluate(()=>{GLOAPP.closeModal();document.querySelector('[data-ca="tab"][data-v="now"]').click()});await p.waitForTimeout(700)};
+let {b,p}=await L.open(o);await go(p,{ok:true,people});const t=await p.textContent('#dlive');
+ok('who, job, minutes',/Mithra/.test(t)&&/741 · Reception <b> · Album/.test(t)&&/1 h 23 min/.test(t)&&/10 min idle/.test(t),t);ok('no job, no location',/No job chosen/.test(t)&&/MacBook · no location/.test(t),t);
+ok('map link',await p.getAttribute('#dlive a','href')==='https://www.google.com/maps?q=6.8741,79.8605');ok('the page below is still there',/working now/.test(await p.textContent('#main')));
+await p.evaluate(()=>GLOAPP.render());ok('stays after a refresh',/Mithra/.test(await p.textContent('#dlive')));ok('no page wider than the screen',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.screenshot({path:`live-${m?'m':'d'}.png`});ok('no errors',!p.errs.length,p.errs);await b.close();
+({b,p}=await L.open(o));await go(p,'none');ok('not on the database: nothing shown, not asked again',(await p.textContent('#dlive'))===''&&await p.evaluate(async()=>{GLOAPP.render();await new Promise(r=>setTimeout(r,200));return window.asked===1}));ok('no errors',!p.errs.length,p.errs);await b.close();
+({b,p}=await L.open({...o,me:'ccf:des|'+L.day(0)}));await go(p,{ok:true,people});ok('staff: not there, not asked',await p.$('#dlive')===null&&!(await p.evaluate(()=>window.asked)));await b.close();
+console.log('bad',bad);L.done()})().catch(e=>{console.log(String(e).slice(0,600));process.exit(1)});
