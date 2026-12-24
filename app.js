@@ -398,16 +398,19 @@ function render(){
   if(inCCF()&&window.CCF){
     const ct=CCF.tabs();if(!ct.find(t=>t[0]===CCF.ui.tab))CCF.ui.tab=ct[0][0];
     app.innerHTML=`<header class="ccfh${cosw?' own':''}"><img class="logo ccf" src="assets/ccf-side.svg" alt="Candid Cine Frame"><nav aria-label="Sections">${ct.map(t=>`<a href="#" data-ca="tab" data-v="${t[0]}" class="${t[0]===CCF.ui.tab?'on':''}">${esc(t[1])}</a>`).join('')}</nav>${meBox}</header>
-    <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
+    <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;showTab();return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header${cosw?' class="own"':''}><img class="logo" src="assets/glo-mark.svg" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
   <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
   ${meBox}</header>
   <div class="strip" id="strip">${nrOwnerChips()}${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
+  showTab();
   if(ui.tab==='counter')drawPick();
   if(ui.tab==='orders')drawOrders();
 }
+/* phone: the open tab must be in sight in the sliding tab row */
+function showTab(){const a=app.querySelector('nav a.on'),n=a&&a.parentElement;if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2}
 function strip(c){
   const cp=counterPerson();
   return`${window.PLAN&&me?PLAN.chip():''}<button class="chip ${c.late?'c-red':'c-gry'}" data-a="jf" data-v="late">● ${c.late} ${T('late')}</button><button class="chip c-amb" data-a="jf" data-v="soon">● ${c.soon} ${T('due soon')}</button><button class="chip c-grn" data-a="jf" data-v="ready">● ${c.ready} ${T('ready for pickup')}</button>${c.sel?`<button class="chip c-gry" data-a="jf" data-v="waiting">${c.sel} waiting selection</button>`:''}${c.app?`<button class="chip c-gold" data-a="jf" data-v="apps">${c.app} application${c.app>1?'s':''} to submit</button>`:''}${isMgr()&&c.appr?`<button class="chip c-gold" data-a="approvals">⚑ ${c.appr} discount${c.appr>1?'s':''} to approve</button>`:''}${isMgr()&&c.refund?`<button class="chip c-gold" data-a="goto" data-v="money" data-g="refunds">${c.refund} refund${c.refund>1?'s':''} to approve</button>`:''}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}<span class="sp"></span><span class="chip c-gry">Counter: ${cp?esc(sname(cp)):'free'}</span>`}
