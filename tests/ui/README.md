@@ -14,6 +14,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
 | `album.js` (`WIDTH=390` = phone) | GLO album gallery: switched off nothing shows; bill, Google Drive folder, photos, customer chooses (page like the CCF gallery, EN/TA), pages, changes, new price, accept, print |
+| `album-page.js` (`WIDTH=390` = phone) | `glo-album.html` by itself against a pretend server: the link alone opens it, hearts and sending are saved, wrong link, no internet |
 | `embed.js` (needs `SB`, see its first lines) | Counter, Jobs, Orders and Chat inside the GLO Photo app: whose screen, access tokens, hidden menu, normal browser unchanged |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.
