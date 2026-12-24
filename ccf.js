@@ -866,7 +866,7 @@ async function coupleSeen(id){
 /* ---------- client link (quote.html) ---------- */
 const WEBL={extras:[['name','Extra'],['price','Price (Rs., 0 = we quote it)'],['unit','Per (e.g. hour)']],films:[['title','Film title'],['url','YouTube / Drive link'],['venue','Venue / town']],galleries:[['title','Name'],['url','Link']],reviews:[['name','Family / couple'],['event','Event (optional)'],['text','What they said (real words only)']]};
 const WEBT={extras:'Extras couples can add',films:'Sample films (their own venue shows first)',galleries:'Gallery links',reviews:'Reviews'};
-function webUrl(){return location.href.replace(/[^/]*([?#].*)?$/,'')+'quote.html'}
+function webUrl(){return'https://www.candidcineframe.com/plan/'}
 function webCard(){const w=set().web||{};
   return`<h2>Client link · packages &amp; instant quote</h2><div class="card" style="margin-bottom:12px"><p class="sm">Send this link to couples. Prices come from the packages above, so a change here shows on the link straight away. Untick “Couples see it” to hide a package (old prices stay for old orders).</p>
   <div class="row"><input readonly value="${esc(webUrl())}" style="flex:1" aria-label="Client link"><button class="btn sm" data-ca="copy" data-t="${esc(webUrl())}">Copy link</button><a class="btn sm" href="${esc(webUrl())}" target="_blank" rel="noopener">Open</a></div></div>
