@@ -6,7 +6,7 @@
 .cx{color:var(--c-ink);background:var(--c-pan);font:14px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
 .cx button{font-family:inherit}.cx :is(button,summary,input,select,textarea):focus-visible,.cbx:focus-visible{outline:2px solid var(--c-gold);outline-offset:-2px}
 main:has(>.cx.main){padding:0;max-width:none}
-.cx.main{display:grid;grid-template-columns:clamp(280px,28vw,360px) minmax(0,1fr);height:calc(100dvh - var(--t,200px));min-height:420px}
+.cx.main{display:grid;grid-template-columns:clamp(280px,28vw,360px) minmax(0,1fr);height:calc(100dvh - var(--t,200px) - var(--al,0px));min-height:420px}
 .cx.main>aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--c-line)}
 .cx.main>section{display:flex;flex-direction:column;min-height:0;background:var(--c-bg)}
 body:has(.cx.main) #verlab{display:none}
@@ -63,7 +63,7 @@ body:has(.cx.main) #verlab{display:none}
 @media(max-width:760px){
 .cx{font-size:15px;font-family:-apple-system,'SF Pro Text',Inter,'Noto Sans Tamil',system-ui,sans-serif}
 .cx.main{display:block;height:auto;min-height:0;background:var(--c-fld)}.cx.main>aside{border:0}.cx.main:not(.conv)>section,.cx.main.conv>aside{display:none}.cx.main:not(.conv) .clist{overflow:visible}
-.cx.main.conv{position:fixed;left:0;right:0;top:var(--vo,0);height:var(--vh,100dvh);z-index:15}.cx.main.conv>section{height:100%}
+.cx.main.conv{position:fixed;left:0;right:0;top:var(--vo,0);height:calc(var(--vh,100dvh) - var(--al,0px));z-index:15}.cx.main.conv>section{height:100%}
 #chatpanel{border:0;width:100vw;top:var(--vo,0);bottom:auto;height:var(--vh,100dvh)}
 .cib{width:44px;height:44px;border-radius:50%;color:var(--c-gtx)}.cbk{display:block}
 .clh{padding:14px 8px 8px 16px;background:var(--c-pan)}.clh h1{font-size:32px;font-weight:700;letter-spacing:-.4px}
@@ -85,3 +85,7 @@ body:has(.cx.main) #strip{display:none}
 
 /* on the Chat tab and in the open side panel the list already shows a new message, so only Important ones pop up there */
 body:has(.cx.main) :is(#chatpop.corner,#chatfab),.fpopen #chatpop.corner{display:none}
+/* "For the counter" (counter-duty.js) is a strip below the chat here, never on top of it */
+body:has(.cx.main) #ctralert{left:0!important;right:0;bottom:0!important;width:auto!important;max-height:40dvh;overflow:auto;border-width:2px 0 0!important;border-radius:0!important;box-shadow:none!important;padding:8px 14px!important;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+body:has(.cx.main) #ctralert>.row{order:1;margin-left:auto}body:has(.cx.main):has(#ctralert){padding-bottom:var(--al,0px)}
+@media(max-width:760px){body:has(.cx.main) #ctralert>.row{order:0;width:100%}}

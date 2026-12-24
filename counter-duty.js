@@ -62,7 +62,7 @@ function draw(){let el=$('#ctralert');const m=me();
   if(!on()||!m||m.role==='owner'||X.inCCF()||X.counterPerson()!==m.id){if(el)el.remove();showing='';return}
   const s=seen(),L=alerts().filter(x=>!s.has(x.k));if(!L.length){if(el)el.remove();showing='';return}
   const key=L.map(x=>x.k).join();if(key===showing&&el)return;showing=key;
-  if(!el){el=document.createElement('div');el.id='ctralert';el.setAttribute('role','status');el.style.cssText='position:fixed;left:18px;bottom:18px;z-index:230;width:min(360px,calc(100vw - 36px));background:var(--bg,#fff);border:2px solid var(--gold,#b8892d);border-radius:14px;box-shadow:0 8px 30px rgb(0 0 0/.25);padding:12px 14px';document.body.appendChild(el)}
+  if(!el){el=document.createElement('div');el.id='ctralert';el.setAttribute('role','status');el.style.cssText='position:fixed;left:18px;bottom:18px;z-index:230;width:min(360px,calc(100vw - 36px));background:var(--bg,#fff);border:2px solid var(--gold,#b8892d);border-radius:14px;box-shadow:0 8px 30px rgb(0 0 0/.25);padding:12px 14px';document.body.appendChild(el);const n=el;new ResizeObserver(()=>document.documentElement.style.setProperty('--al',n.offsetHeight+'px')).observe(n)}   // --al: chat.css keeps this much free on the Chat tab
   const by={};for(const x of L)(by[x.t]=by[x.t]||[]).push(x);
   /* few: one line each; many, for example right after a hand over: one line for each kind */
   const rows=L.length<=4?L.map(x=>`<button class="lnk" style="display:block;text-align:left;padding:6px 0" data-duty="order" data-id="${esc(x.o.id)}" data-k="${esc(x.k)}"><b>${esc(lab(x.t))}</b> ${esc(x.text)}</button>`)
