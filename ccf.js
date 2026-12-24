@@ -1129,7 +1129,7 @@ function listPane(p){const f=p==='f',open=myCid()==='vasanth'?missedRows(31):[],
   ${cl.pick?'':`<div class="cfl" role="group">${[['all','All'],['unread','Unread'],['groups','Groups']].map(([v,l])=>`<button type="button" data-ca="cflt" data-v="${v}" aria-pressed="${cl.f===v}">${esc(cT(l))}</button>`).join('')}</div>`}
   ${no?`<button type="button" class="cmiss" data-ca="mclist">${cic('call',16)} ${esc(no>1?cT('{} missed calls without a reason',no):cT('1 missed call without a reason'))}</button>`:''}</div><div class="clist" id="${p}list">${listRows(p)}</div>`}
 const cmenu=h=>h?`<details class="cmenu"><summary class="cib" aria-label="${esc(cT('More'))}" title="${esc(cT('More'))}">${cic('dots')}</summary><div>${h}</div></details>`:'';
-function chSub(ch){const id=myCid();if(ch.startsWith('dm~')){const o=dmOther(ch),k=statOf(o);return k?`<b>${esc(stText(k))}</b>`:esc((people().find(p=>p.id===o)||{}).co||'')}
+function chSub(ch){const id=myCid();if(ch.startsWith('dm~')){const o=dmOther(ch),k=statOf(o);return k?`<b>${esc(stText(k))}</b>`:esc(((people().find(p=>p.id===o)||{}).co||'').replace('Both',''))}
   const N=chTo(ch).filter(p=>p!==id).map(pname);return esc([...N.slice(0,6),...(N.length>6?['+'+(N.length-6)]:[]),...(chTo(ch).includes(id)?[cT('you')]:[])].join(', '))}
 function convPane(p){const f=p==='f',ch=f?fui.ch:ui.ch;if(!ch)return`<p class="cnone">${esc(cT('Choose a chat'))}</p>`;
   const clr=myClr(ch),box=chatList(ch,1),old=clr&&C.chat.some(x=>x.ch===ch&&String(x.ts)<=clr);

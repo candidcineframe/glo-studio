@@ -37,7 +37,7 @@ body:has(.cx.main) #verlab{display:none}
 .cav{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:600}.cav.g{background:#8a7346}.cav.p0,.cav.ccf{background:#5f717e}.cav.p1{background:#4d7160}.cav.p2{background:#7a6a8a}.cav.p3{background:#8a6a55}
 .ctk{display:inline-flex;flex:none;color:var(--c-mut)}.ctk.all{color:var(--c-gtx)}
 /* one chat */
-.cch{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 14px;background:var(--c-pan);border-bottom:1px solid var(--c-line)}.cch .cm{gap:1px}.cch .cm b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small{font-size:12px;color:var(--c-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small b{font-size:12px!important;color:var(--c-gtx)}
+.cch{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 14px;background:var(--c-pan);border-bottom:1px solid var(--c-line)}.cch .cm{gap:1px}.cch .cm b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small{font-size:12px;color:var(--c-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch small:empty{display:none}.cch small b{font-size:12px!important;color:var(--c-gtx)}
 .cbk{display:none}
 .chatbox{background:var(--c-bg);color:var(--c-ink);border-radius:10px;padding:10px 12px;gap:0;font:14px/1.45 Inter,'Noto Sans Tamil',system-ui,sans-serif}
 .cbx{flex:1;min-height:0;max-height:none;margin:0;border-radius:0;padding:16px 32px}.cbx>:first-child{margin-top:auto}
@@ -68,6 +68,7 @@ body:has(.cx.main) #verlab{display:none}
 .cib{width:44px;height:44px;border-radius:50%;color:var(--c-gtx)}.cbk{display:block}
 .clh{padding:14px 8px 8px 16px;background:var(--c-pan)}.clh h1{font-size:32px;font-weight:700;letter-spacing:-.4px}
 .clt{gap:10px;padding:0 16px 12px;background:var(--c-pan)}.clt .stsel{min-height:44px;font-size:16px}.cco button{min-height:38px;font-size:14px}.cq{height:44px;border-radius:12px;background:light-dark(#e4e4e4,#2b2b2b);border-color:transparent}.cq input{font-size:17px}.cfl button{min-height:38px;font-size:14px}.cmiss{min-height:44px;font-size:14px}
+body:has(.cx.main) #strip{display:none}
 .clist{background:var(--c-fld)}.cx.main .clist{padding-bottom:24px}
 .chi{gap:10px;padding:0 16px 0 8px;border:0;font-size:17px;background:none!important}.cdot{display:block;flex:none;width:10px;height:10px;border-radius:50%}.new .cdot{background:var(--c-gold)}.chi .cav{width:48px;height:48px;font-size:17px}.chi .cm{padding:13px 0;border-bottom:1px solid light-dark(#dcdcdc,#474747)}.cr time{font-size:14px}.cl2{font-size:15px}
 .cch{gap:4px;padding:6px 4px;min-height:64px}#chatpanel .cch{padding:6px 4px}.cch .cav{width:36px;height:36px;margin-right:6px}
