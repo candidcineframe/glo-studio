@@ -122,6 +122,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   async init(){
     if(CFG.supabaseUrl&&CFG.supabaseKey){
       await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      if(window.EMBED){this.sb=EMBED.client(CFG.supabaseUrl,CFG.supabaseKey);this.mode='supabase';this.session=EMBED.session;return}   // inside the GLO Photo app (embed.js)
       this.sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'glo-auth',lock:async(_n,_t,fn)=>await fn()}});
       this.mode='supabase';try{const {data}=await Promise.race([this.sb.auth.getSession(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),8000))]);this.session=data.session}catch(e){console.warn('getSession',e);this.session=null}
       this.sb.auth.onAuthStateChange((_e,s)=>{this.session=s});return;
@@ -254,13 +255,15 @@ const working=sid=>{const s=attState(sid).last;return s==='in'||s==='back'||s===
 /* one person bills at a time */
 const counterOrder=()=>{const o=(set().counterOrder||[]).slice();for(const s of staff())if(((s.skills||[]).includes('counter')||s.role==='counter')&&s.role!=='accountant'&&s.role!=='owner'&&!o.includes(s.id))o.push(s.id);return o.filter(id=>{const s=staffById(id);return s&&s.active!==false&&s.role!=='accountant'})};
 const ownerHold=()=>{const l=S.live.find(x=>x.id==='counter');return!!(l&&l.ownerHold)};
-function counterPerson(){if(ownerHold())return'owner';for(const id of counterOrder())if(working(id))return id;return null}
+/* today's hand over, until that person goes to lunch, takes a break or clocks out (counter-duty.js; the server has the same rule in setup-counter-duty.sql) */
+function dutyNow(){const d=set().handOver&&S.live.find(x=>x.id==='duty');if(!d||d.day!==todayK()||!working(d.to))return null;return attState(d.to).ev.some(e=>['lunch','brk','out'].includes(e.type)&&e.ts>d.ts)?null:d}
+function counterPerson(){if(ownerHold())return'owner';const d=dutyNow();if(d)return d.to;for(const id of counterOrder())if(working(id))return id;return null}
 function billState(){
   if(!me)return{ok:false};
   if(me.role==='accountant')return{ok:false,why:'Accounts staff do not make bills.'};
   const cp=counterPerson();
   if(me.role==='owner'){if(cp==='owner'||!cp)return{ok:true};return{ok:false,why:`${sname(cp)} has the counter now.`,takeover:true}}
-  if(!counterOrder().includes(me.id))return{ok:false,why:'You are not set up to use the counter.'};
+  if(!counterOrder().includes(me.id)&&cp!==me.id)return{ok:false,why:'You are not set up to use the counter.'};
   if(!working(me.id))return{ok:false,why:'You are on a break or not clocked in. Clock in or tap "Back" to use the counter.',clock:true};
   if(cp===me.id)return{ok:true};
   if(cp==='owner')return{ok:false,why:'The owner has taken over the counter.'};
@@ -372,7 +375,7 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&counterOrder().includes(me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','💡 Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Taking longer than usual. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';setTimeout(()=>{const x=$('#slow');if(x)x.style.display=''},9000);return}
@@ -384,6 +387,7 @@ function render(){
   if(!restrictedSid&&!(S.cfg.staff||[]).length){app.innerHTML=`<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>First-time setup</h1><p class="mut">The database is empty. Restore the data from a Supabase backup (Database → Backups).</p></main>`;return}
   if(!me&&pendingCcf&&window.CCF&&CCF.member(pendingCcf)){const m=CCF.member(pendingCcf);me={...m,role:'ccf',co:'ccf'};pendingCcf=null}
   if(Store.mode==='supabase'&&devBlocked()){app.innerHTML='<main class="login"><img class="round" src="assets/glo-badge.png?r=2" alt=""><h1>This device is blocked</h1><p class="mut">Ask the owner to unblock it in Settings → Devices.</p></main>';return}
+  if(!me&&window.EMBED){app.innerHTML='<main class="login"><p class="mut">Sign in with your PIN in the GLO Photo app.<br>GLO Photo செயலியில் உங்கள் PIN மூலம் உள்நுழையவும்.</p></main>';return}
   if(!me){app.innerHTML=vLogin();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!isOwner()&&isLocked(me.id)){app.innerHTML=vLocked();return}
   if(me.co!=='ccf'&&me.role!=='ccf'&&!mySect){const sx=(ls.get('gloMe')||'').split('|')[2];const ok=sx&&staffSects(me).includes(sx);const t0=ui.tab;enterSect(ok?sx:mainSect(me));if(location.hash.length>1)ui.tab=t0;if(mySect==='counter')setTimeout(openCashAsk,800);setTimeout(cleanAsk,2500)}
@@ -523,7 +527,7 @@ function billPanel(){
   const appr=c.apprId&&S.approvals.find(a=>a.id===c.apprId);
   const needAppr=dpct>lim&&!(appr&&appr.status==='approved'&&num(appr.pct)>=dpct);
   const fl=drawerOf(todayK());
-  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm pri" data-a="ctools">🧰 ${T('Counter tools')}</button><button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
+  return`<div class="bh"><b>${T('New bill')}</b><span class="row">${bs.ok||me.role==='owner'?`<button class="btn sm pri" data-a="ctools">🧰 ${T('Counter tools')}</button><button class="btn sm" data-a="cashout">${T('Cash out')}</button><button class="btn sm" data-a="dayclose">${T('Close day')}</button>`:''}${window.DUTY?DUTY.btn():''}${c.lines.length||c.phone?`<button class="lnk" data-a="clear">${T('Clear')}</button>`:''}</span></div>
   ${!bs.ok?`<div class="lock">🔒 ${esc(bs.why)}${bs.takeover?' <button class="btn sm dark" data-a="takeover">Take over counter</button>':''}${bs.clock?(()=>{const l=attState(me.id).last,v=l==='lunch'?'back':l==='brk'?'brkback':'in';return` <button class="btn sm dark" data-a="clock" data-id="${esc(me.id)}" data-v="${v}">${T(CLK[v])}</button>`})():''}</div>`:''}
   ${(()=>{const L=pendingPays();if(!L.length||!(me.id===counterPerson()||isMgr()))return'';return`<div class="appbox" style="border:2px solid var(--amb)"><b>💵 ${T('Payments waiting for you')}</b><div class="sm mut">${T('Approve only when you have the money (or the card slip) in hand.')}</div>${L.map(x=>`<div class="row sm" style="margin-top:6px"><span style="flex:1">${esc(x.o.no)} · <b>${rs(x.p.amt)} ${esc(x.p.method)}</b> · ${esc(sname(x.p.by))} · ${fmtT(x.p.ts)}</span><button class="btn sm ok" data-a="payok" data-id="${esc(x.o.id)}" data-v="${x.k}">✓ ${T('Received')}</button><button class="btn sm dang" data-a="payno" data-id="${esc(x.o.id)}" data-v="${x.k}">✗ ${T('Not received')}</button></div>`).join('')}</div>`})()}
   ${bs.ok&&!fl.C.some(c=>c.type==='float')&&!fl.close?(()=>{const cr=carryOf(todayK());return cr?`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="sm">${T('Left in the drawer at the last day close')} (${fmtD(cr.from)}): <b>${rs(cr.amt)}</b>. ${T('Is this cash in the drawer now?')}</div><div class="row" style="margin-top:6px"><button class="btn sm ok" data-a="floatok">✓ ${T('Yes, it is there')}</button><button class="btn sm" data-a="floatdiff">${T('Different')}</button></div></div>`:`<div class="appbox"><b>${T('Opening cash in the drawer')}</b><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="flt" inputmode="decimal" placeholder="e.g. 200" aria-label="Opening cash"><button class="btn sm pri" data-a="float">${T('Save')}</button></div></div>`})():''}
@@ -816,7 +820,7 @@ function counterTools(){
   <button class="btn big" data-a="ctccf">📸 Candid Cine Frame</button>
   <button class="btn big" data-a="fcol">🖼 ${T('Frames collected')}</button>
   <button class="btn big" data-a="extview">📦 ${T('Outside work')}${(()=>{const n=extAll().filter(x=>x.e.st!=='got').length;return n?' ('+n+')':''})()}</button>
-  <button class="btn big" data-a="billpaste">📋 ${T('Supplier bill from AI')}</button></div>
+  <button class="btn big" data-a="billpaste">📋 ${T('Supplier bill from AI')}</button>${window.DUTY&&DUTY.on()?`<button class="btn big" data-duty="log">🔁 ${T('Who had the counter')}</button>`:''}</div>
   <p class="sm mut">${T('Everything here saves straight away. The owner gets a message.')}</p><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`)}
 function itemsModal(q){q=q||'';const G=groups(),qq=q.toLowerCase(),L=items().filter(i=>!i.hidden&&(!qq||(i.name+' '+(i.tn||'')).toLowerCase().includes(qq))).slice(0,60);
   modal(`<h2>🏷 ${T('Items & prices')}</h2><input id="imq" type="search" placeholder="${T('Find item')}" value="${esc(q)}" aria-label="Find item">
@@ -1309,7 +1313,7 @@ function taskPop(){try{if(!me||isOwner())return;const L=myTasks().filter(t=>t.st
   beepOnce();ls.set('gloTask|'+me.id,[...heard,...fresh.map(t=>t.id)].slice(-200).join(','));
   modal(`<h2>📌 ${fresh.length>1?fresh.length+' '+T('new tasks from the boss'):T('New task from the boss')}</h2>${fresh.map(t=>taskCard(t,true)).join('')}<div class="row end"><button class="btn" data-a="close">OK</button></div>`)}catch(e){}}
 setInterval(taskPop,22e3);setTimeout(taskPop,5e3);
-function newOrderPop(){try{const L=myNewOrders();if(!L.length)return;if($('#modal').classList.contains('on')&&!$('#nopop'))return;if(editing()&&!$('#nopop'))return;
+function newOrderPop(){try{if(window.EMBED)return;const L=myNewOrders();if(!L.length)return;if($('#modal').classList.contains('on')&&!$('#nopop'))return;if(editing()&&!$('#nopop'))return;
   const heard=new Set(String(ls.get('gloBeep|'+me.id)||'').split(',').filter(Boolean)),fresh=L.filter(o=>!heard.has(o.id));
   if(!fresh.length&&$('#nopop'))return;if(!fresh.length)return;
   if(fresh.length){beepOnce();ls.set('gloBeep|'+me.id,[...heard,...fresh.map(o=>o.id)].slice(-200).join(','))}
@@ -1994,7 +1998,7 @@ function sStaff(){const L=S.cfg.staff||[];const own=isOwner();const co=counterOr
   return`<div class="row" style="margin-bottom:10px">${own?'<button class="btn pri" data-a="addstaff">Add staff</button>':''}</div><p class="sm mut"><b>Role</b> is each person's main section: it opens first when they log in. Ticks add the other sections they can switch to. Skills also decide who can cover each job in the roster. ${own?'Only you can set PINs and see salaries. Nobody can see a PIN, not even you.':''}</p>
   <div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${SKILLS.map(k=>`<th>${k[1]}</th>`).join('')}${own?'<th>PIN</th><th class="r">Basic salary</th>':''}<th>Active</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sf="${esc(s.id)}" data-f="name" value="${esc(s.name)}" ${own?'':'disabled'} aria-label="Name"></td><td><select data-sf="${esc(s.id)}" data-f="role" ${own?'':'disabled'} aria-label="Role">${ROLE_OPTS.map(r=>`<option value="${r[0]}"${roleVal(s)===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td>${SKILLS.map(k=>`<td><input type="checkbox" data-sf="${esc(s.id)}" data-sk="${k[0]}" ${(s.skills||[]).includes(k[0])?'checked':''} ${isMgr()?'':'disabled'} aria-label="${k[1]}"></td>`).join('')}${own?`<td style="width:100px"><button class="btn sm" data-a="pinreset" data-id="${esc(s.id)}">Set PIN</button></td><td style="width:130px"><input data-sf="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${esc(s.basic||'')}" aria-label="Basic salary"></td>`:''}<td><input type="checkbox" data-sf="${esc(s.id)}" data-f="active" ${s.active!==false?'checked':''} ${own?'':'disabled'} aria-label="Active"></td></tr>`).join('')}</tbody></table></div>
   <h3>Who has the counter</h3><p class="sm mut">Only one person can bill at a time. The first person in this list who is clocked in (and not on lunch) has the counter. When they go for lunch or leave, the next one takes over automatically. Anusha can't bill.</p>
-  ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}`}
+  ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}${window.DUTY?DUTY.setting():''}`}
 function sNums(){const s=set(),n=nextSeq();
   return`<div class="card"><p>Current series: <b>${esc(s.prefix)}</b> · next order number <b>${esc(s.prefix+pad(n,4))}</b></p><p class="sm mut">One number sequence for all orders. Staff can't change numbers. Starting a new series keeps every old bill; new bills start again from 0001 with the new prefix.</p>
   ${isOwner()?`<div class="g3"><label>New series prefix<input id="np" placeholder="e.g. GD27-"></label><button class="btn dang" data-a="newseries">Start new series</button></div>`:'<p class="mut">Only the owner can start a new series.</p>'}</div>`}
@@ -2462,7 +2466,7 @@ function tWork(){
 }
 /* devices */
 const devId=(()=>{let d=ls.get('gloDev');if(!d){d='dv'+uid();ls.set('gloDev',d)}return d})();
-function devName(){const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Device')+' · '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser')}
+function devName(){if(window.EMBED)return EMBED.dev;const u=navigator.userAgent;return(/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows PC':'Device')+' · '+(/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser')}
 let devBeat=0;function deviceBeat(){if(Store.mode!=='supabase'||restrictedSid||!me||!S.cfg.staff.length)return;if(Date.now()-devBeat<5*60000)return;devBeat=Date.now();const d=S.devices.find(x=>x.id===devId)||{};put('devices',devId,{...d,name:d.name||devName(),ua:navigator.userAgent.slice(0,160),last:nowISO(),user:me.name,account:Store.session?Store.session.user.email:''})}
 const devBlocked=()=>{const d=S.devices.find(x=>x.id===devId);return!!(d&&d.blocked)&&!(Store.session&&Store.session.user.email===CFG.ownerEmail)};
 function sDev(){const L=S.devices.slice().sort((a,b)=>String(b.last).localeCompare(String(a.last)));
@@ -2488,7 +2492,13 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:'',st:'todo',ts});if(ext.length)o.ext=ext;
   put('orders',id,o);return o}
-window.GLOAPP={...API,inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
+window.GLOAPP={...API,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet};
+if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,holds:()=>counterPerson()===me.id,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
+  if(t==='counter'&&mySect!=='counter'&&(staffSects(me).includes('counter')||billState().ok))enterSect('counter');
+  if(t==='hand'){ui.tab='counter';render();if(window.DUTY)DUTY.give();return}
+  if(no){ui.oq=no;t='orders'}
+  if(ui.tab!==t||no){ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)}
+  const o=no&&S.orders.find(x=>x.no===no);if(o)orderModal(o.id);else if(t==='counter')setTimeout(openCashAsk,300)}});
 /* ================= boot ================= */
 function purgeOld(){ // delete customers' NIC / passport details 30 days after billing
   if(!isMgr())return;const cut=new Date(Date.now()-30*864e5).toISOString();
@@ -2515,7 +2525,7 @@ let started=false,pendingCcf=null;
 async function afterAuth(){
   if(started)return;started=true;
   if(Store.mode==='supabase'&&Store.session&&Store.session.user.email!==CFG.ownerEmail){try{const {data}=await Store.sb.from('restricted_users').select('staff_id,company').eq('email',Store.session.user.email.toLowerCase()).maybeSingle();if(data&&data.staff_id)restrictedSid=data.staff_id}catch(e){}}
-  {const raw=ls.get('gloMe')||'',id=raw.split('|')[0].replace(/^ccf:/,'');if(!restrictedSid&&Store.mode==='supabase'&&(!id||raw.split('|')[1]!==todayK()||!(await pinStill(id)))){if(raw)ls.set('gloMe',null);if(Store.session&&Store.session.user.email!==CFG.ownerEmail)await Promise.race([Store.sb.rpc('pin_end').then(()=>{},()=>{}),new Promise(r=>setTimeout(r,3000))])}}
+  {const raw=ls.get('gloMe')||'',id=raw.split('|')[0].replace(/^ccf:/,'');if(!restrictedSid&&Store.mode==='supabase'&&(!id||raw.split('|')[1]!==todayK()||!(await pinStill(id)))){if(raw)ls.set('gloMe',null);if(!window.EMBED&&Store.session&&Store.session.user.email!==CFG.ownerEmail)await Promise.race([Store.sb.rpc('pin_end').then(()=>{},()=>{}),new Promise(r=>setTimeout(r,3000))])}}
   if(window.CCF)CCF.start(API);
   setInterval(()=>{try{if(!me||isOwner())return;if(isLocked(me.id)&&!$('#nrtx'))render();else{nrWarn();taskNudge()}}catch(e){}},60000);
   if(restrictedSid){ready=true;Store.realtime();flushQ();schedule();return}
