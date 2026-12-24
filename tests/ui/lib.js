@@ -4,6 +4,7 @@ const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',js
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(ROOT,p);if(p==='/config.js'){r.setHeader('content-type','text/javascript');return r.end(fs.readFileSync(f,'utf8').replace(/(supabaseUrl|supabaseKey|supabaseAnonKey|url|key|anon)(["']?\s*:\s*)(["'`])[^"'`]*\3/gi,'$1$2""'))}
  if(!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',T[f.split('.').pop()]||'application/octet-stream');r.end(fs.readFileSync(f))}).listen(0);
 const day=n=>{const d=new Date(Date.now()+n*864e5);return new Date(d.getTime()+5.5*36e5).toISOString().slice(0,10)},ts=(n,h=6)=>day(n)+'T0'+h+':00:00.000Z';
+const dayOf=t=>new Date(Date.parse(t)+5.5*36e5).toISOString().slice(0,10);
 function data(){const A={},g='co/gd/',c='co/ccf/';
  A[g+'cfg/staff']={list:[{id:'own',name:'Vasanth',role:'owner',pin:'1111',active:true,sects:['counter']},{id:'acc',name:'Accounts',role:'accountant',pin:'2222',active:true},{id:'ctr',name:'Nila',role:'counter',pin:'3333',active:true,skills:['counter','photo']},{id:'ph',name:'Kavin',role:'studio',main:'photo',pin:'4444',active:true,skills:['photo','framing']}]};
  const it=(id,name,price,kind,o={})=>({id,name,price,kind,active:true,ta:30,...o});const now=Date.now(),iso=m=>new Date(now+m*6e4).toISOString();
@@ -39,6 +40,8 @@ function data(){const A={},g='co/gd/',c='co/ccf/';
  [['Album printing',52000,'Album printer'],['Freelancers',15000,'Sanjay'],['Transport',4800,'Van hire']].forEach((e,i)=>A[c+'exp/x'+i]={date:day(-3*i-1),amt:e[1],cat:e[0],from:'ccf',how:'Cash',sup:e[2],ts:ts(-1),by:'own'});
  [['CEFT RAVI K',60000,'in','new'],['FUEL STATION',6500,'out','new'],['TRANSFER PRIYA',50000,'in','done']].forEach((b,i)=>A[g+'bank/b'+i]={date:day(-i-1),desc:b[0],amt:b[1],dir:b[2],status:b[3],co:'ccf',ts:ts(-1),...(b[3]==='done'?{refLabel:'741 Dinesh and Priya',cat:'ccfjob'}:{})});
  A[g+'inbox/d1']={files:[{ref:'doc:x',type:'application/pdf',name:'a.pdf'}],co:'ccf',docKind:'Insurance',name:'Camera insurance',validTo:day(18),status:'ok',read:{kind:'other'},ts:ts(-20)};
+ /* a run just after midnight: the people who are clocked in came today, not yesterday */
+ for(const k in A)if(k.startsWith(g+'att/')&&A[k].type==='in'&&dayOf(A[k].ts)!==day(0))A[k].ts=new Date(now-6e4).toISOString();
  A[c+'chat/c1']={ch:'team',from:'cam',text:'Lotus Hall load in is at 7:30',ts:ts(0,2)};
  return A}
 async function open(o={}){const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});const cx=await b.newContext({viewport:{width:o.w||1360,height:o.h||900},hasTouch:!!o.touch,timezoneId:'Asia/Colombo',deviceScaleFactor:o.dpr||1});const p=await cx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push('PAGE '+e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))p.errs.push(m.text())});
