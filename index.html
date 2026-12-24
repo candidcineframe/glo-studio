@@ -8,16 +8,18 @@
 /* VOICE  premium but quick: the GLO DIGITAL posters brought to a working counter
    IDEA   the price-list poster — black type, gold bars, numbered sections
    PICTURE the counter: gold hero buttons, official navy acknowledgement tiles, group tiles with icons
-   COLOUR six only (owner, 24 Dec 2026): paper, ink, gold, amber, red, green. Gold = buttons and work being done now;
-   amber = waiting; red = late or a problem; green = finished only. No blue, yellow or purple, no hex colours in screens
+   COLOUR two per studio and shades of them (owner, 25 Dec 2026, RULES.md P5); no hex colours in screens
    TYPE   Montserrat (poster), Inter body, Noto Sans Tamil; LAYOUT top tabs, two-pane counter, one column on phones */
 /* Two colours per studio (RULES.md P5): shades of the first do everything, the second (its opposite) is only for late or a problem. Light and mild, never saturated; only the text is dark.
    --goldf buttons and work in progress, --dk chosen tabs and the home panel. Waiting = plain outline, finished = grey tick. */
-:root{color-scheme:light dark;--bg:light-dark(#fcfdfc,#121715);--card:light-dark(#f3f7f4,#1a211e);--golds:light-dark(#f3f7f4,#1a211e);--card2:light-dark(#e2ebe5,#242d29);--line:light-dark(#d5e1da,#2f3a35);--mut:light-dark(#54665c,#a3b1a9);--ink:light-dark(#26362e,#eaf1ed);--gold:light-dark(#456355,#b7cfc2);--goldf:light-dark(#b7cfc2,#b7cfc2);--ong:#26362e;--dk:light-dark(#5c7a6c,#5c7a6c);--h1:#5c7a6c;--h2:#5c7a6c;--hl:#e2ebe5;--red:light-dark(#985058,#dba4aa);
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121715);--card:light-dark(#f3f7f4,#1a211e);--golds:light-dark(#f3f7f4,#1a211e);--card2:light-dark(#e2ebe5,#242d29);--line:light-dark(#d5e1da,#2f3a35);--mut:light-dark(#54665c,#a3b1a9);--ink:light-dark(#26362e,#eaf1ed);--gold:light-dark(#456355,#b7cfc2);--goldf:light-dark(#b7cfc2,#b7cfc2);--ong:#26362e;--dk:light-dark(#5c7a6c,#5c7a6c);--h1:#5c7a6c;--h2:#5c7a6c;--hl:#e2ebe5;--red:light-dark(#985058,#dba4aa);
 --ondk:#ffffff;--wt:var(--gold);--redb:var(--card);--amb:var(--ink);--ambb:var(--bg);--grn:var(--mut);--grnb:var(--card2)}
-:root[data-co=ccf]{--bg:light-dark(#fefcfc,#171314);--card:light-dark(#faf5f5,#211b1c);--golds:light-dark(#faf5f5,#211b1c);--card2:light-dark(#efe3e4,#2d2527);--line:light-dark(#e6d7d9,#3a3032);--mut:light-dark(#6a585b,#b5a5a8);--ink:light-dark(#382a2d,#f3ecee);--gold:light-dark(#7a4d56,#dfc5ca);--goldf:light-dark(#dfc5ca,#dfc5ca);--ong:#382a2d;--dk:light-dark(#88606a,#88606a);--h1:#88606a;--h2:#88606a;--hl:#efe3e4;--red:light-dark(#456477,#a3c0d0)}
-:root[data-pal=gold]{--bg:light-dark(#fefdfb,#161410);--card:light-dark(#faf7f0,#201d17);--golds:light-dark(#faf7f0,#201d17);--card2:light-dark(#efe8da,#2b271f);--line:light-dark(#e6ddcb,#383328);--mut:light-dark(#665c4c,#b1a894);--ink:light-dark(#332d23,#f1ece2);--gold:light-dark(#75613a,#dccba6);--goldf:light-dark(#dccba6,#dccba6);--ong:#332d23;--dk:light-dark(#7d6a48,#7d6a48);--h1:#7d6a48;--h2:#7d6a48;--hl:#efe8da;--red:light-dark(#4d6482,#a9bcd6)}
-:root[data-pal=slate]{--bg:light-dark(#fcfdfe,#111518);--card:light-dark(#f4f7f9,#191f23);--golds:light-dark(#f4f7f9,#191f23);--card2:light-dark(#e2eaee,#232b30);--line:light-dark(#d5e0e5,#2e383e);--mut:light-dark(#54626b,#a1aeb6);--ink:light-dark(#26323a,#eaf0f3);--gold:light-dark(#4a6473,#bccdd6);--goldf:light-dark(#bccdd6,#bccdd6);--ong:#26323a;--dk:light-dark(#5b7482,#5b7482);--h1:#5b7482;--h2:#5b7482;--hl:#e2eaee;--red:light-dark(#94523f,#dba793)}
+:root[data-co=ccf]{--bg:light-dark(#ffffff,#171314);--card:light-dark(#faf5f5,#211b1c);--golds:light-dark(#faf5f5,#211b1c);--card2:light-dark(#efe3e4,#2d2527);--line:light-dark(#e6d7d9,#3a3032);--mut:light-dark(#6a585b,#b5a5a8);--ink:light-dark(#382a2d,#f3ecee);--gold:light-dark(#7a4d56,#dfc5ca);--goldf:light-dark(#dfc5ca,#dfc5ca);--ong:#382a2d;--dk:light-dark(#88606a,#88606a);--h1:#88606a;--h2:#88606a;--hl:#efe3e4;--red:light-dark(#456477,#a3c0d0)}
+/* Two more pairs for each studio, chosen with the Colours button (palette.js). GLO DIGITAL: mist, olive. Candid Cine Frame: clay, violet. */
+:root[data-pal=mist]{--bg:light-dark(#ffffff,#111518);--card:light-dark(#f4f7f9,#191f23);--golds:light-dark(#f4f7f9,#191f23);--card2:light-dark(#e2eaee,#232b30);--line:light-dark(#d5e0e5,#2e383e);--mut:light-dark(#54626b,#a1aeb6);--ink:light-dark(#26323a,#eaf0f3);--gold:light-dark(#4a6473,#bccdd6);--goldf:light-dark(#bccdd6,#bccdd6);--ong:#26323a;--dk:light-dark(#5b7482,#5b7482);--h1:#5b7482;--h2:#5b7482;--hl:#e2eaee;--red:light-dark(#94523f,#dba793)}
+:root[data-pal=olive]{--bg:light-dark(#ffffff,#151611);--card:light-dark(#f7f7f0,#1e1f18);--golds:light-dark(#f7f7f0,#1e1f18);--card2:light-dark(#e9eadb,#282a20);--line:light-dark(#dddfca,#35372a);--mut:light-dark(#5b5d49,#adaf9a);--ink:light-dark(#303224,#f0f1e6);--gold:light-dark(#585b36,#d0d2ae);--goldf:light-dark(#d0d2ae,#d0d2ae);--ong:#303224;--dk:light-dark(#71744e,#71744e);--h1:#71744e;--h2:#71744e;--hl:#e9eadb;--red:light-dark(#7c4a68,#d3a9c4)}
+:root[data-pal=clay]{--bg:light-dark(#ffffff,#171411);--card:light-dark(#faf6f2,#211c19);--golds:light-dark(#faf6f2,#211c19);--card2:light-dark(#f1e6de,#2d2622);--line:light-dark(#e8dad0,#3a312c);--mut:light-dark(#66564c,#b5a79e);--ink:light-dark(#3a2c24,#f3ece7);--gold:light-dark(#7b4f3a,#e3c9b9);--goldf:light-dark(#e3c9b9,#e3c9b9);--ong:#3a2c24;--dk:light-dark(#8d6350,#8d6350);--h1:#8d6350;--h2:#8d6350;--hl:#f1e6de;--red:light-dark(#3d6375,#a0c1d1)}
+:root[data-pal=violet]{--bg:light-dark(#ffffff,#141217);--card:light-dark(#f7f5f9,#1d1a22);--golds:light-dark(#f7f5f9,#1d1a22);--card2:light-dark(#e9e4ee,#28242e);--line:light-dark(#dcd5e4,#35303c);--mut:light-dark(#615a69,#ada5b6);--ink:light-dark(#322b3a,#efebf3);--gold:light-dark(#64527a,#d2c8de);--goldf:light-dark(#d2c8de,#d2c8de);--ong:#322b3a;--dk:light-dark(#74648a,#74648a);--h1:#74648a;--h2:#74648a;--hl:#e9e4ee;--red:light-dark(#7a5520,#dcbd8a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif;overflow-x:clip}
@@ -129,13 +131,13 @@ tr.warn td{background:var(--redb)}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}#toast.tap{cursor:pointer}
 pre.msg{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:10px;font:13px/1.5 Inter,'Noto Sans Tamil',sans-serif;margin:0;max-height:260px;overflow:auto}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}.ib:active{transform:none}}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flow-root;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack tbody td{border:0;padding:2px 0;display:flow-root;padding-inline-start:112px;text-align:start;white-space:normal;width:auto!important;min-width:0!important}.stack td::before{content:attr(data-l);float:inline-start;width:104px;margin-inline-start:-112px;color:var(--mut);font:12px/1.4 Inter,'Noto Sans Tamil',sans-serif;padding-top:3px;white-space:normal}.stack tbody td[colspan],.stack.nohd tbody td{padding-inline-start:0}.stack td[colspan]::before,.stack.nohd td::before{content:none}.stack td:empty{display:none}}
 .scroll{overflow-x:auto}
 .cosw button{font-size:11px;letter-spacing:.04em;white-space:nowrap}
 .stps{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut)}.stps span{width:58px;flex:none}.stps i{flex:1;height:7px;border-radius:4px;background:var(--line)}.stps i.d{background:var(--grn)}.stps i.c{background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--wt)}.stps i.n{background:var(--goldf)}
 .wf{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}.wf>b{display:block;margin-bottom:4px}.wf .row{min-height:34px}
 #sheet h3{margin:16px 0 6px}#sheet>.x+.row,#sheet>.x+h2{padding-right:44px}
-@media(max-width:700px){.cosw button{font-size:10px;padding:4px 6px}}
+@media(max-width:700px){.cosw button{font-size:11px;letter-spacing:0;padding:4px 6px}}
 /* LOGOS (owner, 24 Dec 2026): small spaces show GLO alone, and only the CCF camera on phones; "DIGITAL" only from about 55px tall, and the full logo with its bottom line only from about 90px.
    GLO keeps its own yellow on every palette. Dark screens use the white drawings, never a colour filter. */
 .logo{height:34px;margin-block:4px}.logo.ccf{height:42px;margin-block:0}
@@ -161,7 +163,7 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 .hev{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.hd{width:46px;text-align:center;border-radius:10px;background:var(--golds);padding:4px 0;line-height:1.1}.hd b{display:block;font-size:20px}.hd span{font-size:11px;text-transform:uppercase}
 .wx{font-size:13px;white-space:nowrap;color:var(--mut)}
 .tb{padding:8px 0;border-bottom:1px solid var(--line)}.tb .now{margin-top:2px}
-.badge{background:var(--red);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
+.badge{background:var(--red);color:var(--bg);border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px}
 .chatbox{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 0;margin-bottom:8px}
 @media(max-width:760px){.hbtns{margin-left:0}}
 .gdrop{border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}.gdrop.on{border-color:var(--gold);background:var(--golds)}
@@ -237,11 +239,25 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 .gsic{width:22px;flex:none;text-align:center}.gsm{display:flex;flex-direction:column;min-width:0}.gsm small{font-size:12px}
 header{top:var(--gsbh,0px)}
 @media print{#gsb{display:none}}
-</style><link rel="stylesheet" href="ccf-dash.css?v=20261225n"><link rel="stylesheet" href="chat.css?v=20261225r"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><style>.xlwrap{overflow-x:auto}.xl{width:100%;border-collapse:collapse;margin:6px 0 10px}.xl th,.xl td{border:1px solid var(--line);padding:0;vertical-align:middle}.xl th{background:var(--card);font-size:12px;padding:6px 8px;text-align:left}.xl .xc{width:100%;box-sizing:border-box;border:0;background:transparent;padding:8px;font:inherit;color:inherit;min-width:0}.xl .xc:focus{outline:2px solid var(--goldf);background:#fff}.xl .xc:disabled{opacity:1;color:inherit}.xl .xc.r{text-align:right}.xl tr.xauto td{background:var(--card);color:var(--mut);padding:8px}.xl tr.xpaid td{background:var(--grnb)}.xl td.r{text-align:right;padding:4px 8px}</style></head><body>
+</style><link rel="stylesheet" href="ccf-dash.css?v=20261225n"><link rel="stylesheet" href="chat.css?v=20261225s"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');if(!t.tHead)t.classList.add('nohd');c.dataset.l=t.tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+/* rows of tabs that scroll sideways: bring the chosen one into view, and fade the edge that hides more */
+(()=>{const Q='header nav,.sub,.tabs,.scroll,.xlwrap',more=n=>n.classList.toggle('more',n.scrollWidth-n.clientWidth-n.scrollLeft>4);new MutationObserver(()=>{for(const n of document.querySelectorAll(Q)){const o=n.matches('.scroll,.xlwrap')?0:n.querySelector('.on');if(o&&n._on!==o){n._on=o;if(n.scrollWidth>n.clientWidth)n.scrollLeft=o.offsetLeft-n.offsetLeft-(n.clientWidth-o.offsetWidth)/2}more(n)}}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});document.addEventListener('scroll',e=>{if(e.target.matches?.(Q))more(e.target)},true);addEventListener('resize',()=>document.querySelectorAll(Q).forEach(more))})()</script><style>.xlwrap{overflow-x:auto}.xl{width:100%;border-collapse:collapse;margin:6px 0 10px}.xl th,.xl td{border:1px solid var(--line);padding:0;vertical-align:middle}.xl th{background:var(--card);font-size:12px;padding:6px 8px;text-align:left}.xl .xc{width:100%;box-sizing:border-box;border:0;background:transparent;padding:8px;font:inherit;color:inherit;min-width:0}.xl .xc:focus{outline:2px solid var(--goldf);background:#fff}.xl .xc:disabled{opacity:1;color:inherit}.xl .xc.r{text-align:right}.xl tr.xauto td{background:var(--card);color:var(--mut);padding:8px}.xl tr.xpaid td{background:var(--grnb)}.xl td.r{text-align:right;padding:4px 8px}
+/* TEXT PLACEMENT (owner, 25 Dec 2026): nothing touches a line, spills out of its box or is cut off */
+.xl:not(.stack) td:not(:has(.xc)){padding:6px 8px}
+td .lnk:has(+.lnk){margin-inline-end:10px}
+.row[style*=nowrap]>.btn,.plw>.lnk{flex:none}.btn.big{white-space:normal}
+.wf .row{min-height:42px}.calr+.sm{margin-top:8px}label.ck:has([data-xk]){padding-block:4px}
+.g2+.row,.g2+.g2,.g3+.row,.xlwrap+.btn,.btn+.empty{margin-top:12px}
+code{overflow-wrap:anywhere}
+:where(.card,.tile,.bill){box-shadow:inset 0 0 0 1px var(--line)}:where(.dwb)>:where(.card){box-shadow:none}
+nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+@media(min-width:601px){.xl.stack td:not(:has(.xc)){padding:6px 8px}}
+@media(max-width:700px){:root:has(#modal.on) #chatfab{visibility:hidden}}
+@media(max-width:600px){.xlwrap>.xl:not(.fit,.stack){min-width:560px}.xl.fit th{white-space:normal;padding:6px 4px}.xl.fit td:not(:has(.xc)){padding:6px 4px}.xl.stack tbody td{padding:2px 0 2px 112px;text-align:start}.calr>.sp{display:none}.calr>.mut{flex:1 1 100%}}</style></head><body>
 <div id="app"><main><p class="mut">Opening GLO Studio…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612250029"</script>
+<script>window.APP_BUILD="202612250033"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261224a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
@@ -249,27 +265,27 @@ header{top:var(--gsbh,0px)}
 <script src="gallery-admin.js?v=20261224a"></script>
 <script src="share-tools.js?v=20261224p1"></script>
 <script src="win.js?v=20261225p"></script>
-<script src="palette.js?v=20261225p"></script>
-<script src="ccf.js?v=20261225r"></script>
+<script src="palette.js?v=20261225q"></script>
+<script src="ccf.js?v=20261225s"></script>
 <script src="ccf-win.js?v=20261223n"></script>
 <script src="doc-read.js?v=20261221a"></script>
-<script src="app.js?v=20261225p"></script>
-<script src="counter-duty.js?v=20261225q"></script>
+<script src="app.js?v=20261225q"></script>
+<script src="counter-duty.js?v=20261225s"></script>
 <script src="att-fix.js?v=20261224p1"></script>
 <script src="dash.js?v=20261225p"></script>
 <script src="date-req.js?v=20261224p1"></script>
 <script src="inbox-tools.js?v=20261224p1"></script>
 <script src="studio-tools.js?v=20261202a"></script>
-<script src="pay-tools.js?v=20261223a"></script>
+<script src="pay-tools.js?v=20261225q"></script>
 <script src="roster-tools.js?v=20261225n"></script>
 <script src="hr-tools.js?v=20261205j"></script>
 <script src="ideas.js?v=20261225p"></script>
 <script src="plan.js?v=20261202a"></script>
-<script src="help.js?v=20261225c"></script>
+<script src="help.js?v=20261225s"></script>
 <script src="search-tools.js?v=20261224p1"></script>
 <script>/* version label + "new version" auto-update. Each deploy: run ./bump.sh (updates APP_BUILD here and version.json). */
 (()=>{const B=window.APP_BUILD||'';const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const lab=b=>{const m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(b);return m?`v ${+m[3]} ${MO[+m[2]-1]} ${m[4]}:${m[5]}`:'v '+b};
-const st=document.createElement('style');st.textContent='#verlab{position:fixed;top:2px;right:6px;z-index:60;font:600 10px/1.4 Inter,system-ui,sans-serif;color:var(--mut,#888);background:var(--bg,#fff);border:1px solid var(--line,#ddd);border-radius:99px;padding:1px 7px;opacity:.85;pointer-events:none}#verbar{position:fixed;left:0;right:0;top:0;z-index:999;background:var(--goldf);color:var(--ong);font:600 14px/1.3 Inter,system-ui,sans-serif;padding:8px max(12px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}#verbar button{border:0;border-radius:99px;padding:6px 14px;font-weight:700;background:#111;color:#fff;cursor:pointer}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='#verlab{font:12px/1.4 Inter,system-ui,sans-serif;color:var(--mut,#888);text-align:center;padding:0 0 16px}#verbar{position:fixed;left:0;right:0;top:0;z-index:999;background:var(--goldf);color:var(--ong);font:600 14px/1.3 Inter,system-ui,sans-serif;padding:8px max(12px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}#verbar button{border:0;border-radius:99px;padding:6px 14px;font-weight:700;background:#111;color:#fff;cursor:pointer}';document.head.appendChild(st);
 const l=document.createElement('div');l.id='verlab';l.textContent=lab(B);l.title='App version '+B;document.body.appendChild(l);
 let shown=false,left=20;const busy=()=>{const a=document.activeElement;return(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)||document.querySelector('#modal.on')};
 function show(nb){if(shown)return;shown=true;const d=document.createElement('div');d.id='verbar';d.setAttribute('role','status');document.body.appendChild(d);

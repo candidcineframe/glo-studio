@@ -136,3 +136,4 @@ body:has(.cx.main) #gsb{display:none}
 /* the company tag is short and is never cut; the long Tamil title on a very small phone gives the status its own line */
 .ctag.cco{flex-shrink:0}
 @media(max-width:360px){.clh.ta .stsel{order:5;flex-basis:100%;margin:4px 0 0}.clh.ta h1{flex:1}}
+.cin textarea::placeholder{white-space:nowrap}
