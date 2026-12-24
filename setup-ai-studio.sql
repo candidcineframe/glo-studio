@@ -1,7 +1,7 @@
 -- AI Studio on the staff's Macs: the notice about what is recorded, the job screen and the work times.
 -- Needs setup-pin.sql, setup-read-limits.sql, setup-rec-lock.sql and setup-staff-apps.sql. Adds tables and functions, changes no table or rule
 -- that was there. Safe to run twice.
--- Undo: drop the functions notice_*, desk_*, _desk_*, work_*, clock_place, chat_* and _chat_*. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
+-- Undo: drop the functions notice_*, desk_*, _desk_*, work_*, _work_*, clock_place, chat_* and _chat_*. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
 --   work_sessions the work times, clock_places where people clocked in.
 create table if not exists public.notice_accepts (
   co text not null, sid text not null, version text not null,          -- version = made from the words, new words = new version
@@ -318,6 +318,17 @@ grant select on public.work_sessions to authenticated;
 drop policy if exists work_sessions_owner on public.work_sessions;
 create policy work_sessions_owner on public.work_sessions for select to authenticated using (split_part((select public.pin_who()), '|', 1) = 'owner');
 
+-- A job is a Candid Cine Frame job, or a GLO album bill: 'gd:' and the order's id (setup-glo-gallery.sql). GLO's are for GLO's people and the owner.
+create or replace function public._work_may(s public.pin_sessions, j text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case when j like 'gd:%' then s.co = 'gd' and exists (select 1 from public.docs where path = 'co/gd/orders/' || substr(j, 4) and jsonb_typeof(data->'album') = 'object')
+    else public._desk_role(s) <> 'none' and exists (select 1 from public.docs where path = 'co/ccf/jobs/' || j) end $$;
+create or replace function public._work_label(j text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when j like 'gd:%' then (select concat_ws(' · ', data->>'no', nullif(data->>'name', '')) from public.docs where path = 'co/gd/orders/' || substr(j, 4))
+    else (select concat_ws(' · ', data->>'no', coalesce(nullif(data->>'title', ''), data->>'client')) from public.docs where path = 'co/ccf/jobs/' || j) end $$;
+revoke all on function public._work_may(public.pin_sessions, text), public._work_label(text) from public, anon, authenticated;
+
 -- Saves up to 100 rows for the person of the PIN sign-in. The same row may come again, longer than before or moved to another job.
 -- p_now is the Mac's own clock at this moment: a Mac whose clock is wrong is put right. Answers with the ids it could not take.
 create or replace function public.work_save(p_list jsonb, p_now timestamptz, p_live text default null, p_device text default null, p_src text default null) returns jsonb
@@ -335,9 +346,9 @@ begin
         or act is null or idl is null or act < 0 or idl < 0 or act + idl > extract(epoch from b - a) + 30 or length(coalesce(x->>'app', '')) not between 1 and 200
         or jsonb_typeof(coalesce(x->'files', '{}')) <> 'object' or jsonb_typeof(coalesce(x->'saved', '[]')) <> 'array' then raise exception 'bad row'; end if;
       j := x->>'job';
-      if j is not null and (public._desk_role(s) = 'none' or not exists (select 1 from public.docs where path = 'co/ccf/jobs/' || j)) then j := null; end if;
+      if j is not null and not public._work_may(s, j) then j := null; end if;
       insert into public.work_sessions as w (id, co, sid, job, part, app, app_name, folder, files, saved, saved_count, start_at, end_at, active_s, idle_s, device, src)
-        values (x->>'id', s.co, s.sid, j, case when j is not null and x->>'part' in ('photo', 'album', 'video') then x->>'part' end, x->>'app', left(coalesce(x->>'name', x->>'app'), 80), left(x->>'folder', 1000),
+        values (x->>'id', s.co, s.sid, j, case when j like 'gd:%' then 'album' when j is not null and x->>'part' in ('photo', 'album', 'video') then x->>'part' end, x->>'app', left(coalesce(x->>'name', x->>'app'), 80), left(x->>'folder', 1000),
           coalesce(x->'files', '{}'), coalesce(x->'saved', '[]'), greatest(coalesce((x->>'savedCount')::int, 0), 0), a, b, act, idl, left(p_device, 80), left(p_src, 40))
         on conflict (id) do update set job = excluded.job, part = excluded.part, folder = excluded.folder, files = excluded.files, saved = excluded.saved, saved_count = excluded.saved_count,
           end_at = excluded.end_at, active_s = excluded.active_s, idle_s = excluded.idle_s, saved_at = now()
@@ -362,7 +373,7 @@ begin
     if public._desk_role(s) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
     c := split_part(p_who, ':', 1); i := split_part(p_who, ':', 2);
   end if;
-  return jsonb_build_object('ok', true, 'day', d, 'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'job', w.job, 'label', (select concat_ws(' · ', o.data->>'no', coalesce(nullif(o.data->>'title', ''), o.data->>'client')) from public.docs o where o.path = 'co/ccf/jobs/' || w.job),
+  return jsonb_build_object('ok', true, 'day', d, 'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'job', w.job, 'label', public._work_label(w.job),
       'part', w.part, 'app', w.app, 'name', w.app_name, 'folder', w.folder, 'files', w.files, 'saved', w.saved, 'savedCount', w.saved_count, 'start', w.start_at, 'end', w.end_at, 'active', w.active_s, 'idle', w.idle_s) order by w.start_at), '[]')
     from public.work_sessions w where w.co = c and w.sid = i and w.start_at >= d::timestamp at time zone 'Asia/Colombo' and w.start_at < (d + 1)::timestamp at time zone 'Asia/Colombo'));
 end $$;
@@ -521,9 +532,9 @@ declare d0 timestamptz := (now() at time zone 'Asia/Colombo')::date::timestamp a
 begin
   if split_part(public.pin_who(), '|', 1) <> 'owner' then return jsonb_build_object('ok', false, 'error', 'no'); end if;
   return jsonb_build_object('ok', true, 'people', (select coalesce(jsonb_agg(jsonb_build_object('who', x.co || ':' || x.sid, 'name', public._desk_name(x.sid), 'co', x.co,
-      'job', l.job, 'label', (select concat_ws(' · ', o.data->>'no', coalesce(nullif(o.data->>'title', ''), o.data->>'client')) from public.docs o where o.path = 'co/ccf/jobs/' || l.job), 'part', l.part, 'since', l.since,
+      'job', l.job, 'label', public._work_label(l.job), 'part', l.part, 'since', l.since,
       'app', case when l.seen_at > now() - interval '3 minutes' then l.app end, 'seen', l.seen_at,
-      'jobs', (select coalesce(jsonb_agg(jsonb_build_object('job', g.job, 'label', (select concat_ws(' · ', o.data->>'no', coalesce(nullif(o.data->>'title', ''), o.data->>'client')) from public.docs o where o.path = 'co/ccf/jobs/' || g.job), 'active', g.a, 'idle', g.i) order by g.a desc), '[]')
+      'jobs', (select coalesce(jsonb_agg(jsonb_build_object('job', g.job, 'label', public._work_label(g.job), 'active', g.a, 'idle', g.i) order by g.a desc), '[]')
         from (select w.job, sum(w.active_s) a, sum(w.idle_s) i from public.work_sessions w where w.co = x.co and w.sid = x.sid and w.start_at >= d0 group by w.job) g),
       'places', (select coalesce(jsonb_agg(jsonb_build_object('type', p.type, 'at', p.at, 'lat', p.lat, 'lon', p.lon, 'acc', p.acc, 'device', p.device) order by p.at), '[]') from public.clock_places p where p.co = x.co and p.sid = x.sid and p.at >= d0)) order by l.seen_at desc nulls last), '[]')
     from (select co, sid from public.work_live where seen_at >= d0 or since >= d0 union select co, sid from public.work_sessions where start_at >= d0 union select co, sid from public.clock_places where at >= d0) x left join public.work_live l on l.co = x.co and l.sid = x.sid));

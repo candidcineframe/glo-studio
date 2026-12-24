@@ -220,3 +220,17 @@ reset role;
 select ck('company: two lines in the log', (select array_agg(who || '|' || co || '|' || device || '|' || detail order by id) from activity_log where action = 'changed company') = array['Boss|gd|Mac 1|aistudio · not set → GLO DIGITAL', 'Mala|ccf|Mac 1|aistudio · GLO DIGITAL → Candid Cine Frame']);
 update staff_pins set must_change = true where sid = 'm'; set role authenticated; select ses('s9');
 select ck('company: not with an old PIN', desk_company('gd', 'ccf', 'gd', 'm', '6666')->>'error' = 'change');
+
+-- ===== work on a GLO album bill =====
+reset role;
+insert into docs(path, coll, data) values ('co/gd/orders/mx1', 'co/gd/orders', '{"no":"GD-0823","name":"Mrs G","album":{"size":"12x28"}}'), ('co/gd/orders/mx2', 'co/gd/orders', '{"no":"GD-0824","name":"Mr H"}');
+set role authenticated; select ses('g1'); select pin_check('gd', 'a', '3333', true);
+select ck('glo: an album bill counts', work_save(jsonb_build_array(w('gggggggggg01', '3 minutes', '1 minute', 60, '{"job":"gd:mx1","part":"photo"}'), w('gggggggggg02', '3 minutes', '1 minute', 60, '{"job":"gd:mx2"}'), w('gggggggggg03', '3 minutes', '1 minute', 60, '{"job":"gd:no"}'), w('gggggggggg04', '3 minutes', '1 minute', 60, '{"job":"bb"}')), now())->'bad' = '[]');
+select ck('glo: with its number, part album', (select o @> '{"job":"gd:mx1","part":"album","label":"GD-0823 · Mrs G"}' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'gggggggggg01'));
+select ck('glo: other bills are left out; a helper''s CCF job stays', (select o->>'job' = 'bb' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'gggggggggg04') and (select count(*) = 2 and bool_and(o->'job' = 'null') from jsonb_array_elements(work_day()->'rows') o where o->>'id' in ('gggggggggg02', 'gggggggggg03')));
+select ses('g2'); select pin_check('ccf', 'c1', '5555', true);
+select ck('glo: the CCF team''s time is taken', work_save(jsonb_build_array(w('gggggggggg05', '3 minutes', '1 minute', 60, '{"job":"gd:mx1"}')), now())->'bad' = '[]');
+select ck('glo: their time is kept without it', (select o->'job' = 'null' from jsonb_array_elements(work_day()->'rows') o where o->>'id' = 'gggggggggg05'));
+select ses('g3'); select pin_check('gd', 'owner', '1111', true);
+select ck('glo: the owner sees it live', desk_live()::text like '%GD-0823 · Mrs G%');
+select ck('glo: helpers are not reachable', fails('select _work_label(''gd:mx1'')'));
