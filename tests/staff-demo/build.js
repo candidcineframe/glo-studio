@@ -9,5 +9,9 @@ for(const f of['glo-mark.svg','glo-mark-white.svg','ccf-side.svg','ccf-side-whit
 let s=window.SHOOTJOIN(rd('shoot/index.html'),{shoot:'./',staff:'./'}).replace(/<base href="[^"]*">/,'').replace(/(shoot-frame\.js)\?v=\d+/,'$1');
 s=s.split('\n').map(l=>/^(const REFIDEAS=|Object\.assign\(REFIDEAS)/.test(l)?l.replace(/"img": "data:image[^"]*"/g,'"img": ""'):l).join('\n');
 const SWAP=JSON.parse(fs.existsSync(process.env.NAMES||'')?fs.readFileSync(process.env.NAMES,'utf8'):'[]');for(const[a,b]of SWAP)s=s.split(a).join(b);
+// the frame may not load files beside it in the artifact viewer, so its script goes inside the page
+s=s.replace(/<script src="[^"]*shoot-frame\.js[^"]*"[^>]*><\/script>/,()=>'<script>'+rd('staff/shoot-frame.js').replace(/<\/script/g,'<\\/script')+'</script>');if(!s.includes('<script>'+rd('staff/shoot-frame.js').slice(0,40)))throw Error('Shoot script not put in');
+// the viewer puts its own window.claude into every page, so the Shoot page uses another name here
+s=s.split('window.claude').join('window.staffClaude');
 wr('shoot.html',s);
 console.log('made',O,(s.length/1e6).toFixed(1)+' MB Shoot page');
