@@ -163,3 +163,15 @@ select ses('s4');
 select ck('work: the owner sees all', (select count(*) = 4 from work_sessions) and jsonb_array_length(work_day(null, 'ccf:c1')->'rows') = 4 and (select app is null and seen_at is not null from work_live where co = 'ccf' and sid = 'c1'));
 select ck('settings', desk_set('settings', '{"idleAfter":3,"lockAfter":10}') @> '{"ok":true}' and desk_set('settings', '[]')->>'error' = 'details');
 select ck('settings come with the jobs', desk_home()->'settings' = '{"idleAfter":3,"lockAfter":10}');
+
+-- ===== where somebody clocked in =====
+reset role; create function places() returns bigint language sql security definer as $$ select count(*) from public.clock_places $$; set role authenticated;
+select ses('none'); select ck('place: no PIN', clock_place('pppppppppp01', 'in', now(), 6.9, 79.8)->>'error' = 'login');
+select ses('s2');
+select ck('place: clock in', clock_place('pppppppppp01', 'in', now(), 6.9, 79.8, 40, 'Mac 1') = '{"ok":true}');
+select ck('place: again, and a second one that day', clock_place('pppppppppp01', 'in', now(), 6.9, 79.8) = '{"ok":true}' and clock_place('pppppppppp02', 'in', now(), 1, 1) = '{"ok":true}');
+select ck('place: going home, only the Mac''s name', clock_place('pppppppppp03', 'out', now(), null, null, null, 'Mac 1') = '{"ok":true}');
+select ck('place: two in all', places() = 2);
+select ck('place: nonsense', clock_place('pppppppppp04', 'lunch', now())->>'error' = 'details' and clock_place('pppppppppp04', 'in', now(), 100, 1)->>'error' = 'details' and clock_place('pppppppppp04', 'in', now(), 1)->>'error' = 'details' and clock_place('P', 'in', now())->>'error' = 'id');
+select ck('place: staff read none, not even their own', (select count(*) from clock_places) = 0 and fails($$insert into clock_places(id,co,sid,type,at) values ('x','ccf','c1','in',now())$$));
+select ses('s4'); select ck('place: the owner reads them', (select count(*) = 2 and count(lat) = 1 from clock_places where sid = 'c1'));

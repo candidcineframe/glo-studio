@@ -1,8 +1,8 @@
 -- AI Studio on the staff's Macs: the notice about what is recorded, the job screen and the work times.
 -- Needs setup-pin.sql, setup-read-limits.sql, setup-rec-lock.sql and setup-staff-apps.sql. Adds tables and functions, changes no table or rule
 -- that was there. Safe to run twice.
--- Undo: drop the functions notice_*, desk_*, _desk_* and work_*. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
---   work_sessions the work times.
+-- Undo: drop the functions notice_*, desk_*, _desk_*, work_* and clock_place. Keep the tables: notice_accepts holds the staff's consent, desk_moves who did what,
+--   work_sessions the work times, clock_places where people clocked in.
 create table if not exists public.notice_accepts (
   co text not null, sid text not null, version text not null,          -- version = made from the words, new words = new version
   lang text not null check (lang in ('en', 'ta')), words text not null, -- exactly what the person read
@@ -345,3 +345,33 @@ begin
 end $$;
 revoke all on function public.work_save(jsonb, timestamptz, text, text, text), public.work_day(date, text) from public, anon, authenticated;
 grant execute on function public.work_save(jsonb, timestamptz, text, text, text), public.work_day(date, text) to authenticated;
+
+-- ===== Where somebody clocked in and went home (stage 4) =====
+-- Not in the attendance records: every studio device can read those. Here only the owner reads, and each person writes only their own.
+create table if not exists public.clock_places (
+  id text primary key, co text not null, sid text not null, type text not null check (type in ('in', 'out')), at timestamptz not null,
+  lat double precision, lon double precision, acc double precision, device text, src text, saved_at timestamptz not null default now(),
+  check ((lat is null) = (lon is null) and (lat is null or (lat between -90 and 90 and lon between -180 and 180))));
+create index if not exists clock_places_who on public.clock_places (co, sid, at desc);
+alter table public.clock_places enable row level security;
+revoke all on public.clock_places from anon, authenticated;
+grant select on public.clock_places to authenticated;
+drop policy if exists clock_places_owner on public.clock_places;
+create policy clock_places_owner on public.clock_places for select to authenticated using (split_part((select public.pin_who()), '|', 1) = 'owner');
+
+-- p_id is the id of the clock tap. Without a place (no Wi-Fi, no permission) only the Mac's name is kept.
+-- One place for the clock-in of a day: a second one changes nothing. Going home may come again after a corrected tap, so all are kept.
+create or replace function public.clock_place(p_id text, p_type text, p_at timestamptz, p_lat double precision default null, p_lon double precision default null, p_acc double precision default null, p_device text default null, p_src text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s public.pin_sessions := public._desk_me(); t timestamptz := least(coalesce(p_at, now()), now());
+begin
+  if s.session_id is null then return jsonb_build_object('ok', false, 'error', 'login'); end if;
+  if coalesce(p_id, '') !~ '^[a-z0-9]{10,40}$' then return jsonb_build_object('ok', false, 'error', 'id'); end if;
+  if coalesce(p_type, '') not in ('in', 'out') or (p_lat is null) <> (p_lon is null) or (p_lat is not null and not (p_lat between -90 and 90 and p_lon between -180 and 180)) then return jsonb_build_object('ok', false, 'error', 'details'); end if;
+  if p_type = 'out' or not exists (select 1 from public.clock_places where co = s.co and sid = s.sid and type = 'in' and (at at time zone 'Asia/Colombo')::date = (t at time zone 'Asia/Colombo')::date) then
+    insert into public.clock_places(id, co, sid, type, at, lat, lon, acc, device, src) values (p_id, s.co, s.sid, p_type, t, p_lat, p_lon, p_acc, left(p_device, 80), left(p_src, 40)) on conflict (id) do nothing;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.clock_place(text, text, timestamptz, double precision, double precision, double precision, text, text) from public, anon, authenticated;
+grant execute on function public.clock_place(text, text, timestamptz, double precision, double precision, double precision, text, text) to authenticated;
