@@ -95,7 +95,7 @@ async function readOne(id){if(busy.has(id))return;busy.add(id);const x=L().find(
   G().put('inbox',id,{...rec,...r});
 }
 /* payment receipt with no payee or category: find the Bank line with the same amount (±5 days) and take the category from its text,
-   e.g. "0694009148/Electricity Bill Nov" → Electricity (owner, 21 Dec 2026) */
+   e.g. "…/Electricity Bill Nov" → Electricity (owner, 21 Dec 2026) */
 function bankMatch(r){if(!r||r.kind!=='payment_receipt'||r.category)return r;const amt=num(r.amount);if(!(amt>0))return r;
   const d0=Date.parse(r.date||'')||Date.now(),B=(G().S.bank||[]).filter(b=>b.dir!=='in'&&Math.abs(num(b.amt)-amt)<0.01&&Math.abs((Date.parse(b.date)||0)-d0)<=5*864e5);
   if(B.length!==1)return r;const b=B[0],c=catGuess(String(b.desc||'').toLowerCase());
