@@ -11,7 +11,7 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 5. Never put passwords, the Supabase secret/service_role key or bank details in any file. This repo is public.
 6. Keep GLO DIGITAL and Candid Cine Frame separate: staff, salary, messages and notices of one company never show to the other.
 7. Salary, payroll and HR rules: discuss with the owner and get his approval before changing code.
-8. Owner reads English (no Tamil for him); staff screens are English/Tamil, **never Sinhala** (owner, 23 Dec 2026). Done = green, so state is obvious at a glance. **Six colours only** (owner, 24 Dec 2026), always as variables from index.html, never a hex colour in a screen: `--bg/--card` paper, `--ink` text, `--goldf` (fill, text on it `--ong`) and `--gold` (words) = the one brand colour for buttons and work in progress, `--amb` waiting, `--red` late or a problem, `--grn` finished or ready only. `data-pal="slate"` or `"burgundy"` on <html> changes the brand colour; the last three never change meaning. palette.js (`window.PAL`) is the round Colours button in the top bar; the choice is per person and device (`gloPal:<id>`), gold for everyone else, not shown in the GLO Photo app.
+8. Owner reads English (no Tamil for him); staff screens are English/Tamil, **never Sinhala** (owner, 23 Dec 2026). **Two colours per studio, in light and mild shades** (owner, 25 Dec 2026, RULES.md P5), always as variables from index.html, never a hex colour in a screen: `--bg/--card/--card2/--line` palest shades, `--ink/--mut` text, `--goldf` (text on it `--ong`) buttons and work in progress, `--dk` (text `--ondk`) chosen tabs and the home panel, `--gold` coloured words, `--red` the second colour, only for late or a problem, never as a filled box. Waiting is a plain outline (`.c-amb`, `--wt`), finished is a grey tick (`.c-grn`). The colours follow the studio on screen through `data-co` on <html>: GLO DIGITAL sage green and dusty red, Candid Cine Frame stone brown and muted blue (no maroon tints on boxes, they look pink). palette.js (`window.PAL`) is the round Colours button in the top bar: three pairs for each studio, the first is the default and the other two are `data-pal` (GLO DIGITAL: mist, olive; Candid Cine Frame: charcoal, violet), kept per person, device and studio (`gloPal:<id>:<gd or ccf>`), not shown in the GLO Photo app.
 9. **Check who is at work before messaging staff** (owner rule, 14 Dec 2026). Before any AI tool or automation sends a staff member a message or task, check today's clock-ins (`co/gd/att`) and the month's roster (`co/gd/roster/YYYY-MM`, `leave` + `leaveNotes`). Staff can only open the app on studio devices, so an app message to someone who is off is never seen that day. If the right person is off or not clocked in, don't send it to them; give the work to someone on duty who covers it, and tell the owner.
 10. **Morning attendance report to the owner** (owner rule, 14 Dec 2026). Every morning, check who has not clocked in or is late, and tell the owner (in English): name, on the roster or not, any leave note. Anyone absent and not on the approved roster is marked in `leaveNotes` as *not approved leave* until the owner decides. Asking a staff member about an absence is an HR matter: only with the owner's approval (rule 7).
 
@@ -53,6 +53,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `tests/ui/` | Screen tests with made-up data; the live database is blocked. How to run: `tests/ui/README.md` |
 | `app.js` | GLO DIGITAL: counter, orders, money, stock, team, settings, sign-in |
 | `ccf.js` | Candid Cine Frame section inside GLO Studio |
+| `icons.js` | **Line icons in the whole app** (owner, 25 Dec 2026: emojis look outdated). The screens keep the plain sign (🧾, 🔔 …) in their text; it is drawn as a fine line icon with a soft fill in the brand colour. Drop-down lines lose the sign, because they can't hold a drawing. Chat messages, typed boxes and message texts are never changed; mark any new place that shows typed text with `data-typed`. New icon: a drawing in `I` and its sign in `M`; style `.ci` in index.html. Colours come only from the variables. **Candid Cine Frame Home (owner):** no greeting; the quick buttons, Weather (forecast that was already loaded) and Messages (Candid Cine Frame chats only) are widgets like the others; + Add widget is always visible. Test: `tests/ui/icons.js` |
 | `ccf.js` dashboard boxes | `dashDefs()` widgets are interactive (15 Dec 2026): rows carry `data-ca="job"`, new actions `ptasks` (personModal), `focusall`, `balall`, `balrow` (balModal), `balpay`, `pchat`. Needs you items may carry `links:[[label,attrs]]` (rendered by `DASH.needsHtml`). Staff messages there are split by company: `staffMsgs(co)` = GLO staff ids (`S.cfg.staff`) for gd, everyone else for ccf |
 | `search-tools.js` | Search bar on every screen (`window.SEARCH`), outside `#app` so re-renders keep it. Finds bills (recent from `S.orders`, older from the server), customers, items, staff, suppliers, chats, screens/actions (`GLO_SCREENS`, `ACTIONS` lists: add new screens there), Help, and Help & Get support. Filters `F` = type, date, staff, section, status. CCF view shows only CCF data. Results reuse existing actions (`data-a="order"`, `data-db`, `data-ca`), so new screens just need a line in `GLO_SCREENS` |
 | `dash.js` | Owner dashboard widgets for both companies (`window.DASH`): arrange, add, remove, resize, drag; "Needs you" widget |
@@ -109,6 +110,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 - Every safe point is a git **branch** named `backup-YYYY-MM-DD[-note]` (branches, not tags, so every tool can push them). List them: `git ls-remote origin 'backup-*'`, or on GitHub open Branches.
 - Make one before a big change: `git push origin HEAD:refs/heads/backup-2026-12-12-before-x`.
 - Never commit to or delete a backup branch.
+- `backup-2026-12-25-before-white-look` is the live app just before the white look, the new colours and the line icons.
 - Roll back the live site to a backup: `git checkout -b restore backup-…`, check it, then merge it into `main` (or ask the owner first).
 - Database: Supabase → Database → Backups. Before changing data or security rules, export the affected `docs` rows first.
 
@@ -117,14 +119,13 @@ Redrawn as sharp drawings, same designs. The rule is P6 in RULES.md. Never recol
 
 | Space | GLO DIGITAL | Candid Cine Frame |
 |---|---|---|
-| Small (top bars) | `glo-mark.svg`: GLO alone | `ccf-mark.svg`: the camera with spaced capitals C C F |
+| Small (top bars) | `glo-mark.svg`: GLO alone | `ccf-logo.png`: the full logo. The small camera with C C F (`ccf-mark.svg`) was turned down by the owner on 25 Dec 2026 |
 | Some room (from about 55px tall for GLO) | `glo-digital.svg`: GLO + DIGITAL | `ccf-side.svg`: camera and full name side by side |
 | Large, only a few places (from about 90px) | `glo-wordmark.png`: with PHOTO, PRINT, FRAME | `ccf-logo.png`: with the line below |
 
 - All in `assets/`. Dark screens use the `-white` file, never a colour filter. The swaps are in the LOGOS block of index.html.
 - The letters GLO are always `#BE8927`, on every palette; DIGITAL and the small line stay black or white. That yellow is used nowhere else, and there is no yellow in the CCF logo. GLO has no gold corner any more.
 - No tiny letters that are hard to read. Typed text is always "Candid Cine Frame", three words.
-- **Waiting for the owner:** the new small CCF logo (`ccf-mark.svg`) is ready but not used yet. Phones and the sign-in tile still show `ccf-logo.png`. After the yes, put `ccf-mark.svg` / `ccf-mark-white.svg` in the LOGOS block (phone header and `.sil`) and in the sign-in tile in app.js.
 - Still the old badge "GLO PHOTO STUDIO 2006": sign-in page and app icon.
 
 ## The new look (23 Dec 2026): not live
