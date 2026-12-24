@@ -1,7 +1,7 @@
 /* Orders to outside suppliers and their bills (24 Dec 2026, owner's plan of that day).
    1. Outside work: what waits for each supplier → Place the order (WhatsApp, message, phone, another way) → "Is the order placed?" Only a clear yes
-      marks it ordered. Kept on the part (order.ext[]): ordTs, ordBy, how, ordNote; tried = opened or copied but not confirmed; late = the way of
-      ordering was told only when it arrived.
+      marks it ordered. Kept on the part (order.ext[]): ordTs, ordBy, how, ordNote; tried = opened or copied but not confirmed; late = it
+      arrived and was never marked ordered (the owner is told); supWas = the supplier was corrected on arrival.
    2. Supplier bill check: what we sent to the supplier next to the bill. Kept on the part and on stock deliveries: bills:[{id, exp, qty, k}];
       on the bill: chk {by, ts, lines, extra, okBy, okTs}. Staff and accounts check, only the owner confirms.
    3. Supplier bill photo (moves, type 'billpic') and the "To check" list for accounts (dchk {by, ts} = looked at).
@@ -17,19 +17,27 @@ const TA={'Suggested':'பரிந்துரை','Supplier bill photo':'ச�
 'Did you press Send in WhatsApp?':'WhatsApp-இல் Send அழுத்தினீர்களா?','The text is copied. Did you send it?':'எழுத்து copy ஆகிவிட்டது. அனுப்பினீர்களா?','Did they take the order on the phone?':'போனில் ஆர்டரை எடுத்துக்கொண்டார்களா?','Did they take the order?':'ஆர்டரை எடுத்துக்கொண்டார்களா?',
 'Yes, the order is placed':'ஆம், ஆர்டர் கொடுத்தாயிற்று','Not yet':'இன்னும் இல்லை','Who did you speak to, or a note':'யாரிடம் பேசினீர்கள், அல்லது குறிப்பு','How did you order?':'எப்படி ஆர்டர் கொடுத்தீர்கள்?','Type how you ordered':'எப்படி என்று type செய்யுங்கள்',
 'Order placed':'ஆர்டர் கொடுத்தாயிற்று','Not ordered yet. It stays on the list.':'இன்னும் ஆர்டர் இல்லை. பட்டியலில் இருக்கும்.','not confirmed':'உறுதி செய்யவில்லை','ordered':'ஆர்டர் கொடுத்தது','by':'மூலம்','WhatsApp number of the supplier':'சப்ளையரின் WhatsApp எண்','Type the WhatsApp number first':'முதலில் WhatsApp எண்ணை type செய்யுங்கள்','Copy again':'மீண்டும் copy','Open WhatsApp again':'WhatsApp மீண்டும் திற',
-'How was it ordered?':'எப்படி ஆர்டர் கொடுக்கப்பட்டது?','Choose how it was ordered':'எப்படி ஆர்டர் கொடுத்தது என்று தேர்ந்தெடுங்கள்','It was never marked ordered.':'ஆர்டர் கொடுத்ததாகக் குறிக்கவில்லை.','From our own stock':'எங்கள் ஸ்டாக்கிலிருந்து','Change supplier':'சப்ளையரை மாற்று',
+'You can go on, but this is not the proper way. The boss is informed.':'நீங்கள் தொடரலாம், ஆனால் இது சரியான முறை இல்லை. Boss-க்குத் தெரிவிக்கப்படும்.','Check before you take it in':'எடுத்துக்கொள்ளும் முன் சரிபாருங்கள்','Is the supplier right? If not, change it here.':'சப்ளையர் சரியா? இல்லையென்றால் இங்கே மாற்றுங்கள்.','Checked, it has arrived':'சரிபார்த்தேன், வந்துவிட்டது','Already arrived':'ஏற்கனவே வந்துவிட்டது','From our own stock':'எங்கள் ஸ்டாக்கிலிருந்து','Change supplier':'சப்ளையரை மாற்று',
 'To order':'ஆர்டர் கொடுக்க வேண்டியவை','Ordered, waiting':'ஆர்டர் கொடுத்தது, காத்திருக்கிறது','Tick at least one':'ஒன்றையாவது டிக் செய்யுங்கள்','Choose a supplier':'சப்ளையரைத் தேர்ந்தெடுங்கள்','Ticked ones arrived':'டிக் செய்தவை வந்துவிட்டன','Tick what arrived':'வந்ததை டிக் செய்யுங்கள்',
 'Take a clear photo of the whole bill. No typing needed.':'முழு பில்லையும் தெளிவாகப் படம் எடுங்கள். type செய்யத் தேவையில்லை.','Photo of the bill':'பில் படம்','Not sure':'தெரியவில்லை','Note (if any)':'குறிப்பு (இருந்தால்)','Save photo':'படத்தைச் சேமி','Take the photo first':'முதலில் படம் எடுங்கள்','Saved. Accounts will enter it.':'சேமிக்கப்பட்டது. Accounts பதிவு செய்வார்.','Did stock come with it?':'இதனுடன் ஸ்டாக் வந்ததா?',
 'These orders are not placed yet':'இந்த ஆர்டர்கள் இன்னும் கொடுக்கப்படவில்லை','Later':'பிறகு','ready by':'தயார் நேரம்','No orders are waiting.':'காத்திருக்கும் ஆர்டர் இல்லை.'};
 const HOW={wa:['💬','WhatsApp','It opens ready to send','Did you press Send in WhatsApp?'],msg:['📋','Message','Copies the text','The text is copied. Did you send it?'],phone:['📞','Phone','You call them','Did they take the order on the phone?'],other:['✍️','Another way','In the shop, email, other','Did they take the order?']};
 const howName=h=>HOW[h]?HOW[h][1]:'';
 const ordTxt=e=>`${T('ordered')} ${fmtDT(e.ordTs)}${e.how?' · '+T(howName(e.how)):''}${e.ordBy?' · '+sname(e.ordBy):''}${e.ordNote?' · '+e.ordNote:''}`;
-const key=x=>x.o.id+'|'+x.e.id,supId=x=>x.e.sup||X.supSug(x.e.what),what=x=>x.e.what+(num(x.e.qty)>1?' ×'+x.e.qty:'');
+const key=x=>x.o.id+'|'+x.e.id,supId=x=>x.e.sup||X.supSug(x.e.what,x.e.kind==='frame'&&x.o.frame?x.o.frame.model:''),what=x=>x.e.what+(num(x.e.qty)>1?' ×'+x.e.qty:'');
 
-/* ---------- arrived but never ordered (only when the owner switched the rule on) ---------- */
-const mustAsk=L=>!!set().outRule&&L.some(e=>e&&e.st==='todo'&&e.sup!=='stock');
-const howSel=attr=>`<label class="sm" style="margin-top:6px"><b>${T('It was never marked ordered.')}</b> ${T('How was it ordered?')}<select ${attr}><option value="">—</option>${Object.keys(HOW).map(h=>`<option value="${h}">${T(HOW[h][1])}</option>`).join('')}<option value="stock">${T('From our own stock')}</option></select></label>`;
-const lateMark=(how,t)=>how==='stock'?{sup:'stock'}:{how,ordTs:t,ordBy:me().id,late:true};
+/* ---------- it arrived (owner, 24 Dec 2026: never stop the work, but tell him what was not done properly) ----------
+   Whoever takes it in checks the supplier the app chose. If it was never marked ordered they can go on; they read that the boss is informed, and he is. */
+const unasked=e=>e.st==='todo'&&!e.ordTs;
+const lateNote=()=>`<div class="sm" style="margin-top:6px;color:var(--red)"><b>⚠ ${T('It was never marked ordered.')}</b> ${T('You can go on, but this is not the proper way. The boss is informed.')}</div>`;
+const supSel=(attr,e,o)=>`<select ${attr} aria-label="${T('Change supplier')}">${X.extSupOpts(e.sup||X.supSug(e.what,e.kind==='frame'&&o.frame?o.frame.model:''),e.kind==='frame')}</select>`;
+/* the part after it arrived; sup = the supplier as checked by the person. late = never marked ordered; supWas = the supplier it stood under before */
+function arrive(e,sup){const{auto,tried,late,supWas,...r}=e,to=sup==null?e.sup:sup;return{...r,sup:to,st:'got',gotTs:nowISO(),gotBy:me().id,...(to!=='stock'&&unasked(e)?{late:true}:{}),...(e.sup&&!e.auto&&to!==e.sup?{supWas:e.sup}:{})}}
+function tellBoss(L){const g=e=>e.sup==='stock'?'own stock':supName(e.sup)||'supplier not chosen',A=[...L.filter(x=>x.e.late).map(x=>`${x.o.no} ${what(x)} (${g(x.e)}) came but was never marked ordered`),...L.filter(x=>x.e.supWas).map(x=>`${x.o.no} ${what(x)}: supplier corrected on arrival, ${supName(x.e.supWas)||'own stock'} → ${g(x.e)}`)];if(A.length)X.tellOwner('⚠ '+A.join('; '))}
+function receive(L,extra){modal(`<h2>📦 ${T('Check before you take it in')}</h2><p>${T('Is the supplier right? If not, change it here.')}</p>${L.map(x=>`<div class="vrow" style="align-items:flex-start"><span style="flex:1 1 200px"><b>${esc(x.o.no)}</b> · ${esc(what(x))}${x.e.kind==='frame'&&frameSpec(x.o.frame)?' · '+esc(frameSpec(x.o.frame)):''}${unasked(x.e)?lateNote():''}</span>${supSel(`data-rs="${esc(key(x))}" style="flex:1 1 180px"`,x.e,x.o)}</div>`).join('')}
+    <div class="row end" style="margin-top:12px"><button class="btn" id="rsback">${T('Back')}</button><button class="btn big ok" id="rsgo">✓ ${T('Checked, it has arrived')}</button></div>`);
+  $('#rsback').onclick=view;$('#rsgo').onclick=()=>{const n=X.extMark(L.map(key),'got',{...extra,sup:picked()});toast(`${n} ${T('arrived · the job person is told')}`);view()}}
+const picked=()=>Object.fromEntries([...document.querySelectorAll('[data-rs]')].map(q=>[q.dataset.rs,q.value]));
 
 /* ---------- Outside work ---------- */
 const waiting=()=>X.extAll().filter(x=>x.e.st!=='got'&&x.e.sup!=='stock');
@@ -37,9 +45,9 @@ let off=new Set();   // parts the person has un-ticked
 function view(){modal(`<h2>📦 ${T('Outside work')}</h2><p class="sm mut">${T('Frames, big prints, mugs and other work from suppliers. Staff only: customers never see supplier names. Orders stay on hold until their part arrives.')}</p><div id="xvl"></div><div class="row end"><button class="btn" data-a="close">${T('Close')}</button></div>`);
   off=new Set();draw();const box=$('#xvl');
   box.onchange=e=>{const t=e.target,d=t.dataset;if(d.xk)return void(t.checked?off.delete(d.xk):off.add(d.xk));if(d.xsup&&t.value){setSup(d.xsup,t.value);draw()}};
-  box.onclick=e=>{const d=(e.target.closest('button')||{dataset:{}}).dataset;if(d.xo)place(d.xo,ticked(d.xo,'todo'));if(d.xr)arrived(d.xr);if(d.xch)swapRow(d.xch);if(d.xai)aiBox(d.xai);if(d.xaip)copy(AI_ASK).then(ok=>toast(ok?T('Copied'):'Could not copy'));if(d.xaig)aiCompare(d.xaig)}}
+  box.onclick=e=>{const d=(e.target.closest('button')||{dataset:{}}).dataset;if(d.xo)place(d.xo,ticked(d.xo,'todo'));if(d.xr)arrived(d.xr);if(d.xa)came(d.xa);if(d.xch)swapRow(d.xch);if(d.xai)aiBox(d.xai);if(d.xaip)copy(AI_ASK).then(ok=>toast(ok?T('Copied'):'Could not copy'));if(d.xaig)aiCompare(d.xaig)}}
 const ticked=(sid,st)=>waiting().filter(x=>supId(x)===sid&&x.e.st===st&&!off.has(key(x)));
-function setSup(k,v){const[oid,eid]=k.split('|'),o=S.orders.find(x=>x.id===oid);if(!o)return;const t=nowISO(),ext=o.ext.map(x=>x.id===eid?{...x,sup:v,...(v==='stock'?{st:'got',gotTs:t,gotBy:me().id}:{})}:x),e=ext.find(x=>x.id===eid);
+function setSup(k,v){const[oid,eid]=k.split('|'),o=S.orders.find(x=>x.id===oid);if(!o)return;const t=nowISO(),ext=o.ext.map(x=>x.id===eid?{...x,sup:v,auto:false,...(v==='stock'?{st:'got',gotTs:t,gotBy:me().id}:{})}:x),e=ext.find(x=>x.id===eid);
   X.extSave(o,ext,'supplier chosen: '+(v==='stock'?'own stock':supName(v)),frameTo(o,e))}
 const frameTo=(o,e)=>o.frame&&e.kind==='frame'?{frame:{...o.frame,supplier:e.sup==='stock'?'':e.sup,src:e.sup==='stock'?'stock':''}}:null;
 function swapRow(k){const s=document.querySelector(`[data-xsw="${k}"]`);if(s)s.hidden=!s.hidden}
@@ -50,10 +58,11 @@ function draw(){const box=$('#xvl');if(!box)return;const A=waiting(),none=A.filt
   box.innerHTML=(none.length?`<div class="card" style="border:1px solid var(--amb);margin-bottom:10px"><b>${T('Choose a supplier')} (${none.length})</b>${none.map(x=>`<div class="vrow"><span class="sm" style="flex:1 1 220px"><b>${esc(x.o.no)}</b> · ${esc(what(x))}${spec(x)}</span>${pick(x,'')}</div>`).join('')}</div>`:'')
   +Object.entries(by).map(([sid,L])=>{const sp=supOf(sid),A1=L.filter(x=>x.e.st==='todo'),A2=L.filter(x=>x.e.st==='ordered'),id=esc(sid);
     return`<div class="card" style="margin-bottom:10px"><div class="row"><b style="font-size:16px">${esc(sp.name)}</b>${sp.lead?`<span class="pill">${esc(X.leadLbl(sp.lead))}</span>`:''}</div>
-    ${A1.length?`<h3 style="margin:8px 0 4px">${T('To order')} (${A1.length})</h3>${A1.map(x=>row(x,1)).join('')}<div class="row" style="margin-top:8px"><button class="btn pri" data-xo="${id}">📤 ${T('Place the order')}</button></div>`:''}
+    ${A1.length?`<h3 style="margin:8px 0 4px">${T('To order')} (${A1.length})</h3>${A1.map(x=>row(x,1)).join('')}<div class="row" style="margin-top:8px"><button class="btn pri" data-xo="${id}">📤 ${T('Place the order')}</button><button class="btn sm" data-xa="${id}">${T('Already arrived')}</button></div>`:''}
     ${A2.length?`<h3 style="margin:12px 0 4px">⏳ ${T('Ordered, waiting')} (${A2.length})</h3>${A2.map(x=>row(x)).join('')}<div class="row" style="margin-top:8px"><input data-xe="${id}" inputmode="decimal" placeholder="${T('Extra charges Rs.')}" style="width:130px" aria-label="Extra charges"><input data-xn="${id}" placeholder="${T('e.g. lamination, PickMe')}" style="flex:1 1 140px" aria-label="Extra charges for"><button class="btn sm ok" data-xr="${id}">✓ ${T('Ticked ones arrived')}</button><button class="btn sm" data-xai="${id}">📋 ${T('Check delivery with AI')}</button></div><div id="xai-${id}"></div>`:''}</div>`}).join('')
   ||(none.length?'':`<div class="empty">${T('Nothing waiting. 👍')}</div>`)}
-function arrived(sid){const L=ticked(sid,'ordered');if(!L.length)return toast(T('Tick what arrived'));const amt=($(`[data-xe="${sid}"]`)||{}).value,note=($(`[data-xn="${sid}"]`)||{}).value,n=X.extMark(L.map(key),'got',{amt,note});toast(`${n} ${T('arrived · the job person is told')}`);draw()}
+function arrived(sid){const L=ticked(sid,'ordered');if(!L.length)return toast(T('Tick what arrived'));receive(L,{amt:($(`[data-xe="${sid}"]`)||{}).value,note:($(`[data-xn="${sid}"]`)||{}).value})}
+function came(sid){const L=ticked(sid,'todo');if(!L.length)return toast(T('Tick what arrived'));receive(L)}
 
 /* ---------- Place the order: how, then a clear yes ---------- */
 async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
@@ -78,7 +87,7 @@ function place(sid,L){if(!L.length)return toast(T('Tick at least one'));const sp
     if($('#pocopy'))$('#pocopy').onclick=()=>copy(msg).then(ok=>ok?toast(T('Copied')):$('#potext').select());if($('#poagain'))$('#poagain').onclick=open;
     $('#pono').onclick=()=>{toast(T('Not ordered yet. It stays on the list.'));view()};
     $('#poyes').onclick=()=>{const note=$('#ponote').value.trim();if(h==='other'&&!note){$('#ponote').focus();return toast(T('Type how you ordered'))}const t=nowISO();
-      mark(x=>{const{tried,...r}=x;return{...r,sup:sid,st:'ordered',ordTs:t,ordBy:me().id,how:h,...(note?{ordNote:note}:{})}},`ordered from ${sp.name} · ${howName(h)}${note?' · '+note:''}`);toast('✓ '+T('Order placed'));view()}}
+      mark(x=>{const{tried,auto,...r}=x;return{...r,sup:sid,st:'ordered',ordTs:t,ordBy:me().id,how:h,...(note?{ordNote:note}:{})}},`ordered from ${sp.name} · ${howName(h)}${note?' · '+note:''}`);toast('✓ '+T('Order placed'));view()}}
   step1()}
 
 /* ---------- a photo of the delivery, read by ChatGPT or Claude outside the app ---------- */
@@ -190,7 +199,7 @@ function remind(){try{const m=me();if(!set().outRemind||!m||isOwner()||X.inCCF()
   const L=waiting().filter(x=>x.e.st==='todo'&&Date.now()-Date.parse(x.e.ts||x.o.ts)>2*36e5);if(!L.length)return;const k='gloOutRem|'+m.id;if(Date.now()-num(localStorage.getItem(k))<2*36e5)return;localStorage.setItem(k,String(Date.now()));
   const by={};for(const x of L)(by[supId(x)]=by[supId(x)]||[]).push(x);
   modal(`<h2>📤 ${T('These orders are not placed yet')}</h2>${Object.entries(by).map(([s,A])=>`<p><b>${esc(supName(s)||T('Choose a supplier'))}</b>: ${A.map(x=>esc(x.o.no+' '+x.e.what)).join(', ')}</p>`).join('')}<div class="row end"><button class="btn" data-a="close">${T('Later')}</button><button class="btn pri" data-a="extview">📦 ${T('Outside work')}</button></div>`)}catch(e){console.warn('out',e)}}
-const settings=()=>{const c=(k,t)=>`<label class="ck"><input type="checkbox" data-outset="${k}" ${set()[k]?'checked':''} ${isOwner()?'':'disabled'}> ${t}</label>`;return`<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">Orders to suppliers</h3>${c('outRule','Outside work can be marked arrived only after it was marked ordered, unless it is from our own stock. If it was missed, the app asks how it was ordered.')}${c('outRemind','Remind the counter and the frame section every 2 hours until an order is placed')}${isOwner()?'':'<p class="sm mut">Only the owner can change these.</p>'}</div>`};
+const settings=()=>{const c=(k,t)=>`<label class="ck"><input type="checkbox" data-outset="${k}" ${set()[k]?'checked':''} ${isOwner()?'':'disabled'}> ${t}</label>`;return`<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">Orders to suppliers</h3>${c('outRemind','Remind the counter and the frame section every 2 hours until an order is placed')}${isOwner()?'':'<p class="sm mut">Only the owner can change these.</p>'}</div>`};
 
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.outset;if(k&&isOwner()){X.saveSet({[k]:e.target.checked});toast('Saved')}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-out]');if(!b)return;const d=b.dataset,m=()=>S.moves.find(x=>x.id===d.id),again=()=>{if($('#outlist'))$('#outlist').innerHTML=list()};
@@ -200,4 +209,4 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(d.out==='enterai'){const x=m();if(x)X.billPaste(x)}
   if(d.out==='skip'){if(!d.c){d.c=1;b.textContent='Tap again';return}const x=m();if(x)put('moves',x.id,{...x,st:'skip',doneBy:me().id,doneTs:nowISO()});again()}
   if(d.out==='seen'){const x=(S[d.c]||[]).find(y=>y.id===d.id);if(x)put(d.c,d.id,{...x,dchk:{by:me().id,ts:nowISO()}});again()}});
-return{TA,view,photo,todo,list,card,check,afterBill,pool,release,picDone,billLines,tag,owedHtml,needs,settings,remind,mustAsk,howSel,lateMark,ordTxt,share,same}})();
+return{TA,view,photo,todo,list,card,check,afterBill,pool,release,picDone,billLines,tag,owedHtml,needs,settings,remind,arrive,tellBoss,lateNote,unasked,supSel,picked,frameTo,ordTxt,share,same}})();
