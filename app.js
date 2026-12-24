@@ -14,7 +14,8 @@ const todayK=()=>dkey(new Date());
 const nowISO=()=>new Date().toISOString();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-const fmtT=s=>s?new Date(s).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}):'';
+const hhmm=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true}); // made once: a new one for each message made a long chat slow
+const fmtT=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'Invalid Date':hhmm.format(d)};
 const fmtD=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
 const fmtDY=s=>s?new Date(String(s).length===10?s+'T00:00':s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
 const fmtDT=s=>s?(dkey(s)===todayK()?T('Today')+' ':fmtD(s)+', ')+fmtT(s):'—';
@@ -98,7 +99,7 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
   if(Array.isArray(m)&&Array.isArray(t)&&Array.isArray(b)){const pre=a=>a.length>=b.length&&jeq(a.slice(0,b.length),b);if(pre(m)&&pre(t)){const out=jclone(t);for(const x of m.slice(b.length))if(!out.some(y=>jeq(y,x)))out.push(jclone(x));return out}}
   if(isObj(m)&&isObj(t)&&(b===undefined||isObj(b))){const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   return jclone(m)}
-const PRIVATE=/^(co\/ccf\/(chat|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs))$/;
+const PRIVATE=/^(co\/ccf\/(chat|voice|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs))$/;
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   seen(path,data,ver){if(!ver)return;if(isCfgPath(path)){this.ver[path]=ver;this.base[path]=jclone(data)}else if(isRecPath(path))this.ver[path]=ver},
   async writeRec(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt?opt.b:undefined,ver=opt&&opt.v||this.ver[path],mine=data,merged=false;
@@ -377,7 +378,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 /* ================= shell ================= */
 const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
-  const app=$('#app');
+  const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
   if(Store.mode==='supabase'&&!Store.session){app.innerHTML=vAuth();return}
   if(restrictedSid){
