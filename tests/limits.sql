@@ -124,3 +124,16 @@ drop trigger docs_pay_strip on docs;
 update public.docs d set updated_at = now(), data = jsonb_set(d.data, '{list}', (select jsonb_agg(o || coalesce((select p from jsonb_array_elements(b.data->'list') p where p->>'id' = o->>'id'), '{}') order by n) from jsonb_array_elements(d.data->'list') with ordinality x(o, n)))
 from public.docs b where (d.path, b.path) in (('co/gd/cfg/staff','co/gd/cfg/staffpay'), ('co/ccf/cfg/team','co/ccf/cfg/teambank'));
 select ck('undo gives back the same lists', (select bool_and((select jsonb_agg(o - 'pin') from jsonb_array_elements(d.data->'list') o) = (select jsonb_agg(o - 'pin') from jsonb_array_elements(b.data->'list') o)) from docs d join before_run b using (path)));
+
+-- faster reading: tests for setup-read-speed.sql. Every kind of sign-in must see exactly the same lines before and after
+reset role; select set_config('t.jwt','',false);
+create table seen_before(k text, paths text); create table seen_after(k text, paths text); grant all on seen_before, seen_after to authenticated;
+create function look(t text) returns void language plpgsql as $$ declare w record; begin
+  for w in select * from (values ('nobody','studio@x','none'),('counter','studio@x','s1'),('other device','studio@x','s2'),('owner','vasanthan@msn.com','s3'),('crew','crew@x','s4')) v(k,e,s) loop
+    perform login(w.e, w.s); execute format('insert into %I select %L, string_agg(path, '' '' order by path collate "C") from docs', t, w.k); end loop; end $$;
+set role authenticated; select look('seen_before'); reset role;
+\i setup-read-speed.sql
+\i setup-read-speed.sql
+set role authenticated; select look('seen_after'); reset role;
+select ck('faster rule: '||count(*)||' kinds of sign-in see the same lines as before', count(*) = 5 and bool_and(a.paths is not distinct from b.paths)) from seen_before a join seen_after b using (k);
+select ck('and they do differ from each other', count(distinct paths) >= 3) from seen_before;

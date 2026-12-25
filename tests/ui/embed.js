@@ -2,7 +2,7 @@
 //   npm pack @supabase/supabase-js@2.45.4 && tar xzf *.tgz && PW=playwright SB=$PWD/package node tests/ui/embed.js
 const {data,srv,chromium,day,done}=require('./lib.js');const fs=require('fs'),path=require('path');
 const D=data();D['co/gd/chat/x']={};delete D['co/gd/chat/x'];
-D['co/ccf/chat/m1']={ch:['dm~',['ph','vasanth'].sort().join('~')].join(''),from:'vasanth',text:'Is the frame ready?',aud:'data:audio/mp4;base64,AAAA',ts:new Date(Date.now()-6e5).toISOString()};
+D['co/ccf/chat/m1']={ch:['dm~',['ph','vasanth'].sort().join('~')].join(''),from:'vasanth',text:'Is the frame ready?',aud:'data:audio/mp4;base64,AAAA',secs:3,ts:new Date(Date.now()-6e5).toISOString()};
 D['co/gd/cfg/settings'].handOver=true;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
 const now=()=>Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
@@ -22,8 +22,8 @@ async function app(embed,who){
     if(u.pathname.includes('/rpc/')){const f=u.pathname.split('/').pop();log.rpc.push(f);log.sent=q.postDataJSON();return send(f==='pin_who'?'staff|'+who.pin:f==='counter_hand'?{ok:true,holder:'ph'}:f==='counter_history'?[{ts:new Date().toISOString(),holder:'ph',was:'ctr',why:'handed',by:'ctr',cash:5000,expected:5200}]:null)}
     log.rest.push({m:q.method(),t:h.authorization,u:u.pathname+u.search,b:q.postData()});
     if(!u.pathname.endsWith('/docs')||q.method()!=='GET')return send(q.method()==='GET'?[]:{updated_at:new Date().toISOString()});
-    const coll=(u.searchParams.get('coll')||'').replace('eq.','');
-    return send(Object.entries(D).filter(([k])=>k.split('/').slice(0,-1).join('/')===coll).map(([path,data])=>({path,data,updated_at:'2026-01-01T00:00:00Z'})))});
+    const one=(u.searchParams.get('path')||'').replace('eq.','');if(one)return send(D[one]?[{path:one,data:D[one],updated_at:'2026-01-01T00:00:00Z'}]:[]);const coll=(u.searchParams.get('coll')||'').replace('eq.','');
+    return send(Object.entries(D).filter(([k])=>k.split('/').slice(0,-1).join('/')===coll).filter(([,d])=>coll!=='co/ccf/chat'||!!(d.img||d.aud)===u.searchParams.has('or')).map(([path,data])=>u.searchParams.has('or')?{path,...data,updated_at:'2026-01-01T00:00:00Z'}:{path,data,updated_at:'2026-01-01T00:00:00Z'}))});
   if(embed)await p.addInitScript(e=>{window.GLO_EMBED=e},embed);
   await p.goto(URL0+'/#'+(who.tab||'jobs'));await wait(2500);
   const state=async()=>{const t=await p.title();return t.startsWith('GLO1|')?JSON.parse(t.slice(5)):null};
