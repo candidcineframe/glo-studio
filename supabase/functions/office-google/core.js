@@ -43,6 +43,7 @@ export function mime(m) {
   if (m.cc.length) H.push(`Cc: ${addr(m.cc)}`);
   H.push(`Subject: ${word(m.subject)}`);
   if (m.reply) { H.push(`In-Reply-To: ${m.reply.mid}`); H.push('References: ' + ((m.reply.refs + ' ' + m.reply.mid).trim().split(/\s+/).slice(-12).join('\r\n '))); }
+  if (m.tag) H.push(`X-Office-Mail: ${m.tag}`);
   H.push('MIME-Version: 1.0');
   const text = 'Content-Type: text/plain; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' + wrap(b64(enc.encode(m.text.replace(/\r?\n/g, '\r\n'))));
   if (!m.files.length) return H.join('\r\n') + '\r\n' + text;
@@ -78,7 +79,7 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     if (r.status === 401 && !again) { memo.pass = null; return call(u, o, true); }
     if (r.ok) return r;
     let t = ''; try { t = (await r.json()).error.message; } catch (e) { /* not json */ }
-    throw err(r.status === 404 ? 'gone' : r.status === 403 ? 'no' : r.status === 429 || r.status >= 500 ? 'busy' : 'bad', t);
+    throw err(r.status === 404 ? 'gone' : r.status === 403 ? 'no' : r.status === 429 || r.status >= 500 ? 'busy' : 'bad', t, { status: r.status });
   }
   const json = async (u, o) => { const r = await call(u, o); return r.status === 204 ? {} : r.json(); };
   const send = (u, m, b) => json(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
@@ -120,6 +121,39 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     if (!L.length) throw err('gone');
     return L;
   }
+  /* one mail, one sending (table office_sent). A row is 'busy' while Google is asked, 'unsure' when no clear answer came, 'sent' with Google's id. A clear no from Google removes the row, so the next try sends.
+     Every mail with a rid carries a random mark of ours (X-Office-Mail). When it is unsure, the mails sent since then are looked through for that mark, and only if it is not there after a while the mail is sent again */
+  const WAIT = { unsure: 60, busy: 420 };
+  async function once(R, rid, from, what) {
+    if (!/^[0-9A-Za-z-]{8,64}$/.test(rid)) throw err('bad', 'rid');
+    const w = { co: R.who.co, sid: R.who.sid, rid }, hash = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(what))))), old = await db.sent(w), same = old && old.hash === hash;
+    const done = id => { if (!same) throw err('changed'); return { id }; };
+    if (old && old.st === 'sent') return done(old.id);
+    if (old) {
+      let id; try { id = await marked(old, from); } catch (e) { throw ['net', 'busy'].includes(e.code) ? err('sending', '', { wait: 30 }) : e; }
+      if (id) { await db.sentSet(w, null, { st: 'sent', id }); return done(id); }
+      const left = Math.ceil(WAIT[old.st] - (now() - old.at) / 1000); if (left > 0) throw err('sending', '', { wait: Math.min(left, 60) });
+    }
+    const tag = same ? old.tag : crypto.randomUUID();
+    return { tag, async go(f) {
+      await pass();
+      const at = now(); if (!await db.sentClaim({ ...w, st: 'busy', hash, tag, id: '', first: same ? old.first : at, at }, old && old.at)) throw err('sending', '', { wait: 5 });
+      let r; try { r = await f(); } catch (e) {
+        /* 4xx = Google did not take it. Anything else may have gone out */
+        if (e.status >= 400 && e.status < 500) { await db.sentDrop(w, at).catch(() => {}); throw e; }
+        await db.sentSet(w, at, { st: 'unsure', at: now() }).catch(() => {}); throw err('sending', '', { wait: WAIT.unsure });
+      }
+      /* it is out: a failing note must not look like a failed mail. The row stays 'busy' then, and the mark settles it later */
+      await db.sentSet(w, null, { st: 'sent', id: r.id }).catch(() => {}); return r;
+    } };
+  }
+  async function marked(o, from) {
+    let page = ''; do {
+      const r = await json(GM + '/messages' + qs({ labelIds: 'SENT', q: `from:${from} after:${Math.floor(o.first / 1000) - 120} before:${Math.ceil(o.at / 1000) + 900}`, maxResults: 100, pageToken: page, includeSpamTrash: true }));
+      const L = await each(r.messages || [], async m => { try { return await json(`${GM}/messages/${ID(m.id)}` + qs({ format: 'metadata', metadataHeaders: 'X-Office-Mail' })); } catch (e) { if (e.code === 'gone') return null; throw e; } });
+      const hit = L.find(m => m && head(m, 'x-office-mail').trim() === o.tag); if (hit) return hit.id; page = r.nextPageToken || '';
+    } while (page); return '';
+  }
   const BOX = ['INBOX', 'SENT', 'TRASH', ''];
   const mail = {
     async list(R, { box = 'INBOX', text = '', page = '' }) {
@@ -146,19 +180,22 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
       await each(L, m => json(`${GM}/messages/${m.id}/${yes ? 'trash' : 'untrash'}`, { method: 'POST' }));
       await db.log({ ...R.who, act: yes ? 'moved mail to the bin' : 'put mail back', what: head(L[0], 'subject') }); return {};
     },
-    async send(R, { to, cc, subject, text, files, answer }) {
+    /* rid = the app's own random number for one mail, so a mail is never sent twice when the internet breaks. The same rid from the same person answers with the first result.
+       'sending' = the first try is not settled yet: ask again after `wait` seconds. 'changed' = the first one went out and this one reads differently. Kept for 7 days. Without rid everything is as before */
+    async send(R, { to, cc, subject, text, files, answer, rid }) {
       needMail(R); if (!R.owner && !R.send) throw err('rights');
       const who = L => (Array.isArray(L) ? L : []).slice(0, 50).map(p => ({ name: str(p && p.name, 100), mail: String(p && p.mail || '').trim() }));
       to = who(to); cc = who(cc); files = (Array.isArray(files) ? files : []).slice(0, 25);
       if (!to.length || [...to, ...cc].some(p => !okMail(p.mail))) throw err('address');
       if (files.some(f => !/^[A-Za-z0-9+/]*={0,2}$/.test(f.data || ''))) throw err('bad'); if (files.reduce((s, f) => s + f.data.length * .75, 0) > MAX) throw err('big');
-      const from = R.owner ? office : R.mail;
+      const from = R.owner ? office : R.mail, one = rid == null ? null : await once(R, rid, from, [to, cc, str(subject, 500), str(text, 500000), files.map(f => [f.name, f.type, f.data]), answer || '']);
+      if (one && one.id) return { id: one.id, again: true };
       /* Google quietly writes the main address when a name is not set up for sending, so say it instead */
       if (from !== office && !((await json(GM + '/settings/sendAs')).sendAs || []).some(a => low(a.sendAsEmail) === from && (!a.verificationStatus || a.verificationStatus === 'accepted'))) throw err('sendas', 'send as', { mail: from });
       let reply = null, thr = '';
       if (answer) { const m = await json(`${GM}/messages/${ID(answer)}` + qs({ format: 'metadata', metadataHeaders: [...HEADS, 'Message-ID', 'References'] })); if (!mine(R, m)) throw err('gone'); reply = { mid: flat(head(m, 'message-id')), refs: flat(head(m, 'references')) }; thr = m.threadId; if (!reply.mid) reply = null; }
-      const raw = mime({ from: { name: R.who.name && !R.owner ? R.who.name : '', mail: from }, to, cc, subject: str(subject, 500), text: str(text, 500000), files, reply }), b = 'glo' + Math.random().toString(36).slice(2);
-      const r = await json(GU + '/messages/send?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(thr ? { threadId: thr } : {})}\r\n--${b}\r\nContent-Type: message/rfc822\r\n\r\n`, raw, `\r\n--${b}--`]) });
+      const raw = mime({ from: { name: R.who.name && !R.owner ? R.who.name : '', mail: from }, to, cc, subject: str(subject, 500), text: str(text, 500000), files, reply, tag: one && one.tag }), b = 'glo' + Math.random().toString(36).slice(2);
+      const r = await (one ? one.go : f => f())(() => json(GU + '/messages/send?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body: new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(thr ? { threadId: thr } : {})}\r\n--${b}\r\nContent-Type: message/rfc822\r\n\r\n`, raw, `\r\n--${b}--`]) }));
       await db.log({ ...R.who, act: 'sent mail', what: str(subject, 200), to: [...to, ...cc].map(p => p.mail).join(', ') }); return { id: r.id };
     },
   };

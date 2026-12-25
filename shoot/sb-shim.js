@@ -106,7 +106,7 @@
 #sbSignIn input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #d2d2d7;border-radius:10px;margin-top:6px}
 #sbSignIn button{width:100%;margin-top:16px;font-size:17px;font-weight:600;padding:14px;border:0;border-radius:12px;background:#0071e3;color:#fff}
 #sbSignIn .lnk{background:none;color:#0071e3;font-weight:500;margin-top:8px;padding:6px}#sbSignIn .err{color:#d70015;font-weight:600}</style>
-<div class="c"><h1>CCF Shoot</h1><p>Sign in once on this phone — the same email and password as GLO Studio. சாதனத்தில் ஒருமுறை உள்நுழையுங்கள் (GLO Studio போலவே).</p>
+<div class="c"><h1>CCF Shoot</h1><p>Sign in once on this phone — the same email and password as GLO Books. சாதனத்தில் ஒருமுறை உள்நுழையுங்கள் (GLO Books போலவே).</p>
 <form id="sbF"><label>Email<input id="sbE" type="email" autocomplete="username" required></label>
 <label>Password<input id="sbP" type="password" autocomplete="current-password" required></label>
 <p id="sbM"></p><button>Sign in</button><button type="button" class="lnk" id="sbForgot">Forgot password?</button></form></div>`;

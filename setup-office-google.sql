@@ -1,6 +1,6 @@
 -- Office mail and files with only the PIN (owner's wish, 25 Dec 2026). Goes with supabase/functions/office-google. Run on the live database 25 Dec 2026.
 -- Run after setup-pin.sql. Safe to run again. No browser can read or write any of these tables; only the server function can.
--- Undo: drop table office_link, office_state, office_people, office_log; drop function office_who();
+-- Undo: drop table office_link, office_state, office_people, office_log, office_sent; drop function office_who();
 
 -- the one connection to Google. key = Google's long-lived key, locked by the function (AES-GCM); null = ended, the owner connects again
 create table if not exists public.office_link (id int primary key check (id = 1), key text, mail text, by text, at timestamptz not null default now());
@@ -13,10 +13,14 @@ create table if not exists public.office_people (
   at timestamptz not null default now(), primary key (co, sid));
 -- who opened, sent, added, shared or binned what: subject or file name and address, never the words of a mail
 create table if not exists public.office_log (id bigint generated always as identity primary key, ts timestamptz not null default now(), co text, sid text, act text, what text, "to" text);
+-- one row for a week per mail that was sent with a number of its own (rid), so a repeated request never sends it twice. hash = fingerprint of the mail, never its words; tag = the mark in the mail's head; times in milliseconds
+create table if not exists public.office_sent (
+  co text not null, sid text not null, rid text not null, st text not null check (st in ('busy','unsure','sent')), hash text not null, tag text not null, id text not null default '',
+  first bigint not null, at bigint not null, primary key (co, sid, rid));
 create index if not exists office_log_ts on public.office_log (ts desc);
 
 do $$ declare t text; begin
-  foreach t in array array['office_link','office_state','office_people','office_log'] loop
+  foreach t in array array['office_link','office_state','office_people','office_log','office_sent'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);

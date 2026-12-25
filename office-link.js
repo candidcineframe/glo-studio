@@ -61,8 +61,8 @@ const post={
   thread:async id=>(await ask('mail.thread',{id})).map(read),
   file:async(m,f)=>new File([unb(f.at?(await ask('mail.file',{id:m.id,at:f.at})).data:f.data)],f.name,{type:f.type}),
   mark:(id,unread)=>ask('mail.mark',{id,unread}),bin:(id,yes)=>ask('mail.bin',{id,yes}),
-  /* the server writes the sender, so nobody can send in another person's name. answer = id of the mail that is answered */
-  send:async m=>{const files=[];for(const f of m.files||[])files.push({name:f.name,type:f.type,data:b64(new Uint8Array(await f.arrayBuffer()))});return ask('mail.send',{to:m.to,cc:m.cc,subject:m.subject,text:m.text,answer:m.answer,files})}};
+  /* the server writes the sender, so nobody can send in another person's name. rid = our own number for this mail: the server never sends the same one twice. answer = id of the mail that is answered */
+  send:async m=>{const files=[];for(const f of m.files||[])files.push({name:f.name,type:f.type,data:b64(new Uint8Array(await f.arrayBuffer()))});return ask('mail.send',{to:m.to,cc:m.cc,subject:m.subject,text:m.text,answer:m.answer,rid:m.rid,files})}};
 const link={start:()=>ask('link.start'),end:()=>ask('link.end'),people:async()=>(await ask('link.people')).people,setPerson:p=>ask('link.setPerson',p),log:async before=>(await ask('link.log',{before})).list};
 const jobs=Object.fromEntries(['folder','upload','list','share','bin','room'].map(k=>[k,o=>ask('jobs.'+k,o)]));
 const api={on,cfg,signed,me,mine,can,out,mail:()=>(mine()||{}).mail||'',drive,post,link,jobs,people,okMail,read,DOC,SHEET,FOLDER,door,put,pin};

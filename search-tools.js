@@ -208,7 +208,7 @@ function support(){const g=G(),m=g.me(),own=owner();
   ${own?`<button class="gsrow" data-db="go" data-v="dash"><span class="gsic">📊</span><span class="gsm"><span><b>See app problems</b></span><small class="mut">Dashboard → Needs you lists every blocked save and app error, with details.</small></span></button>`:''}
   <button class="gsrow" data-gs="copyinfo"><span class="gsic">📋</span><span class="gsm"><span><b>Copy details for a problem report</b></span><small class="mut">Copies the app version, device and screen, so whoever fixes it knows where to look${own?' (paste it to Claude)':''}.</small></span></button>
   <p class="sm mut">App version ${esc(window.APP_BUILD||'')}</p>`)}
-function copyInfo(){const g=G(),m=g.me()||{};const t=`GLO Studio problem report\nVersion: ${window.APP_BUILD||''}\nWho: ${m.name||''} (${m.role||''})\nCompany view: ${ccf()?'Candid Cine Frame':'GLO DIGITAL'}\nScreen: ${location.hash||'#'}\nDevice: ${navigator.userAgent}\nTime: ${new Date().toString()}\nWhat happened: `;
+function copyInfo(){const g=G(),m=g.me()||{};const t=`GLO Books problem report\nVersion: ${window.APP_BUILD||''}\nWho: ${m.name||''} (${m.role||''})\nCompany view: ${ccf()?'Candid Cine Frame':'GLO DIGITAL'}\nScreen: ${location.hash||'#'}\nDevice: ${navigator.userAgent}\nTime: ${new Date().toString()}\nWhat happened: `;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>g.toast('Copied — paste it into your message'),()=>g.modal(`<h2>Problem report</h2><textarea style="width:100%;height:180px">${esc(t)}</textarea>`))}
 
 /* ---------- the bar ---------- */

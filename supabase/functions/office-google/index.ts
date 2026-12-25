@@ -41,6 +41,14 @@ const db = {
   deskJob: async (l: any, job: string) => must(await admin.rpc("desk_up_job", { k: l.k, tok: l.tok, p_job: job })),
   deskState: async (l: any) => must(await admin.rpc("desk_up_state", { k: l.k, tok: l.tok })),
   deskSave: async (l: any, job: string, rid: string, st: string, x: any) => must(await admin.rpc("desk_up_save", { k: l.k, tok: l.tok, p_job: job, p_rid: rid, p_st: st, p_x: x })),
+  sent: async (w: any) => must(await T("office_sent").select("*").eq("co", w.co).eq("sid", w.sid).eq("rid", w.rid).maybeSingle()),
+  /* old = the time the row was last touched when it was read, null = there was none; only one of two requests at the same moment gets true */
+  sentClaim: async (r: any, old: number | null) => {
+    if (old == null) { must(await T("office_sent").delete().lt("at", Date.now() - 7 * 864e5)); return !!must(await T("office_sent").upsert(r, { onConflict: "co,sid,rid", ignoreDuplicates: true }).select("rid")).length; }
+    return !!must(await T("office_sent").update(r).eq("co", r.co).eq("sid", r.sid).eq("rid", r.rid).eq("at", old).neq("st", "sent").select("rid")).length;
+  },
+  sentSet: async (w: any, at: number | null, x: any) => { let q = T("office_sent").update(x).eq("co", w.co).eq("sid", w.sid).eq("rid", w.rid); if (at != null) q = q.eq("at", at).eq("st", "busy"); must(await q); },
+  sentDrop: async (w: any, at: number) => { must(await T("office_sent").delete().eq("co", w.co).eq("sid", w.sid).eq("rid", w.rid).eq("at", at).eq("st", "busy")); },
   logs: async (n: number, before?: string) => { let q = T("office_log").select("*").order("ts", { ascending: false }).limit(n); if (before) q = q.lt("ts", before); return must(await q) || []; },
 };
 const core = make({
@@ -65,7 +73,7 @@ async function desk(l: any) {
   if (data.error) throw Object.assign(new Error(data.error), { code: data.error });
   return { ...data, desk: { k: l.k, tok: l.tok } };
 }
-const STATUS: Record<string, number> = { signin: 401, key: 401, rights: 403, needs: 403, trial: 403, company: 403, off: 403, confirmed: 403, gone: 404 };
+const STATUS: Record<string, number> = { signin: 401, key: 401, rights: 403, needs: 403, trial: 403, company: 403, off: 403, confirmed: 403, gone: 404, sending: 409, changed: 409 };
 
 Deno.serve(async (req) => {
   const o = req.headers.get("Origin") || "", C = cors(o), out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -81,5 +89,5 @@ Deno.serve(async (req) => {
     const { op, args, desk: l } = await req.json(), p = l && typeof l === "object" ? await desk(l) : await who(req.headers.get("Authorization") || ""), r: any = await core.run(p, op, args, { origin: o });
     if (r && r.body !== undefined && r.name) return new Response(r.body, { headers: { ...C, "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(r.name), "Cache-Control": "no-store" } });
     return out(200, r);
-  } catch (e: any) { if (!e.code) console.error("office-google", e.message); return out(STATUS[e.code] || 400, { error: e.code || "bad", mail: e.mail }); }
+  } catch (e: any) { if (!e.code) console.error("office-google", e.message); return out(STATUS[e.code] || 400, { error: e.code || "bad", mail: e.mail, wait: e.wait }); }
 });

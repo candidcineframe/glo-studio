@@ -1,4 +1,4 @@
-# GLO Studio — studio software for GLO DIGITAL (Pvt) Ltd
+# GLO Books (repo glo-studio) — studio software for GLO DIGITAL (Pvt) Ltd
 
 Your own software: you own all of this code. It is plain HTML, CSS and JavaScript, with no build step and no monthly fee.
 
