@@ -1073,7 +1073,7 @@ function popList(){const id=myCid();if(!id)return[];const L=lastRead();return C.
 function beep(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const c=beep.c||(beep.c=new A());[0,.18].forEach((t,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=i?1046:784;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.18)})}catch(e){}}
 let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),el=$q('#chatpop');
   if(!L.length){if(el)el.remove();popShown='';return}
-  const key=L[L.length-1].ts;const isNew=key!==popShown;popShown=key;const imp=L.some(x=>x.imp);
+  const key=(L.filter(x=>!x.grp).pop()||{ts:popShown||L[L.length-1].ts}).ts;const isNew=key!==popShown;popShown=key;const imp=L.some(x=>x.imp);
   const lab=ch=>isTeamCh(ch)?TEAMCH[ch].slice(3):ch.startsWith('dm~')?'To you':ch.startsWith('job~')?jobLabel(C.jobs.find(j=>'job~'+j.id===ch)||{title:'Job'}):'';
   const h=`<div class="cp-box" role="${imp?'alertdialog':'status'}" ${imp?'aria-modal="true"':''} aria-labelledby="cpt"><h2 id="cpt">${imp?'⚠️ Important — ':'💬 '}${L.length} new message${L.length>1?'s':''}</h2><div class="cp-list">${L.slice(imp?-6:-3).map(x=>`<div class="cp-m" role="button" tabindex="0" data-dw="smsg" data-co="${(G.gloStaff()||[]).some(t=>t.id===x.from)?'gd':'ccf'}" data-id="${esc(x.id||'')}" style="cursor:pointer"><div class="sm"><b>${esc(pname(x.from))}</b> · ${esc(lab(x.ch))} · <span class="mut">${G.fmtDT(x.ts)}</span></div><div>${esc(x.text||'').replace(/\n/g,'<br>')}${x.img?' 📷 Photo':''}${x.aud?' 🎤 Voice message':''}</div></div>`).join('')}${L.length>6?`<p class="sm mut">and ${L.length-6} earlier</p>`:''}</div>
     <div class="row end"><button class="btn" data-ca="popopen" data-v="${esc(L[L.length-1].ch)}">Open chat</button><button class="btn pri" data-ca="popseen">Seen</button></div>${myCid()==='vasanth'?'<p class="sm mut" style="margin:6px 0 0">Tap a message to see it in full and reply. They stay on your Dashboard under Needs you until you clear them.</p>':''}</div>`;
@@ -1088,7 +1088,7 @@ setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())po
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
 function unreadIn(ch){const L=lastRead(),since=L[myCid()+'|'+ch]||'';return C.chat.filter(x=>x.ch===ch&&x.from!==myCid()&&x.ts>since).length}
 function unread(){if(!me())return 0;const chs=new Set(C.chat.map(x=>x.ch).filter(visible));let n=0;for(const ch of chs)if(!ch.startsWith('job~'))n+=unreadIn(ch);return n}
-let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch));seenTs=mx;
+let seenTs=null;function chatNotify(){const mx=C.chat.reduce((a,x)=>x.ts>a?x.ts:a,'');if(seenTs===null){seenTs=mx;return}if(mx<=seenTs)return;const nw=C.chat.filter(x=>x.ts>seenTs&&x.from!==myCid()&&visible(x.ch)&&forMe(x.ch)&&!x.grp);seenTs=mx;
   if(nw.length&&'Notification' in window&&Notification.permission==='granted'&&document.hidden){const x=nw[nw.length-1];try{new Notification('GLO Studio · '+(pname(x.from)),{body:(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,120),icon:'assets/app/management-app/icon-192.png'})}catch(e){}}
   if(nw.length&&!document.hidden&&ui.tab!=='chat'){const x=nw[nw.length-1];G.toast('💬 '+pname(x.from)+': '+(x.text||(x.aud?'🎤 Voice message':'📷 Photo')).slice(0,60)+' · tap to open',()=>showChat(x.ch))}}
 const pname=id=>(people().find(p=>p.id===id)||{}).name||id;
@@ -1134,13 +1134,13 @@ function reDraw(){for(const p of['c','f']){const e=$q('#'+p+'re'),ch=p==='f'?fui
 function reDone(ch,inp){if(inp&&inp.id==='jmsg')return;delete cl.re[ch];reDraw()}
 function reSet(id,b){const x=C.chat.find(m=>m.id===id);if(!x)return;cl.re[x.ch]={me:myCid(),x:reCopy(x)};cl.more='';liveChat();cxRefresh('f');reDraw();const t=$q(b.closest('#chatpanel')?'#fmsg':'#cmsg');if(t)t.focus()}
 function reJump(id,b){const box=b.closest('.chatbox'),m=box&&[...box.querySelectorAll('.msgb')].find(e=>e.dataset.v===id);if(!m)return G.toast(cT('This message is no longer here.'));m.scrollIntoView({block:'center'});m.classList.remove('chit');void m.offsetWidth;m.classList.add('chit');setTimeout(()=>m.classList.remove('chit'),1600)}
-/* likes: one record per person, co/ccf/likes/<person>: {l:{<message>:{e,ts}}}. The message itself is never saved again: its photo may be only a stand-in, and two people may like it at the same moment */
+/* likes: one record per chat and person, co/ccf/likes/<chat>~<person>: {l:{<message>:{e,ts}}}, so that the rule for private chats covers them too (setup-chat-private.sql). The message itself is never saved again: its photo may be only a stand-in, and two people may like it at the same moment */
 const LIKES=['👍','❤️','😂','😮','😢','🙏'];let likesIn=false;
-const likesOf=x=>{const to=new Set([...chTo(x.ch),x.from,'vasanth']),by=new Map();for(const p of C.likes||[]){const k=p.l&&p.l[x.id];if(!k||!LIKES.includes(k.e)||!to.has(p.id)&&!x.ch.startsWith('job~'))continue;by.set(k.e,[...(by.get(k.e)||[]),p.id])}return by};
+const likesOf=x=>{const to=new Set([...chTo(x.ch),x.from,'vasanth']),by=new Map(),ch=x.ch+'~';for(const p of C.likes||[]){const k=p.id.startsWith(ch)&&p.l&&p.l[x.id],who=p.id.slice(ch.length);if(!k||!LIKES.includes(k.e)||who.includes('~')||!to.has(who)&&!x.ch.startsWith('job~'))continue;by.set(k.e,[...(by.get(k.e)||[]),who])}return by};
 const likeRow=x=>{const by=likesOf(x),me0=myCid();return by.size?`<div class="clk" data-typed>${LIKES.filter(e=>by.has(e)).map(e=>{const P=by.get(e),n=P.map(pname).join(', ');return`<button type="button" data-ca="clike" data-v="${esc(x.id)}" data-e="${e}" aria-pressed="${P.includes(me0)}" title="${esc(n)}" aria-label="${esc(cT('{} from {}',e,n))}">${e}${P.length>1?`<b>${P.length}</b>`:''}</button>`}).join('')}</div>`:''};
-function like(id,e){const me0=myCid();if(!me0||!LIKES.includes(e)||!C.chat.some(m=>m.id===id))return;if(!likesIn||(G.Store.busy&&G.Store.busy.has(B+'likes')))return G.toast(cT('Still loading. Try again in a moment.'));
-  const l={...(((C.likes||[]).find(p=>p.id===me0)||{}).l||{})},had=l[id]&&l[id].e===e;delete l[id];if(!had)l[id]={e,ts:G.nowISO()};
-  const keep=Object.entries(l).sort((a,b)=>String(b[1].ts).localeCompare(String(a[1].ts))).slice(0,500);cl.more='';put('likes',me0,{l:Object.fromEntries(keep),ts:G.nowISO()});liveChat();cxRefresh('f')}
+function like(id,e){const me0=myCid();const x=C.chat.find(m=>m.id===id);if(!me0||!LIKES.includes(e)||!x)return;if(!likesIn||(G.Store.busy&&G.Store.busy.has(B+'likes')))return G.toast(cT('Still loading. Try again in a moment.'));
+  const rid=x.ch+'~'+me0,l={...(((C.likes||[]).find(p=>p.id===rid)||{}).l||{})},had=l[id]&&l[id].e===e;delete l[id];if(!had)l[id]={e,ts:G.nowISO()};
+  const keep=Object.entries(l).sort((a,b)=>String(b[1].ts).localeCompare(String(a[1].ts))).slice(0,200);cl.more='';put('likes',rid,{l:Object.fromEntries(keep),ts:G.nowISO()});liveChat();cxRefresh('f')}
 const msec=s=>Math.floor(num(s)/60)+':'+G.pad(Math.round(num(s))%60);
 const mtime=ts=>window.GLOAPP?GLOAPP.fmtT(ts):'';
 const mday=(ts,long)=>{const d=G.dkey(ts),t=today();return d===t?cT('Today'):d===addD(t,-1)?cT('Yesterday'):long?G.fmtD(d):d>addD(t,-7)?cT(new Date(ts).toLocaleDateString('en-GB',{weekday:'long'})):new Date(ts).toLocaleDateString(cT('Today')==='Today'?'en-GB':'ta-LK',{day:'numeric',month:'short',...(d.slice(0,4)===t.slice(0,4)?{}:{year:'2-digit'})})};
@@ -1164,6 +1164,7 @@ const picOf=pid=>okImg(COS.map(co=>{const s=sidIn(pid,co);return s&&inCo(pid,co)
 async function readDoc(path){const S=G.Store;if(S.mode==='supabase'){const{data,error}=await S.sb.from('docs').select('data').eq('path',path).maybeSingle();if(error)throw error;return data&&data.data}
   if(S.mode==='claude'){const d=await S.db.doc(path).get();return d&&(typeof d.data==='function'?d.data():d.data)}return JSON.parse(localStorage.getItem('gloLocal')||'{}')[path]}
 const linkCos=ch=>{const c=ch.startsWith('dm~')&&dmOther(ch)==='vasanth'?coOf(myCid()):chCo(ch);return c==='both'?COS:[c]};
+/* a document from a computer has the name of its message, <chat>~<id>, so the rule for private chats covers it (setup-chat-private.sql); from a phone the plain id */
 const linkPath=(co,id)=>'co/'+co+'/linkfile/'+id;
 /* a window over everything, also over the chat on a phone; a new message does not close it */
 let covBack=null;
@@ -1207,9 +1208,10 @@ document.addEventListener('error',e=>{const t=e.target,x=t.tagName==='IMG'&&t.cl
 document.addEventListener('change',e=>{const t=e.target,q=picQ;if(!t||t.id!=='picadd'||!q||q.busy)return;const F=[...t.files].filter(f=>/^image\//.test(f.type));if(!F.length)return;picKeep();const over=q.L.length+F.length>PIC_N;q.i=q.L.length;q.L.push(...F.slice(0,PIC_N-q.L.length).map(f=>picItem(f)));picShow(over?'Up to 10 photos at a time.':'')});
 async function picData(f){let d=await shrinkImg(f,1400,.7).catch(()=>{throw Object.assign(new Error('read'),{say:'This picture could not be read.'})});if(d.length>450000)d=await shrinkImg(f,1000,.55);if(d.length>600000)throw Object.assign(new Error('big'),{say:'This picture is too big.'});return d}
 /* photos, voice and forwarded messages go to the server first and do not wait in the offline list, which has no room for many photos */
-async function bigPut(ch,d){const id=ch+'~'+G.uid();await G.Store.write(B+'chat/'+id,d);apply('chat',id,d);G.schedule()}
+async function bigPut(ch,d){const id=ch+'~'+G.uid();await G.Store.write(B+'chat/'+id,d);apply('chat',id,d);G.schedule();return id}
+/* photos sent together: the second and later ones carry grp:<id of the first message>, so that they ring only once */
 async function picSend(){const q=picQ,d=$q('.cov.pho');if(!q||q.busy||!d)return;picKeep();const me0=myCid(),inp=q.to?$q('#'+q.to):null,ie=q.to&&$q('#'+q.to.replace(/msg$/,'imp')),here=()=>d.isConnected&&picQ===q&&myCid()===me0,e0=d.querySelector('.cdm');let n=0;q.busy=true;for(const b of d.querySelectorAll('button:not([data-ca=covx]),textarea,input'))b.disabled=true;e0.className='cdm';e0.textContent=cT('Sending…');
-  try{for(const x of q.L.filter(y=>!y.bad)){q.i=q.L.indexOf(x);const img=await picData(x.f);if(!here())break;const m={ch:q.ch,from:me0,text:x.words.trim().slice(0,2000),img,ts:G.nowISO(),...(n?{}:{...(ie&&ie.checked?{imp:true}:{}),...reAdd(q.ch,inp)})};await bigPut(q.ch,m);
+  try{for(const x of q.L.filter(y=>!y.bad)){q.i=q.L.indexOf(x);const img=await picData(x.f);if(!here())break;const m={ch:q.ch,from:me0,text:x.words.trim().slice(0,2000),img,ts:G.nowISO(),...(n?{}:{...(ie&&ie.checked?{imp:true}:{}),...reAdd(q.ch,inp)}),...(q.grp?{grp:q.grp}:{})},mid=await bigPut(q.ch,m);q.grp=q.grp||mid;
       if(!n++){if(ie)ie.checked=false;if(myCid()===me0){reDone(q.ch,inp);sentNow(q.ch,inp)}}URL.revokeObjectURL(x.url);q.L=q.L.filter(y=>y!==x)}
     if(myCid()!==me0)return;if(n){delete cl.at[q.ch];liveChat();G.toast(n>1?cT('{} photos sent',n):cT('Photo sent'))}if(!here())return;const docs=q.docs;picFree();covShut();if(docs.length)sendFiles(q.ch,docs,inp)
   }catch(e){console.warn(e);if(n)liveChat();q.busy=false;if(here())picShow(e.say||'No connection. Please try again.')}}
@@ -1224,9 +1226,9 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.f
 async function fwSend(){const q=fwQ,d=$q('.cov.fwd');if(!q||q.busy||!d||!q.to.size)return;const me0=myCid(),x=q.x,to=[...q.to],m=d.querySelector('.cdm'),btn=d.querySelector('[data-ca=fwsend]'),say=(t,err)=>{m.className='cdm'+(err?' err':'');m.textContent=cT(t)};q.busy=true;btn.disabled=true;say('Sending…');
   try{let y=x,raw='';if(isPic(x.img)||isPic(x.aud))y=await getBig(x.id);if(!y||isPic(y.img)||isPic(y.aud))throw Object.assign(new Error('gone'),{say:'This message is no longer here.'});
     if(isFile(x)){for(const co of linkCos(x.ch)){const f=await readDoc(linkPath(co,x.file.doc));if(f&&f.data){raw=f.data;break}}if(!raw)throw Object.assign(new Error('file'),{say:'This file can’t be forwarded from here.'})}
-    for(const ch of to){if(myCid()!==me0||!d.isConnected)return;const id=G.uid(),o={ch,from:me0,text:y.text||'',fwd:true,...(y.img?{img:y.img}:{}),...(y.aud?{aud:y.aud,secs:y.secs||1}:{})};
+    for(const ch of to){if(myCid()!==me0||!d.isConnected)return;const id=ch+'~'+G.uid(),o={ch,from:me0,text:y.text||'',fwd:true,...(y.img?{img:y.img}:{}),...(y.aud?{aud:y.aud,secs:y.secs||1}:{})};
       if(raw){const co=linkCos(ch)[0];await docSave(linkPath(co,id),{data:raw,by:sidIn(me0,co)||me0,ts:G.nowISO()});o.file={...x.file,doc:id}}
-      const mid=ch+'~'+id;o.ts=G.nowISO();await G.Store.write(B+'chat/'+mid,o);apply('chat',mid,o);q.to.delete(ch);delete cl.at[ch];markRead(ch)}
+      o.ts=G.nowISO();await G.Store.write(B+'chat/'+id,o);apply('chat',id,o);q.to.delete(ch);delete cl.at[ch];markRead(ch)}
     G.schedule();covShut();fwQ=null;liveChat();G.toast(to.length>1?cT('Sent to {} chats',to.length):cT('Sent to {}',chName(to[0])))
   }catch(e){console.warn(e);liveChat();q.busy=false;if(d.isConnected){btn.disabled=false;$q('.cfwl').innerHTML=fwRows();say(e.say||(e.code==='42501'?'Documents can’t be sent from here yet.':'No connection. Please try again.'),1)}}}
 /* photos and documents are shown first, with room for words. Both at once: the photos, then the documents */
@@ -1240,9 +1242,9 @@ const readB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(
 async function docSave(path,data){const S=G.Store;if(S.mode!=='supabase')return S.write(path,data);const{error}=await S.sb.from('docs').insert({path,coll:path.replace(/\/[^/]+$/,''),data,ts:data.ts,updated_at:data.ts});if(error&&error.code!=='23505')throw error}
 async function docSend(){const q=docQ,d=$q('.cov.ask');if(!q||q.busy||!d)return;const me0=myCid(),ta=d.querySelector('textarea'),btn=d.querySelector('[data-ca=docsend]'),say=t=>{const e=d.isConnected&&d.querySelector('.cdm');if(e){e.className='cdm';e.textContent=cT(t)}};
   let words=ta?ta.value.trim().slice(0,2000):'',n=0;const ie=q.to&&$q('#'+q.to.replace(/msg$/,'imp')),imp=!!(ie&&ie.checked),co=linkCos(q.ch)[0];q.busy=true;btn.disabled=true;say('Sending…');
-  try{for(const f of q.files.filter(f=>!docBad(f))){const b=await readB64(f),id=G.uid(),ts=G.nowISO(),name=docName(f.name);
+  try{for(const f of q.files.filter(f=>!docBad(f))){const b=await readB64(f),id=q.ch+'~'+G.uid(),ts=G.nowISO(),name=docName(f.name);
       if(myCid()!==me0)return;await docSave(linkPath(co,id),{data:'data:application/octet-stream;base64,'+b,by:sidIn(me0,co)||me0,ts});if(myCid()!==me0)return;
-      put('chat',q.ch+'~'+id,{ch:q.ch,from:me0,text:words||'📎 '+name,file:{name,size:f.size,doc:id},ts:G.nowISO(),...(imp&&!n?{imp:true}:{}),...(n?{}:reAdd(q.ch,q.to?$q('#'+q.to):null))});if(!n)reDone(q.ch,q.to?$q('#'+q.to):null);q.files=q.files.filter(x=>x!==f);words='';if(ta)ta.value='';n++}
+      put('chat',id,{ch:q.ch,from:me0,text:words||'📎 '+name,file:{name,size:f.size,doc:id},ts:G.nowISO(),...(imp&&!n?{imp:true}:{}),...(n?{}:reAdd(q.ch,q.to?$q('#'+q.to):null))});if(!n)reDone(q.ch,q.to?$q('#'+q.to):null);q.files=q.files.filter(x=>x!==f);words='';if(ta)ta.value='';n++}
     if(ie)ie.checked=false;if($q('.cov.ask')===d&&docQ===q)covShut();docQ=null;sentNow(q.ch,q.to?$q('#'+q.to):null);G.toast(n>1?cT('{} documents sent',n):cT('Document sent'))
   }catch(e){console.warn(e);if(n)liveChat();q.busy=false;if(docQ===q&&d.isConnected&&d.classList.contains('ask'))docShow(ta?ta.value:'',e.say||(e.code==='42501'?'Documents can’t be sent from here yet.':'No connection. Please try again.'))}}
 /* stories: 24 hours, only people of the own company; the owner sees the company chosen above the list */
