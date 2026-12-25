@@ -24,7 +24,7 @@ const mine=()=>who===pid()&&my||null;
 function me(again){if(!on()||!pid())return Promise.resolve(null);if(!again&&(mine()||busy&&busy.p===pid()))return busy&&busy.p===pid()?busy.r:Promise.resolve(my);const p=pid();
   const r=ask('me').then(x=>{if(p!==pid())return null;who=p;my={...x,ok:true};return my},e=>{if(p!==pid())return null;my={...(mine()||{}),ok:false,why:e.code,linked:false,at:Date.now()};who=p;return my}).finally(()=>{if(busy&&busy.r===r)busy=null;X.schedule?X.schedule():X.render()});busy={p,r};return r}
 /* so the Email tab can come by itself: false until the server has answered; without internet asked again after a minute */
-const can=k=>{if(!on()||!pid())return false;const m=mine();if(!m){me();return false}if(!m.ok&&Date.now()-m.at>6e4)me(true);/* the PIN ran out or no internet: the Email page stays, a mail being written is not lost */if(!m.ok&&k!=='mail')return false;if(m.owner)return true;return(k==='mail'?!!m.mail:k==='files'?!!m.files:k==='send'?!!m.send:!!m[k])};
+const can=k=>{if(!on()||!pid())return false;const m=mine();if(!m){me();return false}if(!m.ok&&Date.now()-m.at>6e4)me(true);/* the PIN ran out or no internet: the Email page (in the Photo app also Files) stays, a mail being written is not lost */if(!m.ok&&k!=='mail'&&!(k==='files'&&window.EMBED))return false;if(m.owner)return true;return(k==='mail'?!!m.mail:k==='files'?!!m.files:k==='send'?!!m.send:!!m[k])};
 const signed=()=>{const m=mine();return!!(m&&m.ok&&m.linked)};
 const out=()=>{my=null;who=''};
 /* the PIN box; then the server is asked again */

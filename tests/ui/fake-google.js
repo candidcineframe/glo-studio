@@ -60,7 +60,7 @@ F.core=async(url,origin)=>{const{make}=window.OFFICECORE||await import(url);/* t
 /* mail for two people of the office, made up */
 F.two=(a='prakash@example.com',b='anusha@example.com')=>{F.msg({from:'Album Printer (sample) <print@album.example.com>',to:a,subject:'Album 741 is ready',text:'Hello, the album is ready to collect.',age:50,mid:'<alb741@album.example.com>'});F.msg({from:'Bank (sample) <news@bank.example.com>',to:`Anusha <${b}>`,subject:'Statement for November',text:'The statement is attached.',age:70});
   F.msg({from:'Hall (sample) <hall@example.com>',to:`${a}, ${b}`,subject:'Hall opens at 7',text:'Please come by the back gate.',age:90});
-  const t=F.msg({from:'Couple (sample) <couple@example.com>',to:F.mail,subject:'Private question for the owner',text:'Only for you.',age:95});F.msg({from:'Couple (sample) <couple@example.com>',to:a,subject:'Private question for the owner',text:'Prakash, please send the photos.',age:94,thread:t.threadId});
+  const t=F.msg({from:'Couple (sample) <couple@example.com>',to:F.mail,subject:'Private question for the owner',text:'Only for you.',age:95});F.msg({from:'Couple (sample) <couple@example.com>',to:a,subject:'Private question for the owner',text:'Please send the photos.',age:94,thread:t.threadId});
   F.msg({from:a,to:'print@album.example.com',subject:'Album 741',text:'Please print it.',age:200,labels:['SENT']});F.msg({from:a,to:F.mail,subject:'Pretending to be Prakash',text:'This came from outside.',age:201,labels:['INBOX']})};
 if(!G)return;
 const srv=F.core(new URL(window.FAKECORE||'supabase/functions/office-google/core.js',document.baseURI).href,location.origin);

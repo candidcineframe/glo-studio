@@ -19,6 +19,8 @@ insert into docs(path, coll, data) values
  ('co/ccf/cfg/team','co/ccf/cfg','{"list":[{"id":"c1","name":"Arun","role":"staff","pin":"4444"}]}');
 \i setup-cfg-lock.sql
 \i setup-pin.sql
+-- the level beside the PIN, as setup-read-limits.sql keeps it
+alter table staff_pins add column level text;
 \i setup-office-google.sql
 \i setup-office-google.sql
 create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
@@ -26,7 +28,7 @@ create function login(e text, s text) returns void language sql as $$ select set
 grant execute on function ck(text,boolean), login(text,text) to authenticated;
 -- a PIN typed on a device, as pin_check() writes it
 create function typed(s text, c text, i text, ago interval default '0') returns void language sql security definer as $$ delete from pin_sessions where session_id = s; insert into pin_sessions(session_id, co, sid, at) values (s, c, i, now() - ago) $$;
-update staff_pins set must_change = false;
+update staff_pins set must_change = false, level = case when co = 'gd' and sid = 'owner' then 'owner' else 'staff' end;
 create function shut(t text) returns boolean language plpgsql as $$ begin execute format('select 1 from public.%I limit 1', t); return false; exception when insufficient_privilege then return true; end $$;
 grant execute on function shut(text) to authenticated, anon;
 
@@ -42,7 +44,7 @@ reset role; select login('owner@x','s2'); set role authenticated;
 select ck('another device: nobody', office_who() is null);
 reset role; select typed('s2','gd','a','19 hours'); set role authenticated;
 select ck('PIN typed 19 hours ago: nobody', office_who() is null);
-reset role; select typed('s2','gd','a'); select ck('staff work for one company', not (office_who()->>'both')::boolean); update staff_pins set level = 'accountant' where sid = 'a'; select ck('accounts work for both', (office_who()->>'both')::boolean and not (office_who()->>'owner')::boolean); update staff_pins set level = 'staff' where sid = 'a';
+reset role; select typed('s2','gd','a'); select ck('staff work for one company', not (office_who()->>'both')::boolean); update staff_pins set level = 'manager' where sid = 'a'; select ck('accounts work for both', (office_who()->>'both')::boolean and not (office_who()->>'owner')::boolean); update staff_pins set level = 'staff' where sid = 'a';
 reset role; select typed('s2','gd','off'); set role authenticated;
 select ck('switched off in the staff list: nobody', office_who() is null);
 reset role; select typed('s2','gd','a'); update staff_pins set must_change = true where sid = 'a'; set role authenticated;

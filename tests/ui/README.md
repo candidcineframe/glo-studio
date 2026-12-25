@@ -29,6 +29,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `money.js` (`m` = phone) | Paid bills locked, ask and unlock, take a payment back, Changes page with Put back, every total opens its lines and the sum matches, new settings |
 | `sums.js` | Salary of the new plan and stock left, worked out by hand and compared with the app |
 | `loading.js` (needs `SB`) | How the lists load: each once, four at a time, settings first, tried again after a failure, chat photos only when on the screen, changes and another sign-in during a slow load |
+| `photo-app.js` (`m`, `ta`, `SHOT`; needs `SB` like embed.js) | Email, Files and photos of an order inside the GLO Photo app, with real requests to a made-up server that runs core.js |
 | `embed.js` (needs `SB`, see its first lines) | Counter, Jobs, Orders and Chat inside the GLO Photo app: whose screen, access tokens, hidden menu, normal browser unchanged |
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.
