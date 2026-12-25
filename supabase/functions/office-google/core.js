@@ -2,7 +2,7 @@
    One Google account is connected once by the owner; its key stays on the server. Every request of the app comes through run(): who asks → what may they do → Google.
    No network, no database and no secret of its own: index.ts hands them in, tests/office-link.mjs and the test copy hand in made-up ones. So this file runs in Deno, Node and a browser.
 
-   who    {co, sid, name, owner, ok}  found by index.ts from the sign-in, never from what the browser says
+   who    {co, sid, name, owner, ok}  found by index.ts from the sign-in, never from what the browser says. From AI Studio also desk = its login {k, tok}, and trial
    rights {mail, send, files, folders, uploads}  one row per person, typed by the owner; no row = nothing at all
           mail    the person's own address; they see only mail to or from it. files: '' | 'some' (only `folders` and what is inside) | 'all'
    A refused request throws an error with a code; the app has plain words for each code. */
@@ -222,10 +222,11 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     return (r.files[0] || await send(DR + qs({ fields: F, ...ALL }), 'POST', { name, mimeType: FOLDER, ...(parent !== 'root' ? { parents: [parent] } : {}) })).id;
   }
   /* Google refuses a browser's upload unless the page's address was named when the upload was asked for */
+  /* origin null = AI Studio, checked by its login: it is no web page, so there is no page's address to name */
   async function session({ name, type, size, parent, to }, origin) {
-    if (!env.origins.includes(origin)) throw err('origin');
+    if (origin !== null && !env.origins.includes(origin)) throw err('origin');
     type = /^[\w.+-]+\/[\w.+-]+$/.test(type || '') ? type : 'application/octet-stream';
-    const r = await call(UP + qs({ uploadType: 'resumable', fields: F, ...ALL }), { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, ...(+size >= 0 ? { 'X-Upload-Content-Length': String(+size) } : {}), Origin: origin }, body: JSON.stringify({ name: str(name) || 'File', ...(parent ? { parents: [parent] } : {}), ...(to ? { mimeType: to } : {}) }) });
+    const r = await call(UP + qs({ uploadType: 'resumable', fields: F, ...ALL }), { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': type, ...(+size >= 0 ? { 'X-Upload-Content-Length': String(+size) } : {}), ...(origin === null ? {} : { Origin: origin }) }, body: JSON.stringify({ name: str(name) || 'File', ...(parent ? { parents: [parent] } : {}), ...(to ? { mimeType: to } : {}) }) });
     const url = r.headers.get('Location'); if (!url) throw err('bad'); return { url };
   }
 
@@ -255,6 +256,53 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     async bin(R, { id }) { const f = await inJobs(R, id, true); await send(`${DR}/${f.id}` + qs({ fields: 'id', ...ALL }), 'PATCH', { trashed: true }); await did(R, 'moved file to the bin', f); return {}; },
   };
 
+  /* ---------- finished photos of a job from AI Studio (26 Dec 2026) ----------
+     The Mac names only the job and the photos. Job name, folder and the record on the job (job.ups, see photo-up.js) are the server's: db.desk asks setup-desk-ups.sql, which looks at the login again each time.
+     look → start → photo (one-time addresses, the Mac sends each photo straight there) → done. rid = the Mac's own number for one upload; every call may be repeated with it.
+     A new upload over a broken-off one goes on with it. "For choosing" is not here: it also fills the couple's gallery, which only the management app can do. */
+  const PIC = /\.(jpe?g|png|webp|tiff?|heic|heif)$/i;
+  const jobOf = async (R, a) => { if (a.kind !== 'finished') throw err('bad', 'kind'); return R.desk.job(ID(a.job)); };
+  const rid = a => { if (!/^[0-9A-Za-z-]{8,64}$/.test(a.rid || '')) throw err('bad', 'rid'); return a.rid; };
+  const nameOf = J => [J.no, J.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ');
+  async function inside(R, at) { const A = []; let page = ''; do { const r = await jobs.list(R, { folder: at, page }); A.push(...r.files); page = r.nextPageToken || ''; } while (page); return A.filter(f => f.mimeType !== FOLDER); }
+  const brief = u => u ? { st: u.st, n: u.n, by: u.by, ts: u.ts, link: u.link } : null;
+  const mineNow = async (R, a) => { const J = await jobOf(R, a), u = J.up; if (!u || u.rid !== rid(a)) throw err('gone'); return u; };
+  const up = {
+    /* for the button and the job cards; does not ask Google */
+    async state(R) { const s = await R.desk.state(); return { ...s, on: s.on && !!(await db.link()) }; },
+    /* before the person presses Upload: is there an upload already, what is in the folder, is there room. Makes nothing */
+    async look(R, a) {
+      const J = await jobOf(R, a), last = J.up; let L = [];
+      if (last && last.folder) try { L = await inside(R, last.folder); } catch (e) { if (e.code !== 'gone') throw e; }
+      return { job: nameOf(J), last: brief(last), files: L.map(f => ({ name: f.name, size: +f.size, md5: f.md5Checksum || '' })), room: await jobs.room(R) };
+    },
+    async start(R, a) {
+      const J = await jobOf(R, a), id = rid(a); if (J.up && J.up.rid === id && J.up.st === 'up') return brief(J.up);
+      const f = await jobs.folder(R, { job: nameOf(J), kind: 'finished', at: J.at }), L = await inside(R, f.id);
+      return brief(await R.desk.save(a.job, id, 'up', { folder: f.id, link: f.link, at: f.job, n: L.length, after: L.reduce((m, x) => x.modifiedTime > m ? x.modifiedTime : m, '') }));
+    },
+    /* files = up to 50 at a time. Google keeps an address for a week, so the Mac fetches them all at the start and goes on sending while the screen is locked; only done needs the login again */
+    async photo(R, a) {
+      const u = await mineNow(R, a), W = Array.isArray(a.files) ? a.files : []; if (u.st !== 'up') throw err('gone');
+      if (!W.length || W.length > 50 || W.some(f => !f || !PIC.test(f.name || '') || /[\\/\r\n]/.test(f.name) || f.name.length > 200 || !(+f.size > 0))) throw err('bad', 'photo');
+      await inJobs(R, u.folder, true); return { files: await each(W, async f => ({ name: f.name, url: (await session({ name: f.name, size: f.size, type: f.type || 'image/jpeg', parent: u.folder }, null)).url })) };
+    },
+    /* files = every photo of this upload as it is on the Mac. Only when Google has each one whole does it wait for Confirm; else the names that must be sent again come back */
+    async done(R, a) {
+      const u = await mineNow(R, a); if (['check', 'ok'].includes(u.st)) return { ...brief(u), missing: [] };
+      const W = Array.isArray(a.files) ? a.files : []; if (!W.length || W.length > 10000 || new Set(W.map(f => f && f.name)).size !== W.length || W.some(f => !f || !PIC.test(f.name || '') || !(+f.size > 0) || !/^[0-9a-f]{32}$/i.test(f.md5 || ''))) throw err('bad', 'files');
+      const L = await inside(R, u.folder), by = new Map(); for (const h of L) by.set(h.name, [...(by.get(h.name) || []), h]);
+      const missing = [], old = [];
+      for (const f of W) { const H = by.get(f.name) || [], good = H.filter(h => +h.size === +f.size && h.md5Checksum === f.md5.toLowerCase()); if (!good.length) missing.push(f.name); else old.push(...H.filter(h => h !== good[0])); }
+      if (missing.length) return { ...brief(u), missing };
+      /* the changed photo is there, so the one it replaces and doubles from a repeated send go to the bin */
+      await each(old, async h => { try { await jobs.bin(R, { id: h.id }); } catch (e) { if (e.code !== 'gone') throw e; } }, 3);
+      await jobs.share(R, { folder: u.folder, on: true });
+      const N = L.filter(h => !old.includes(h));
+      return { ...brief(await R.desk.save(a.job, a.rid, 'check', { n: N.length, bytes: N.reduce((s, h) => s + +h.size, 0), add: N.filter(h => h.modifiedTime > (u.after || '')).length })), missing: [] };
+    },
+  };
+
   /* ---------- the owner's page ---------- */
   const link = {
     async start(R) { return start(R.who); },
@@ -272,8 +320,10 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     async log(R, { before }) { return { list: await db.logs(100, before) }; },
   };
 
-  const OPS = { mail, drive, jobs, link };
+  const OPS = { mail, drive, jobs, up, link };
   /* the only way in */
+  /* the answers of setup-desk-ups.sql for one login; an {error} becomes the same kind of refusal as everywhere here */
+  const deskOf = login => { const ask = async p => { const r = await p; if (!r || r.error) throw err(r && r.error || 'gone'); return r; }; return { job: j => ask(db.deskJob(login, j)), state: () => ask(db.deskState(login)), save: (j, id, st, x) => ask(db.deskSave(login, j, id, st, x)) }; };
   async function run(who, op, args = {}, { origin = '' } = {}) {
     if (!who || !who.ok) throw err('signin');
     const row = who.owner ? null : await db.person(who.co, who.sid);
@@ -282,6 +332,9 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     const [g, n] = String(op || '').split('.');
     if (!Object.hasOwn(OPS, g) || !Object.hasOwn(OPS[g], n)) throw err('bad', 'unknown request');
     if (g === 'link' && !R.owner) throw err('rights');
+    /* AI Studio: photos only through up.*, never the owner's page; a trial key (one person, one job) opens no mail and no files */
+    if ((g === 'up') !== !!who.desk && ['up', 'jobs', 'link'].includes(g)) throw err('rights');
+    if (who.desk) { if (who.trial && g !== 'up') throw err('trial'); origin = null; if (g === 'up') { if (n !== 'state') needJobs(R); R.desk = deskOf(who.desk); } }
     return OPS[g][n](R, args && typeof args === 'object' ? args : {}, origin);
   }
   return { run, finish };
