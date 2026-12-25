@@ -174,3 +174,5 @@ body:has(.cx.main) #gsb{display:none}
 .cov .cq{flex:none;height:44px}.cfwl{flex:1 1 320px;min-height:120px;overflow-y:auto}.cfw{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 8px;border-radius:10px;cursor:pointer}.cfw:hover{background:var(--c-bg)}.cfw b{flex:1;font-weight:600;overflow-wrap:anywhere}.cfw input{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:var(--c-mark)}
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){.cact span{flex:1 0 100%;justify-content:space-between}.cact button{min-height:44px;font-size:15px}.cact span button{min-width:42px;font-size:23px}.clk button{min-height:32px;min-width:38px;font-size:16px}.cx .cqt{font-size:15px}.crb{padding:4px 4px}.cov.pho .covb,.cov.fwd .covb{height:92%}}
 @media(pointer:coarse){.cact button{min-height:44px}.cact span button{min-width:42px}}
+/* the counting seconds are drawn anew twice a second: the press belongs to the button, or it could be lost */
+.vrec *{pointer-events:none}

@@ -1309,12 +1309,15 @@ function cxRefresh(p){const f=p==='f',ch=f?fui.ch:ui.ch,b=$q('#'+p+'box'),l=$q('
 function cxRebuild(){fui.key=fui.view='';floatChat(true);if($q('.cx.main'))G.render()}
 /* stay at the newest message, or where the person was reading */
 function cxScroll(b,ch){const y=cl.at[ch];b.scrollTop=y==null?b.scrollHeight:y}
+/* the buttons of a message low on the screen open below its edge: bring them into view */
+const cxAt=b=>{if(b.clientHeight)cl.at[b.id==='fbox'?fui.ch:ui.ch]=b.scrollHeight-b.scrollTop-b.clientHeight<60?null:b.scrollTop};
+const cactShow=()=>{for(const e of document.querySelectorAll('.cbx .cact')){const b=e.closest('.cbx'),d=e.parentElement.getBoundingClientRect().bottom+8-b.getBoundingClientRect().bottom;if(d>0){b.scrollTop+=Math.ceil(d);cxAt(b)}}};
 const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,140)+'px'};
 function cxFit(){const m=$q('.cx.main'),v=window.visualViewport,r=document.documentElement.style;if(m)m.style.setProperty('--t',Math.max(0,Math.round(m.getBoundingClientRect().top+scrollY))+'px');if(v&&(m||fui.open)){r.setProperty('--vh',Math.round(v.height)+'px');r.setProperty('--vo',Math.round(v.offsetTop)+'px')}}
 function cxReady(root){if(!root)return;const p=root.id==='chatpanel'?'f':'c',ch=p==='f'?fui.ch:ui.ch,b=root.querySelector('.cbx'),l=root.querySelector('.clist'),t=root.querySelector('textarea');cxFit();if(b)cxScroll(b,ch);if(l)l.scrollTop=cl.scroll[p]||0;if(t&&t.value)grow(t)}
 addEventListener('resize',()=>cxFit());if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,()=>{cxFit();const b=narrow()&&$q('.cx.conv .cbx');if(b&&n==='resize')cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)});
 matchMedia(PHONE).addEventListener('change',()=>{if(G&&$q('.cx.main'))G.render()});
-document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList)return;if(b.classList.contains('cbx')){if(b.clientHeight)cl.at[b.id==='fbox'?fui.ch:ui.ch]=b.scrollHeight-b.scrollTop-b.clientHeight<60?null:b.scrollTop}else if(b.classList.contains('clist'))cl.scroll[b.id[0]]=b.scrollTop},true);
+document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList)return;if(b.classList.contains('cbx'))cxAt(b);else if(b.classList.contains('clist'))cl.scroll[b.id[0]]=b.scrollTop},true);
 document.addEventListener('load',e=>{const b=e.target.classList&&e.target.classList.contains('cimg')&&e.target.closest('.cbx');if(b)cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)},true);
 document.addEventListener('input',e=>{const t=e.target,p=(t.id||'')[0];if(t.id==='clq'||t.id==='flq'){cl.q=t.value;const l=$q('#'+p+'list');if(l){l.innerHTML=listRows(p);l.scrollTop=0}}if(t.id==='cmsg'||t.id==='fmsg'){draft[p==='f'?fui.ch:ui.ch]=t.value;grow(t)}});
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.cmenu[open]'))if(!d.contains(e.target))d.open=false});
@@ -1556,9 +1559,9 @@ document.addEventListener('click',e=>{
     sugopen:()=>{sugAns='';sugOpen()},sugseen:()=>sugPut(v,{seen:G.nowISO()}),sugdone:()=>{const x=C.voice.find(z=>z.id===v)||{};sugPut(v,{seen:x.seen||G.nowISO(),st:'solved',solvedTs:G.nowISO()})},sugre:()=>sugPut(v,{st:'open'}),
     sugans:()=>{const t=$q('.cov.sug textarea');if(t)t.remove();sugAns=v;sugOpen();$q('.cov.sug textarea').focus()},sugno:()=>{const t=$q('.cov.sug textarea');if(t)t.remove();sugAns='';sugOpen()},
     sugsend:()=>{const t=$q('.cov.sug textarea').value.trim().slice(0,2000);if(!t)return G.toast('Write the answer first');const x=C.voice.find(z=>z.id===v)||{};sugPut(v,{seen:x.seen||G.nowISO(),reply:t,replyTs:G.nowISO()});G.toast('Answer sent')},
-    mclist:()=>missedModal(),mcopen:()=>{G.closeModal();showChat(v)},vplay:()=>vPlay(v),cmore:()=>{cl.more=cl.more===v?'':v;liveChat();cxRefresh('f');const x=[...document.querySelectorAll('.cmo')].find(y=>y.dataset.v===v);if(x)x.focus()},
+    mclist:()=>missedModal(),mcopen:()=>{G.closeModal();showChat(v)},vplay:()=>vPlay(v),cmore:()=>{cl.more=cl.more===v?'':v;liveChat();cxRefresh('f');cactShow();const x=[...document.querySelectorAll('.cmo')].find(y=>y.dataset.v===v);if(x)x.focus()},
     /* phone: tap the message itself. Links and picked-out words keep working */
-    cmoreb:()=>{const l=e.target.closest('a');if(l){window.open(l.href,'_blank','noopener');return}if(!narrow()&&!matchMedia('(hover:none)').matches||String(getSelection()))return;cl.more=cl.more===v?'':v;liveChat();cxRefresh('f')},
+    cmoreb:()=>{const l=e.target.closest('a');if(l){window.open(l.href,'_blank','noopener');return}if(!narrow()&&!matchMedia('(hover:none)').matches||String(getSelection()))return;cl.more=cl.more===v?'':v;liveChat();cxRefresh('f');cactShow()},
     qsend:()=>quickSend(b.dataset.t,v),mcall:()=>missedCall(v,b),vrec:()=>voiceToggle(b.dataset.t),vcan:()=>{if(rec){rec.drop=true;rec.stop()}},crep:()=>reSet(v,b),crex:()=>{delete cl.re[v];reDraw()},crej:()=>reJump(v,b),clike:()=>like(v,b.dataset.e),cfwd:()=>fwOpen(v),fwsend:()=>fwSend(),picsend:()=>picSend(),picsel:()=>{if(picQ.busy)return;picKeep();picQ.i=+v;picShow()},picrm:()=>{const q=picQ;if(q.busy)return;URL.revokeObjectURL(q.L[q.i].url);q.L.splice(q.i,1);q.i=Math.min(q.i,q.L.length-1);picShow()},
     popseen:()=>popSeen(),popopen:()=>{showChat(v);setTimeout(popSeen,600)},
     fchat:()=>{fui.open=true;floatChat(true)},fclose:()=>{fui.open=false;floatChat(true)},fsend:()=>sendChat(fui.ch,$q('#fmsg')),
