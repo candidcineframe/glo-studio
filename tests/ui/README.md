@@ -21,7 +21,10 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `couples.js` (`m` = phone) | Couples' messages: number in the menu, pop-up, Later, tab, answering, button on the job, lost internet, Switch user, who may see them |
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
-| `google.js` (`m` = phone) | Office, Google Drive, Letters and sheets, Mail against `fake-google.js`, a made-up Google in the page; a request to the real Google fails the test |
+| `google.js` (`m` = phone) | Email page, Google Drive, Letters and sheets with only the PIN, against `fake-google.js`: a made-up Google with the server's real rules (`core.js`) in front; owner, Prakash, Anusha, counter and a crew member each see only theirs; a request to the real Google fails the test |
+| `photo-up.js` (`m` = phone, `ta` = Tamil, `PART=look SHOT=folder/` = pictures only) | Photo uploads on a job against `fake-google.js` and `fake-gallery.js`: off by default, rights, choose, cut line, broken photo, another person signs in, check, Confirm, nothing to the customer before, take back, settings, Home |
+| `gallery-fill.js` | The real `GAL.fill` and `GAL.takeOut` against a made-up store: sizes, order, no doubles, bad line, a chosen or closed gallery is left alone |
+| `../office-link.mjs` | The server's rules alone, in Node: `node tests/office-link.mjs`. The database part: `sh tests/office-google.sh` |
 | `office.js` (`m` = phone) | Office, Scan and PDF: made-up files in `files/`; the saved PDF is read by poppler (`pdftotext`, `pdfinfo`, `pdftoppm`) and compared with the screen |
 | `money.js` (`m` = phone) | Paid bills locked, ask and unlock, take a payment back, Changes page with Put back, every total opens its lines and the sum matches, new settings |
 | `sums.js` | Salary of the new plan and stock left, worked out by hand and compared with the app |
