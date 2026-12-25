@@ -1,0 +1,5 @@
+/* A made-up couple's gallery in the memory of the page, for tests/ui/photo-up.js and the test copy of photo uploads. The real one needs the database (gallery-admin.js: info, fill, takeOut). Never in index.html. */
+(()=>{const D=window.FAKEGAL={};const g=id=>D[id]=D[id]||{names:[],sent:false,closed:false};
+Object.assign(window.GAL,{info:id=>D[id]?{link:'https://example.com/gallery.html?g='+id,n:D[id].names.length,sent:D[id].sent,closed:D[id].closed}:null,
+  fill:async(id,files,step)=>{const x=g(id);if(x.sent)return{skip:'sent'};if(x.closed)return{skip:'closed'};const L=files.filter(f=>!x.names.includes(f.name));for(let i=0;i<L.length;i++){step(i,L.length);await new Promise(r=>setTimeout(r,window.FAKEG&&FAKEG.lag?FAKEG.lag/2:5));x.names.push(L[i].name)}step(L.length,L.length);return{done:L.length,fail:[]}},
+  takeOut:async(id,names)=>{const x=D[id];if(!x)return{n:0};if(x.sent)return{skip:'sent'};const n=x.names.length;x.names=x.names.filter(k=>!names.includes(k));return{n:n-x.names.length}}})})();

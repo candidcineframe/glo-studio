@@ -15,7 +15,7 @@ async function door(op,args){const S=X.Store.sb;if(!S)throw err('setup');const{d
   try{r=await fetch(S.supabaseUrl+'/functions/v1/office-google',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:S.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({op,args})})}catch(e){throw err('net')}
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw err(j.error||(r.status>=500?'busy':'bad'),'',{mail:j.mail})}
   const n=r.headers.get('x-file-name');return n?{name:decodeURIComponent(n),blob:await r.blob()}:r.json()}
-const put=(url,file)=>fetch(url,{method:'PUT',body:file});
+const put=(url,file,headers)=>fetch(url,{method:'PUT',body:file,...(headers?{headers}:{})});
 const ask=async(op,args={})=>{const p=pid();try{const r=await api.door(op,args);if(p!==pid())throw err('signin');return r}catch(e){if(['signin','unlinked','ended'].includes(e.code)&&p===pid()&&op!=='me'){my={...my,...(e.code==='signin'?{ok:false,why:'signin',at:Date.now()}:{linked:false,ended:e.code==='ended'})}}throw e}};
 
 /* ---------- what may I do? asked once for each person who signs in ---------- */
@@ -61,6 +61,6 @@ const post={
   /* the server writes the sender, so nobody can send in another person's name. answer = id of the mail that is answered */
   send:async m=>{const files=[];for(const f of m.files||[])files.push({name:f.name,type:f.type,data:b64(new Uint8Array(await f.arrayBuffer()))});return ask('mail.send',{to:m.to,cc:m.cc,subject:m.subject,text:m.text,answer:m.answer,files})}};
 const link={start:()=>ask('link.start'),end:()=>ask('link.end'),people:async()=>(await ask('link.people')).people,setPerson:p=>ask('link.setPerson',p),log:async before=>(await ask('link.log',{before})).list};
-const jobs=Object.fromEntries(['folder','upload','list','share','bin'].map(k=>[k,o=>ask('jobs.'+k,o)]));
+const jobs=Object.fromEntries(['folder','upload','list','share','bin','room'].map(k=>[k,o=>ask('jobs.'+k,o)]));
 const api={on,cfg,signed,me,mine,can,out,mail:()=>(mine()||{}).mail||'',drive,post,link,jobs,people,okMail,read,DOC,SHEET,FOLDER,door,put};
 return api})();

@@ -235,7 +235,14 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
   const jobsRoot = () => folder('Jobs', 'root');
   async function inJobs(R, id, deep) { needJobs(R); const f = await get(id), top = await jobsRoot(); if (f.id === top || !await within(f, [top])) throw err('gone'); if (deep && (f.parents || []).includes(top)) throw err('top'); return f; }
   const jobs = {
-    async folder(R, { job, kind }) { needJobs(R); const n = flat(str(job, 120)); if (!n || !KIND[kind]) throw err('bad'); const j = await folder(n, await jobsRoot()), f = await get(await folder(KIND[kind], j)); return { id: f.id, link: f.webViewLink, job: j }; },
+    /* at = the job's folder from an earlier answer, so a renamed job keeps its folder; if it is gone or in the bin, the name decides again */
+    async folder(R, { job, kind, at }) {
+      needJobs(R); const n = flat(str(job, 120)); if (!n || !KIND[kind]) throw err('bad'); const top = await jobsRoot(); let j = '';
+      if (at) { try { const f = await get(at); if (f.mimeType === FOLDER && !f.trashed && (f.parents || []).includes(top)) j = f.id; } catch (e) { if (e.code !== 'gone' && e.code !== 'bad') throw e; } }
+      j = j || await folder(n, top); const f = await get(await folder(KIND[kind], j)); return { id: f.id, link: f.webViewLink, job: j };
+    },
+    /* how much space the office account has: {used, limit}; limit 0 = Google says no limit */
+    async room(R) { needJobs(R); const q = (await json('https://www.googleapis.com/drive/v3/about' + qs({ fields: 'storageQuota(limit,usage)' }))).storageQuota || {}; return { used: +q.usage || 0, limit: +q.limit || 0 }; },
     async upload(R, { folder: to, name, size, type }, origin) { const f = await inJobs(R, to, true); if (f.mimeType !== FOLDER) throw err('bad'); return session({ name, size, type, parent: f.id }, origin); },
     async list(R, { folder: at, page = '' }) { const f = await inJobs(R, at); return json(DR + qs({ q: `${lit(f.id)} in parents and trashed=false`, fields: 'nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,webViewLink)', pageSize: 1000, pageToken: str(page, 2000), orderBy: 'name_natural' })); },
     async share(R, { folder: at, on }) {

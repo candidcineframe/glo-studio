@@ -269,12 +269,12 @@ nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradie
 <script src="embed.js?v=20261224a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 <script src="vendor-ai.js?v=20261203a"></script>
-<script src="gallery-admin.js?v=20261224a"></script>
+<script src="gallery-admin.js?v=20261225a"></script>
 <script src="share-tools.js?v=20261224p1"></script>
 <script src="win.js?v=20261225x"></script>
 <script src="palette.js?v=20261225x"></script>
 <script src="icons.js?v=20261225v"></script>
-<script src="ccf.js?v=20261225zg"></script>
+<script src="ccf.js?v=20261225zh"></script>
 <script src="ccf-win.js?v=20261225v"></script>
 <script src="doc-read.js?v=20261221a"></script>
 <script src="out-orders.js?v=20261225c"></script>
@@ -295,13 +295,13 @@ nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradie
 <script src="help.js?v=20261225zg"></script>
 <script src="search-tools.js?v=20261225zd"></script>
 <script src="scan-tools.js?v=20261224a"></script>
-<!-- Google part of the Office page and the Email page (office-link.js, office-google.js): built, not loaded until the owner says yes. See HANDOVER.md rule 22. -->
+<!-- Google part of the Office page and the Email page (office-link.js, office-google.js) and photo uploads (photo-up.js): built, not loaded until the owner says yes. See HANDOVER.md rules 22 and 25. -->
 <script src="office-tools.js?v=20261225zg"></script>
 <script>/* version label + "new version" auto-update. Each deploy: run ./bump.sh (updates APP_BUILD here and version.json). */
 (()=>{const B=window.APP_BUILD||'';const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const lab=b=>{const m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(b);return m?`v ${+m[3]} ${MO[+m[2]-1]} ${m[4]}:${m[5]}`:'v '+b};
 const st=document.createElement('style');st.textContent='#verlab{font:12px/1.4 Inter,system-ui,sans-serif;color:var(--mut,#888);text-align:center;padding:0 0 16px}#verbar{position:fixed;left:0;right:0;top:0;z-index:999;background:var(--goldf);color:var(--ong);font:600 14px/1.3 Inter,system-ui,sans-serif;padding:8px max(12px,env(safe-area-inset-left));display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}#verbar button{border:0;border-radius:99px;padding:6px 14px;font-weight:700;background:#111;color:#fff;cursor:pointer}';document.head.appendChild(st);
 const l=document.createElement('div');l.id='verlab';l.textContent=lab(B);l.title='App version '+B;document.body.appendChild(l);
-let shown=false,left=20;const busy=()=>{const a=document.activeElement;return(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)||document.querySelector('#modal.on')||(window.OFFICE&&OFFICE.dirty())};
+let shown=false,left=20;const busy=()=>{const a=document.activeElement;return(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value)||document.querySelector('#modal.on')||(window.OFFICE&&OFFICE.dirty())||(window.PHUP&&PHUP.busy())};
 function show(nb){if(shown)return;shown=true;const d=document.createElement('div');d.id='verbar';d.setAttribute('role','status');document.body.appendChild(d);
   const go=()=>location.reload();const tick=()=>{if(!busy())left--;d.innerHTML=`🆕 New version available (${lab(nb)}) — updating in ${Math.max(0,left)}s <button type="button">Update now</button>`;d.querySelector('button').onclick=go;if(left<=0&&!busy())go();else setTimeout(tick,1000)};tick()}
 async function check(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.build&&B&&j.build!==B)show(j.build)}catch(e){}}

@@ -135,6 +135,24 @@ end $$;
 create or replace function public._sl_far(a1 float, o1 float, a2 float, o2 float) returns int language sql immutable set search_path = pg_catalog as $$
   select round(12742000 * asin(least(1, sqrt(sin(radians(a2 - a1) / 2) ^ 2 + cos(radians(a1)) * cos(radians(a2)) * sin(radians(o2 - o1) / 2) ^ 2))))::int $$;
 
+-- the name of a person of either company, for "uploaded by" and "confirmed by" (the accountant works for both)
+create or replace function public._sl_who(p_id text) returns text language sql stable security definer set search_path = public as $$
+  select case when p_id in ('vasanth', 'owner') then 'Vasanth' else coalesce((select name from public._sl_people('ccf') where id = p_id), (select name from public._sl_people('gd') where id = p_id), '') end $$;
+-- Photos uploaded from the management app (photo-up.js): Candid Cine Frame only, when the owner has ticked "Photo uploads" and this person may upload. The list of the owner's ticks is in setup-office-google.sql, which may not be there yet.
+create or replace function public._sl_upmay(p_sid text, p_own boolean) returns boolean language plpgsql stable security definer set search_path = public as $$
+declare r boolean := false;
+begin
+  if not coalesce((select data->>'photoUp' = 'true' from public.docs where path = 'co/ccf/cfg/settings'), false) then return false; end if; if p_own then return true; end if;
+  if to_regclass('public.office_people') is null then return false; end if;
+  execute 'select exists (select 1 from public.office_people where co = ''ccf'' and sid = $1 and uploads)' into r using p_sid; return r;
+end $$;
+-- what waits for Confirm, and what was confirmed in the last 7 days; the job's number and couple, never a phone number or money. send = the link for the customer (their gallery for choosing, the Drive folder for finished photos)
+create or replace function public._sl_ups(p_sid text, p_own boolean) returns jsonb language sql stable security definer set search_path = public as $$
+  select case when public._sl_upmay(p_sid, p_own) then coalesce((select jsonb_agg(jsonb_build_object('id', j.id || '~' || e.key, 'no', coalesce(j.data->>'no', ''), 'name', coalesce(nullif(j.data->>'client', ''), j.data->>'title', ''), 'kind', e.key, 'n', coalesce(u->>'n', '0'),
+      'drive', case when u->>'link' ~ '^https://' then u->>'link' else '' end, 'send', case when e.key = 'choose' then case when u->>'gal' ~ '^https://' then u->>'gal' else '' end when u->>'link' ~ '^https://' then u->>'link' else '' end,
+      'st', u->>'st', 'ts', u->>'ts', 'by', public._sl_who(u->>'by')) || case when u->>'st' = 'ok' then jsonb_build_object('okBy', public._sl_who(u->>'okBy'), 'okTs', u->>'okTs') else '{}' end order by u->>'st' = 'ok', coalesce(u->>'okTs', u->>'ts') desc)
+    from public._sl_list('co/ccf/jobs') j, jsonb_each(case when jsonb_typeof(j.data->'ups') = 'object' then j.data->'ups' else '{}' end) e, lateral (select e.value u) z
+    where e.key in ('choose', 'finished') and jsonb_typeof(u) = 'object' and coalesce(j.data->>'status', '') <> 'cancelled' and (u->>'st' = 'check' or (u->>'st' = 'ok' and u->>'okTs' > public._sl_iso(now() - interval '7 days')))), '[]') end $$;
 create or replace function public._sl_view(p_co text, p_sid text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me record; own boolean; cid text; today text := public._sl_day(now()); r jsonb;
 begin
@@ -178,6 +196,7 @@ begin
       select to_char((case when extract(isodow from today::date) = 7 or exists (select 1 from public.docs h where h.path = 'co/gd/holidays/' || left(today, 7) and (h.data->'types'->today ? 'poya' or h.data->'days'->>today ~* 'poya')) then coalesce(data->'payRules'->>'hStart', '10:00') else coalesce(data->>'startTime', '09:00') end)::time + interval '10 minutes', 'HH24:MI')
       from (select coalesce((select data from public.docs where path = 'co/gd/cfg/settings'), '{}') as data) c) end,
    'push', (select pub from public.link_keys where id = 1),
+   'ups', case when p_co = 'ccf' then public._sl_ups(p_sid, own) end,
    'studio', exists (select 1 from public.docs where path = 'co/' || p_co || '/cfg/stafflink' and data ? 'place'),
    'here', case when own then (select coalesce(jsonb_agg(jsonb_build_object('sid', p.id, 'taps', public._clock_out(public._clock_taps(p_co, p.id, today))) order by p.n), '[]') from public._sl_people(p_co) p where p.role <> 'owner' and (p.role <> 'freelancer' or jsonb_array_length(public._clock_taps(p_co, p.id, today)) > 0)) end,
    'places', case when own then (select coalesce(jsonb_agg((data - 'lat' - 'lng' - 'acc') || jsonb_build_object('id', id) order by data->>'ts'), '[]') from public._sl_list('co/' || p_co || '/clockplace')
@@ -370,6 +389,18 @@ begin
       if jsonb_typeof(a->'data') = 'null' then delete from public.docs where path = pth; return '{"ok":true,"ver":""}'; end if;
       if jsonb_typeof(a->'data') is distinct from 'object' then return '{"ok":false,"error":"data"}'; end if;
       perform public._sl_put(pth, a->'data'); return (select jsonb_build_object('ok', true, 'ver', public._sl_iso(updated_at) || md5(data::text)) from public.docs where path = pth); end if;
+  end if;
+
+  if p_act = 'upok' then                                                                                    -- the uploaded photos were looked at and are right; ts says which upload was looked at
+    v := split_part(coalesce(a->>'up', ''), '~', 2); pth := 'co/ccf/jobs/' || split_part(coalesce(a->>'up', ''), '~', 1);
+    if co <> 'ccf' or v not in ('choose', 'finished') or not public._sl_upmay(me.id, own) then return gone; end if;
+    select data into d from public.docs where path = pth for update; x := d->'ups'->v; if x is null or x->>'ts' is distinct from a->>'ts' then return gone; end if;
+    if x->>'st' = 'ok' and x->>'okBy' = cid then return ok; end if; if x->>'st' <> 'check' then return gone; end if;
+    x := (x - 'prev') || jsonb_build_object('st', 'ok', 'okBy', cid, 'okTs', nowt, 'log', case when jsonb_typeof(x->'log') = 'array' then x->'log' else '[]' end || jsonb_build_array(jsonb_build_object('a', 'ok', 'by', cid, 'ts', nowt, 'n', x->'n')));
+    update public.docs set data = jsonb_set(d, array['ups', v], x), updated_at = now() where path = pth;
+    t := 'Job ' || coalesce(d->>'no', '') || ' ' || coalesce(nullif(d->>'client', ''), d->>'title', '') || ', ' || coalesce(x->>'n', '0') || case v when 'choose' then ' photos for choosing' else ' finished photos' end;
+    insert into public.activity_log(ts, co, who, device, action, detail) values (now(), 'ccf', cid, 'server', 'confirmed job photos', t || ' · on the staff link');
+    if not own then perform public._sl_say(public._sl_id('u'), public._sl_dm('vasanth', cid), cid, '✓ ' || me.name || ' checked and confirmed: ' || t || '. The link can go to the customer.', '{"auto":true}'); end if; return ok;
   end if;
 
   if not own then return '{"ok":false,"error":"owner"}'; end if;                                            -- from here on only Vasanth
