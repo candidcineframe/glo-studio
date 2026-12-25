@@ -1,10 +1,10 @@
-/* The Management app's own Counter, Jobs, Orders, Chat, Email and Files screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
+/* The Management app's own Counter, Jobs, Orders, My jobs, Chat, Email and Files screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
    Does nothing in a normal browser: the Photo app sets window.GLO_EMBED before any script runs.
    The Photo app holds the studio sign-in and the PIN sign-in. This page only gets short-lived access tokens from it, keeps none of them,
    and never signs anyone in or out. It tells the Photo app what is going on through the page title ("GLO1|{…}"), which nobody else reads. */
 (()=>{
 const H=window.GLO_EMBED;if(!H||H.v!==1)return;delete window.GLO_EMBED;
-const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','mail','files','hand'];
+const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','mail','files','mine','hand'];
 let token=H.token||'',until=H.until||0,sb=null,waiting=[],app=null,want=null,work='jobs';
 /* same person after a reload keeps their section; the staff list calls the owner "owner", the PIN list "vasanth" */
 const sid=H.sid==='vasanth'?'owner':H.sid,old=(localStorage.getItem('gloMe')||'').split('|');
@@ -71,6 +71,8 @@ function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h
     ask:h?h.innerText.trim().slice(0,120):'',askTab:h&&h.dataset.tab||'',alert:a?a.dataset.text:'',
     /* which of the two office pages this person may open, a mail being written, and photos on their way to Google Drive (both end when the page is closed) */
     mail:!!me&&office('mail'),files:!!me&&office('files'),writing:!!window.OFG&&OFG.dirty(),uploading:!!window.PHUP&&PHUP.running(),
+    /* the page My jobs: may this person open it, and how many jobs are late or for today */
+    mine:!!me&&!!window.MINE&&MINE.may(),due:me&&window.MINE?MINE.due():0,
     ...boxed(!!me),
     chat:l?{id:l.dataset.id||'',ch:((window.CCF&&CCF.chats()||[]).find(x=>x.id===l.dataset.id)||{}).ch||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
 /* while it fills the view only open: the Photo app has the frame then */

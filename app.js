@@ -426,7 +426,7 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['files','Files',()=>!!window.EMBED&&!!window.OFG&&OFG.on()&&GW.can('files')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['mine','My jobs',()=>!!window.MINE&&MINE.may()],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['files','Files',()=>!!window.EMBED&&!!window.OFG&&OFG.on()&&GW.can('files')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Books…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -462,7 +462,7 @@ function render(){
 function strip(c){
   const cp=counterPerson();
   return`${window.PLAN&&me?PLAN.chip():''}<button class="chip ${c.late?'c-red':'c-gry'}" data-a="jf" data-v="late">● ${c.late} ${T('late')}</button><button class="chip c-amb" data-a="jf" data-v="soon">● ${c.soon} ${T('due soon')}</button><button class="chip c-grn" data-a="jf" data-v="ready">● ${c.ready} ${T('ready for pickup')}</button>${c.sel?`<button class="chip c-gry" data-a="jf" data-v="waiting">${c.sel} waiting selection</button>`:''}${c.app?`<button class="chip c-gold" data-a="jf" data-v="apps">${c.app} application${c.app>1?'s':''} to submit</button>`:''}${isMgr()&&c.appr?`<button class="chip c-gold" data-a="approvals">⚑ ${c.appr} discount${c.appr>1?'s':''} to approve</button>`:''}${isMgr()&&c.refund?`<button class="chip c-gold" data-a="goto" data-v="money" data-g="refunds">${c.refund} refund${c.refund>1?'s':''} to approve</button>`:''}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}<span class="sp"></span><span class="chip c-gry">Counter: ${cp?esc(sname(cp)):'free'}</span>`}
-setInterval(()=>{if(inCCF())return;const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(ui.tab==='jobs'&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
+setInterval(()=>{if(inCCF())return;const s=$('#strip');if(s)s.innerHTML=strip(stripCounts());if(['jobs','mine'].includes(ui.tab)&&!editing()&&!$('#modal').classList.contains('on'))render()},30000);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.find(t=>t[0]===h)){ui.tab=h;render()}});
 
 /* ================= sign in ================= */
@@ -737,9 +737,8 @@ function appSet(o,k,ch,logNote){const a={...o.app,more:(o.app.more||[]).map(x=>(
 function jobStart(o){const L=(o.log||[]).filter(l=>l.s==='progress');let t=(o.accepted&&o.accepted.ts)||(L[0]&&L[0].ts)||null;if(t&&o.extBack&&o.extBack>t)t=o.extBack;return t}
 function jobMins(o){const a=jobStart(o),b=o.readyTs;if(!a||!b)return null;const m=(new Date(b)-new Date(a))/60000;return m>=0&&m<14*1440?m:null}
 const jobKind=o=>o.lines.some(l=>l.kind==='frame')?'Frame':o.lines.some(l=>l.kind==='design')?'Design':o.lines.some(l=>l.kind==='print')?'Print':'Photo';
-function jobCard(o){
-  const u=urgency(o),left=o.due?(new Date(o.due)-Date.now())/60000:0;
-  const dueTxt=o.status==='selection'?'Waiting for customer to select':o.status==='ready'?'Ready since '+fmtT(o.readyTs):u==='late'?'LATE by '+mins(-left):'Due '+fmtDT(o.due)+(left<240?' · in '+mins(left):'');
+/* the buttons that bring a job on, the usual next step first */
+function jobActs(o){
   const A=[];const s=o.status;
   if(s==='new')A.push(['progress','▶ '+T('Start work')]);
   if(s==='new'||s==='progress'){if(o.lines.some(l=>l.kind==='design'||l.kind==='frame'))A.push(['approval','Sent for approval']);if(o.frame)A.push(['supplier','At supplier']);if(o.lines.some(l=>l.kind==='sitting'))A.push(['selection','Waiting selection'])}
@@ -749,6 +748,11 @@ function jobCard(o){
   if(['new','progress','approval','supplier'].includes(s))A.push(['ready',T('Mark as ready')]);
   if(s==='ready')A.push(['deliver',T('Hand over to customer')]);
   if(s==='new'&&o.assignee===me.id&&!o.accepted){const k=A.findIndex(x=>x[0]==='progress');if(k>=0)A.splice(k,1);A.unshift(['oacc','✓ '+T('Accept')])}
+  return A}
+function jobCard(o){
+  const u=urgency(o),left=o.due?(new Date(o.due)-Date.now())/60000:0;
+  const dueTxt=o.status==='selection'?'Waiting for customer to select':o.status==='ready'?'Ready since '+fmtT(o.readyTs):u==='late'?'LATE by '+mins(-left):'Due '+fmtDT(o.due)+(left<240?' · in '+mins(left):'');
+  const s=o.status,A=jobActs(o);
   return`<article class="job s-${s} ${u}"><div class="top"><b>${esc(o.no)}</b><span class="pill p-${s}">${SLBL[s]}</span></div>
   <div class="due">${dueTxt}${s==='progress'&&jobStart(o)?` · <span class="sm">⏱ ${T('working')} ${mins((Date.now()-new Date(jobStart(o)))/60000)}</span>`:''}</div>
   <div>${o.lines.map(l=>`${esc(l.name)}${l.qty>1?' ×'+l.qty:''}`).join(', ')}</div>
@@ -2080,7 +2084,7 @@ async function viewFile(ref,type){
 }
 
 /* ================= events ================= */
-const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',mail:()=>window.OFG?OFG.mailView():'',files:()=>window.OFG?OFG.filesView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',mail:()=>window.OFG?OFG.mailView():'',files:()=>window.OFG?OFG.filesView():'',counter:vCounter,jobs:vJobs,mine:()=>window.MINE?MINE.view():'',orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
@@ -2557,7 +2561,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:supSug(l.name),auto:true,st:'todo',ts});if(ext.length){o.ext=ext;o.frame.supplier=(ext.find(x=>x.sup)||{}).sup||''}
   put('orders',id,o);return o}
-window.GLOAPP={...API,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
+window.GLOAPP={...API,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,jobActs,myTaskBlock,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
 if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,holds:()=>counterPerson()===me.id,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
   if(t==='counter'&&mySect!=='counter'&&(staffSects(me).includes('counter')||billState().ok))enterSect('counter');
   if(t==='hand'){ui.tab='counter';render();if(window.DUTY)DUTY.give();return}
