@@ -1,4 +1,4 @@
--- Office mail and files with only the PIN (owner's wish, 25 Dec 2026). Goes with supabase/functions/office-google. NOT RUN YET: needs the owner's own yes.
+-- Office mail and files with only the PIN (owner's wish, 25 Dec 2026). Goes with supabase/functions/office-google. Run on the live database 25 Dec 2026.
 -- Run after setup-pin.sql. Safe to run again. No browser can read or write any of these tables; only the server function can.
 -- Undo: drop table office_link, office_state, office_people, office_log; drop function office_who();
 

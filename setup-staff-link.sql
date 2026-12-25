@@ -1,4 +1,4 @@
--- Staff link: the server half of staff/ (staff's own phones). NOT on the live database until Vasanth runs it.
+-- Staff link: the server half of staff/ (staff's own phones). On the live database since 25 Dec 2026.
 -- Needs setup-pin.sql, setup-read-limits.sql and setup-roster.sql. Adds three small tables and functions, and one extra rule on docs
 -- (reasons for leave, emergencies, files sent from phones and CCF suggestions can be read only by the owner). Changes no existing table, function or rule.
 -- Why like this: every studio device shares one sign-in that can read almost everything, so it must never be on a personal phone. A staff phone has no
