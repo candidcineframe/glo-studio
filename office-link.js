@@ -27,6 +27,8 @@ function me(again){if(!on()||!pid())return Promise.resolve(null);if(!again&&(min
 const can=k=>{if(!on()||!pid())return false;const m=mine();if(!m){me();return false}if(!m.ok&&Date.now()-m.at>6e4)me(true);/* the PIN ran out or no internet: the Email page stays, a mail being written is not lost */if(!m.ok&&k!=='mail')return false;if(m.owner)return true;return(k==='mail'?!!m.mail:k==='files'?!!m.files:k==='send'?!!m.send:!!m[k])};
 const signed=()=>{const m=mine();return!!(m&&m.ok&&m.linked)};
 const out=()=>{my=null;who=''};
+/* the PIN box; then the server is asked again */
+const pin=cb=>X.pinAgain(()=>me(true).then(m=>{if(cb)cb(m)}));
 
 /* ---------- files ---------- */
 const asFile=async(r,type)=>new File([r.blob],r.name,{type});
@@ -62,5 +64,5 @@ const post={
   send:async m=>{const files=[];for(const f of m.files||[])files.push({name:f.name,type:f.type,data:b64(new Uint8Array(await f.arrayBuffer()))});return ask('mail.send',{to:m.to,cc:m.cc,subject:m.subject,text:m.text,answer:m.answer,files})}};
 const link={start:()=>ask('link.start'),end:()=>ask('link.end'),people:async()=>(await ask('link.people')).people,setPerson:p=>ask('link.setPerson',p),log:async before=>(await ask('link.log',{before})).list};
 const jobs=Object.fromEntries(['folder','upload','list','share','bin','room'].map(k=>[k,o=>ask('jobs.'+k,o)]));
-const api={on,cfg,signed,me,mine,can,out,mail:()=>(mine()||{}).mail||'',drive,post,link,jobs,people,okMail,read,DOC,SHEET,FOLDER,door,put};
+const api={on,cfg,signed,me,mine,can,out,mail:()=>(mine()||{}).mail||'',drive,post,link,jobs,people,okMail,read,DOC,SHEET,FOLDER,door,put,pin};
 return api})();
