@@ -2,7 +2,7 @@
 -- First: setup-staff-link.sql, then deploy supabase/functions/staff-alert (Verify JWT off). Then this script. Needs pg_net (already there, setup-v6.sql).
 -- How it goes: a new chat message, emergency or leave request is saved -> the trigger below notes who and what kind (never the text) and wakes
 -- staff-alert -> it asks staff_alert('take') which phones should ring and sends. Whatever goes wrong here can never stop the record from being saved.
--- Voice calls (setup-staff-calls.sql) ring through the same way: 'call' while it rings, 'missed' after it.
+-- Voice calls (setup-staff-calls.sql) ring through the same way: 'call' while it rings, 'missed' after it. setup-staff-claude.sql: 'claude', only on the owner's phones.
 -- Safe to run twice. Undo: drop trigger "staff alert" on public.docs; update public.link_keys set pub = null;
 insert into public.link_keys(id, url, apikey) values (1, 'https://ajwmbvwpyaojattengty.supabase.co/functions/v1/staff-alert', 'sb_publishable_Xh-OR3qS7L5ebuQOkIDHVw_vcOD1E3g')   -- the public key of config.js
   on conflict (id) do update set url = excluded.url, apikey = excluded.apikey;

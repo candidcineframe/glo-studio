@@ -33,6 +33,7 @@ export function words(a) {
   if (a.k === "sos") return { t: (ta ? "அவசரம்: " : "Emergency: ") + n, b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "leave") return { t: ta ? `${n} விடுப்பு கேட்கிறார்` : `${n} asks for leave`, b: ta ? "பதில் சொல்ல தொடவும்" : "Tap to answer" };
   if (a.k === "call") return { t: ta ? `${n} அழைக்கிறார்` : `${n} is calling`, b: ta ? "பேச தொடவும்" : "Tap to answer" };
+  if (a.k === "claude") return { t: ta ? "Claude உங்களைக் கேட்கிறது" : "Claude needs you", b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "missed") return { t: n, b: ta ? "தவறிய அழைப்பு" : "Missed call" };
   const m = a.imp ? (ta ? "முக்கியமான செய்தி" : "Important message") : ta ? "புதிய செய்தி" : "New message";
   return a.ch.startsWith("all~") ? { t: ta ? `${co} குழு` : `${co} team`, b: `${n}: ${m}` } : { t: n, b: m };
