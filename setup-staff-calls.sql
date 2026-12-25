@@ -4,13 +4,16 @@
 -- The voice itself goes straight from phone to phone (or through a relay, see supabase/functions/staff-ice), locked on the way. It never comes here and is never recorded.
 -- Kept: who called whom and when, for one day, and one line in their own chat ("Voice call, 2:10" or "Missed call").
 -- Companies apart: the same rule as the chat (_sl_mine). Changes no existing table or rule. Safe to run twice.
--- Undo: drop function public.staff_call(text, text, jsonb), public._sl_calldone(text, text); drop table public.link_call;
+-- Switched off at first: the owner switches calls on for each company in the app (own name, Calls). Off: no call button for the staff, and a call is refused here.
+-- Undo: drop function public.staff_call(text, text, jsonb), public._sl_calldone(text, text); drop table public.link_call, public.link_call_on;
 create table if not exists public.link_call (
   id text primary key, co text not null, a text not null, b text not null, ch text not null, st text not null default 'ring',   -- ring, on, then one of: miss (nobody answered), no (declined), end
   at timestamptz not null default now(), on_at timestamptz, end_at timestamptz, a_phone text not null, b_phone text, a_seen timestamptz not null default now(), b_seen timestamptz,
   rings int not null default 1, rung timestamptz not null default now(), offer text, answer text, n int not null default 1, an int not null default 0);
 create index if not exists link_call_open on public.link_call(st) where st in ('ring', 'on');
 alter table public.link_call enable row level security; revoke all on public.link_call from public, anon, authenticated;
+create table if not exists public.link_call_on (co text primary key check (co in ('gd', 'ccf')), at timestamptz not null default now());   -- a line here = calls are on for that company
+alter table public.link_call_on enable row level security; revoke all on public.link_call_on from public, anon, authenticated;
 
 -- a call is over: forget how the phones were reached, and write one line into their chat
 create or replace function public._sl_calldone(p_id text, p_st text) returns void language plpgsql security definer set search_path = public as $$
@@ -46,9 +49,14 @@ begin
 
   if p_act = 'ring' then                                                                                    -- is somebody calling me?
     select * into c from public.link_call l where l.st = 'ring' and l.b = cid and (own or l.co = here.co) order by l.at desc limit 1;
-    return case when c.id is null then ok else ok || jsonb_build_object('call', jsonb_build_object('id', c.id, 'co', c.co, 'from', c.a, 'ch', c.ch)) end;
+    if own and arg->>'co' in ('gd', 'ccf') then co := arg->>'co'; end if;
+    return ok || jsonb_build_object('on', exists (select 1 from public.link_call_on o where o.co = here.co)) || case when c.id is null then '{}' else jsonb_build_object('call', jsonb_build_object('id', c.id, 'co', c.co, 'from', c.a, 'ch', c.ch)) end;
+  elsif p_act = 'switch' then
+    if not own or coalesce(arg->>'co', '') not in ('gd', 'ccf') then return '{"ok":false,"error":"who"}'; end if;
+    if arg->'on' = 'true' then insert into public.link_call_on(co) values (arg->>'co') on conflict do nothing; else delete from public.link_call_on o where o.co = arg->>'co'; end if; return ok;
   elsif p_act = 'start' then
     if own and arg->>'co' in ('gd', 'ccf') then co := arg->>'co'; end if;
+    if not exists (select 1 from public.link_call_on o where o.co = here.co) then return '{"ok":false,"error":"shut"}'; end if;
     select * into me from public._sl_people(co) p where case when own then p.role = 'owner' else p.id = ph.sid end limit 1; if me.id is null then return '{"ok":false,"error":"who"}'; end if;
     ch := arg->>'ch'; if ch not like 'dm~%' or not public._sl_mine(ch, co, me.id) then return '{"ok":false,"error":"ch"}'; end if;
     if coalesce(arg->>'id', '') !~ '^[A-Za-z0-9]{10,40}$' or coalesce(sdp, '') !~ '^v=0' then return '{"ok":false,"error":"id"}'; end if;

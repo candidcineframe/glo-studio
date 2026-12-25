@@ -32,6 +32,10 @@ const heard=p=>p.evaluate(async()=>{const l=PCS[PCS.length-1];let n=0,e=0;(await
 const inWords=(p,s)=>till(`${p.nm}: "${s}"`,async()=>(await tx(p)).includes(s));
 
 const a=await phone('Anu','gd','11111111','3333'),z=await phone('Bala','gd','22222222','4444'),c=await phone('Crew','ccf','33333333','5555'),v=await phone('Boss','gd','44444444','1111');
+/* off until the owner switches them on, one company at a time */
+await a.waitForTimeout(5500);await open(a,'Bala');ck('no call button before the owner says so',!(await a.locator('[data-a=call]').count()));
+for(const w of['gd','ccf']){await v.evaluate(w=>SL.setCo(w),w);await v.evaluate(()=>{STAFF.ui.sheet='me';STAFF.draw();STAFF.calls.check()});await v.click('[data-a=callsw][data-v="1"]');await till(w+' is on',async()=>await v.locator('[data-a=callsw][data-v="1"][aria-pressed=true]').count())}
+if(process.env.PICS)await v.screenshot({path:'switch.png'});await v.evaluate(()=>{STAFF.ui.sheet='';return SL.setCo('gd')});await a.evaluate(()=>STAFF.calls.check());await till('then the button is there',async()=>await a.locator('[data-a=call]').count());for(const p of[z,c,v])await p.evaluate(()=>STAFF.calls.check());
 await a.evaluate(()=>{STAFF.ui.thread='all~gd';STAFF.ui.screen='thread';STAFF.draw()});ck('no call button in the team chat',!(await a.locator('[data-a=call]').count()));
 await open(a,'Bala');if(process.env.PICS)await a.screenshot({path:'chat.png'});await a.click('[data-a=call]');await inWords(a,'Calling…');await till('says that alerts are off there',async()=>/Alerts are off on their phone/.test(await tx(a)));await shot(a,'calling');
 await inWords(z,'is calling you');await shot(z,'ringing');ck('nobody else is rung',!(await tx(c))&&!(await tx(v)));

@@ -9,6 +9,8 @@ const{S,ui,L,V,own,co,esc,ic,nm,say,draw}=H,CFG=window.GLO_CONFIG||{},demo=windo
 const box=document.createElement('div');box.id='call';box.hidden=true;document.querySelector('#root').append(box);
 /* c = the call that is on this phone now. st: calling, ringing (somebody calls me), joining, talking, over */
 let c=null,off=!demo&&!CFG.supabaseUrl,misses=0;
+/* the owner's switch, one per company, off at first; undefined = not asked yet */
+const sw={};
 async function srv(act,arg){
  if(S.noSignal)throw Object.assign(new Error('no signal'),{net:true});if(demo)return demo.rpc(S.tok,act,arg||{});
  const k=new AbortController(),t=setTimeout(()=>k.abort(),12000);
@@ -47,7 +49,7 @@ async function micOn(){if(demo)return null;try{return await navigator.mediaDevic
 let lamp=null;async function wake(on){try{if(on){if(!lamp&&navigator.wakeLock&&!document.hidden){lamp=await navigator.wakeLock.request('screen');lamp.addEventListener('release',()=>{lamp=null});if(!c)wake(false)}}else if(lamp){const l=lamp;lamp=null;await l.release()}}catch(e){}}
 
 /* ---------- one call from start to end ---------- */
-const ENDS={over:()=>L('Call ended','அழைப்பு முடிந்தது'),miss:()=>L('No answer','பதில் இல்லை'),no:()=>L('Cannot talk now','இப்போது பேச முடியாது'),drop:()=>L('The line was lost','இணைப்பு துண்டிக்கப்பட்டது'),never:()=>L('The two phones could not reach each other. Try on Wi-Fi, or call the normal way.','இரண்டு போன்களும் இணைய முடியவில்லை. Wi-Fi-இல் முயலவும், அல்லது சாதாரணமாக அழைக்கவும்.'),net:()=>L('No signal. Try again where there is internet.','சிக்னல் இல்லை. இன்டர்நெட் உள்ள இடத்தில் மீண்டும் முயலவும்.'),busy:()=>L('Already in another call','வேறு அழைப்பில் இருக்கிறார்'),nophone:()=>L('Has not opened this app on a phone yet','இன்னும் போனில் இந்த ஆப்பைத் திறக்கவில்லை'),self:()=>L('You are in a call on another phone','வேறு போனில் நீங்கள் அழைப்பில் இருக்கிறீர்கள்'),elsewhere:()=>L('Answered on another phone','வேறு போனில் எடுக்கப்பட்டது'),x:()=>L('That did not work. Try again.','வேலை செய்யவில்லை. மீண்டும் முயலவும்.')};
+const ENDS={over:()=>L('Call ended','அழைப்பு முடிந்தது'),miss:()=>L('No answer','பதில் இல்லை'),no:()=>L('Cannot talk now','இப்போது பேச முடியாது'),drop:()=>L('The line was lost','இணைப்பு துண்டிக்கப்பட்டது'),never:()=>L('The two phones could not reach each other. Try on Wi-Fi, or call the normal way.','இரண்டு போன்களும் இணைய முடியவில்லை. Wi-Fi-இல் முயலவும், அல்லது சாதாரணமாக அழைக்கவும்.'),net:()=>L('No signal. Try again where there is internet.','சிக்னல் இல்லை. இன்டர்நெட் உள்ள இடத்தில் மீண்டும் முயலவும்.'),busy:()=>L('Already in another call','வேறு அழைப்பில் இருக்கிறார்'),nophone:()=>L('Has not opened this app on a phone yet','இன்னும் போனில் இந்த ஆப்பைத் திறக்கவில்லை'),self:()=>L('You are in a call on another phone','வேறு போனில் நீங்கள் அழைப்பில் இருக்கிறீர்கள்'),shut:()=>L('Calls are switched off','அழைப்பு நிறுத்தப்பட்டுள்ளது'),elsewhere:()=>L('Answered on another phone','வேறு போனில் எடுக்கப்பட்டது'),x:()=>L('That did not work. Try again.','வேலை செய்யவில்லை. மீண்டும் முயலவும்.')};
 const live=k=>c===k&&k.st!=='over';
 function finish(k,why,tell){if(!live(k))return;const was=k.st;k.st='over';k.why=why;clearTimeout(k.poll);clearTimeout(k.lost);ring();if(tell)srv(tell,{id:k.id}).catch(()=>setTimeout(()=>srv(tell,{id:k.id}).catch(()=>{}),4000));if(k.line)k.line.close();k.line=null;k.t1=Date.now();wake(false);if(was==='talking'||was==='calling')beep();paint();
  k.gone=setTimeout(()=>{if(c===k){c=null;paint()}SL.tick()},why==='never'||why==='nophone'?6000:why==='elsewhere'?1500:2600)}
@@ -76,11 +78,11 @@ async function answer(){const k=c;if(!k||k.st!=='ringing')return;ring();k.st='jo
  catch(e){if(mic&&!k.line)mic.getTracks().forEach(t=>t.stop());finish(k,e.net?'net':'x','end')}}
 /* somebody calls: asked every 5 seconds while the app is in front, and at once when an alert comes in */
 let asking=false;async function check(){if(off||asking||!S.tok||!S.open||!V()||c&&c.st!=='over'||document.hidden)return;asking=true;
- try{const r=await srv('ring');misses=0;if(r.ok&&r.call&&(!c||c.st==='over')&&!(c&&c.id===r.call.id)){if(c)clearTimeout(c.gone);
+ try{const w=co(),r=await srv('ring',{co:w});misses=0;if(r.ok&&sw[w]!==!!r.on){sw[w]=!!r.on;draw()}if(r.ok&&r.call&&(!c||c.st==='over')&&!(c&&c.id===r.call.id)){if(c)clearTimeout(c.gone);
    if(own()&&r.call.co!==co()){ui.sheet='';await SL.setCo(r.call.co);if(co()!==r.call.co)return}
    M.leaveThread();const k=c={id:r.call.id,ch:r.call.ch,co:r.call.co,who:r.call.from,dir:'in',st:'ringing',muted:false,small:false,n:0};ring('in');paint();k.poll=setTimeout(function see(){if(!live(k)||k.st!=='ringing')return;srv('ring').then(x=>{if(live(k)&&k.st==='ringing'&&x.ok&&!(x.call&&x.call.id===k.id))finish(k,'miss')}).catch(()=>{}).finally(()=>{if(live(k)&&k.st==='ringing')k.poll=setTimeout(see,1500)})},1500)}}
  catch(e){misses++}finally{asking=false}}
-let beat=0;setInterval(()=>{beat++;if(!misses||beat%4===0)check()},5000);
+let beat=0;setInterval(()=>{beat++;if(beat%4===0||!misses&&sw[co()]!==false)check()},5000);
 document.addEventListener('visibilitychange',async()=>{const k=c;if(!k||k.st==='over'){if(!document.hidden)check();return}if(!k.line)return;
  if(document.hidden){if(ios)k.line.tell({quiet:1});return}
  wake(true);try{k.quiet=!await k.line.back(k.muted)}catch(e){k.quiet=true}if(live(k)){k.line.tell({quiet:k.quiet||k.muted?1:0});paint()}});
@@ -103,5 +105,8 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!c)
  if(a==='mute'){c.muted=!c.muted;if(c.line){c.line.mute(c.muted);c.line.back(c.muted).then(ok=>{if(c&&c.line){c.quiet=!ok;c.line.tell({quiet:c.quiet||c.muted?1:0});paint()}}).catch(()=>{});}paint()}});
 /* the line a call leaves in the chat, in the reader's language */
 const LOG=/^📞 (Missed call|Voice call, (\d+:\d\d))$/,log=(m,mine)=>{const x=LOG.exec(m.text||'');return x?{text:x[2]?L('Voice call, ','குரல் அழைப்பு, ')+x[2]:mine?L('No answer','பதில் இல்லை'):L('Missed call','தவறிய அழைப்பு'),done:!!x[2]}:null};
-const button=ch=>off||!ch.startsWith('dm~')?'':`<button type="button" data-a="call" data-v="${esc(ch)}" aria-label="${L('Voice call','குரல் அழைப்பு')}">${ic('phone')}</button>`;
-return{A:{call:b=>call(b.dataset.v)},button,check,log,paint,get on(){return!!c&&c.st!=='over'},locked(){if(c&&c.st!=='over')hang();clearTimeout(c&&c.gone);c=null;paint()}}};
+const button=ch=>off||!sw[co()]||!ch.startsWith('dm~')?'':`<button type="button" data-a="call" data-v="${esc(ch)}" aria-label="${L('Voice call','குரல் அழைப்பு')}">${ic('phone')}</button>`;
+/* only the owner sees this, in the sheet behind their own name */
+const me=()=>off||!own()||sw[co()]===undefined?'':`<b>${L('Voice calls','குரல் அழைப்பு')}, ${co()==='ccf'?'Candid Cine Frame':'GLO DIGITAL'}</b><div class="picks">${H.pk(L('On','இயங்கும்'),sw[co()],'callsw','data-v="1"')}${H.pk(L('Off','நிறுத்தம்'),!sw[co()],'callsw','data-v=""')}</div>`;
+async function flip(b){const w=co(),v=!!b.dataset.v;try{const r=await srv('switch',{co:w,on:v});if(!r.ok)return say(ENDS.x());sw[w]=v;draw()}catch(e){say(ENDS.net())}}
+return{A:{call:b=>call(b.dataset.v),callsw:flip},button,me,check,log,paint,get on(){return!!c&&c.st!=='over'},locked(){if(c&&c.st!=='over')hang();clearTimeout(c&&c.gone);c=null;paint()}}};
