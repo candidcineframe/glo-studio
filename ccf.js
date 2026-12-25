@@ -43,7 +43,7 @@ function start(api){
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
-  linkStart();
+  linkStart();if(window.COUPLES)COUPLES.start(G);
   if(window.GAL)GAL.start(G,galApi);
   if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
 }
@@ -224,7 +224,7 @@ function tabs(){
   const n=unread();
   const L=[['home','Home'],['jobs','Jobs'],['cal','Calendar']];
   if(mgr())L.push(['quotes','Quotations'],['money','Payments']);
-  L.push(['now','Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')],['pay',mgr()?'Commissions':'My pay']);if(window.IDEAS)L.push(['ideas','Ideas']);
+  L.push(['now','Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')]);{const ct=window.COUPLES&&COUPLES.tab();if(ct)L.push(ct)}L.push(['pay',mgr()?'Commissions':'My pay']);if(window.IDEAS)L.push(['ideas','Ideas']);
   if(mgr())L.push(['team','Team'],['set','Settings']);
   return L;
 }
@@ -232,7 +232,7 @@ function view(){
   if(!C.loaded)return'<p class="mut">Loading Candid Cine Frame…</p>';
   if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
   if(!tabs().find(t=>t[0]===ui.tab.replace(/^aus$/,'money')))ui.tab='home';if(ui.tab==='aus'){ui.tab='money';ui.ptab='sup'}
-  return({ideas:()=>window.IDEAS?IDEAS.view():'',gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
+  return({couples:()=>COUPLES.view(),ideas:()=>window.IDEAS?IDEAS.view():'',gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
 }
 function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
@@ -839,7 +839,7 @@ function coupleBox(j){
   const c=j.couple;
   return`<h3>Couple's private page</h3><div class="card"><div class="row"><span class="sm">PIN <b style="font-size:16px;letter-spacing:.15em">${esc(c.pin)}</b></span><span class="sp"></span>
   ${j.phone?`<a class="btn sm ok" href="${esc(G.waLink(j.phone,coupleMsg(j)))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}<button class="btn sm" data-ca="copy" data-t="${esc(coupleMsg(j))}">Copy message</button><a class="btn sm" href="${esc(coupleUrl(c.code))}" target="_blank" rel="noopener">Open</a>
-  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>`:''}</div>
+  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${window.COUPLES?COUPLES.jobBtn(c.code):''}${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>`:''}</div>
   ${mgr()?`<label class="ck" style="margin-top:8px"><input type="checkbox" data-ca="chide" data-id="${esc(j.id)}" ${c.hideMoney?'checked':''}> Hide payments from the couple (e.g. a friend's wedding)</label>`:''}</div>`;
 }
 function rnd(n,abc){const a=new Uint32Array(n);crypto.getRandomValues(a);return[...a].map(x=>abc[x%abc.length]).join('')}
@@ -1082,7 +1082,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
 /* nobody is signed in: the pop-up, the chat panel and an open photo of the last person close at once (app.js render) */
-function away(){covShut();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
+function away(){covShut();if(window.COUPLES)COUPLES.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
@@ -1548,7 +1548,7 @@ const galApi={drv:j=>drvRow(j),job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j
 function notifyOwner(text,imp){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true,...(imp?{imp:true}:{})})}
 function counterPays(d){const R=[];for(const m of C.money){const j=C.jobs.find(x=>x.id===m.id);for(const p of m.pays||[])if((p.atCounter||p.into==='gdcash')&&G.dkey(p.ts)===d)R.push({...p,amt:num(p.amt),label:j?jobLabel(j):'Candid Cine Frame'})}return R}
 function counterJobs(q){q=String(q||'').toLowerCase();return C.jobs.filter(j=>j.status==='active').map(j=>{const m=money(j)||{total:0,pays:[]},t=moneyTotal(j,m),pd=moneyPaid(m);return{id:j.id,label:jobLabel(j),phone:j.phone||'',date:firstDate(j)||'',total:t,paid:pd,bal:t-pd,s:(jobLabel(j)+' '+(j.client||'')+' '+(j.phone||'')+' '+j.no).toLowerCase()}}).filter(x=>!q||x.s.includes(q)).sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
-return{x:{C,set,put,money,moneyTotal,moneyPaid,extraSheets,nextJobNo,nextQuoteNo,nextRno,nextInv,mgr,canInv,jobLabel,firstDate,lastDate,done,stage,flags,videoDue,albumDue,advanceOf,albumList,pkgById,invoiceWA,quoteWA,printQuote,notifyOwner,jobOptions,tname,team,earnings,saveSet,addD,XCAT,unread:()=>unread(),jobUnread:()=>jobUnread(),clockState,stepModal,findJobForBank,addBankPay,myCid},
+return{x:{C,set,put,money,moneyTotal,moneyPaid,extraSheets,nextJobNo,nextQuoteNo,nextRno,nextInv,mgr,canInv,jobLabel,firstDate,lastDate,done,stage,flags,videoDue,albumDue,advanceOf,albumList,pkgById,invoiceWA,quoteWA,printQuote,notifyOwner,jobOptions,tname,team,earnings,saveSet,addD,XCAT,unread:()=>unread(),jobUnread:()=>jobUnread(),clockState,beep,stepModal,findJobForBank,addBankPay,myCid},
   jobs:()=>C.jobs||[],drvRow:j=>drvRow(j),putDoc:(coll,id,d)=>put(coll,id,d),team:()=>C.team||[],stage:j=>stage(j),dashnote:()=>C.dashnote||[],chats:()=>C.chat,away,pname:id=>pname(id),markRead:ch=>markRead(ch),lastReadOf:ch=>lastRead()[myCid()+'|'+ch]||'',openChat:ch=>showChat(ch),readsOf:id=>(C.reads||[]).find(x=>x.id===id)||null,setReads:(id,patch)=>{const r=(C.reads||[]).find(x=>x.id===id)||{};const o={...r,...patch};delete o.id;put('reads',id,o)},ownerNote:(sid,id,text)=>{const ch=dmCh(sid,'vasanth');const k=ch+'~'+id;if((C.chat||[]).some(x=>x.id===k))return false;put('chat',k,{ch,from:'vasanth',imp:true,text:String(text).slice(0,2000),ts:G.nowISO()});return true},dmOwner:(sid,text)=>{const ch=dmCh(sid,'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:sid,text:String(text).slice(0,2000),ts:G.nowISO()})},planLine,aiPaste,notifyOwner,counterPays,counterJobs,newBooking:()=>jobForm(null,'event'),payJob:id=>payModal(id),clockState,lateMins,breakMins,info:()=>{const x=set();return[x.legal+' · '+x.name,x.address,x.phone]},start,tabs,view,strip,ui,presence,jobOptions,findJobForBank,addBankPay,between,chatView:()=>vChat(),unread,
   
   team:()=>team().filter(t=>t.role!=='freelancer'&&t.pin),
