@@ -2,7 +2,7 @@
    Reads and saves only through the PIN-checked functions in sql/setup-couple.sql and sql/setup-planner.sql. */
 (()=>{
 'use strict';
-const CFG=window.GLO_CONFIG||{},P=window.PlannerDay,W=window.PlannerWords,HELP=window.PLANNER_HELP.couple,GUIDE=window.PLANNER_GUIDE,TERMS=window.PLANNER_TERMS;
+const CFG=window.GLO_CONFIG||{},P=window.PlannerDay,W=window.PlannerWords,HELP0=window.PLANNER_HELP.couple,GUIDE0=window.PLANNER_GUIDE,CH=window.PLANNER_CHURCH,TERMS=window.PLANNER_TERMS;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-LK');
@@ -80,10 +80,16 @@ const isOver=()=>{const E=events(),st=(D.job||{}).steps||{},T=O('times').date;if
 /* The couple's names for the top of the page: a job can be in a mother's name, then the names stand in the title, "Wedding – Asha & Ravi". */
 const names=()=>{const j=D.job||{},two=s=>/\S\s*(&|\band\b)\s*\S/i.test(s),t=String(j.title||'').split(/\s[–—-]\s/).slice(1).join(' – ').replace(/\s*\([^)]*\)\s*$/,'').trim();
   return two(t)&&!/^mrs?\b/i.test(t)?t:j.client||j.title||'Our Wedding'};
-const fixedWord=()=>isSaree()?'Saree entry':'Muhurtham (thali time)';
+/* A Christian wedding: the tradition the couple chose wins; before they choose, the name of the job or event decides. Its words are in planner-church.js. */
+const isChurch=()=>{const s=styleName();return!!CH&&!isSaree()&&(s==='Christian'||(!s||s==='Other')&&/christian|church wedding/i.test([(D.job||{}).title,...events().map(e=>e.name)].join(' ')))};
+const fixedWord=()=>isChurch()?'Church service':isSaree()?'Saree entry':'Muhurtham (thali time)';
+const timesWord=()=>isChurch()?'Church service time':'Auspicious times';
+const guides=()=>isChurch()?CH.guide:GUIDE0;
+const photoOf=k=>{const q=isChurch()&&CH.photos[k];if(!q)return'';const im=([f,t])=>`<img class="shot" src="assets/planner/${f}?v=20261225d" alt="${esc(t)}">`;return q.length>1?`<div class="shots" tabindex="0" aria-label="Photos">${q.map(im).join('')}</div>`:im(q[0])};
+const helps=()=>isChurch()?HELP0.filter(g=>CH.help[g.id]!==null).map(g=>CH.help[g.id]?{...g,...CH.help[g.id]}:g):HELP0;
 
 /* ---------- what the family fills in, in the order that helps the crew most ---------- */
-const STY=['Jaffna Tamil','Colombo Tamil','Indian Tamil','Iyer','Up-country Tamil','Batticaloa','Other'];
+const STY=['Jaffna Tamil','Colombo Tamil','Indian Tamil','Iyer','Up-country Tamil','Batticaloa','Christian','Other'];
 const SEC={
   style:{t:'Mood board and songs',one:'idea',ic:'heart',foot:'Photos, videos, pages and songs you love. Our team starts from these.',img:'mood',
     f:[['kind','Type','sel',['Photo or video I like','Instagram page','Song for our film','Mood or colours','Other']],['link','Link','text','https://'],['note','What do you like about it?','area']]},
@@ -104,12 +110,15 @@ const SEC={
     title:x=>x.name||'No name yet',sub:x=>x.rel||'',f:[['name','Name'],['rel','Who they are','text','Tolan, auntie, uncle'],['phone','Phone','tel']]},
   schedule:{t:'Day plan',one:'time',ic:'clock',title:x=>x.item,
     f:[['item','What happens'],['date','Date','date'],['time','Starts','time'],['dur','Minutes','num','30'],['side','Whose part','sel',[['bride','Bride’s side'],['groom','Groom’s side'],['hall','Everyone together']]],['place','Place','place'],['prio','If we run late','sel',[['','Shorten a little'],['flex','Shorten this first'],['keep','Keep the full time']]],['min','Never less than (minutes)','num'],['lock','Fixed, never moves','sw'],['note','Notes','area']]}};
+/* the choices in the lists follow the kind of wedding */
+const LISTS={places:SEC.places.f[0][3],placesFoot:SEC.places.foot,vendors:SEC.vendors.f[0][3],vendorAsk:SEC.vendors.f[8][3]};
+function setLists(){const q=isChurch()?CH:LISTS;SEC.places.f[0][3]=q.places;SEC.places.foot=q.placesFoot;SEC.vendors.f[0][3]=q.vendors;SEC.vendors.f[8][3]=q.vendorAsk}
 const ORDER=['about','style','people','times','places','legs','vendors','party','social'];
 /* progress: what is filled, and what matters most. Nothing is compulsory. */
 function todo(){
   const T=O('times'),A=O('about'),pl=L('places'),pe=L('people'),has=re=>pl.some(p=>re.test(p.label||''));
   const t=[['times',fixedWord(),!!T.fixed,1],['about','Your style and what you expect',!!(A.expect||A.style),1],['people','Main family, bride’s side',pe.some(p=>p.side!=='Groom’s side'&&p.main),1],['people','Main family, groom’s side',pe.some(p=>p.side!=='Bride’s side'&&p.main),1],
-    ['places','Hall or temple',has(/Hall/),1],['places','Bride’s home',has(/Bride/),1],['places','Groom’s home',has(/Groom/),1],['day','A first day plan',L('schedule').length>2,1],
+    ...(isChurch()?[['places','Church',has(/Church/),1],['places','Reception',has(/Reception/),2]]:[['places','Hall or temple',has(/Hall/),1]]),['places','Bride’s home',has(/Bride/),1],['places','Groom’s home',has(/Groom/),1],['day','A first day plan',L('schedule').length>2,1],
     ['people','Face photos of the main family',pe.some(p=>p.main)&&pe.filter(p=>p.main).every(p=>p.img),2],['vendors','Makeup artist',L('vendors').some(v=>/Makeup/.test(v.role)),2],['vendors','Decoration',L('vendors').some(v=>/decor/.test(v.role)),2],['legs','Cars and drivers',L('legs').length>0,2],['style','Mood board',L('style').length>0,2],['social','Posting your photos',!!O('social').allow,2]];
   if(/jaffna/i.test(styleName()))t.push(['party','Paal Arugu party',L('party').length>0,2]);
   return t.map(([k,n,ok,p])=>({k,n,ok,p}));
@@ -148,7 +157,7 @@ async function more(){try{X=await call('couple_more',{})}catch(e){}}
 const TABS=[['home','Home','home'],['day','Day','day'],['plan','Plan','plan'],['guide','Guide','book'],['chat','Ask us','chat']];
 const tabs=()=>TABS.filter(t=>t[0]!=='chat'||on('chat')).filter(t=>!isOver()||!['day','plan'].includes(t[0])).flatMap(t=>t[0]==='home'&&isOver()&&hasDay()?[t,['shoot','Our day','day']]:[t]);
 function render(keep){
-  if(!D)return;const y=scrollY;let head='',body='';
+  if(!D)return;setLists();const y=scrollY;let head='',body='';
   const q=`<button class="nbtn hq" data-help aria-label="Help for this page">?</button>`,nav=(t,l,r)=>`<div class="nav" id="nav"><div>${l||''}</div><div class="t">${esc(t)}</div><div class="r">${r||''}${q}</div></div>`;
   const back=l=>`<button class="nbtn" data-back>${I('back')}${l}</button>`;
   if(!tabs().some(t=>t[0]===tab)){tab='home';page=null}
@@ -158,7 +167,7 @@ function render(keep){
   else if(tab==='plan'){head=nav('Plan')+'<div class="big"><h1>Plan</h1><p>Fill in anything, whenever you have it. Nothing is compulsory.</p></div>';body=plan()}
   else if(tab==='shoot'){const S=story();head=nav('Our day')+`<div class="big"><h1>Our day</h1><p>${esc(S.days.map(d=>fmtL(d[0])).slice(0,1).join('')||(theDate()?fmtL(theDate()):''))}</p></div>`;body=shootView(S)}
   else if(tab==='day'){head=nav('The day','',`<button class="nbtn" data-new="${{route:'legs',who:'people'}[dayTab]||'schedule'}">${I('plus')}Add</button>`)+`<div class="big"><h1>The day</h1>${theDate()?`<p>${esc(fmtL(dayDate||theDate()))}</p>`:''}</div>`;body=day()}
-  else if(tab==='guide'&&page){const g=loc(GUIDE.find(x=>x.id===page)||HELP.find(x=>x.id===page));head=nav(g.t,back('Guide'))+`<div class="big"><h1>${esc(g.t)}</h1></div>`;body=`<article class="art">${g.h}</article>`}
+  else if(tab==='guide'&&page){const g=loc(guides().find(x=>x.id===page)||helps().find(x=>x.id===page)||guides()[0]);head=nav(g.t,back('Guide'))+`<div class="big"><h1>${esc(g.t)}</h1></div>`;body=`${photoOf(g.id)}<article class="art">${g.h}</article>`}
   else if(tab==='guide'){head=nav('Guide')+'<div class="big"><h1>Guide</h1><p>What we learned from many weddings. Families differ, so take what fits yours.</p></div>';
     body=`<label class="find"><input id="find" type="search" placeholder="Search help and guide" aria-label="Search help and guide" value="${esc(find)}"></label><div id="found">${found()}</div>`}
   else{head=nav('Ask us','',`<a class="nbtn" href="https://wa.me/${waNum()}" target="_blank" rel="noopener">WhatsApp</a>`);body=chatView()}
@@ -175,10 +184,10 @@ const useHelp=g=>(!g.opt||on(g.opt))&&(!g.when||g.when===(isOver()?'after':'befo
 let find='';
 function found(){const w=find.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=g=>{const t=[g.t,g.s,g.k||'',g.h.replace(/<[^>]+>/g,' '),W.say(g.t),W.say(g.s||'')].join(' ').toLowerCase();return w.every(x=>t.includes(x))};
   const grp=(t,A)=>A.length?`<h2 class="gh">${t}</h2><div class="grp">${A.map(g=>rowB(`data-art="${g.id}"`,g.ic,g.t,g.s)).join('')}</div>`:'',ok=useHelp;
-  const G=[grp('Wedding traditions',GUIDE.map(loc).filter(hit)),grp('How to use this page',HELP.filter(ok).map(loc).filter(hit))];
-  return(isOver()?G.reverse():G).join('')+(w.length||window.CCF_DEMO||isOver()?'':`<div class="grp" style="margin-top:14px"><a class="row" href="planner-manual.html" target="_blank" rel="noopener"><span class="ico">${I('photo')}</span><span class="m"><b>Picture guide</b><small>The main steps, shown in pictures</small></span>${CHEV}</a></div>`)||'<div class="empty"><b>Nothing found</b>Try one simple word, like photo or driver.</div>'}
-function helpSheet(){const k=tab==='plan'&&page?page:tab,A=HELP.filter(g=>useHelp(g)&&(g.on||[]).includes(k));edit={k:'info'};
-  sheet('Help',`<div class="art">${(A.length?A:HELP.filter(useHelp).slice(0,1)).map(loc).map(g=>`<h3>${esc(g.t)}</h3>${g.h}`).join('')}</div><button class="btn plain" data-allhelp>Search all help</button>`,'')}
+  const G=[grp('Wedding traditions',guides().map(loc).filter(hit)),grp('How to use this page',helps().filter(ok).map(loc).filter(hit))];
+  return(isOver()?G.reverse():G).join('')+(w.length||window.CCF_DEMO||isOver()||isChurch()?'':`<div class="grp" style="margin-top:14px"><a class="row" href="planner-manual.html" target="_blank" rel="noopener"><span class="ico">${I('photo')}</span><span class="m"><b>Picture guide</b><small>The main steps, shown in pictures</small></span>${CHEV}</a></div>`)||'<div class="empty"><b>Nothing found</b>Try one simple word, like photo or driver.</div>'}
+function helpSheet(){const k=tab==='plan'&&page?page:tab,A=helps().filter(g=>useHelp(g)&&(g.on||[]).includes(k));edit={k:'info'};
+  sheet('Help',`<div class="art">${(A.length?A:helps().filter(useHelp).slice(0,1)).map(loc).map(g=>`<h3>${esc(g.t)}</h3>${g.h}`).join('')}</div><button class="btn plain" data-allhelp>Search all help</button>`,'')}
 /* the lines behind a number */
 function linesView(k){const l=X.lines,m=D.money;if(!l||!m)return;edit={k:'info'};const R=(a,b,c)=>`<div class="row"><span class="m"><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</span><span class="v">${c<0?'− '+rs(-c):rs(c)}</span></div>`;
   const bill=`<div class="grp">${l.bill.map(x=>R(x.what,'',x.amt)).join('')}${R('Total','',m.total)}</div>`,pays=l.pays.length?`<div class="grp">${l.pays.map(x=>R(x.at?fmtL(String(x.at).slice(0,10)):'Payment',[x.how,x.no?'Receipt R-'+String(x.no).padStart(4,'0'):''].filter(Boolean).join(' · '),x.amt)).join('')}${R('Paid','',m.paid)}</div>`:'<div class="grp"><div class="row"><span class="m">No payments yet</span></div></div>';
@@ -195,10 +204,10 @@ const lastOf=k=>(X.approvals||[]).filter(a=>a.kind===k).pop();
 const shareText=()=>`${isOver()?'Our wedding photos':'Our wedding planner'} with Candid Cine Frame\n${link()}\nPIN: ${pin}`;
 function home(){
   const j=D.job||{},over=isOver();j.steps=j.steps||{};const m=D.money,T=todo(),done=T.filter(x=>x.ok).length,tm=O('times'),bad=badOf(theDate()),R=dayRows(theDate()),nx=nextRow(R,theDate());
-  let h=over?'':`<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
-   <button class="wid deep" data-times><h3>Auspicious times</h3>${tm.fixed?`<div class="sm">${esc(fixedWord())}</div><div class="big1">${t12(tm.fixed)}</div>`:'<div class="sm">Add the time from your priest. Everything is planned around it.</div>'}${bad.map(b=>`<div class="kv"><span>${b.name}</span><span>${span([b.from,b.to],!b.priest)}</span></div>`).join('')}<span class="foot">${tm.fixed?'Change times':'Add the time'}</span></button>
-   <button class="wid" data-tab="day"><h3>The day</h3>${R.length?(nx?[nx,...R.filter(r=>r.at>nx.at)].slice(0,4):R.slice(0,4)).map(r=>`<div class="kv"><span>${esc(r.item)}</span><span>${t12(r.time)}</span></div>`).join(''):'<div class="sm">We can make a first timetable for you, worked backwards from the thali time.</div>'}<span class="foot">${R.length?'Open the day plan':'Make our day plan'}</span></button>
-   <button class="wid" data-goroute><h3>Places and travel</h3>${L('places').length?L('places').slice(0,4).map(p=>`<div class="kv"><span>${esc(p.label||'Place')}</span><span>${esc(p.name||'')}</span></div>`).join(''):'<div class="sm">Homes, hall, makeup artist and photo shoot, with travel times and directions.</div>'}<span class="foot">Open places and travel</span></button>
+  let h=over?'':`${photoOf('home')}<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
+   <button class="wid deep" data-times><h3>${timesWord()}</h3>${tm.fixed?`<div class="sm">${esc(fixedWord())}</div><div class="big1">${t12(tm.fixed)}</div>`:`<div class="sm">Add the time from your ${isChurch()?'church':'priest'}. Everything is planned around it.</div>`}${bad.map(b=>`<div class="kv"><span>${b.name}</span><span>${span([b.from,b.to],!b.priest)}</span></div>`).join('')}<span class="foot">${tm.fixed?'Change times':'Add the time'}</span></button>
+   <button class="wid" data-tab="day"><h3>The day</h3>${R.length?(nx?[nx,...R.filter(r=>r.at>nx.at)].slice(0,4):R.slice(0,4)).map(r=>`<div class="kv"><span>${esc(r.item)}</span><span>${t12(r.time)}</span></div>`).join(''):`<div class="sm">We can make a first timetable for you, ${isChurch()?'planned around the church service':'worked backwards from the thali time'}.</div>`}<span class="foot">${R.length?'Open the day plan':'Make our day plan'}</span></button>
+   <button class="wid" data-goroute><h3>Places and travel</h3>${L('places').length?L('places').slice(0,4).map(p=>`<div class="kv"><span>${esc(p.label||'Place')}</span><span>${esc(p.name||'')}</span></div>`).join(''):`<div class="sm">Homes, ${isChurch()?'church, reception':'hall'}, makeup artist and photo shoot, with travel times and directions.</div>`}<span class="foot">Open places and travel</span></button>
    <button class="wid" data-todo><h3>Your planning</h3><div class="big1">${done} of ${T.length}</div><div class="bar"><i style="width:${Math.round(done/T.length*100)}%"></i></div><div class="sm">${done<T.length?'Next: '+esc(T.filter(x=>!x.ok).sort((a,b)=>a.p-b.p)[0].n):'Everything is filled. Thank you.'}</div><span class="foot">Continue planning</span></button></div>`;
   const wait=[];if(!lastOf('terms')&&on('terms'))wait.push(rowB('data-terms','doc','Terms and conditions','Please read and agree'));
   if(on('approve')&&j.steps.preview&&!j.steps.confirmed&&(lastOf('album')||{}).action!=='yes')wait.push(rowB('data-appr="album"','book','Album design',(lastOf('album')||{}).action==='change'?'We are working on your changes':'Have a look, then approve it'));
@@ -239,23 +248,23 @@ function photos(){ /* same rule as before: a gallery with no photos is hidden (j
 
 /* ---------- our day: to look at, after the wedding ---------- */
 /* From the crew's day in CCF Shoot (places and planned times, no crew notes). Without one, from what the family filled in. Anything missing is left out. */
-function story(){const S=X.shoot||{},own=L('schedule').filter(x=>P.hm(x.time)!=null).map(x=>({day:x.date||theDate(),time:x.time,title:x.item})),T=(S.times||[]).filter(x=>P.hm(x.time)!=null),pl=(S.places||[]).length?S.places:L('places').filter(p=>/Bride|Groom|Hall|shoot|Reception/.test(p.label||''));
+function story(){const S=X.shoot||{},own=L('schedule').filter(x=>P.hm(x.time)!=null).map(x=>({day:x.date||theDate(),time:x.time,title:x.item})),T=(S.times||[]).filter(x=>P.hm(x.time)!=null),pl=(S.places||[]).length?S.places:L('places').filter(p=>/Bride|Groom|Hall|Church|shoot|Reception/.test(p.label||''));
   const D={};(T.length?T:own).forEach(x=>(D[x.day]=D[x.day]||[]).push(x));return{places:pl,days:Object.keys(D).sort().map(d=>[d,D[d].sort((a,b)=>P.hm(a.time)-P.hm(b.time))])}}
 /* The map is a small file of its own. If it did not arrive (weak signal, or a page kept from before), the rest still shows and the map comes when it does. */
 let mapTry=0;
 function mapOf(P){if(window.PlannerMap)return window.PlannerMap.svg(P);
   if(mapTry<3){mapTry++;const s=document.createElement('script');s.src='planner-map.js?v=20261224b';s.onload=()=>{if(!edit&&D)render(1)};s.onerror=()=>setTimeout(()=>mapOf(P),3000);document.head.appendChild(s)}return''}
 const hasDay=()=>{const S=story();return S.days.length>0||S.places.length>0};
-const KEY=/getting ready|arrival|bride.s entry|thali|muhurtham|saree entry|group photo|family photo|couple shoot|reception|dinner|nalangu/i;
+const KEY=/getting ready|arrival|bride.s entry|thali|muhurtham|saree entry|group photo|family photo|couple shoot|reception|dinner|nalangu|church service|walks in|vows|couple photos|entrance|cake|first dance/i;
 const placeRows=A=>`<div class="grp">${A.map(p=>`<div class="row"><span class="m"><b>${esc(p.label||'Place')}</b><small>${esc(isUrl(p.name)?'':p.name||p.addr||'')}</small></span><a class="sbtn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">Map</a></div>`).join('')}</div>`;
-function shootView(S){const M=mapOf(S.places),line=R=>`<ul class="tl see">${R.map(r=>`<li${/thali ty|^thali$|muhurtham \(/i.test(r.title)?' class="lk"':''}><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><div><b>${esc(r.title)}</b></div></li>`).join('')}</ul>`;
+function shootView(S){const M=mapOf(S.places),line=R=>`<ul class="tl see">${R.map(r=>`<li${/thali ty|^thali$|muhurtham \(|church service begins/i.test(r.title)?' class="lk"':''}><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><div><b>${esc(r.title)}</b></div></li>`).join('')}</ul>`;
   let h=M?`<div class="mapbox">${M}</div>`:'';if(S.places.length)h+=`<h2 class="gh">Places</h2>${placeRows(S.places)}`;
   for(const [d,R] of S.days){const K=R.filter(r=>KEY.test(r.title)),some=K.length>2&&K.length<R.length,a=R[0],z=R[R.length-1];
     h+=`<h2 class="gh">${S.days.length>1?esc(fmtL(d)):'How the day was planned'}</h2>${R.length>1?`<div class="grp card daysum"><span><small>Start</small><b>${t12(a.time)}</b></span><span><small>Last part</small><b>${t12(z.time)}</b></span></div>`:''}${line(some?K:R)}${some?`<details class="all"><summary>See all ${R.length} parts of the day</summary>${line(R)}</details>`:''}`}
   return h+(S.days.length?'<p class="gf">These are the planned times. The day itself may have run a little earlier or later.</p>':'')}
 
 /* ---------- the day ---------- */
-const badOf=d=>d?P.badTimes(d,O('times').date===d||!O('times').date?O('times'):{}):[];
+const badOf=d=>d&&!isChurch()?P.badTimes(d,O('times').date===d||!O('times').date?O('times'):{}):[];
 const dayRows=d=>L('schedule').filter(x=>(x.date||theDate())===d&&P.hm(x.time)!=null).map(x=>({...x,at:P.hm(x.time)})).sort((a,b)=>a.at-b.at);
 function nextRow(R,d){if(d!==today())return null;const n=nowMin();return R.find(r=>!r.done&&r.at+(+r.dur||15)>n)||null}
 function day(){
@@ -265,12 +274,12 @@ function day(){
   return h+(dayTab==='route'?routeView():dayTab==='who'?whoView():timesView());
 }
 function timesView(){const R=dayRows(dayDate),bad=badOf(dayDate),T=O('times'),nx=nextRow(R,dayDate),isMain=dayDate===theDate(),k=dayDate?P.kalam(dayDate):null;
-  let h=`<div class="grp" style="margin-top:14px"><button class="row" data-times><span class="ico">${I('sun')}</span><span class="m"><b>${isMain&&T.fixed?(isSaree()?'Saree entry':'Muhurtham')+': '+t12(T.fixed):'Auspicious times'}</b>${bad.map(b=>`<small>${b.name}: ${span([b.from,b.to],!b.priest)}</small>`).join('')}${k?`<small>Sunrise about ${t12(k.rise)}<br>Sunset about ${t12(k.set)}</small>`:''}</span>${CHEV}</button></div>`;
-  if(!R.length)return h+`<div class="empty"><span class="ico">${I('clock')}</span><b>No times yet</b>Give us the thali time and a few answers. We make a first timetable, and you change anything you like.</div><button class="btn" data-make>Make our day plan</button><button class="btn plain" data-new="schedule">Add times ourselves</button>`;
+  let h=`<div class="grp" style="margin-top:14px"><button class="row" data-times><span class="ico">${I('sun')}</span><span class="m"><b>${isMain&&T.fixed?(isChurch()?'Church service':isSaree()?'Saree entry':'Muhurtham')+': '+t12(T.fixed):timesWord()}</b>${bad.map(b=>`<small>${b.name}: ${span([b.from,b.to],!b.priest)}</small>`).join('')}${k?`<small>Sunrise about ${t12(k.rise)}<br>Sunset about ${t12(k.set)}</small>`:''}</span>${CHEV}</button></div>`;
+  if(!R.length)return h+`<div class="empty"><span class="ico">${I('clock')}</span><b>No times yet</b>Give us the ${isChurch()?'church service':'thali'} time and a few answers. We make a first timetable, and you change anything you like.</div><button class="btn" data-make>Make our day plan</button><button class="btn plain" data-new="schedule">Add times ourselves</button>`;
   if(nx)h+=`<div class="note b"><b>${nx.at<=nowMin()?'Now':'Next'}: ${esc(nx.item)}</b><br>${t12(nx.time)}${nx.place?' · '+esc(placeName(place(nx.place))):''}</div>`;
   h+=`<ul class="tl">${R.map(r=>{const c=r.aus?P.clash(r.at,bad):null,s=r.side||'hall';return`<li class="${esc(s)}${r.lock?' lk':''}${r.done?' done':''}${nx&&nx.id===r.id?' nowi':''}"><time>${t12(r.time).replace(' ','<br>')}</time><span class="ln"></span><button data-edit="schedule" data-id="${esc(r.id)}"><b>${esc(r.item)}</b><small>${esc([{bride:'Bride’s side',groom:'Groom’s side',hall:'Everyone'}[s],r.dur?r.dur+' min':'',r.place?placeName(place(r.place)):r.where].filter(Boolean).join(' · '))}</small>${r.lock?'<br><span class="tag fx" style="background:#fff;color:#46596A">Fixed</span>':''}${c?`<br><span class="tag bad">In ${c.name}</span>`:''}</button></li>`}).join('')}</ul>
   <div class="two"><button class="btn plain" data-late>We are running late</button><button class="btn plain" data-sharday>Share this plan</button></div><button class="btn plain" data-make>Make the plan again</button>
-  <p class="gf">These minutes are a guide from many weddings. Your priest’s order always comes first.</p>`;
+  <p class="gf">${isChurch()?'These minutes are a guide. Your church’s order always comes first.':'These minutes are a guide from many weddings. Your priest’s order always comes first.'}</p>`;
   return h}
 function routeView(){const G={};L('legs').filter(x=>(x.date||theDate())===dayDate).sort(SEC.legs.sort).forEach(x=>(G[x.who||'Trip']=G[x.who||'Trip']||[]).push(x));let h='';
   for(const w in G){const q=G[w],st=[place(q[0].from),...q.map(x=>place(x.to))],ok=st.length>1&&st.every(canRoute);
@@ -301,7 +310,7 @@ function plan(){const T=todo(),done=T.filter(x=>x.ok).length,left=T.filter(x=>!x
   return`<button class="grp card" data-todo><b>${done} of ${T.length} filled</b><div class="bar"><i style="width:${Math.round(done/T.length*100)}%"></i></div>${left.length?`<div style="color:var(--sec);font-size:16px">Still helpful: ${left.slice(0,3).map(x=>esc(x.n)).join(', ')}</div>`:'<div style="color:var(--green)">Everything is filled. Thank you.</div>'}</button>
   <h2 class="gh">1. What you love</h2><div class="grp">${r('about','heart','Your style and what you expect',O('about').style||X.style||'Tell us in your own words')}${r('style','music','Mood board and songs','Photos, pages and songs',n('style')||'')}</div>
   <h2 class="gh">2. Your families</h2><div class="grp">${r('people','people','Our families','Main family first, with face photos',n('people')||'')}</div>
-  <h2 class="gh">3. The wedding day</h2><div class="grp">${r('times','sun','Auspicious times','From your priest',O('times').fixed?t12(O('times').fixed):'')}${r('places','pin','Places','Homes, hall, makeup, photo shoot',n('places')||'')}${r('legs','car','Cars and drivers','Who takes whom, and when',n('legs')||'')}${r('vendors','brush','Vendors',on('vendor')?'They confirm their times with one tap':'Makeup, decoration, music and others',n('vendors')||'')}${/jaffna|^$/i.test(styleName())||n('party')?r('party','pot','Paal Arugu party','For Jaffna-style weddings',n('party')||''):''}</div>
+  <h2 class="gh">3. The wedding day</h2><div class="grp">${r('times',isChurch()?'clock':'sun',timesWord(),isChurch()?'From your church':'From your priest',O('times').fixed?t12(O('times').fixed):'')}${r('places','pin','Places',isChurch()?'Homes, church, reception, makeup':'Homes, hall, makeup, photo shoot',n('places')||'')}${r('legs','car','Cars and drivers','Who takes whom, and when',n('legs')||'')}${r('vendors','brush','Vendors',on('vendor')?'They confirm their times with one tap':isChurch()?'Makeup, flowers, music and others':'Makeup, decoration, music and others',n('vendors')||'')}${!isChurch()&&/jaffna|^$/i.test(styleName())||n('party')?r('party','pot','Paal Arugu party','For Jaffna-style weddings',n('party')||''):''}</div>
   <h2 class="gh">4. Sharing</h2><div class="grp">${r('social','megaphone','Posting your photos',O('social').allow||'You decide what we may share')}</div><p class="gf">Everyone in the family can add things here. It saves for us straight away.</p>`}
 function listPage(k){const s=SEC[k];let A=L(k).slice();if(s.sort)A.sort(s.sort);let h='';
   if(k==='party'&&A.length)h+=`<div class="note ${A.length%2?'b':''}">${A.length%2?`${A.length} people. An odd number, as it should be.`:`${A.length} people now. The party should be an odd number, so please add or remove one.`}</div>`;
@@ -336,15 +345,21 @@ function form(k,x,isNew){const s=SEC[k];edit={k,id:isNew?uid():x.id,isNew,img:x.
   if(k==='schedule'&&!isNew)bot=`<button class="btn plain" data-mark>${x.done?'Mark as not done':'Mark as done'}</button>`;
   sheet((isNew?'Add ':'')+(isNew?s.one:s.one[0].toUpperCase()+s.one.slice(1)),top+flds(s.f,x)+bot+(isNew?'':`<div class="grp" style="margin-top:22px"><button class="row del" data-remove>Delete</button></div>`)+(x.by?`<p class="gf">Added by ${esc(x.by)}</p>`:''))}
 const FORMS={
-  times:()=>{const T=O('times'),d=theDate(),b=d?P.kalam(d):null;sheet('Auspicious times',flds([['date','Date','date'],['fixed',isSaree()?'Saree entry':'Thali time','time'],['fixedTo','Muhurtham ends','time']],{date:d,...T})+`<h2 class="gh">Times to avoid</h2>`+flds([['rahuFrom','Rahu kalam from','time'],['rahuTo','Rahu kalam to','time'],['yamaFrom','Yamagandam from','time'],['yamaTo','Yamagandam to','time'],['note','Other good or bad times','area']],T)+
+  times:()=>{const T=O('times'),d=theDate(),b=d?P.kalam(d):null;
+    if(isChurch())return sheet('Church service time',flds([['date','Date','date'],['fixed','Service starts','time'],['fixedTo','Service ends','time'],['note','Anything your church asks?','area','Where photographers may stand, flash, other services']],{date:d,...T})+'<p class="gf">Type the times your church gave you. Our team follows your church’s rules.</p>');sheet('Auspicious times',flds([['date','Date','date'],['fixed',isSaree()?'Saree entry':'Thali time','time'],['fixedTo','Muhurtham ends','time']],{date:d,...T})+`<h2 class="gh">Times to avoid</h2>`+flds([['rahuFrom','Rahu kalam from','time'],['rahuTo','Rahu kalam to','time'],['yamaFrom','Yamagandam from','time'],['yamaTo','Yamagandam to','time'],['note','Other good or bad times','area']],T)+
     `${b?`<p class="gf">Worked out for Colombo on this date: Rahu kalam ${span(b.rahu,1)}, Yamagandam ${span(b.yama,1)}. Leave them empty to use these. Your priest’s time always wins.</p>`:''}`)},
-  about:()=>sheet('Your style',flds([['style','Tradition','sel',STY],['expect','What matters most to you?','area','The moments, people or feelings you want us to catch'],['avoid','Anything you do not want?','area'],['guests','About how many guests?','num']],{style:X.style||'',...O('about')})),
+  about:()=>sheet('Your style',flds([['style','Tradition','sel',STY],['expect','What matters most to you?','area','The moments, people or feelings you want us to catch'],['avoid','Anything you do not want?','area'],['guests','About how many guests?','num']],{style:X.style||(isChurch()?'Christian':''),...O('about')})),
   social:()=>sheet('Posting your photos',flds([['allow','May we post them?','sel',['Yes, happily','Yes, but ask us first','No, keep it private']],['brideIg','Bride’s Instagram','text','@'],['groomIg','Groom’s Instagram','text','@'],['note','Anything we should not show?','area']],O('social'))+'<p class="gf">For Instagram and Facebook we follow your choice.</p>'),
   name:()=>sheet('Your name',flds([['me','Name','text','Priya, bride’s mother']],{me})+'<p class="gf">So we know who added what.</p>'),
-  make:()=>{const a=O('about').dp||{},T=O('times');sheet('Make our day plan',flds([['date','Date','date'],['fixed',isSaree()?'Saree entry':'Thali time','time']],{date:dayDate||theDate(),fixed:T.fixed||''})+(isSaree()?'':`<h2 class="gh">Bride</h2>`+flds([['makeup','Makeup','sel',[['home','At home'],['out','At the artist’s place']]],['makeupMin','Makeup (min)','num','120'],['makeupTravel','Artist to home (min)','num','20'],['brideTravel','Home to hall (min)','num','30']],{makeup:'home',...a})+
+  make:()=>{const a=O('about').dp||{},T=O('times');
+    if(isChurch()){const len=P.hm(T.fixedTo)-P.hm(T.fixed);return sheet('Make our day plan',flds([['date','Date','date'],['fixed','Service starts','time'],['serviceMin','Service (min)','num','60'],['churchArrive','Bride there before (min)','num','15'],['thali','Thali in the service','sel',[['no','No'],['yes','Yes']]]],{date:dayDate||theDate(),fixed:T.fixed||'',serviceMin:len>0?len:60,churchArrive:15,thali:'no',...pick(a,['churchArrive','thali',...(len>0?[]:['serviceMin'])])})+`<h2 class="gh">Bride</h2>`+
+      flds([['makeup','Makeup','sel',[['home','At home'],['out','At the artist’s place']]],['makeupMin','Makeup (min)','num','120'],['makeupTravel','Artist to home (min)','num','20'],['bridePhotos','Photos in her dress (min)','num','45'],['brideTravel','Home to church (min)','num','30']],{makeup:'home',...a})+`<h2 class="gh">Groom</h2>`+flds([['groomTravel','Home to church (min)','num','30']],a)+
+      `<h2 class="gh">After the service</h2>`+flds([['shoot','Couple photos','sel',[['after','After the service'],['no','No']]],['shootPlace','Where','text','A place, or at the church'],['reception','Reception','sel',[['yes','Yes'],['no','No']]],['toReception','Church to reception (min)','num','30']],{shoot:'after',reception:'yes',...a})+
+      (dayRows(dayDate||theDate()).length?'<p class="gf"><b>This replaces the times you have for this day.</b></p>':''),'Make it')}sheet('Make our day plan',flds([['date','Date','date'],['fixed',isSaree()?'Saree entry':'Thali time','time']],{date:dayDate||theDate(),fixed:T.fixed||''})+(isSaree()?'':`<h2 class="gh">Bride</h2>`+flds([['makeup','Makeup','sel',[['home','At home'],['out','At the artist’s place']]],['makeupMin','Makeup (min)','num','120'],['makeupTravel','Artist to home (min)','num','20'],['brideTravel','Home to hall (min)','num','30']],{makeup:'home',...a})+
     `<h2 class="gh">Photo shoot</h2>`+flds([['shoot','When','sel',[['before','Before the ceremony'],['after','After lunch'],['no','No photo shoot']]],['shootPlace','Where','text','A place, or at the hall'],['homeToShoot','Home to shoot (min)','num','20'],['shootToHall','Shoot to hall (min)','num','30']],{shoot:'after',...a})+'<p class="gf">In some families the couple do not meet before the ceremony. Please ask both sides first.</p>'+
     `<h2 class="gh">Groom</h2>`+flds([['groomTravel','Home to hall (min)','num','30'],['paal','Paal Arugu at home','sel',[['yes','Yes'],['no','No']]]],{paal:/jaffna/i.test(styleName())?'yes':'no',...a}))+(dayRows(dayDate||theDate()).length?'<p class="gf"><b>This replaces the times you have for this day.</b></p>':''),'Make it')},
-  late:()=>{const R=dayRows(dayDate).filter(r=>!r.done),nx=nextRow(R,dayDate)||R[0];sheet('Running late',flds([['side','Who is late?','sel',[['bride','Bride’s side'],['groom','Groom’s side'],['hall','Everyone, at the hall']]],['from','Starting from','sel',R.map(r=>[r.id,t12(r.time)+' '+r.item])],['late','How many minutes late?','num','15']],{side:(nx||{}).side||'bride',from:(nx||{}).id,late:15})+'<p class="gf">Fixed times stay where they are. Free time goes first, then the flexible parts get shorter. You see the new times before anything changes.</p>','Show')}};
+  late:()=>{const R=dayRows(dayDate).filter(r=>!r.done),nx=nextRow(R,dayDate)||R[0];sheet('Running late',flds([['side','Who is late?','sel',[['bride','Bride’s side'],['groom','Groom’s side'],['hall',isChurch()?'Everyone together':'Everyone, at the hall']]],['from','Starting from','sel',R.map(r=>[r.id,t12(r.time)+' '+r.item])],['late','How many minutes late?','num','15']],{side:(nx||{}).side||'bride',from:(nx||{}).id,late:15})+'<p class="gf">Fixed times stay where they are. Free time goes first, then the flexible parts get shorter. You see the new times before anything changes.</p>','Show')}};
+const pick=(o,K)=>Object.fromEntries(K.filter(k=>o[k]!=null&&o[k]!=='').map(k=>[k,o[k]]));
 const openForm=k=>{edit={k};FORMS[k]()};
 function termsView(){edit={k:'terms'};const a=lastOf('terms'),t=terms();sheet('Terms and conditions',`<div class="art">${TERMS.list(t).map(([h,p])=>`<h3>${esc(h)}</h3><p style="margin:4px 0">${esc(p)}</p>`).join('')}</div>${a?`<div class="note b">Agreed by ${esc(a.by)} on ${esc(when(a.at))}</div>`:on('terms')?`<div style="height:18px"></div>${flds([['me','Your full name']],{me})}<button class="btn" data-agree>I agree</button><p class="gf">We save your name with the date and time.</p>`:'<div class="note">These terms are not final yet.</div>'}`,'')}
 function apprView(k){edit={k:'appr',kind:k};const K=(D.job||{}).links||{},u=K[k==='album'?'preview':'vpreview'];sheet(k==='album'?'Album design':'Film preview',`${isUrl(u)?`<a class="btn" style="margin-top:0" href="${esc(u)}" target="_blank" rel="noopener">${k==='album'?'Open the album design':'Watch the film preview'}</a>`:'<p class="gf" style="margin-top:0">We sent you the link on WhatsApp.</p>'}<div style="height:16px"></div>${flds([['me','Your full name'],['note','Changes you would like','area','Page 4: please use the photo with grandma']],{me})}<div class="two"><button class="btn plain" data-achange>Send changes</button><button class="btn" data-ayes>Approve</button></div><p class="gf">${k==='album'?'After you approve, we start printing. Printed pages cannot be changed.':'After you approve, we finish your film.'}</p>`,'')}
@@ -353,7 +368,7 @@ function apprView(k){edit={k:'appr',kind:k};const K=(D.job||{}).links||{},u=K[k=
 async function saveSheet(){
   const v=readSheet(),k=edit.k;
   if(k==='name'){me=v.me.slice(0,60);LS.set('ccf-name',me);closeSheet();render(1);return}
-  if(k==='times'){if((v.rahuFrom||v.rahuTo)&&!(P.hm(v.rahuTo)>P.hm(v.rahuFrom)))throw new Error('Please check the Rahu kalam times.');if((v.yamaFrom||v.yamaTo)&&!(P.hm(v.yamaTo)>P.hm(v.yamaFrom)))throw new Error('Please check the Yamagandam times.');
+  if(k==='times'){if(isChurch()&&v.fixed&&v.fixedTo&&!(P.hm(v.fixedTo)>P.hm(v.fixed)))throw new Error('Please check when the service ends.');if((v.rahuFrom||v.rahuTo)&&!(P.hm(v.rahuTo)>P.hm(v.rahuFrom)))throw new Error('Please check the Rahu kalam times.');if((v.yamaFrom||v.yamaTo)&&!(P.hm(v.yamaTo)>P.hm(v.yamaFrom)))throw new Error('Please check the Yamagandam times.');
     const old=O('times').fixed;await put('times','',{...v,by:me});const lk=L('schedule').find(x=>x.lock&&(x.date||theDate())===theDate());closeSheet();render(1);
     if(lk&&v.fixed&&old!==v.fixed&&lk.time!==v.fixed)toast('Saved. Now make the day plan again.');else toast('Saved');return}
   if(k==='about'||k==='social'){await put(k,'',{...v,by:me});closeSheet();render(1);toast('Saved');return}
@@ -370,16 +385,16 @@ async function saveSheet(){
   if(e.file&&e.old)call('couple_file_del',{p_id:e.old}).catch(()=>{});
   if(k==='vendors'||k==='places')await more();
   closeSheet();render(1);toast('Saved')}
-async function makeDay(v){if(!v.date||!v.fixed)throw new Error('Please add the date and the '+(isSaree()?'entry':'thali')+' time.');
-  const {date,fixed,...dp}=v,r=P.makePlan({...dp,date,fixed,kind:isSaree()?'saree':'wedding'}),pl=re=>(L('places').find(p=>re.test(p.label||''))||{}).id||'';
-  const home={bride:pl(/Bride/),groom:pl(/Groom/),hall:pl(/Hall/)},art=pl(/Makeup/);
-  const rows=r.items.map(x=>({...x,id:uid(),date,place:/shoot (before|$)|photo shoot$/i.test(x.item)&&!x.travel?(pl(/Photo shoot/)||''):/artist’s place/.test(x.item)?art:home[x.side]}));
+async function makeDay(v){if(!v.date||!v.fixed)throw new Error('Please add the date and the '+(isChurch()?'church service':isSaree()?'entry':'thali')+' time.');
+  const {date,fixed,...dp}=v,r=P.makePlan({...dp,date,fixed,kind:isChurch()?'church':isSaree()?'saree':'wedding'}),pl=re=>(L('places').find(p=>re.test(p.label||''))||{}).id||'';
+  const home={bride:pl(/Bride/),groom:pl(/Groom/),hall:pl(isChurch()?/Church/:/Hall/)},rec=pl(/Reception/),art=pl(/Makeup/);
+  const rows=r.items.map(({reception,...x})=>({...x,id:uid(),date,place:reception?rec:/^couple photos$/i.test(x.item)?pl(/Photo shoot/)||(x.where?'':home.hall):/shoot (before|$)|photo shoot$/i.test(x.item)&&!x.travel?(pl(/Photo shoot/)||''):/artist’s place/.test(x.item)?art:home[x.side]}));
   const keep=L('schedule').filter(x=>(x.date||theDate())!==date);
   /* a whole new list, so it goes in one save */
   const w=await rpc('couple_save',auth({p_section:'schedule',p_data:[...keep,...rows],p_by:me}));if(w.error)throw new Error('Not saved. Please try again.');
   D.data.schedule=[...keep,...rows];const T={fixed};if(!O('times').date||date!==O('times').date)T.date=date;
   if(date===theDate()||!theDate())await put('times','',T);await put('about','',{dp});
-  dayDate=date;dayTab='times';tab='day';render();edit={k:'info'};sheet('Your first plan is ready',`<div class="art"><p style="margin-top:0">${rows.length} times, worked backwards from ${t12(fixed)}. Tap any of them to change it.</p>${r.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`,'')}
+  dayDate=date;dayTab='times';tab='day';render();edit={k:'info'};sheet('Your first plan is ready',`<div class="art"><p style="margin-top:0">${rows.length} times, ${isChurch()?'planned around the church service at':'worked backwards from'} ${t12(fixed)}. Tap any of them to change it.</p>${r.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`,'')}
 function lateView(v){const n=parseInt(v.late,10);if(!(n>0))throw new Error('Please add the minutes.');const R=dayRows(dayDate),r=P.runLate(R,v.side,v.from,n);
   if(r.short&&!Object.keys(r.changes).length)throw new Error('“'+r.fixed.item+'” is a fixed time and cannot move. Please call us.');
   const q=R.filter(x=>r.changes[x.id]);edit={k:'lateok',changes:r.changes};
