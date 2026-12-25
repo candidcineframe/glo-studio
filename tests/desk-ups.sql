@@ -60,6 +60,7 @@ select ck('save: done twice counts once', sv('c1', 'j1', 'upload-1', 'check', '{
 select ck('save: a late start of a finished upload', sv('c1', 'j1', 'upload-1', 'up', '{}') = '{"error":"gone"}' and u('j1')->>'st' = 'check');
 update docs set data = jsonb_set(data, '{ups,finished,st}', '"ok"') where path = 'co/ccf/jobs/j1';
 select ck('save: done again after Confirm changes nothing', sv('c1', 'j1', 'upload-1', 'check', '{"n":1}')->>'st' = 'ok');
+select ck('bin: after Confirm not by staff, never another folder', sv('c1', 'j1', '', 'bin', '{"folder":"F","n":5}') = '{"error":"confirmed"}' and sv('owner', 'j1', '', 'bin', '{"folder":"Z","n":5}') = '{"error":"gone"}' and u('j1')->>'n' = '6');
 select ck('save: new photos need a new Confirm, the old record is kept', sv('c1', 'j1', 'upload-3', 'up', '{"folder":"F","link":"https://x/F","at":"A","n":6,"after":"2026"}')->>'st' = 'up' and u('j1')->'prev'->>'st' = 'ok');
 select ck('save: going on after a break keeps the first mark', sv('c1', 'j1', 'upload-4', 'up', '{"folder":"F","link":"https://x/F","at":"A","n":7,"after":"2027"}')->>'after' = '2026' and u('j1')->'prev'->>'st' = 'ok' and not u('j1')->'prev' ? 'prev');
 -- the management app holds an older copy: its save is refused, so it takes the new one first and nothing is lost
@@ -76,5 +77,5 @@ select login('ccf', 'c1', '4444', 'trial'); select ck('state: a trial key shows 
 select ck('trial key: only its own job', (w('c1', 'trial')->>'trial')::boolean and j('c1', 'j1', 'trial')->>'no' = '911' and j('c1', 'j2', 'trial') = '{"error":"trial"}');
 update desk_keys set revoked = true where label = 'Trial'; select ck('a revoked key', w('c1', 'trial') = '{"error":"key"}');
 -- left ready for tests/desk-ups.mjs
-select login('ccf', 'c1', '4444'), login('ccf', 'c2', '5555');
-create function env() returns jsonb language sql as $$ select jsonb_object_agg(k, v) from t where k in ('key', 'c1', 'c2') $$;
+select login('ccf', 'c1', '4444'), login('ccf', 'c2', '5555'), login('gd', 'owner', '1111', 'key', 'ccf');
+create function env() returns jsonb language sql as $$ select jsonb_object_agg(k, v) from t where k in ('key', 'c1', 'c2', 'owner') $$;

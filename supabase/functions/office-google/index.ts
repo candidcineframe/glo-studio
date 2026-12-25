@@ -65,7 +65,7 @@ async function desk(l: any) {
   if (data.error) throw Object.assign(new Error(data.error), { code: data.error });
   return { ...data, desk: { k: l.k, tok: l.tok } };
 }
-const STATUS: Record<string, number> = { signin: 401, key: 401, rights: 403, needs: 403, trial: 403, company: 403, off: 403, gone: 404 };
+const STATUS: Record<string, number> = { signin: 401, key: 401, rights: 403, needs: 403, trial: 403, company: 403, off: 403, confirmed: 403, gone: 404 };
 
 Deno.serve(async (req) => {
   const o = req.headers.get("Origin") || "", C = cors(o), out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
