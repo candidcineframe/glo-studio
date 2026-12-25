@@ -113,7 +113,7 @@ async function archive(month){
   if(!isOwner())return;const last=addMonths(todayK().slice(0,7),-2);
   if(!month||month>last)return toast('Choose '+monthName(last)+' or earlier — the last two months stay in the software');
   ui.arch={month,busy:true};schedule();
-  try{const [from,to]=monthRange(month),data={exported:nowISO(),company:CO,month,note:'Monthly archive from GLO Studio. Restore with Money → Reports & export → Restore from file.'};let rm=[],keep=0;
+  try{const [from,to]=monthRange(month),data={exported:nowISO(),company:CO,month,note:'Monthly archive from GLO Books. Restore with Money → Reports & export → Restore from file.'};let rm=[],keep=0;
     for(const c of ARCH){const L=await fetchColl(c,from,to);data[c]=L.map(({_path,...r})=>r);
       if(CLEAR.includes(c))for(const x of L){if(removable(c,x))rm.push({c,x});else keep++}}
     const os=data.orders.filter(o=>o.status!=='cancelled');

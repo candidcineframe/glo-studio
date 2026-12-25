@@ -25,8 +25,8 @@ couple:[
 desk:[
  {t:'Answering a couple',k:'chat message reply',h:'Choose the couple, type under Messages and tap Send. They see your name. “Read” means the family has opened it.'},
  {t:'What they filled in',k:'family places day plan vendors phone map',h:'Families type this themselves on their private page. Tap a phone number to call or a link to open it. It stays here with the couple’s record.'},
- {t:'Where the information comes from and goes',k:'data flow booking payments album',h:'Names, dates, payments and progress come from the job in the management app. What the family types is saved to this page and to “What the family added” on the job. Vendors’ answers go to the couple’s page.'},
+ {t:'Where the information comes from and goes',k:'data flow booking payments album',h:'Names, dates, payments and progress come from the job in GLO Books. What the family types is saved to this page and to “What the family added” on the job. Vendors’ answers go to the couple’s page.'},
  {t:'Locked and hidden parts (owner)',k:'settings unlock switch feature chat voice terms',h:'Every optional part starts locked. In Settings the owner unlocks it, locks it again, or hides it from staff. Couples see only unlocked parts.'},
  {t:'Change history (owner)',k:'log who changed undo restore deleted',h:'Open a couple, then History. It shows who changed what, the old and the new value. “Put back” returns the old value. The put-back is also kept in the history.'},
- {t:'A couple is locked out',k:'pin wrong',h:'Five wrong PINs lock the page for 15 minutes. “PIN locked” shows beside the couple. A new PIN is made on the job in the management app.'},
- {t:'This page asks me to sign in',k:'login session',h:'Open the management app on this device, sign in, then open this page again. The owner’s settings and history need the owner’s sign-in.'}]};
+ {t:'A couple is locked out',k:'pin wrong',h:'Five wrong PINs lock the page for 15 minutes. “PIN locked” shows beside the couple. A new PIN is made on the job in GLO Books.'},
+ {t:'This page asks me to sign in',k:'login session',h:'Open GLO Books on this device, sign in, then open this page again. The owner’s settings and history need the owner’s sign-in.'}]};

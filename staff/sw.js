@@ -1,6 +1,6 @@
 /* Keeps the staff link on the phone, so it opens without signal. Studio data is not kept here: api.js keeps that.
    New version: change V. */
-const V='staff-8',SHELL=['./','staff.css?v=8','icons.js?v=8','api.js?v=8','more.js?v=8','home.js?v=8','alerts.js?v=8','app.js?v=8','fonts/jakarta.woff2','fonts/playfair-600.woff2','shoot.html','shoot-join.js?v=2','shoot-frame.js?v=2','../config.js?v=20261211a','../assets/glo-mark.svg','../assets/glo-mark-white.svg','../assets/ccf-logo.png','../assets/ccf-logo-white.png'];
+const V='staff-9',SHELL=['./','staff.css?v=9','icons.js?v=9','api.js?v=9','more.js?v=9','home.js?v=9','alerts.js?v=9','app.js?v=9','fonts/jakarta.woff2','fonts/playfair-600.woff2','shoot.html','shoot-join.js?v=2','shoot-frame.js?v=2','../config.js?v=20261211a','../assets/glo-mark.svg','../assets/glo-mark-white.svg','../assets/ccf-logo.png','../assets/ccf-logo-white.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('staff-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;const own=u.origin===location.origin&&/\/(staff|shoot|assets)\/|\/config\.js/.test(u.pathname),font=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);if(!own&&!font)return;

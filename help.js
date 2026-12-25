@@ -2,8 +2,9 @@
    Update TOPICS and NEWS whenever the software changes. Loaded after app.js. */
 window.HELP=(()=>{
 const X=window.GLOAPP;const {esc,printDoc}=X;
-const VERSION='v7.9 · 25 Dec 2026';
+const VERSION='v7.10 · 26 Dec 2026';
 const NEWS=[
+  {en:'This app has a new name: GLO Books. Only the name is new. Your PIN, your work and the address stay the same.',ta:'இந்த app-இன் புதிய பெயர் GLO Books. பெயர் மட்டுமே மாறியுள்ளது. உங்கள் PIN, உங்கள் வேலைகள், முகவரி எல்லாம் முன்பு போலவே.'},
   {en:'Money: a paid supplier bill is now locked. You can add a note or a file. If something is wrong, open it and tap Ask to unlock. Tap any total with a › sign to see the lines behind it.',ta:'பணம்: கட்டிய சப்ளையர் பில் இப்போது பூட்டப்படும். குறிப்பு அல்லது file சேர்க்கலாம். தவறு இருந்தால் திறந்து Ask to unlock அழுத்தவும். › குறி உள்ள மொத்தத்தை அழுத்தினால் அதன் வரிகள் தெரியும்.'},
   {en:'📖 GLO album gallery (only when Vasanth has switched it on): bill "Designed album", type the agreed price and the planned sheets. The WhatsApp bill carries a link. Jobs → Albums → Open album: add the photos or link their Google Drive folder, tell the customer, see what they chose, send the pages with the real sheets and price. The bill changes only when the customer accepts.',ta:'📖 GLO ஆல்பம் (Vasanth இயக்கிய பின் மட்டும்): "Designed album" பில் போட்டு, பேசிய விலையையும் திட்டமிட்ட தாள்களையும் எழுதுங்கள். WhatsApp பில்லில் link வரும். Jobs → ஆல்பங்கள் → ஆல்பத்தைத் திற: படங்களைச் சேர்த்து அல்லது Google Drive folder link கொடுத்து, வாடிக்கையாளருக்குச் சொல்லி, அவர் தேர்வைப் பார்த்து, பக்கங்களை உண்மையான தாள்கள், விலையுடன் அனுப்புங்கள். வாடிக்கையாளர் ஏற்ற பின்தான் பில் மாறும்.'},
   {en:'Chat has a new look: a list of your chats with the last message, the time and how many are unread. Tap All, Unread or Groups, or search a name or a word.',ta:'Chat புதிய தோற்றத்தில்: உங்கள் அரட்டைகளின் பட்டியல், கடைசி செய்தி, நேரம், படிக்காதவை எண்ணிக்கை. அனைத்தும், படிக்காதவை, குழுக்கள் அழுத்தலாம்; பெயர் அல்லது சொல்லைத் தேடலாம்.'},
@@ -203,10 +204,10 @@ function open(){ui.q='';ui.open=null;ui.lang=null;X.modal(`<h2><span class="hq">
   <div class="row" style="margin-top:10px"><button class="btn" data-hp="book" data-v="en">📘 Handbook (English)</button><button class="btn" data-hp="book" data-v="ta">📗 கையேடு (தமிழ்)</button></div>`);
   const i=document.querySelector('#hq');i.oninput=()=>{ui.q=i.value;ui.open=null;document.querySelector('#hres').innerHTML=body()};setTimeout(()=>i.focus(),50)}
 function book(lg){const ta=lg==='ta';
-  const h=`<h1 style="margin:0 0 4px">${ta?'GLO Studio — பணியாளர் கையேடு':'GLO Studio — Staff handbook'}</h1><p style="color:#666;margin:0 0 14px">${VERSION}</p>
+  const h=`<h1 style="margin:0 0 4px">${ta?'GLO Books — பணியாளர் கையேடு':'GLO Books — Staff handbook'}</h1><p style="color:#666;margin:0 0 14px">${VERSION}</p>
   <h2>${ta?'புதியவை':"What's new"}</h2><ul>${NEWS.map(n=>`<li>${esc(ta?n.ta:n.en)}</li>`).join('')}</ul>
   ${shown().map(t=>`<div style="break-inside:avoid;margin:12px 0"><h3 style="margin:0 0 4px">${esc(ta?t.t[1]:t.t[0])}</h3><ol style="margin:0">${(ta?t.ta:t.en).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}`;
-  printDoc(ta?'GLO Studio கையேடு':'GLO Studio handbook',h)}
+  printDoc(ta?'GLO Books கையேடு':'GLO Books handbook',h)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hp]');if(!b)return;const a=b.dataset.hp;
   if(a==='help'){e.preventDefault();open();return}
   if(a==='open'){ui.open=ui.open===b.dataset.v?null:b.dataset.v;const r=document.querySelector('#hres');if(r)r.innerHTML=body();return}
