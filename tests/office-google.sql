@@ -35,7 +35,7 @@ grant execute on function shut(text) to authenticated, anon;
 select login('owner@x','s1');
 set role authenticated;
 select ck('device signed in, no PIN: nobody', office_who() is null);
-select ck('tables closed to the app', shut('office_link') and shut('office_state') and shut('office_people') and shut('office_log'));
+select ck('tables closed to the app', shut('office_link') and shut('office_state') and shut('office_people') and shut('office_log') and shut('office_sent'));
 reset role; select typed('s1','gd','owner'); set role authenticated;
 select ck('owner after the PIN', (office_who()->>'owner')::boolean and (office_who()->>'both')::boolean and office_who()->>'sid' = 'owner');
 reset role; select typed('s1','gd','a'); set role authenticated;
@@ -59,3 +59,6 @@ do $$ begin perform office_who(); raise exception 'FAILED: anon may ask'; except
 reset role; set role service_role;
 insert into office_people(co,sid,mail) values ('gd','a','a@x'); insert into office_log(co,sid,act,"to") values ('gd','a','x','y');
 reset role; select ck('the server may write', (select count(*) from office_people) = 1 and (select count(*) from office_log) = 1);
+insert into office_sent(co,sid,rid,st,hash,tag,first,at) values ('gd','a','r-1234567','busy','h','t',1,1);
+set role service_role; update office_sent set st = 'sent', id = 'm1' where rid = 'r-1234567' and at = 1; insert into office_sent(co,sid,rid,st,hash,tag,first,at) values ('gd','a','r-1234567','busy','h','t',2,2) on conflict (co,sid,rid) do nothing;
+reset role; select ck('one row per mail and person', (select count(*) = 1 and min(st) = 'sent' from office_sent));

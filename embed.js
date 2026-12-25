@@ -15,7 +15,42 @@ const css=document.createElement('style');css.textContent=`.embed header>.logo,.
 /* Jobs and Orders share one tab of the Photo app: only these two stay in the menu, and only there */
 .embed header>nav a{display:none}.embed[data-work] header>nav a[href="#jobs"],.embed[data-work] header>nav a[href="#orders"]{display:inline-block}
 .embed #ctralert{bottom:124px!important}
-.embed header{border-bottom-width:1px;padding-top:2px;padding-bottom:2px}`;document.head.appendChild(css);
+.embed header{border-bottom-width:1px;padding-top:2px;padding-bottom:2px}
+/* the small chat box: the side panel of the Management app, floating. A strip on top to drag it, a corner to change its size */
+.embed body.fpopen #app{margin-right:0}
+.embed #chatpanel{left:var(--bx);top:var(--by);width:var(--bw);height:var(--bh);right:auto;bottom:auto;box-sizing:border-box;padding-top:22px;border:1px solid var(--c-line);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgb(0 0 0/.25)}
+.embed #chatpanel::before{content:"";position:absolute;top:0;left:0;right:0;height:22px;cursor:move;background:linear-gradient(var(--c-mut),var(--c-mut)) center/36px 3px no-repeat}
+.embed #chatpanel::after{content:"";position:absolute;right:0;bottom:0;width:18px;height:18px;z-index:3;cursor:nwse-resize;background:linear-gradient(135deg,transparent 58%,var(--c-mut) 58% 64%,transparent 64% 76%,var(--c-mut) 76% 82%,transparent 82%)}
+.embed #chatpanel .cin{padding-right:20px}.embed #chatpanel.edge *{cursor:inherit!important}
+.boxfill,.boxfill body{overflow:hidden!important}.boxfill #app,.boxfill #ctralert,.boxfill #phpill{visibility:hidden}
+.embed.boxfill #chatpanel{left:0;top:0;width:100vw;height:100vh;padding-top:0;border:0;border-radius:0;box-shadow:none}.embed.boxfill #chatpanel::before,.embed.boxfill #chatpanel::after{display:none}`;document.head.appendChild(css);
+/* ---------- the chat box. The Photo app has the only button and remembers place and size; this page draws the box and tells what the person did with it ---------- */
+const B={fill:false,x:null,y:null,w:360,h:480},mid=(a,v,z)=>Math.max(a,Math.min(v,Math.max(a,z)));let ask=null,drag=false,at=0;
+/* what is on the screen: the wanted box, kept inside the window */
+const seen=()=>{const W=innerWidth,V=innerHeight,w=Math.min(mid(300,B.w,520),W),h=Math.min(mid(360,B.h,720),V);return{w,h,x:Math.round(mid(0,B.x==null?12:B.x,W-w)),y:Math.round(mid(0,B.y==null?V-h-12:B.y,V-h))}};
+function place(){const r=document.documentElement,s=seen();for(const k of'xywh')r.style.setProperty('--b'+k,s[k]+'px')}
+/* filling a small view it must look like the box, not like a phone: the phone rules of chat.css are put aside and its computer rules count meanwhile */
+function phone(off){for(const s of document.styleSheets)if(/\/chat\.css/.test(s.href||''))for(const r of s.cssRules)if(r.media){r.was=r.was||r.media.mediaText;const to=/^\(max-width: ?(760|360)px\)/.test(r.was)?'not all':/^\(min-width: ?761px\) and (?!\(max-width)/.test(r.was)&&!/^[^,]*coarse/.test(r.was)?'all':'';if(to)r.media.mediaText=off?to:r.was}}
+function box(o){for(const k of'xywh')if(Number.isFinite(o[k]))B[k]=Math.round(o[k]);
+  if('fill'in o&&!!o.fill!==B.fill){B.fill=!!o.fill;if(B.fill)at=scrollY;document.documentElement.classList.toggle('boxfill',B.fill);phone(B.fill);if(!B.fill)requestAnimationFrame(()=>scrollTo(0,at))}
+  place();if('open'in o||o.ch)ask={open:'open'in o?!!o.open:true,ch:o.ch||''};if(!o.open&&'open'in o&&B.fill)box({fill:false});opened()}
+function opened(){if(ask&&app&&app.me()&&window.CCF&&CCF.loaded()){const a=ask;ask=null;CCF.box(a.open,a.ch)}}
+place();addEventListener('resize',place);
+/* where the pointer is on the box: 'm' the strip, or the edges it touches (n, s, w, e, two at a corner). '' = the chat itself */
+const EDGE=6,TOP=22;
+function part(e,p){const r=p.getBoundingClientRect(),l=e.clientX-r.left,t=e.clientY-r.top,R=r.right-e.clientX,b=r.bottom-e.clientY;if(R<18&&b<18)return'se';const near=Math.min(l,R)<16&&Math.min(t,b)<16&&(Math.min(l,R)<EDGE||Math.min(t,b)<EDGE);
+  const v=t<(near?16:EDGE-2)?'n':b<(near?16:EDGE)?'s':'',h=l<(near?16:EDGE)?'w':R<(near?16:EDGE)?'e':'';return v+h||(t<TOP?'m':'')}
+const CUR={m:'move',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize',nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize'},boxOf=e=>!B.fill&&e.target.closest&&e.target.closest('#chatpanel');
+document.addEventListener('pointermove',e=>{const p=!drag&&boxOf(e);if(p){const c=part(e,p);p.style.cursor=c?CUR[c]:'';p.classList.toggle('edge',!!c&&c!=='m')}},true);
+document.addEventListener('pointerdown',e=>{const p=boxOf(e),c=p&&!e.button&&part(e,p);if(!c)return;
+  e.preventDefault();e.stopPropagation();const s=seen(),x=e.clientX,y=e.clientY,far={x:s.x+s.w,y:s.y+s.h},most={w:Math.max(360,Math.min(520,innerWidth*2/3)),h:Math.max(480,Math.min(720,innerHeight*5/6))};drag=true;p.setPointerCapture(e.pointerId);
+  const move=m=>{const dx=m.clientX-x,dy=m.clientY-y,n={...s};if(c==='m'){n.x+=dx;n.y+=dy}
+    /* the side that is not pulled stays where it is */
+    if(/e/.test(c))n.w=mid(300,s.w+dx,Math.min(most.w,innerWidth-s.x));if(/w/.test(c)){n.w=mid(300,s.w-dx,Math.min(most.w,far.x));n.x=far.x-n.w}
+    if(/s/.test(c))n.h=mid(360,s.h+dy,Math.min(most.h,innerHeight-s.y));if(/n/.test(c)){n.h=mid(360,s.h-dy,Math.min(most.h,far.y));n.y=far.y-n.h}
+    for(const k in n)n[k]=Math.round(n[k]);Object.assign(B,n);place()};
+  const end=()=>{drag=false;Object.assign(B,seen());p.removeEventListener('pointermove',move);for(const n of['pointerup','pointercancel','lostpointercapture'])p.removeEventListener(n,end);tell()};
+  p.addEventListener('pointermove',move);for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,end)},true);
 const live=()=>token&&Date.now()<until;
 const E=window.EMBED={
   session:{user:{id:'',email:''}},
@@ -25,6 +60,8 @@ const E=window.EMBED={
   token(){return live()?Promise.resolve(token):new Promise((ok,no)=>{const w={ok};waiting.push(w);setTimeout(()=>{waiting=waiting.filter(x=>x!==w);no(new Error('The GLO Photo app has no sign-in right now'))},15000)})},
   give(t,u){const fresh=t!==token;token=t;until=u;for(const w of waiting.splice(0))w.ok(t);if(fresh&&sb)sb.realtime.setAuth(t)},
   start(a){app=a;if(want)go(want[0],want[1])},
+  /* {open, fill, x, y, w, h, ch}, each only if it changes; see HANDOVER rule 25 */
+  box,
   go(tab,no){want=[tab==='work'?work:tab,no];go(want[0],no)},   // 'work': Jobs or Orders, whichever was open last
 };
 function go(tab,no){if(!app||!app.me()||!TABS.includes(tab))return;want=null;app.go(tab,no||'')}
@@ -34,11 +71,14 @@ function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h
     ask:h?h.innerText.trim().slice(0,120):'',askTab:h&&h.dataset.tab||'',alert:a?a.dataset.text:'',
     /* which of the two office pages this person may open, a mail being written, and photos on their way to Google Drive (both end when the page is closed) */
     mail:!!me&&office('mail'),files:!!me&&office('files'),writing:!!window.OFG&&OFG.dirty(),uploading:!!window.PHUP&&PHUP.running(),
-    chat:l?{id:l.dataset.id||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
+    ...boxed(!!me),
+    chat:l?{id:l.dataset.id||'',ch:((window.CCF&&CCF.chats()||[]).find(x=>x.id===l.dataset.id)||{}).ch||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
+/* while it fills the view only open: the Photo app has the frame then */
+let was=null;const boxed=me=>{const open=ask?ask.open:me&&!!window.CCF&&CCF.boxOpen();if(B.fill)return{box:{open}};if(!drag||!was)was={open,...seen()};return{box:{...was,open}}};
 const office=k=>!!window.OFG&&OFG.on()&&GW.can(k);
 let last='';
 function tell(){const t=app&&app.tab(),w=t==='jobs'||t==='orders';if(w)work=t;document.documentElement.toggleAttribute('data-work',w);
-  if(want)go(want[0],want[1]);let s;try{s=JSON.stringify(state())}catch(e){return}if(s!==last){last=s;document.title='GLO1|'+s}}
+  if(want)go(want[0],want[1]);opened();let s;try{s=JSON.stringify(state())}catch(e){return}if(s!==last){last=s;document.title='GLO1|'+s}}
 setInterval(tell,500);
 /* voice messages from an iPhone are in a sound format this page can't play: the Photo app plays them instead. preload is none, so an error here means that somebody pressed play */
 document.addEventListener('error',e=>{const a=e.target;if(!a||a.tagName!=='AUDIO'||!a.closest('.vmsg'))return;const src=a.getAttribute('src')||'';if(!src.startsWith('data:audio/'))return;
