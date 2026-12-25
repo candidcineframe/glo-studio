@@ -1,10 +1,10 @@
-/* The Management app's own Counter, Jobs, Orders, Chat, Email and Files screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
+/* The Management app's own Counter, Jobs, Orders, My jobs, Chat, Email and Files screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
    Does nothing in a normal browser: the Photo app sets window.GLO_EMBED before any script runs.
    The Photo app holds the studio sign-in and the PIN sign-in. This page only gets short-lived access tokens from it, keeps none of them,
    and never signs anyone in or out. It tells the Photo app what is going on through the page title ("GLO1|{…}"), which nobody else reads. */
 (()=>{
 const H=window.GLO_EMBED;if(!H||H.v!==1)return;delete window.GLO_EMBED;
-const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','mail','files','hand'];
+const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','mail','files','mine','hand'];
 let token=H.token||'',until=H.until||0,sb=null,waiting=[],app=null,want=null,work='jobs';
 /* same person after a reload keeps their section; the staff list calls the owner "owner", the PIN list "vasanth" */
 const sid=H.sid==='vasanth'?'owner':H.sid,old=(localStorage.getItem('gloMe')||'').split('|');
@@ -25,13 +25,13 @@ const css=document.createElement('style');css.textContent=`.embed header>.logo,.
 .boxfill,.boxfill body{overflow:hidden!important}.boxfill #app,.boxfill #ctralert,.boxfill #phpill{visibility:hidden}
 .embed.boxfill #chatpanel{left:0;top:0;width:100vw;height:100vh;padding-top:0;border:0;border-radius:0;box-shadow:none}.embed.boxfill #chatpanel::before,.embed.boxfill #chatpanel::after{display:none}`;document.head.appendChild(css);
 /* ---------- the chat box. The Photo app has the only button and remembers place and size; this page draws the box and tells what the person did with it ---------- */
-const B={fill:false,x:null,y:null,w:360,h:480},mid=(a,v,z)=>Math.max(a,Math.min(v,Math.max(a,z)));let ask=null,drag=false,at=0;
+const B={fill:false,x:null,y:null,w:360,h:480},mid=(a,v,z)=>Math.max(a,Math.min(v,Math.max(a,z)));let ask=null,drag=false,at=0,home=false;
 /* what is on the screen: the wanted box, kept inside the window */
 const seen=()=>{const W=innerWidth,V=innerHeight,w=Math.min(mid(300,B.w,520),W),h=Math.min(mid(360,B.h,720),V);return{w,h,x:Math.round(mid(0,B.x==null?12:B.x,W-w)),y:Math.round(mid(0,B.y==null?V-h-12:B.y,V-h))}};
 function place(){const r=document.documentElement,s=seen();for(const k of'xywh')r.style.setProperty('--b'+k,s[k]+'px')}
 /* filling a small view it must look like the box, not like a phone: the phone rules of chat.css are put aside and its computer rules count meanwhile */
 function phone(off){for(const s of document.styleSheets)if(/\/chat\.css/.test(s.href||''))for(const r of s.cssRules)if(r.media){r.was=r.was||r.media.mediaText;const to=/^\(max-width: ?(760|360)px\)/.test(r.was)?'not all':/^\(min-width: ?761px\) and (?!\(max-width)/.test(r.was)&&!/^[^,]*coarse/.test(r.was)?'all':'';if(to)r.media.mediaText=off?to:r.was}}
-function box(o){for(const k of'xywh')if(Number.isFinite(o[k]))B[k]=Math.round(o[k]);
+function box(o){home=false;for(const k of'xywh')if(Number.isFinite(o[k]))B[k]=Math.round(o[k]);
   if('fill'in o&&!!o.fill!==B.fill){B.fill=!!o.fill;if(B.fill)at=scrollY;document.documentElement.classList.toggle('boxfill',B.fill);phone(B.fill);if(!B.fill)requestAnimationFrame(()=>scrollTo(0,at))}
   place();if('open'in o||o.ch)ask={open:'open'in o?!!o.open:true,ch:o.ch||''};if(!o.open&&'open'in o&&B.fill)box({fill:false});opened()}
 function opened(){if(ask&&app&&app.me()&&window.CCF&&CCF.loaded()){const a=ask;ask=null;CCF.box(a.open,a.ch)}}
@@ -49,8 +49,10 @@ document.addEventListener('pointerdown',e=>{const p=boxOf(e),c=p&&!e.button&&par
     if(/e/.test(c))n.w=mid(300,s.w+dx,Math.min(most.w,innerWidth-s.x));if(/w/.test(c)){n.w=mid(300,s.w-dx,Math.min(most.w,far.x));n.x=far.x-n.w}
     if(/s/.test(c))n.h=mid(360,s.h+dy,Math.min(most.h,innerHeight-s.y));if(/n/.test(c)){n.h=mid(360,s.h-dy,Math.min(most.h,far.y));n.y=far.y-n.h}
     for(const k in n)n[k]=Math.round(n[k]);Object.assign(B,n);place()};
-  const end=()=>{drag=false;Object.assign(B,seen());p.removeEventListener('pointermove',move);for(const n of['pointerup','pointercancel','lostpointercapture'])p.removeEventListener(n,end);tell()};
+  const end=()=>{drag=home=false;Object.assign(B,seen());p.removeEventListener('pointermove',move);for(const n of['pointerup','pointercancel','lostpointercapture'])p.removeEventListener(n,end);tell()};
   p.addEventListener('pointermove',move);for(const n of['pointerup','pointercancel','lostpointercapture'])p.addEventListener(n,end)},true);
+/* a double click on the strip: the Photo app answers with the first place */
+document.addEventListener('dblclick',e=>{const p=boxOf(e);if(p&&part(e,p)==='m'){e.preventDefault();home=true;tell()}},true);
 const live=()=>token&&Date.now()<until;
 const E=window.EMBED={
   session:{user:{id:'',email:''}},
@@ -62,19 +64,26 @@ const E=window.EMBED={
   start(a){app=a;if(want)go(want[0],want[1])},
   /* {open, fill, x, y, w, h, ch}, each only if it changes; see HANDOVER rule 25 */
   box,
+  /* is the Photo app in front and in use? While it is not, an open chat does not count as read */
+  front(on){if(window.CCF)CCF.front(on);tell()},
+  /* Seen on the notice of this message: its chat is read up to there, not further */
+  seen(id){if(window.CCF&&app&&app.me())CCF.seenTo(id);tell()},
   go(tab,no){want=[tab==='work'?work:tab,no];go(want[0],no)},   // 'work': Jobs or Orders, whichever was open last
 };
 function go(tab,no){if(!app||!app.me()||!TABS.includes(tab))return;want=null;app.go(tab,no||'')}
 /* what the Photo app shows on its tabs and as notices */
-function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),a=$('#ctralert'),l=c&&[...c.querySelectorAll('.cp-m')].pop(),t=l&&[...l.children].map(x=>x.innerText.trim());
+function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),a=$('#ctralert');
   return{on:!!me,tab:app?app.tab():'',counter:!!me&&app.counter(),unread:me&&window.CCF?CCF.unread():0,holds:!!me&&!!window.DUTY&&DUTY.on()&&app.holds(),
     ask:h?h.innerText.trim().slice(0,120):'',askTab:h&&h.dataset.tab||'',alert:a?a.dataset.text:'',
     /* which of the two office pages this person may open, a mail being written, and photos on their way to Google Drive (both end when the page is closed) */
     mail:!!me&&office('mail'),files:!!me&&office('files'),writing:!!window.OFG&&OFG.dirty(),uploading:!!window.PHUP&&PHUP.running(),
+    /* the page My jobs: may this person open it, and how many jobs are late or for today */
+    mine:!!me&&!!window.MINE&&MINE.may(),due:me&&window.MINE?MINE.due():0,
     ...boxed(!!me),
-    chat:l?{id:l.dataset.id||'',ch:((window.CCF&&CCF.chats()||[]).find(x=>x.id===l.dataset.id)||{}).ch||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
+    /* {id, ch, from, text, imp, all}, see notice() in ccf.js */
+    chat:c&&CCF.notice()||null,unsaved:app?app.unsaved():0}}
 /* while it fills the view only open: the Photo app has the frame then */
-let was=null;const boxed=me=>{const open=ask?ask.open:me&&!!window.CCF&&CCF.boxOpen();if(B.fill)return{box:{open}};if(!drag||!was)was={open,...seen()};return{box:{...was,open}}};
+let was=null;const boxed=me=>{const open=ask?ask.open:me&&!!window.CCF&&CCF.boxOpen();if(B.fill)return{box:{open}};if(home&&open)return{box:{home:true,open}};if(!drag||!was)was={open,...seen()};return{box:{...was,open}}};
 const office=k=>!!window.OFG&&OFG.on()&&GW.can(k);
 let last='';
 function tell(){const t=app&&app.tab(),w=t==='jobs'||t==='orders';if(w)work=t;document.documentElement.toggleAttribute('data-work',w);
