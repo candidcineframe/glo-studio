@@ -38,7 +38,9 @@ begin
   end if;
   p := public._pin_person(c, s);
   if p is null then return null; end if;
-  return jsonb_build_object('co', c, 'sid', s, 'name', coalesce(p->>'name', ''), 'owner', c = 'gd' and s = 'owner', 'ok', true);
+  -- both = works for both companies (owner and accounts): reaches the job photos of both, everybody else only their own company's
+  return jsonb_build_object('co', c, 'sid', s, 'name', coalesce(p->>'name', ''), 'owner', c = 'gd' and s = 'owner', 'ok', true,
+    'both', c = 'gd' and coalesce((select k.level from public.staff_pins k where k.co = c and k.sid = s), '') in ('owner', 'accountant'));
 end $$;
 revoke all on function public.office_who() from public, anon;
 grant execute on function public.office_who() to authenticated;

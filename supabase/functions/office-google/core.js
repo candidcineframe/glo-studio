@@ -2,7 +2,7 @@
    One Google account is connected once by the owner; its key stays on the server. Every request of the app comes through run(): who asks → what may they do → Google.
    No network, no database and no secret of its own: index.ts hands them in, tests/office-link.mjs and the test copy hand in made-up ones. So this file runs in Deno, Node and a browser.
 
-   who    {co, sid, name, owner, ok}  found by index.ts from the sign-in, never from what the browser says
+   who    {co, sid, name, owner, both, ok}  both = the owner and accounts, who work for both companies. Found by index.ts from the sign-in, never from what the browser says
    rights {mail, send, files, folders, uploads}  one row per person, typed by the owner; no row = nothing at all
           mail    the person's own address; they see only mail to or from it. files: '' | 'some' (only `folders` and what is inside) | 'all'
    A refused request throws an error with a code; the app has plain words for each code. */
@@ -229,15 +229,17 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
     const url = r.headers.get('Location'); if (!url) throw err('bad'); return { url };
   }
 
-  /* ---------- photos of a job: Jobs → job → For choosing | Finished. For the upload screens of the app, AI Studio and the staff link ---------- */
+  /* ---------- photos of a job: Jobs (Candid Cine Frame) or GLO Jobs (GLO DIGITAL) → job → For choosing | Finished. For the upload screens of the app, AI Studio and the staff link ---------- */
   const KIND = { choose: 'For choosing', finished: 'Finished' };
   const needJobs = R => { if (!R.owner && !R.uploads) throw err('rights'); };
-  const jobsRoot = () => folder('Jobs', 'root');
-  async function inJobs(R, id, deep) { needJobs(R); const f = await get(id), top = await jobsRoot(); if (f.id === top || !await within(f, [top])) throw err('gone'); if (deep && (f.parents || []).includes(top)) throw err('top'); return f; }
+  /* the companies stay apart: each has its own folder, and only the owner and accounts reach both */
+  const ROOT = { ccf: 'Jobs', gd: 'GLO Jobs' }, jobsRoot = co => folder(ROOT[co], 'root');
+  const mayCo = (R, co) => R.owner || R.both || R.who.co === co;
+  async function inJobs(R, id, deep) { needJobs(R); const f = await get(id), tops = await Promise.all(['ccf', 'gd'].filter(co => mayCo(R, co)).map(jobsRoot)); if (tops.includes(f.id) || !await within(f, tops)) throw err('gone'); if (deep && (f.parents || []).some(x => tops.includes(x))) throw err('top'); return f; }
   const jobs = {
     /* at = the job's folder from an earlier answer, so a renamed job keeps its folder; if it is gone or in the bin, the name decides again */
-    async folder(R, { job, kind, at }) {
-      needJobs(R); const n = flat(str(job, 120)); if (!n || !KIND[kind]) throw err('bad'); const top = await jobsRoot(); let j = '';
+    async folder(R, { job, kind, at, co = 'ccf' }) {
+      needJobs(R); const n = flat(str(job, 120)); if (!n || !KIND[kind] || !Object.hasOwn(ROOT, co)) throw err('bad'); if (!mayCo(R, co)) throw err('rights'); const top = await jobsRoot(co); let j = '';
       if (at) { try { const f = await get(at); if (f.mimeType === FOLDER && !f.trashed && (f.parents || []).includes(top)) j = f.id; } catch (e) { if (e.code !== 'gone' && e.code !== 'bad') throw e; } }
       j = j || await folder(n, top); const f = await get(await folder(KIND[kind], j)); return { id: f.id, link: f.webViewLink, job: j };
     },
@@ -277,8 +279,8 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
   async function run(who, op, args = {}, { origin = '' } = {}) {
     if (!who || !who.ok) throw err('signin');
     const row = who.owner ? null : await db.person(who.co, who.sid);
-    const R = { who: { co: who.co, sid: who.sid, name: who.name || '' }, owner: !!who.owner, mail: low(row && row.mail), send: !!(row && row.send), files: row && row.files || '', folders: (row && row.folders || []).map(f => f.id), uploads: !!(row && row.uploads) };
-    if (op === 'me') { const l = await db.link(); return { linked: !!l, ended: !l && await db.wasLinked(), at: l && l.at || '', owner: R.owner, mail: R.owner ? office : R.mail, send: R.owner || R.send, files: R.owner ? 'all' : R.files, uploads: R.owner || R.uploads, set: !!(env.clientId && env.clientSecret && office) }; }
+    const R = { who: { co: who.co, sid: who.sid, name: who.name || '' }, owner: !!who.owner, both: !!who.both, mail: low(row && row.mail), send: !!(row && row.send), files: row && row.files || '', folders: (row && row.folders || []).map(f => f.id), uploads: !!(row && row.uploads) };
+    if (op === 'me') { const l = await db.link(); return { linked: !!l, ended: !l && await db.wasLinked(), at: l && l.at || '', owner: R.owner, mail: R.owner ? office : R.mail, send: R.owner || R.send, files: R.owner ? 'all' : R.files, uploads: R.owner || R.uploads, cos: ['ccf', 'gd'].filter(co => mayCo(R, co)), set: !!(env.clientId && env.clientSecret && office) }; }
     const [g, n] = String(op || '').split('.');
     if (!Object.hasOwn(OPS, g) || !Object.hasOwn(OPS[g], n)) throw err('bad', 'unknown request');
     if (g === 'link' && !R.owner) throw err('rights');

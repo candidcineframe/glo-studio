@@ -426,7 +426,7 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['files','Files',()=>!!window.EMBED&&!!window.OFG&&OFG.on()&&GW.can('files')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -794,7 +794,7 @@ function delayModal(id){
 
 /* ================= orders ================= */
 function vOrders(){
-  return`<h1>${T('Orders')}</h1><div class="row" style="margin-bottom:12px">${window.ALB?ALB.btn():''}<input id="oq" type="search" placeholder="Order no., phone or name" value="${esc(ui.oq)}" style="flex:1 1 260px" aria-label="Search orders"><select id="ofil" style="flex:0 1 200px" aria-label="Filter">${[['open','Open'],['balance','With balance'],['today','Today'],['frames','Frames not yet billed by supplier'],['all','All (last 4 months)'],['cancelled','Cancelled']].map(f=>`<option value="${f[0]}"${ui.ofil===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select></div><div id="olist"></div>`;
+  return`<h1>${T('Orders')}</h1><div class="row" style="margin-bottom:12px">${window.ALB?ALB.btn():''}<input id="oq" type="search" placeholder="Order no., phone or name" value="${esc(ui.oq)}" style="flex:1 1 260px" aria-label="Search orders"><select id="ofil" style="flex:0 1 200px" aria-label="Filter">${[['open','Open'],['balance','With balance'],['today','Today'],['frames','Frames not yet billed by supplier'],['all','All (last 4 months)'],['cancelled','Cancelled']].map(f=>`<option value="${f[0]}"${ui.ofil===f[0]?' selected':''}>${f[1]}</option>`).join('')}</select></div>${window.PHUP?PHUP.card(true):''}<div id="olist"></div>`;
 }
 function drawOrders(){
   const el=$('#olist');if(!el)return;const q=ui.oq.trim().toLowerCase(),t=todayK();
@@ -817,6 +817,7 @@ function orderModal(id){
   ${(o.delays||[]).length?`<div class="sm"><b>Delays:</b> ${o.delays.map(d=>`${fmtDT(d.ts)} — ${esc(d.reason)}`).join('; ')}</div>`:''}
   ${refs.length?`<div class="sm"><b>Refunds:</b> ${refs.map(r=>`${rs(r.amt)} ${r.status}`).join('; ')}</div>`:''}
   <details><summary>History</summary><div class="sm">${(o.log||[]).map(l=>`${fmtDT(l.ts)} · ${esc(SLBL[l.s]||l.s)} · ${esc(l.by==='customer'?'customer':sname(l.by))}${l.note?' · '+esc(l.note):''}`).join('<br>')}</div></details>
+  ${window.PHUP?PHUP.jobBlock(o):''}
   ${o.walkin?'':`<div><b class="sm">Resend bill</b>${sendBtns(o,billText(o))}</div>`}
   <div class="row end">${b>0&&o.status!=='cancelled'?`<button class="btn" data-a="pay" data-id="${esc(id)}">Add payment</button>`:''}${o.status!=='cancelled'&&oPaid(o)>0?`<button class="btn" data-a="refund" data-id="${esc(id)}">Request refund</button>`:''}${isMgr()&&o.status==='delivered'?`<button class="btn" data-a="undeliver" data-id="${esc(id)}">↩ Not delivered</button>`:''}${canFixPay(o)?`<button class="btn" data-a="fixpay" data-id="${esc(id)}">✎ Fix payments</button>`:''}${isMgr()&&o.status!=='cancelled'?`<button class="btn dang" data-a="cancel" data-id="${esc(id)}">Cancel order</button>`:''}<button class="btn" data-a="close">Close</button></div>`);
 }
@@ -2079,7 +2080,7 @@ async function viewFile(ref,type){
 }
 
 /* ================= events ================= */
-const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',mail:()=>window.OFG?OFG.mailView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',mail:()=>window.OFG?OFG.mailView():'',files:()=>window.OFG?OFG.filesView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}

@@ -7,11 +7,11 @@ const X=new Proxy({},{get:(_,k)=>window.GLOAPP[k]});
 const DOC='application/vnd.google-apps.document',SHEET='application/vnd.google-apps.spreadsheet',FOLDER='application/vnd.google-apps.folder';
 const err=(code,text,o)=>Object.assign(new Error(text||code),{code},o);
 /* a Candid Cine Frame home sign-in can not read GLO DIGITAL's settings, so the owner's tick is kept in both */
-const cfg=()=>X.set().officeGoogle||{},on=()=>!window.EMBED&&(!!cfg().on||!!(X.restrictedSid()&&window.CCF&&CCF.x.set().officeMail));
+const cfg=()=>X.set().officeGoogle||{},on=()=>(!!cfg().on||!!(X.restrictedSid()&&window.CCF&&CCF.x.set().officeMail));
 const pid=()=>{const m=X.me();return m?(m.co==='ccf'||m.role==='ccf'?'ccf':'gd')+'|'+m.id:''};
 
 /* ---------- the door ---------- */
-async function door(op,args){const S=X.Store.sb;if(!S)throw err('setup');const{data}=await S.auth.getSession(),t=data&&data.session&&data.session.access_token;if(!t)throw err('signin');let r;
+async function door(op,args){const S=X.Store.sb;if(!S)throw err('setup');let t;/* inside the GLO Photo app the pass comes from there (embed.js); it carries the same PIN sign-in */if(window.EMBED)try{t=await EMBED.token()}catch(e){throw err('net')}else{const{data}=await S.auth.getSession();t=data&&data.session&&data.session.access_token}if(!t)throw err('signin');let r;
   try{r=await fetch(S.supabaseUrl+'/functions/v1/office-google',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:S.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({op,args})})}catch(e){throw err('net')}
   if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw err(j.error||(r.status>=500?'busy':'bad'),'',{mail:j.mail})}
   const n=r.headers.get('x-file-name');return n?{name:decodeURIComponent(n),blob:await r.blob()}:r.json()}
@@ -28,7 +28,8 @@ const can=k=>{if(!on()||!pid())return false;const m=mine();if(!m){me();return fa
 const signed=()=>{const m=mine();return!!(m&&m.ok&&m.linked)};
 const out=()=>{my=null;who=''};
 /* the PIN box; then the server is asked again */
-const pin=cb=>X.pinAgain(()=>me(true).then(m=>{if(cb)cb(m)}));
+/* inside the GLO Photo app that app holds the PIN sign-in: this page never signs anybody in or out */
+const pin=cb=>window.EMBED?X.toast(window.GLOT('Log out in the GLO Photo app and sign in again with your PIN')):X.pinAgain(()=>me(true).then(m=>{if(cb)cb(m)}));
 
 /* ---------- files ---------- */
 const asFile=async(r,type)=>new File([r.blob],r.name,{type});
