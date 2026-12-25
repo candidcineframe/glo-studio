@@ -39,7 +39,7 @@ function found(){const w=find.toLowerCase().split(/\s+/).filter(Boolean),A=HELP.
 
 function details(){const D=conv.data||{},A=k=>Array.isArray(D[k])?D[k]:[],T=D.times||{},Q=D.about||{},pl=id=>{const p=A('places').find(x=>x.id===id);return p?p.name||p.label:''};
   const sec=(t,q)=>q.length?`<h2 class="gh">${t}</h2><div class="grp">${q.map(([a,b,img])=>`<div class="row">${img?`<img class="thumb face" data-pic="${esc(img)}" alt="">`:''}<span class="m"><b>${esc(a)}</b>${b?`<small>${link(b)}</small>`:''}</span></div>`).join('')}</div>`:'',j=(...x)=>x.filter(Boolean).join(' · ');
-  const h=sec('Auspicious times',[T.fixed&&['Thali or entry time: '+t12(T.fixed),j(T.date,T.note)],T.rahuFrom&&['Rahu kalam',t12(T.rahuFrom)+' to '+t12(T.rahuTo)],T.yamaFrom&&['Yamagandam',t12(T.yamaFrom)+' to '+t12(T.yamaTo)]].filter(Boolean))+
+  const h=sec('Auspicious times',[T.fixed&&['Thali, entry or church service: '+t12(T.fixed),j(T.date,T.note)],T.rahuFrom&&['Rahu kalam',t12(T.rahuFrom)+' to '+t12(T.rahuTo)],T.yamaFrom&&['Yamagandam',t12(T.yamaFrom)+' to '+t12(T.yamaTo)]].filter(Boolean))+
   sec('What they love',[Q.style&&['Tradition',Q.style],Q.expect&&['What matters most',Q.expect],Q.avoid&&['Not wanted',Q.avoid],...A('style').map(x=>[x.kind||'Idea',j(x.note,x.link)])].filter(Boolean))+
   sec('Families',A('people').map(x=>[x.name||'No name',j(x.rel,x.side,x.main?'Main family':'',x.phone,x.note),x.img]))+sec('Places',A('places').map(x=>[x.name||x.label,j(x.name?x.label:'',x.addr,x.room,x.map,x.contact,x.phone,x.note)]))+
   sec('Day plan',A('schedule').slice().sort((a,b)=>((a.date||'')+a.time).localeCompare((b.date||'')+b.time)).map(x=>[t12(x.time)+'  '+x.item,j(x.date,{bride:'Bride’s side',groom:'Groom’s side',hall:'Everyone'}[x.side],x.dur?x.dur+' min':'',pl(x.place),x.lock?'Fixed':'',x.note)]))+
@@ -80,6 +80,8 @@ const stop=t=>{$('#list').innerHTML=`<div class="empty" style="padding-top:90px"
     const {data}=await sb.auth.getSession();if(!data.session)return stop('Please open the management app and sign in first. Then open this page again.')}
   try{opt=await rpc('couple_desk_opts')}catch(e){return stop(e.message)}
   drawList();drawConv();try{await loadList()}catch(e){return stop(e.message)}
+  /* opened from the management app for one couple: couple-desk.html#c=<code> */
+  {const c=decodeURIComponent((/^#c=(.+)$/.exec(location.hash)||[])[1]||'');if(c&&list.some(x=>x.code===c)){cur=c;view=hidden('chat')?'info':'chat';drawList();drawConv();load(true).then(loadList).catch(x=>toast(x.message))}}
   setInterval(()=>{if(document.hidden)return;(cur&&view==='chat'?load():Promise.resolve()).then(loadList).catch(()=>{})},9000);
 })();
 })();

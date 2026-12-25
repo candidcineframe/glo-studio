@@ -62,13 +62,13 @@ function chips(g){const s=g.state||{},c=(g.data||{}).counts||{},o=[];
   if((g.data||{}).closed)o.push('<span class="chip c-red">Closed</span>');
   return o.join(' ')||'<span class="chip c-gry">Empty — upload photos</span>'}
 
-async function create(jid){
-  const j=X.job(jid);if(!j)return;if(forJob(jid))return openG(forJob(jid).id);
+async function create(jid,quiet){
+  const j=X.job(jid);if(!j)return;if(forJob(jid))return quiet?forJob(jid):openG(forJob(jid).id);
   const s=X.set(),id=rid(24),title=String(j.title||j.client||('Job '+j.no)).replace(/^\s*\d+\s*[–-]\s*/,'');
   const data={sheets:+j.albumSheets||null,perSheet:+s.galPerSheet||8,sheetPrice:+s.extraSheet||0,msg:`Welcome! Tap ♥ on the photos you'd like in your album.`,watermark:true,open:{photos:true,album:true,video:true},counts:{}};
   const row={id,job_id:jid,title,client:j.client||'',data,state:{}};
-  const {error}=await sb().from('gallery').insert(row);if(error)return G.toast('Could not create: '+error.message);
-  list.unshift({...row,created_at:new Date().toISOString()});window.LOGW&&LOGW.add('created gallery',title,'ccf');cache[id]={items:[],picks:new Set(),notes:[],loaded:Date.now()};openG(id);
+  const {error}=await sb().from('gallery').insert(row);if(error){if(quiet)throw error;return G.toast('Could not create: '+error.message)}
+  list.unshift({...row,created_at:new Date().toISOString()});window.LOGW&&LOGW.add('created gallery',title,'ccf');cache[id]={items:[],picks:new Set(),notes:[],loaded:Date.now()};if(quiet)return list[0];openG(id);
 }
 
 /* ---------------- manager window ---------------- */
@@ -146,6 +146,33 @@ async function decode(file){if(window.createImageBitmap){try{return await create
 function render(src,max,q,wm){const W=src.width,H=src.height,k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);
   if(wm&&logo){const lw=Math.round(Math.max(w,h)*0.11),lh=Math.round(lw*logo.height/logo.width),m=Math.round(Math.min(w,h)*0.03);x.globalAlpha=.55;x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=Math.max(2,lw/60);x.drawImage(logo,w-lw-m,h-lh-m,lw,lh);x.globalAlpha=1}
   return new Promise((ok,no)=>c.toBlob(b=>b?ok({blob:b,w,h}):no(new Error('encode')),'image/jpeg',q))}
+/* one picture: the preview and the small copy into the store, then its row */
+async function addOne(g,kind,f,sort,{big,q,small,wm}){
+  const bmp=await decode(f.file);const pv=await render(bmp,big,q,wm);const th=await render(bmp,small,.72,false);if(bmp.close)bmp.close();
+  const base=`${g.id}/${kind}/${rid(6)}-${safe(f.file.name.replace(/\.\w+$/,''))}`;
+  await xhrPut(base+'.jpg',pv.blob,'image/jpeg');await xhrPut(base+'_t.jpg',th.blob,'image/jpeg');
+  const row={gallery_id:g.id,kind,name:f.file.name,section:f.section||null,path:base+'.jpg',thumb:base+'_t.jpg',w:pv.w,h:pv.h,bytes:pv.blob.size+th.blob.size,sort};
+  const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)throw error;cache[g.id].items.push({...row,id:data.id});
+}
+/* ---------------- for photo-up.js: a job's photos go into its gallery right after the upload ---------------- */
+/* {link, n, sent, closed} or null when the job has no gallery */
+function info(jid){const g=online()&&forJob(jid);return g?{link:link(g),n:+((g.data||{}).counts||{}).photo||0,sent:!!((g.state||{}).photos||{}).sent,closed:!!(g.data||{}).closed}:null}
+/* files: [File]. The same size as tools/drive_import.py (1600 px, 75%), names already there are skipped, so the two never double a photo. Answers {done, fail:[names]}; a gallery that is closed or already chosen from is left alone (skip) */
+async function fill(jid,files,step){
+  if(!online())return{skip:'off'};const g=await create(jid,true);if(!g)return{skip:'off'};await loadOne(g.id);
+  if(((g.state||{}).photos||{}).sent)return{skip:'sent'};if((g.data||{}).closed)return{skip:'closed'};
+  const c=cache[g.id],have=new Set(c.items.filter(i=>i.kind==='photo'&&!i.section).map(i=>i.name)),L=files.filter(f=>!have.has(f.name)).sort((a,b)=>nat(a.name,b.name)),fail=[];
+  const wm=(g.data||{}).watermark!==false;if(wm)await getLogo();let sort=c.items.reduce((m,i)=>Math.max(m,+i.sort||0),0),i=0,done=0;step(0,L.length);
+  const work=async()=>{while(i<L.length){const f=L[i++],my=++sort;for(let t=0;;t++){try{await addOne(g,'photo',{file:f},my,{big:1600,q:.75,small:480,wm});break}catch(e){if(t>2||/read this image|encode/.test(e.message)){fail.push(f.name);console.warn('gallery',f.name,e.message);break}await new Promise(r=>setTimeout(r,2000*(t+1)))}}step(++done,L.length)}};
+  await Promise.all([work(),work(),work()]);await counts(g.id);return{done:L.length-fail.length,fail};
+}
+/* takes photos out of the gallery again (an upload that was taken back). Not after the couple has sent their choice */
+async function takeOut(jid,names){
+  const g=online()&&forJob(jid);if(!g)return{n:0};await loadOne(g.id);if(((g.state||{}).photos||{}).sent)return{skip:'sent'};
+  const c=cache[g.id],S=new Set(names),L=c.items.filter(i=>i.kind==='photo'&&!i.section&&S.has(i.name));
+  for(let k=0;k<L.length;k+=100){const P=L.slice(k,k+100),{error}=await sb().storage.from('gallery').remove(P.flatMap(i=>[i.path,i.thumb]).filter(Boolean));if(error)throw error;const r=await sb().from('gallery_item').delete().in('id',P.map(i=>i.id));if(r.error)throw r.error}
+  c.items=c.items.filter(i=>!L.includes(i));await counts(g.id);return{n:L.length};
+}
 async function addImages(kind,files){
   const g=list.find(x=>x.id===open);if(!g||up.busy)return;const c=cache[open];
   files=files.filter(f=>/^image\//.test(f.file.type)||/\.(jpe?g|png|webp|heic|heif|tiff?)$/i.test(f.file.name)).filter(f=>!/^\./.test(f.file.name));
@@ -159,11 +186,7 @@ async function addImages(kind,files){
   Object.assign(up,{busy:true,done:0,total:files.length,fail:0,label:kind==='photo'?'Uploading photo previews':'Uploading album pages'});draw();
   const big=kind==='album'?2400:2000;let i=0;const errs=[];
   const work=async()=>{while(i<files.length){const f=files[i++],my=++sort;
-    try{const bmp=await decode(f.file);const pv=await render(bmp,big,.8,wm);const th=await render(bmp,kind==='album'?900:480,.72,false);if(bmp.close)bmp.close();
-      const base=`${g.id}/${kind}/${rid(6)}-${safe(f.file.name.replace(/\.\w+$/,''))}`;
-      await xhrPut(base+'.jpg',pv.blob,'image/jpeg');await xhrPut(base+'_t.jpg',th.blob,'image/jpeg');
-      const row={gallery_id:g.id,kind,name:f.file.name,section:f.section||null,path:base+'.jpg',thumb:base+'_t.jpg',w:pv.w,h:pv.h,bytes:pv.blob.size+th.blob.size,sort:my};
-      const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)throw error;c.items.push({...row,id:data.id});
+    try{await addOne(g,kind,f,my,{big,q:.8,small:kind==='album'?900:480,wm});
     }catch(e){up.fail++;errs.push(f.file.name+': '+e.message)}
     up.done++;if(up.done%3===0||up.done===up.total)draw()}};
   await Promise.all([work(),work(),work()]);
@@ -189,7 +212,7 @@ async function addVideoLink(u){
   const row={gallery_id:open,kind:'video',name:/youtu/.test(u)?'Film':'Film',url:u,bytes:0,sort:c.items.filter(i=>i.kind==='video').length+1};
   const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)return G.toast(error.message);c.items.push({...row,id:data.id});await counts();draw();
 }
-async function counts(){const c=cache[open],g=list.find(x=>x.id===open);if(!c||!g)return;const n={photo:0,album:0,video:0};for(const i of c.items)n[i.kind]++;await saveG(open,{data:{...(g.data||{}),counts:n}})}
+async function counts(id=open){const c=cache[id],g=list.find(x=>x.id===id);if(!c||!g)return;const n={photo:0,album:0,video:0};for(const i of c.items)n[i.kind]++;await saveG(id,{data:{...(g.data||{}),counts:n}})}
 async function wipe(kind){
   const c=cache[open];const L=c.items.filter(i=>i.kind===kind);if(!L.length)return;
   const paths=L.flatMap(i=>[i.path,i.thumb]).filter(Boolean);
@@ -405,5 +428,5 @@ function view(){
 }
 const waiting=()=>list.filter(g=>{const s=g.state||{};return(s.photos&&s.photos.sent&&!X.stepDone(g.job_id,'edited'))}).length;
 
-return{start,jobBlock,view,openG,fcpxmlMarkers,waiting,_list:list};
+return{start,info,fill,takeOut,jobBlock,view,openG,fcpxmlMarkers,waiting,_list:list};
 })();

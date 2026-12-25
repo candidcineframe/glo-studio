@@ -1,10 +1,10 @@
-/* The Management app's own Counter, Jobs, Orders and Chat screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
+/* The Management app's own Counter, Jobs, Orders, Chat, Email and Files screens, shown inside the GLO Photo app (glo-photo-studio, studio_page.py).
    Does nothing in a normal browser: the Photo app sets window.GLO_EMBED before any script runs.
    The Photo app holds the studio sign-in and the PIN sign-in. This page only gets short-lived access tokens from it, keeps none of them,
    and never signs anyone in or out. It tells the Photo app what is going on through the page title ("GLO1|{…}"), which nobody else reads. */
 (()=>{
 const H=window.GLO_EMBED;if(!H||H.v!==1)return;delete window.GLO_EMBED;
-const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','hand'];
+const $=s=>document.querySelector(s),TABS=['counter','jobs','orders','chat','mail','files','hand'];
 let token=H.token||'',until=H.until||0,sb=null,waiting=[],app=null,want=null,work='jobs';
 /* same person after a reload keeps their section; the staff list calls the owner "owner", the PIN list "vasanth" */
 const sid=H.sid==='vasanth'?'owner':H.sid,old=(localStorage.getItem('gloMe')||'').split('|');
@@ -32,7 +32,10 @@ function go(tab,no){if(!app||!app.me()||!TABS.includes(tab))return;want=null;app
 function state(){const me=app&&app.me(),m=$('#modal.on'),h=m&&m.querySelector('h2'),c=$('#chatpop'),a=$('#ctralert'),l=c&&[...c.querySelectorAll('.cp-m')].pop(),t=l&&[...l.children].map(x=>x.innerText.trim());
   return{on:!!me,tab:app?app.tab():'',counter:!!me&&app.counter(),unread:me&&window.CCF?CCF.unread():0,holds:!!me&&!!window.DUTY&&DUTY.on()&&app.holds(),
     ask:h?h.innerText.trim().slice(0,120):'',askTab:h&&h.dataset.tab||'',alert:a?a.dataset.text:'',
+    /* which of the two office pages this person may open, a mail being written, and photos on their way to Google Drive (both end when the page is closed) */
+    mail:!!me&&office('mail'),files:!!me&&office('files'),writing:!!window.OFG&&OFG.dirty(),uploading:!!window.PHUP&&PHUP.running(),
     chat:l?{id:l.dataset.id||'',from:t[0].split(' · ')[0].slice(0,60),text:(t[1]||'').slice(0,160),imp:c.classList.contains('imp')}:null,unsaved:app?app.unsaved():0}}
+const office=k=>!!window.OFG&&OFG.on()&&GW.can(k);
 let last='';
 function tell(){const t=app&&app.tab(),w=t==='jobs'||t==='orders';if(w)work=t;document.documentElement.toggleAttribute('data-work',w);
   if(want)go(want[0],want[1]);let s;try{s=JSON.stringify(state())}catch(e){return}if(s!==last){last=s;document.title='GLO1|'+s}}

@@ -32,7 +32,7 @@ const clash=(m,bad)=>bad.find(b=>m>=b.from&&m<b.to)||null;
 /* A first plan, worked backwards from the fixed time.
    The minutes for the ceremony come from the studio's own wedding running order in CCF Shoot (thali at 09:40 there). */
 function makePlan(a){
-  const F=hm(a.fixed);if(F==null)return{items:[],notes:['Add the auspicious time first.']};
+  const F=hm(a.fixed);if(F==null)return{items:[],notes:[a.kind==='church'?'Add the church service time first.':'Add the auspicious time first.']};
   const L=[],notes=[],S=a.date?sun(a.date):{rise:370,set:1095};
   const n=(v,d)=>{const x=parseInt(v,10);return x>=0?x:d};
   const add=(side,start,dur,item,o)=>L.push({side,time:start,dur,item,...(o||{})});
@@ -43,6 +43,26 @@ function makePlan(a){
     back('hall',F,[[60,'Guests arrive and are welcomed',{prio:'flex',min:30}],[45,'Ritual bath and arati',{min:30}],[60,'Saree and jewellery',{min:45}]]);
     add('hall',F+15,60,'Family blessings',{min:30});add('hall',F+75,45,'Cake and celebration',{prio:'flex',min:20});add('hall',F+120,45,'Portraits with family',{prio:'flex',min:20});
     notes.push('Check the order with your priest or family elder.');
+  }else if(a.kind==='church'){
+    /* Christian wedding: everything is planned around the start of the church service. The minutes are usual ones for the couple to change; the church's own order always wins.
+       reception:true = this part is at the reception place, not at the church. */
+    const service=Math.max(30,n(a.serviceMin,60)),thali=a.thali==='yes'?5:0,talk=Math.max(5,service-30-thali),gap=n(a.churchArrive,15);
+    add('hall',F-30,30,'Guests arrive at the church',{prio:'flex',min:15});
+    add('hall',F,5,'Church service begins',{lock:true});
+    let t=F+5;const next=(dur,item,o)=>{add('hall',t,dur,item,o);t+=dur};
+    next(5,'The bride walks in',{min:5});next(talk,'Hymns, readings and message',{prio:'keep'});next(10,'Vows and rings',{prio:'keep'});if(thali)next(5,'Thali tying',{prio:'keep'});
+    next(5,'Signing the register',{prio:'keep'});next(5,'Final blessing and walking out',{prio:'keep'});
+    next(30,'Family photos at the church',{prio:'flex',min:15});
+    if(a.shoot==='after'){if(a.date&&t+30>S.set)notes.push('Sunset is about '+str(S.set)+', so there may be little daylight left for the couple photos. A place with good lights will help.');next(30,'Couple photos',{prio:'flex',min:15,where:a.shootPlace||''})}
+    if(a.reception!=='no'){next(n(a.toReception,30),'Everyone travels to the reception',{prio:'keep',travel:true});const o={reception:true};
+      next(10,'The couple’s entrance',o);next(15,'Cake and toast',o);next(10,'First dance',o);next(60,'Dinner and time with guests',{...o,prio:'flex',min:30})}
+    const go=n(a.brideTravel,30),mk=n(a.makeupMin,120);
+    let end=back('bride',F-gap,[[30,'Getting into the dress',{min:20}],[n(a.bridePhotos,45),'Photos of the bride in her dress',{prio:'flex',min:20}],[15,'Family photos and a prayer at home',{prio:'flex',min:10}],[go,'Bride leaves home for the church',{prio:'keep',travel:true}]]);
+    if(a.makeup==='out'){const t1=n(a.makeupTravel,20);end=back('bride',end,[[mk,'Bride’s makeup at the artist’s place',{prio:'keep'}],[t1,'Bride travels home from makeup',{prio:'keep',travel:true}]])}
+    else end=back('bride',end,[[mk,'Bride’s makeup at home',{prio:'keep'}]]);
+    const g=back('groom',F-30,[[60,'Groom gets ready',{min:40}],[20,'Photos of the groom and best man',{prio:'flex',min:10}],[n(a.groomTravel,30),'Groom leaves home for the church',{prio:'keep',travel:true}]]);
+    if(Math.min(end,g)<180)notes.push('This starts very early. A shorter makeup time will help.');
+    notes.push('Your church’s order always comes first. Change anything you like.');
   }else{
     add('hall',F-115,15,'Groom arrives and is welcomed',{aus:true,min:10});
     add('hall',F-100,30,'Ceremony begins',{min:20});
