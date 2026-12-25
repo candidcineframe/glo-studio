@@ -80,6 +80,8 @@ const stop=t=>{$('#list').innerHTML=`<div class="empty" style="padding-top:90px"
     const {data}=await sb.auth.getSession();if(!data.session)return stop('Please open the management app and sign in first. Then open this page again.')}
   try{opt=await rpc('couple_desk_opts')}catch(e){return stop(e.message)}
   drawList();drawConv();try{await loadList()}catch(e){return stop(e.message)}
+  /* opened from the management app for one couple: couple-desk.html#c=<code> */
+  {const c=decodeURIComponent((/^#c=(.+)$/.exec(location.hash)||[])[1]||'');if(c&&list.some(x=>x.code===c)){cur=c;view=hidden('chat')?'info':'chat';drawList();drawConv();load(true).then(loadList).catch(x=>toast(x.message))}}
   setInterval(()=>{if(document.hidden)return;(cur&&view==='chat'?load():Promise.resolve()).then(loadList).catch(()=>{})},9000);
 })();
 })();

@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-25 · Claude · Couples' messages in the management app (couples.js new; ccf.js, app.js, index.html, help.js, couple-desk.js opens one couple with `#c=<code>`; test tests/ui/couples.js): a Couples tab in Candid Cine Frame with the number of unread messages, a pop-up and sound when a couple writes, Messages button on the job. No database change. LIVE, on Vasanth's "yes pls". Way back: branch `backup-2026-12-25-before-couples-messages` · The planner's help chat was unlocked today and nobody was told when a couple wrote
 - 2026-12-25 · Claude · LIVE: the couple's planner for Christian weddings with its photos. The two lines below marked "NOT live" are live with this. Way back: branch `backup-2026-12-25-before-christian-planner` · Vasanth: "ok" to putting it live
 - 2026-12-25 · Claude · Couple's planner, Christian version: the studio's own photos (assets/planner) and a guide page for engagement and outdoor photos. Branch only, NOT live · Vasanth picked the photos from the Candid Cine Frame Instagram
 - 2026-12-25 · Claude · Couple's planner: a Christian version (planner-church.js new; couple.js, planner-day.js, couple-desk.js): planned around the church service, own guide, places and vendors, no Hindu words or drawings; Hindu planner unchanged (720 plans compared). Made in ccf-client-portal, branch claude/christian-planner. Branch only, NOT live, no database change · Vasanth: "please built"
