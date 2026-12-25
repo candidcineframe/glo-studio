@@ -65,7 +65,7 @@ F.two=(a='prakash@example.com',b='anusha@example.com')=>{F.msg({from:'Album Prin
 if(!G)return;
 const srv=F.core(new URL(window.FAKECORE||'supabase/functions/office-google/core.js',document.baseURI).href,location.origin);
 /* who typed the PIN: on the real server this comes from the database */
-const asks=()=>{const m=GLOAPP.me();return m&&!F.nopin?{co:m.co==='ccf'||m.role==='ccf'?'ccf':'gd',sid:m.id,name:m.name,owner:m.role==='owner',ok:true}:null};
+const asks=()=>{const m=GLOAPP.me();return m&&!F.nopin?{co:m.co==='ccf'||m.role==='ccf'?'ccf':'gd',sid:m.id,name:m.name,owner:m.role==='owner',both:['owner','accountant'].includes(m.role),ok:true}:null};
 G.door=async(op,args)=>{if(F.off)throw Object.assign(new Error('net'),{code:'net'});const r=await(await srv).run(asks(),op,JSON.parse(JSON.stringify(args||{})),{origin:location.origin});return r&&r.body!==undefined&&r.name?{name:r.name,blob:await new Response(r.body).blob()}:JSON.parse(JSON.stringify(r))};
 G.put=F.put;
 /* Google's page: the owner says yes there and comes back */

@@ -1,5 +1,5 @@
 // office-google — the office mail and files for the app, with only the PIN (25 Dec 2026). The rules are in core.js; this file is the door.
-// Called by office-link.js: POST {op, args} with the sign-in of the device. Google sends the owner's browser back with GET ?code&state.
+// Called by office-link.js: POST {op, args} with the sign-in of the device. AI Studio: POST {op, args, desk: {k, tok}} (setup-desk-ups.sql). Google sends the owner's browser back with GET ?code&state.
 // Needs setup-office-google.sql and these secrets (Supabase → Edge Functions → Secrets, typed there by the owner, never in a file or a chat):
 //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  the Web client in the company's own Google project (sign-in screen on Internal)
 //   OFFICE_MAIL                             the one mailbox that may be connected
@@ -38,6 +38,9 @@ const db = {
   people: async () => must(await T("office_people").select("*")) || [],
   setPerson: async (p: any) => { must(await T("office_people").upsert({ ...p, at: new Date().toISOString() })); },
   log: async (l: any) => { const r = await T("office_log").insert({ co: l.co, sid: l.sid, act: l.act, what: (l.what || "").slice(0, 300), to: (l.to || "").slice(0, 500) }); if (r.error) console.error("log", r.error.message); },
+  deskJob: async (l: any, job: string) => must(await admin.rpc("desk_up_job", { k: l.k, tok: l.tok, p_job: job })),
+  deskState: async (l: any) => must(await admin.rpc("desk_up_state", { k: l.k, tok: l.tok })),
+  deskSave: async (l: any, job: string, rid: string, st: string, x: any) => must(await admin.rpc("desk_up_save", { k: l.k, tok: l.tok, p_job: job, p_rid: rid, p_st: st, p_x: x })),
   logs: async (n: number, before?: string) => { let q = T("office_log").select("*").order("ts", { ascending: false }).limit(n); if (before) q = q.lt("ts", before); return must(await q) || []; },
 };
 const core = make({
@@ -45,8 +48,8 @@ const core = make({
   db, seal, open, fetch: (u: string, o: any) => fetch(u, o),
 });
 
-/* Who asks. office_who() reads the device's sign-in and the PIN sign-in in the database (setup-office-google.sql). AI Studio and the staff link
-   have tokens of their own: add their check here, the rules in core.js stay the same. */
+/* Who asks. office_who() reads the device's sign-in and the PIN sign-in in the database (setup-office-google.sql). AI Studio has a login of its own,
+   see desk() below. The staff link has tokens of its own too: add their check here, the rules in core.js stay the same. */
 async function who(auth: string) {
   if (!auth) return null;
   const sb = createClient(url, E("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
@@ -54,7 +57,15 @@ async function who(auth: string) {
   const { data, error } = await sb.rpc("office_who"); if (error) { console.error("office_who", error.message); return null; }
   return data;
 }
-const STATUS: Record<string, number> = { signin: 401, rights: 403, gone: 404 };
+/* AI Studio: {k, tok} beside op and args, never in the address or a log. Looked up by setup-desk-ups.sql; until that has run, every such call is refused */
+async function desk(l: any) {
+  if (typeof l.k !== "string" || typeof l.tok !== "string" || l.k.length > 200 || l.tok.length > 200) return null;
+  const { data, error } = await admin.rpc("desk_up_who", { k: l.k, tok: l.tok });
+  if (error) { console.error("desk_up_who", error.message); return null; }
+  if (data.error) throw Object.assign(new Error(data.error), { code: data.error });
+  return { ...data, desk: { k: l.k, tok: l.tok } };
+}
+const STATUS: Record<string, number> = { signin: 401, key: 401, rights: 403, needs: 403, trial: 403, company: 403, off: 403, gone: 404 };
 
 Deno.serve(async (req) => {
   const o = req.headers.get("Origin") || "", C = cors(o), out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -67,7 +78,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return out(405, { error: "bad" });
   if (+(req.headers.get("Content-Length") || 0) > 26 * 1048576) return out(413, { error: "big" });
   try {
-    const p = await who(req.headers.get("Authorization") || ""), { op, args } = await req.json(), r: any = await core.run(p, op, args, { origin: o });
+    const { op, args, desk: l } = await req.json(), p = l && typeof l === "object" ? await desk(l) : await who(req.headers.get("Authorization") || ""), r: any = await core.run(p, op, args, { origin: o });
     if (r && r.body !== undefined && r.name) return new Response(r.body, { headers: { ...C, "Content-Type": "application/octet-stream", "x-file-name": encodeURIComponent(r.name), "Cache-Control": "no-store" } });
     return out(200, r);
   } catch (e: any) { if (!e.code) console.error("office-google", e.message); return out(STATUS[e.code] || 400, { error: e.code || "bad", mail: e.mail }); }
