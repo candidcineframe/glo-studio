@@ -426,7 +426,7 @@ const IC={id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
 
 /* ================= shell ================= */
-const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
 function render(){
   const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Studio…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -2073,7 +2073,7 @@ async function viewFile(ref,type){
 }
 
 /* ================= events ================= */
-const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
+const VIEWS={office:()=>window.OFFICE?OFFICE.view():'',ideas:()=>window.IDEAS?IDEAS.view():'',today:()=>window.PLAN?PLAN.view():'',help:()=>window.HELP?HELP.view():'',chat:()=>window.CCF?CCF.chatView():'',mail:()=>window.OFG?OFG.mailView():'',counter:vCounter,jobs:vJobs,orders:vOrders,dash:vDash,money:vMoney,stock:vStock,assets:vAssets,team:vTeam,settings:vSettings};
 function moveIn(arr,i,d){const j=i+d;if(i<0||j<0||j>=arr.length)return arr;const a=arr.slice();[a[i],a[j]]=[a[j],a[i]];return a}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
