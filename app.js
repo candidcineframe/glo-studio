@@ -194,7 +194,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   tell(x){x.cb([...x.rows].map(([p,d])=>({...d,id:p.split('/').pop()})))},
   /* chat photos and voice notes are stored inside the message, so 120 old photos were most of the whole database. The list comes without them;
      PIC stands in their place, and full() gets the one message when it is on the screen. Such a message is only shown or deleted, never saved again. */
-  LIGHT:'path,updated_at,ch:data->ch,ts:data->ts,from:data->from,text:data->text,imp:data->imp,secs:data->secs',
+  LIGHT:'path,updated_at,ch:data->ch,ts:data->ts,from:data->from,text:data->text,imp:data->imp,secs:data->secs,re:data->re,fwd:data->fwd',
   PIC:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
   async full(path){const b=this.big.get(path);if(b)return b.d;const {data:r,error}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(error)throw error;if(!r)return null;
     this.big.set(path,{v:Date.parse(r.updated_at),d:r.data});const x=this.subs[path.split('/').slice(0,-1).join('/')];if(x&&x.rows.has(path))x.rows.set(path,r.data);return r.data},
@@ -228,7 +228,7 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   }
 };
 /* a chat message without its photo or sound: PIC in its place */
-const light=r=>{const d={};for(const k of ['ch','ts','from','text','imp','secs'])if(r[k]!=null)d[k]=r[k];d[r.secs!=null?'aud':'img']=Store.PIC;return d};
+const light=r=>{const d={};for(const k of ['ch','ts','from','text','imp','secs','re','fwd'])if(r[k]!=null)d[k]=r[k];d[r.secs!=null?'aud':'img']=Store.PIC;return d};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
 /* 23 Dec 2026: pay details are kept in cfg/staffpay, which only the owner and accounts can open (setup-private-pay.sql). In memory they are laid over
