@@ -152,22 +152,63 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
     const full=coll.startsWith('co/')?coll:BASE+coll;
     if(this.mode==='claude'){let ref=this.db.collection(full);if(since){try{ref=ref.where('ts','>=',since)}catch(e){}}
       ref.onSnapshot(s=>{const L=(s&&s.docs)||[];cb(L.map(d=>({...(typeof d.data==='function'?d.data():d.data),id:d.id})))},e=>{console.warn(e);setOnline(false)});return}
-    if(this.mode==='supabase'){const rows=new Map();this.subs[full]={rows,cb,since};
-      let gen=0;const load=async()=>{const g=++gen;this.busy.add(full);rows.clear();for(let from=0;;from+=1000){let q=this.sb.from('docs').select('path,data,updated_at').eq('coll',full).range(from,from+999);if(since)q=q.gte('ts',since);const {data,error}=await q;if(g!==gen)return;if(error){console.warn(error);Store.err=error;setOnline(false);render();return}for(const r of data){rows.set(r.path,r.data);Store.seen(r.path,r.data,r.updated_at)}if(data.length<1000)break}
-        this.busy.delete(full);cb([...rows].map(([p,d])=>({...d,id:p.split('/').pop()})));};
-      this.subs[full].load=load;load();return}
+    if(this.mode==='supabase'){const x=this.subs[full]={full,rows:new Map(),cb,since,n:0,run:false,ok:false,tries:0,at:0,load:()=>this.ask(x)};x.load();return}
     const all=JSON.parse(ls.get('gloLocal')||'{}');cb(Object.entries(all).filter(([p])=>p.startsWith(full+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})));
   },
+  /* ---------- loading the lists (25 Dec 2026) ----------
+     The small database could not answer 48 lists at once, twice, with every old chat photo in them: the app waited 20 seconds and more.
+     Now four lists load at a time, settings first. The rest wait until the live line is open (3 seconds at most), so one opening loads each list once.
+     A list that fails is asked for again by itself. The old rows stay until the new ones are complete, never half a list. */
+  LANES:4,HOLD:3000,WAITS:[2e3,5e3,12e3,3e4,6e4,6e4,6e4,6e4],running:0,open:false,big:new Map(),
+  FIRST:/^co\/(gd|ccf)\/cfg$/,SOON:/^co\/(gd\/(tasks|orders|att|attvoid|live|roster|customers|approvals|leavereq)|ccf\/(jobs|money|presence|reads|chat))$/,
+  rank(x){return this.FIRST.test(x.full)?0:this.SOON.test(x.full)?1:2},
+  ask(x){x.n++;x.want=true;x.at=0;x.tries=0;this.busy.add(x.full);
+    if(!this.open&&!this.holdT)this.holdT=setTimeout(()=>this.go(),this.HOLD);
+    if(!this.pumpT)this.pumpT=setTimeout(()=>{this.pumpT=0;this.pump()},0)},
+  go(){clearTimeout(this.holdT);this.open=true;this.pump()},
+  pump(){const now=Date.now();let next=Infinity;
+    const L=Object.values(this.subs).filter(x=>x.want&&!x.run&&(this.open||this.rank(x)===0)&&(x.at<=now||(next=Math.min(next,x.at),false))).sort((a,b)=>this.rank(a)-this.rank(b));
+    while(this.running<this.LANES&&L.length)this.fetch(L.shift());
+    clearTimeout(this.nextT);if(next<Infinity)this.nextT=setTimeout(()=>this.pump(),next-now+20)},
+  async fetch(x){const n=x.n;x.run=true;x.want=false;x.late=new Map();this.running++;let rows,error;
+    try{rows=await this.rows(x)}catch(e){error=e}
+    x.run=false;this.running--;const late=x.late;x.late=null;
+    if(n!==x.n){this.pump();return}   // asked for again meanwhile (somebody signed in): this answer is out of date
+    if(error)this.failed(x,error);
+    else{for(const [p,d] of late)d===null?rows.delete(p):rows.set(p,d);
+      x.rows=rows;x.ok=true;this.busy.delete(x.full);if(this.err&&this.errOf===x.full){this.err=null;this.errOf=''}if(x.tries){x.tries=0;setOnline(true)}
+      try{this.tell(x)}catch(e){console.error(e)}}
+    this.pump()},
+  /* a slow or broken connection, or a server that is too busy, is tried again; a refusal is not */
+  failed(x,e){console.warn(x.full,e);const again=!e.code||e.status>=500||e.status===401||/^(08|53|57|PGRST0|PGRST30)/.test(e.code),w=this.WAITS[x.tries++];
+    if(again&&w){x.want=true;x.at=Date.now()+w*(.8+Math.random()*.4)}
+    if(!again||!w||x.tries>2){this.err=e;this.errOf=x.full;setOnline(false);render()}},
+  async rows(x){const out=new Map(),chat=x.full==='co/ccf/chat',get=async(what,f)=>{for(let from=0;;from+=1000){
+      let q=this.sb.from('docs').select(what).eq('coll',x.full);if(x.since)q=q.gte('ts',x.since);if(f)q=f(q);
+      const {data,error,status}=await q.order('ts').order('path').range(from,from+999);if(error)throw Object.assign(new Error(error.message),{code:error.code,hint:error.hint,status});
+      for(const r of data)if(what===this.LIGHT){const b=this.big.get(r.path);out.set(r.path,b&&b.v===Date.parse(r.updated_at)?b.d:light(r))}else{out.set(r.path,r.data);this.seen(r.path,r.data,r.updated_at)}
+      if(data.length<1000)return}};
+    if(!chat)await get('path,data,updated_at');
+    else{await get('path,data,updated_at',q=>q.is('data->>img',null).is('data->>aud',null));await get(this.LIGHT,q=>q.or('data->>img.not.is.null,data->>aud.not.is.null'))}
+    return out},
+  tell(x){x.cb([...x.rows].map(([p,d])=>({...d,id:p.split('/').pop()})))},
+  /* chat photos and voice notes are stored inside the message, so 120 old photos were most of the whole database. The list comes without them;
+     PIC stands in their place, and full() gets the one message when it is on the screen. Such a message is only shown or deleted, never saved again. */
+  LIGHT:'path,updated_at,ch:data->ch,ts:data->ts,from:data->from,text:data->text,imp:data->imp,secs:data->secs',
+  PIC:'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+  async full(path){const b=this.big.get(path);if(b)return b.d;const {data:r,error}=await this.sb.from('docs').select('data,updated_at').eq('path',path).maybeSingle();if(error)throw error;if(!r)return null;
+    this.big.set(path,{v:Date.parse(r.updated_at),d:r.data});const x=this.subs[path.split('/').slice(0,-1).join('/')];if(x&&x.rows.has(path))x.rows.set(path,r.data);return r.data},
   /* the server shows private records only to the person who typed their PIN on this device: load them again after every sign-in and sign-out */
-  reloadPrivate(){if(this.mode!=='supabase')return;const h=S.cfg;delete h.hr;delete h.reviewBonus;delete h.reviewInsights;delete h.staffpay;
+  reloadPrivate(){if(this.mode!=='supabase')return;const h=S.cfg;delete h.hr;delete h.reviewBonus;delete h.reviewInsights;delete h.staffpay;this.big.clear();
     for(const k in this.subs)if(PRIVATE.test(k))this.subs[k].load()},
   realtime(){
     if(this.mode!=='supabase')return;
     this.sb.channel('docs-all').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
       const path=(p.new&&p.new.path)||(p.old&&p.old.path);if(!path)return;const coll=path.split('/').slice(0,-1).join('/');const s=this.subs[coll];if(!s){if(p.new)Store.seen(path,p.new.data,p.new.updated_at);return}
-      if(p.eventType==='DELETE')s.rows.delete(path);else{s.rows.set(path,p.new.data);Store.seen(path,p.new.data,p.new.updated_at)}
-      s.cb([...s.rows].map(([pp,d])=>({...d,id:pp.split('/').pop()})));setOnline(true);
-    }).on('postgres_changes',{event:'INSERT',schema:'public',table:'forms'},p=>gotForm(p.new)).subscribe(st=>{if(st==='SUBSCRIBED'){for(const k in this.subs)this.subs[k].load&&this.subs[k].load();this.loadForms()}});
+      const d=p.eventType==='DELETE'?null:p.new.data;if(d){Store.seen(path,d,p.new.updated_at);if(coll==='co/ccf/chat'&&(d.img||d.aud))Store.big.set(path,{v:Date.parse(p.new.updated_at),d})}else Store.big.delete(path);
+      if(s.late)s.late.set(path,d);if(!s.ok)return;   // the first load is still on its way and brings the rest
+      d?s.rows.set(path,d):s.rows.delete(path);Store.tell(s);setOnline(true);
+    }).on('postgres_changes',{event:'INSERT',schema:'public',table:'forms'},p=>gotForm(p.new)).subscribe(st=>{if(st==='SUBSCRIBED'){for(const x of Object.values(this.subs))if(x.run)x.want=true;else if(x.ok||x.tries)x.load();this.go();this.loadForms()}});
   },
   async loadForms(){if(this.mode!=='supabase')return;const {data}=await this.sb.from('forms').select('*');(data||[]).forEach(gotForm)},
   async delForm(id){if(this.mode==='supabase')await this.sb.from('forms').delete().eq('id',id)},
@@ -186,6 +227,8 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
     return null;
   }
 };
+/* a chat message without its photo or sound: PIC in its place */
+const light=r=>{const d={};for(const k of ['ch','ts','from','text','imp','secs'])if(r[k]!=null)d[k]=r[k];d[r.secs!=null?'aud':'img']=Store.PIC;return d};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function shrinkImage(file,max,q){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',q)};img.onerror=no;img.src=u})}
 /* 23 Dec 2026: pay details are kept in cfg/staffpay, which only the owner and accounts can open (setup-private-pay.sql). In memory they are laid over
@@ -229,7 +272,7 @@ async function writeRaw(path,data,was){const qb=isCfgPath(path)?{b:jclone(Store.
 let restrictedSid=null,coView=ls.get('gloCo')||'gd';
 const inCCF=()=>me&&(me.co==='ccf'||(coView==='ccf'&&(me.role==='owner'||me.role==='accountant')));
 function setOnline(v){if(online!==v){online=v;const d=$('#netdot');if(d){d.classList.toggle('off',!v);d.title=v?'Online':'Offline — saving on this device'}}}
-window.addEventListener('online',flushQ);setInterval(flushQ,20000);
+window.addEventListener('online',()=>{flushQ();for(const x of Object.values(Store.subs))if(x.tries)x.load()});setInterval(flushQ,20000);
 let rt=null,pending=false;
 function schedule(){clearTimeout(rt);rt=setTimeout(()=>{if(editing()||$('#modal').classList.contains('on')&&!modalLive){pending=true;return}render()},120)}
 let modalLive=false;

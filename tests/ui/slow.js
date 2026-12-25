@@ -11,7 +11,7 @@ async function open(cfg){const cx=await b.newContext({timezoneId:'Asia/Colombo'}
     const send=(j,status=200)=>r.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(j)}).catch(()=>{});
     if(u.pathname.includes('/rpc/'))return send('staff|ph');if(q.method()!=='GET'){w.push(q.method()+u.pathname);return send({})}
     const coll=(u.searchParams.get('coll')||'').replace('eq.','');if(coll==='co/gd/cfg'){await wait(cfg.ms||0);if(cfg.empty)return send([]);if(cfg.err)return send({code:'X1',message:'no way in'},400)}
-    return send(Object.entries(D).filter(([k])=>k.split('/').slice(0,-1).join('/')===coll).map(([path,data])=>({path,data,updated_at:'2026-01-01T00:00:00Z'})))});
+    return send(Object.entries(D).filter(([k])=>k.split('/').slice(0,-1).join('/')===coll).filter(([,d])=>coll!=='co/ccf/chat'||!!(d.img||d.aud)===u.searchParams.has('or')).map(([path,data])=>u.searchParams.has('or')?{path,...data,updated_at:'2026-01-01T00:00:00Z'}:{path,data,updated_at:'2026-01-01T00:00:00Z'}))});
   await p.addInitScript(e=>{window.GLO_EMBED=e},{v:1,sid:'ph',day:day(0),token:'T1',until:Date.now()+6e5});
   await p.goto('http://localhost:'+srv.address().port+'/#jobs');return{p,w,text:()=>p.evaluate(()=>document.querySelector('#app').innerText)}}
 await Promise.all([(async()=>{const a=await open({ms:13000});await wait(3000);ok(/Opening/.test(await a.text()),'first: Opening');await wait(8000);let t=await a.text();

@@ -157,3 +157,5 @@ body:has(.cx.main) #gsb{display:none}
 .cov footer{display:flex;align-items:center;gap:8px;flex:none}.cov footer>span{flex:1;font-size:13px;color:var(--c-mut)}
 .covs{overflow-y:auto;min-height:0}.covs section{padding:12px 0 12px 12px;border-top:1px solid var(--c-line);border-left:3px solid transparent}.covs section.new{border-left-color:var(--c-mark)}.covs p{margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}.covs .ans{padding:8px 12px;border-radius:8px;background:var(--c-bg)}.covs h3{margin:16px 0 8px;font-size:15px}.covs textarea{width:100%;margin-bottom:8px}.covs .cimg{margin:0 0 8px}
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){.cov{padding:0}.covb{width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.cov.sto .covb,.cov.sug .covb{height:100%;border-radius:0}.cov.fil{align-items:flex-end}.cov.fil .covb{border-radius:16px 16px 0 0}}
+/* a photo that is still on its way */
+.cimg.cwait{width:180px;height:180px;background:var(--c-line)}
