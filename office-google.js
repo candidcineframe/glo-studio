@@ -22,7 +22,7 @@ const root=document.createElement('div');root.id='og';let tab='drive',owner=null
 const fresh=()=>{D={place:'root',path:[],text:'',L:null,next:'',err:null};M={box:'INBOX',text:'',L:null,next:'',err:null,open:null,msgs:null,pics:new Set()};C=null;if(over)over.remove();over=null};fresh();
 const same=()=>{if(owner!==me().id){fresh();owner=me().id}},LOST=['signin','unlinked','ended'];
 const b=(a,t,c='',x='')=>`<button class="btn ${c}" data-og="${a}" ${x}>${t}</button>`;
-function mount(t,h){same();if(tab!==t){tab=t;if(t==='docs'||t==='drive'){D={...D,L:null,err:null,text:'',place:t==='docs'?'office':'root',path:[],next:''}}}GW.me();if(root.parentNode!==h)h.append(root);draw()}
+function mount(t,h){same();if(tab!==t){tab=t;if(t==='docs'||t==='drive'){D={...D,L:null,err:null,text:'',place:t==='docs'?'office':'root',path:[],next:''}}}GW.me();const back=root.parentNode!==h;if(back)h.append(root);draw();if(back)newer(2e4)}
 const TITLE={drive:'Google Drive',docs:'Letters and sheets',mail:'Email'};
 function draw(){if(!root.isConnected)return;if(!GW.signed()&&!C)return door();if(tab==='mail'){if(C)return compose();return M.open?thread():mails()}files()}
 function door(){const m=GW.mine(),off=m&&(m.ok?!m.linked:m.why!=='signin'&&m.why!=='net');root.innerHTML=`<h1>${T(TITLE[tab])}</h1><div class="card ogdoor">${!m?wait():off?`<h3>${T('The office Google account is not connected')}</h3><p class="mut">${m.owner||X.isOwner()?'Settings → Studio & policies → Office tools':T('Only the owner can connect it.')}</p>`:m.why==='net'?`<h3>${T('No internet. Try again.')}</h3>`:`<h3>${T('Type your PIN again')}</h3><p class="mut">${T('Press Switch user on top and type your PIN. Then it opens again.')}</p>`}${m?b('retry',T('Try again')):''}</div>`}
@@ -107,7 +107,9 @@ function make(kind){const letter=kind===DOC;X.modal(`<h2>${T(letter?'New letter'
 
 /* ---------- mail ---------- */
 const nm=p=>p?p.name||p.mail:'';
-async function loadMail(more){const n=++run;try{const r=await GW.post.list({box:M.box,text:M.text,page:more?M.next:''});if(n!==run)return;M.L=more?[...(M.L||[]),...r.list]:r.list;M.next=r.next;M.err=null}catch(e){if(n!==run)return;if(LOST.includes(e.code))return draw();M.err=e}draw()}
+async function loadMail(more){const n=++run;try{const r=await GW.post.list({box:M.box,text:M.text,page:more?M.next:''});if(n!==run)return;M.L=more?[...(M.L||[]),...r.list]:r.list;M.next=r.next;M.err=null;M.at=Date.now();M.more=!!more}catch(e){if(n!==run)return;if(LOST.includes(e.code))return draw();M.err=e}draw()}
+/* new mail comes by itself: when the page is opened again and every minute while the list is on the screen */
+const newer=age=>{if(tab==='mail'&&root.isConnected&&!document.hidden&&M.L&&!M.open&&!C&&!M.text&&!M.more&&Date.now()-M.at>age&&GW.signed()&&$('#ogq')!==document.activeElement){M.at=Date.now();loadMail()}};setInterval(()=>newer(6e4),5e3);
 const mrow=t=>`<button class="ogmail${t.unread?' new':''}" data-og="read" data-id="${esc(t.id)}"><span class="ogwho" data-typed>${esc(t.sent?T('To')+': '+t.to.map(nm).join(', '):nm(t.from))}${t.n>1?` <small>${t.n}</small>`:''}</span><span class="ogwhen">${X.fmtDT(t.ts)}</span><span class="ogsub" data-typed><b>${esc(t.subject||'('+T('no subject')+')')}</b> <span class="mut">${esc(unent(t.snippet))}</span></span></button>`;
 const unent=s=>new DOMParser().parseFromString(String(s||''),'text/html').body.textContent||'';
 function mails(){if(!M.L&&!M.err)loadMail();const typing=$('#ogq')===document.activeElement;root.innerHTML=`<div class="ofbar"><h1>${T('Email')}</h1><span class="sp"></span>${b('fresh','🔁','',`aria-label="${T('Loading')}"`)}${GW.can('send')?b('new','✎ '+T('New mail'),'pri'):''}</div>
