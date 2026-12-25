@@ -1,6 +1,6 @@
 /* Keeps the couple's page openable without internet (for example inside a hall). It covers couple.html only, never the management app.
    The internet copy always comes first; the kept copy is used only when there is no connection. No couple's data is kept here. Bump VERSION with every change. */
-const VERSION='20261225c',NAME='ccf-planner-'+VERSION;
+const VERSION='20261225d',NAME='ccf-planner-'+VERSION;
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('ccf-planner-')&&n!==NAME).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url),font=/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);

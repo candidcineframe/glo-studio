@@ -1,8 +1,13 @@
 /* The Christian wedding in the couple's planner: labels, guide and help. Used by couple.js only when the wedding is Christian (isChurch() there).
-   The Hindu wedding never reads this file's words. No pictures or drawings here on purpose (owner, 25 Dec 2026: no Hindu wedding pictures for these couples).
+   The Hindu wedding never reads this file's words. Never a picture or drawing of a Hindu wedding here (owner, 25 Dec 2026). The photos are the studio's own, picked by the owner from the Candid Cine Frame Instagram, with the old GLO DIGITAL line cropped off.
    The guide words are a first version by Claude, for the owner to check. Churches differ, so the text always sends the couple to their own church.
    The sums for the day are in planner-day.js (kind 'church'). */
 window.PLANNER_CHURCH={
+  /* page: a list of [file in assets/planner, words for people who cannot see it]. One photo fills the width (4:3); more than one become a row to swipe (4:5). */
+  photos:{home:[['church-couple.jpg','Bride in white with a veil and her groom beside a lake'],['church-walk.jpg','Bride in a white gown walking hand in hand with her groom'],['church-lace.jpg','Bride in white lace'],['church-tea.jpg','Couple in a tea garden']],
+    'c-home':[['church-ready.jpg','Bride getting ready, in white'],['church-jewels.jpg','Bride with her jewellery']],'c-shoots':[['church-engaged.jpg','Engaged couple beside a green wall'],['church-together.jpg','Couple looking at each other, white flowers in her hair'],['church-close.jpg','Couple lying close together']],
+    'c-service':[['church-rings.jpg','Couple holding up their wedding rings']],
+    'c-family':[['church-friends.jpg','Couple kissing while their friends act surprised']],'c-reception':[['church-party.jpg','Bride pulling the groom away from his friends at an evening party']]},
   places:['Bride’s home','Groom’s home','Church','Reception','Photo shoot','Makeup artist','Getting-ready room','Other'],
   placesFoot:'Homes, church, reception hall, makeup artist and photo shoot. A Google Maps link helps everyone arrive on time.',
   vendors:['Makeup artist','Dress or saree draping','Church flowers and decoration','Reception decoration','Priest or pastor','Choir or church music','Band or DJ','Cake','Event management','Catering','Wedding car','Other'],
@@ -11,6 +16,8 @@ window.PLANNER_CHURCH={
    {id:'c-home',ic:'home',t:'Getting ready at home',s:'What we photograph, in order',h:`
     <ol><li><b>The details.</b> The dress, shoes, rings, jewellery, bouquet and invitation. Please keep them together in one place.</li><li><b>Makeup,</b> the last part.</li><li><b>Getting into the dress,</b> with her mother, sisters or bridesmaids.</li><li><b>Photos of the bride in her dress,</b> alone and with her bridesmaids.</li><li><b>Family photos</b> and a prayer or blessing at home, if you like.</li><li><b>Leaving for the church.</b></li></ol>
     <p>Plan makeup for the mother, sisters and bridesmaids too. It often decides when everyone can leave.</p>`},
+   {id:'c-shoots',ic:'camera',t:'Engagement and outdoor photos',s:'Another day, with no hurry',h:`
+    <p>Many couples also have photos taken at their engagement, or outdoors on a day before or after the wedding. There is more time, and you get used to the camera.</p><ul><li>Choose a place that means something to you both.</li><li>Early morning or late afternoon has the softest light.</li><li>Bring one change of clothes, if you like.</li></ul><p>Add places and styles you love to your <b>Mood board</b>. Ask us about dates and prices.</p>`},
    {id:'c-ask',ic:'doc',t:'What to ask your church early',s:'So nothing is a surprise on the day',h:`
     <ul><li>Where may the photographer stand, and are there moments with no photos?</li><li>Is flash allowed?</li><li>How long is the service, and what is the order?</li><li>From what time can the flowers and decoration go in?</li><li>Is there another service before or after yours?</li><li>Can we take family photos inside, or only outside?</li></ul><p>Write the answers in <b>Plan → Church service time</b>, under notes. Our team follows your church’s rules.</p>`},
    {id:'c-service',ic:'ring',t:'The church service',s:'The usual moments we plan for',h:`

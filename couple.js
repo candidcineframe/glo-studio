@@ -85,6 +85,7 @@ const isChurch=()=>{const s=styleName();return!!CH&&!isSaree()&&(s==='Christian'
 const fixedWord=()=>isChurch()?'Church service':isSaree()?'Saree entry':'Muhurtham (thali time)';
 const timesWord=()=>isChurch()?'Church service time':'Auspicious times';
 const guides=()=>isChurch()?CH.guide:GUIDE0;
+const photoOf=k=>{const q=isChurch()&&CH.photos[k];if(!q)return'';const im=([f,t])=>`<img class="shot" src="assets/planner/${f}?v=20261225d" alt="${esc(t)}">`;return q.length>1?`<div class="shots" tabindex="0" aria-label="Photos">${q.map(im).join('')}</div>`:im(q[0])};
 const helps=()=>isChurch()?HELP0.filter(g=>CH.help[g.id]!==null).map(g=>CH.help[g.id]?{...g,...CH.help[g.id]}:g):HELP0;
 
 /* ---------- what the family fills in, in the order that helps the crew most ---------- */
@@ -166,7 +167,7 @@ function render(keep){
   else if(tab==='plan'){head=nav('Plan')+'<div class="big"><h1>Plan</h1><p>Fill in anything, whenever you have it. Nothing is compulsory.</p></div>';body=plan()}
   else if(tab==='shoot'){const S=story();head=nav('Our day')+`<div class="big"><h1>Our day</h1><p>${esc(S.days.map(d=>fmtL(d[0])).slice(0,1).join('')||(theDate()?fmtL(theDate()):''))}</p></div>`;body=shootView(S)}
   else if(tab==='day'){head=nav('The day','',`<button class="nbtn" data-new="${{route:'legs',who:'people'}[dayTab]||'schedule'}">${I('plus')}Add</button>`)+`<div class="big"><h1>The day</h1>${theDate()?`<p>${esc(fmtL(dayDate||theDate()))}</p>`:''}</div>`;body=day()}
-  else if(tab==='guide'&&page){const g=loc(guides().find(x=>x.id===page)||helps().find(x=>x.id===page)||guides()[0]);head=nav(g.t,back('Guide'))+`<div class="big"><h1>${esc(g.t)}</h1></div>`;body=`<article class="art">${g.h}</article>`}
+  else if(tab==='guide'&&page){const g=loc(guides().find(x=>x.id===page)||helps().find(x=>x.id===page)||guides()[0]);head=nav(g.t,back('Guide'))+`<div class="big"><h1>${esc(g.t)}</h1></div>`;body=`${photoOf(g.id)}<article class="art">${g.h}</article>`}
   else if(tab==='guide'){head=nav('Guide')+'<div class="big"><h1>Guide</h1><p>What we learned from many weddings. Families differ, so take what fits yours.</p></div>';
     body=`<label class="find"><input id="find" type="search" placeholder="Search help and guide" aria-label="Search help and guide" value="${esc(find)}"></label><div id="found">${found()}</div>`}
   else{head=nav('Ask us','',`<a class="nbtn" href="https://wa.me/${waNum()}" target="_blank" rel="noopener">WhatsApp</a>`);body=chatView()}
@@ -203,7 +204,7 @@ const lastOf=k=>(X.approvals||[]).filter(a=>a.kind===k).pop();
 const shareText=()=>`${isOver()?'Our wedding photos':'Our wedding planner'} with Candid Cine Frame\n${link()}\nPIN: ${pin}`;
 function home(){
   const j=D.job||{},over=isOver();j.steps=j.steps||{};const m=D.money,T=todo(),done=T.filter(x=>x.ok).length,tm=O('times'),bad=badOf(theDate()),R=dayRows(theDate()),nx=nextRow(R,theDate());
-  let h=over?'':`<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
+  let h=over?'':`${photoOf('home')}<div class="rail" tabindex="0" aria-label="Your wedding at a glance">
    <button class="wid deep" data-times><h3>${timesWord()}</h3>${tm.fixed?`<div class="sm">${esc(fixedWord())}</div><div class="big1">${t12(tm.fixed)}</div>`:`<div class="sm">Add the time from your ${isChurch()?'church':'priest'}. Everything is planned around it.</div>`}${bad.map(b=>`<div class="kv"><span>${b.name}</span><span>${span([b.from,b.to],!b.priest)}</span></div>`).join('')}<span class="foot">${tm.fixed?'Change times':'Add the time'}</span></button>
    <button class="wid" data-tab="day"><h3>The day</h3>${R.length?(nx?[nx,...R.filter(r=>r.at>nx.at)].slice(0,4):R.slice(0,4)).map(r=>`<div class="kv"><span>${esc(r.item)}</span><span>${t12(r.time)}</span></div>`).join(''):`<div class="sm">We can make a first timetable for you, ${isChurch()?'planned around the church service':'worked backwards from the thali time'}.</div>`}<span class="foot">${R.length?'Open the day plan':'Make our day plan'}</span></button>
    <button class="wid" data-goroute><h3>Places and travel</h3>${L('places').length?L('places').slice(0,4).map(p=>`<div class="kv"><span>${esc(p.label||'Place')}</span><span>${esc(p.name||'')}</span></div>`).join(''):`<div class="sm">Homes, ${isChurch()?'church, reception':'hall'}, makeup artist and photo shoot, with travel times and directions.</div>`}<span class="foot">Open places and travel</span></button>
