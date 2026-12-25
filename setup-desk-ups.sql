@@ -50,12 +50,23 @@ begin
     where jsonb_typeof(u) = 'object' and (m.only_person is null or j.id = m.only_job) and (u->>'st' in ('up', 'check') or u->>'ts' > public._desk_iso(now() - interval '90 days'))) else '{}' end);
 end $$;
 
--- Writes job.ups.finished, the same record photo-up.js writes (its form is described there), and nothing else of the job. p_st: 'up' = an upload starts, 'check' = all photos are there.
+-- Writes job.ups.finished, the same record photo-up.js writes (its form is described there), and nothing else of the job. p_st: 'up' = an upload starts, 'check' = all photos are there, 'bin' = some were taken out again.
 -- p_rid = the number AI Studio gives one upload: the same call twice counts once. p_x comes from our server function: what Google answered, never what the Mac says.
 create or replace function public.desk_up_save(k text, tok text, p_job text, p_rid text, p_st text, p_x jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
 declare a jsonb := public._desk_up_at(k, tok, p_job, true); d jsonb := a->'d'; u jsonb; r jsonb; lg jsonb; iso text := public._desk_iso(clock_timestamp()); me text := a->>'by';
 begin
   if a ? 'error' then return a; end if;
+  if p_st = 'bin' then
+    u := d->'ups'->'finished'; if u->>'folder' is null or u->>'folder' is distinct from p_x->>'folder' then return '{"error":"gone"}'; end if;
+    if me <> 'vasanth' then if u->>'st' = 'ok' then return '{"error":"confirmed"}'; end if; if u->>'by' is distinct from me then return '{"error":"rights"}'; end if; end if;
+    lg := case when jsonb_typeof(u->'log') = 'array' then u->'log' else '[]' end || jsonb_build_object('a', 'bin', 'by', me, 'ts', iso, 'n', (p_x->>'took')::int, 'src', 'ai', 'names', left(p_x->>'names', 1000));
+    if jsonb_array_length(lg) > 20 then lg := lg - 0; end if;
+    r := u || jsonb_build_object('n', (p_x->>'n')::int, 'add', (p_x->>'add')::int, 'log', lg) || case when u ? 'bytes' then jsonb_build_object('bytes', (p_x->>'bytes')::bigint) else '{}' end;
+    update public.docs set data = jsonb_set(d, '{ups,finished}', r), updated_at = clock_timestamp() where path = 'co/ccf/jobs/' || p_job;
+    insert into public.activity_log(ts, co, who, device, action, detail) values (now(), 'ccf', me, 'server', 'took out job photos',
+      'Job ' || coalesce(d->>'no', '') || ' ' || coalesce(nullif(d->>'client', ''), d->>'title', '') || ' · Finished photos · ' || (p_x->>'took') || ' · from AI Studio · ' || left(p_x->>'names', 1000));
+    return r;
+  end if;
   if coalesce(p_rid, '') !~ '^[0-9A-Za-z-]{8,64}$' or p_st not in ('up', 'check') then return '{"error":"bad"}'; end if;
   u := case when jsonb_typeof(d->'ups'->'finished') = 'object' then d->'ups'->'finished' end;
   lg := case when jsonb_typeof(u->'log') = 'array' then u->'log' else '[]' end;

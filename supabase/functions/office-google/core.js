@@ -266,6 +266,8 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
   const nameOf = J => [J.no, J.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ');
   async function inside(R, at) { const A = []; let page = ''; do { const r = await jobs.list(R, { folder: at, page }); A.push(...r.files); page = r.nextPageToken || ''; } while (page); return A.filter(f => f.mimeType !== FOLDER); }
   const brief = u => u ? { st: u.st, n: u.n, by: u.by, ts: u.ts, link: u.link } : null;
+  /* photos up to the last Confirm belong to what was looked at and maybe sent */
+  const okTill = u => [u, u.prev || {}].map(x => x.okTs || '').concat((Array.isArray(u.log) ? u.log : []).filter(l => l && l.a === 'ok').map(l => l.ts || '')).sort().at(-1);
   const mineNow = async (R, a) => { const J = await jobOf(R, a), u = J.up; if (!u || u.rid !== rid(a)) throw err('gone'); return u; };
   const up = {
     /* for the button and the job cards; does not ask Google */
@@ -300,6 +302,20 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
       await jobs.share(R, { folder: u.folder, on: true });
       const N = L.filter(h => !old.includes(h));
       return { ...brief(await R.desk.save(a.job, a.rid, 'check', { n: N.length, bytes: N.reduce((s, h) => s + +h.size, 0), add: N.filter(h => h.modifiedTime > (u.after || '')).length })), missing: [] };
+    },
+    /* photos turned down in AI Studio after they went up: to Google's bin (30 days). The same rule as Take back in photo-up.js: before Confirm by the person who uploaded, what was confirmed only by the owner.
+       A photo that is not exactly the one named stays and comes back in left. The folder never becomes empty this way: that is Take back. May be repeated */
+    async bin(R, a) {
+      const J = await jobOf(R, a), u = J.up, W = Array.isArray(a.files) ? a.files : []; if (!u || !u.folder) throw err('gone');
+      if (!W.length || W.length > 200 || W.some(f => !f || typeof f.name !== 'string' || !(+f.size > 0) || !/^[0-9a-f]{32}$/i.test(f.md5 || ''))) throw err('bad', 'files');
+      if (!R.owner) { if (u.st === 'ok') throw err('confirmed'); if (u.by !== R.who.sid) throw err('rights'); }
+      const same = (h, f) => h.name === f.name && +h.size === +f.size && h.md5Checksum === f.md5.toLowerCase(), till = R.owner ? '' : okTill(u), L = await inside(R, u.folder), hit = L.filter(h => h.modifiedTime > till && W.some(f => same(h, f)));
+      const N = L.filter(h => !hit.includes(h)); if (hit.length && !N.length) throw err('bad', 'empty');
+      const was = (await json(DR + qs({ q: `${lit(ID(u.folder))} in parents and trashed=true`, fields: 'files(id,name,size,md5Checksum)', pageSize: 1000 }))).files;
+      await each(hit, async h => { try { await jobs.bin(R, { id: h.id }); } catch (e) { if (e.code !== 'gone') throw e; } }, 3);
+      const names = [...new Set(W.map(f => f.name))], out = names.filter(n => !N.some(h => W.some(f => f.name === n && same(h, f))) && W.some(f => f.name === n && [...hit, ...was].some(h => same(h, f))));
+      const r = hit.length ? await R.desk.save(a.job, '', 'bin', { folder: u.folder, took: hit.length, names: hit.map(h => h.name).join(', '), n: N.length, bytes: N.reduce((s, h) => s + +h.size, 0), add: N.filter(h => h.modifiedTime > (u.after || '')).length }) : u;
+      return { ...brief(r), bin: out, left: names.filter(n => !out.includes(n)) };
     },
   };
 
