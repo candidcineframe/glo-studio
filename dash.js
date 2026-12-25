@@ -191,7 +191,7 @@ async function itemModal(co,k){const r=rowByKey(co,k);if(!r)return X().toast('Th
   draw(null);ui.nitem=k;
   try{const St=X().Store;if(St&&St.sb){const a=new Date(Date.parse(r.ts)-6e5).toISOString(),b=new Date(Date.parse(r.ts)+6e5).toISOString();
     const {data}=await St.sb.from('activity_log').select('ts,action,detail').eq('who',r.who||'').gte('ts',a).lte('ts',b).order('ts').limit(40);if(ui.nitem===k)draw(data||[])}else draw([])}catch(e){if(ui.nitem===k)draw([])}}
-function copyFor(co,k){const r=rowByKey(co,k);if(!r)return;const t=`GLO Studio ${r.action==='blocked'?'staff stopped':'app error'}\nWho: ${r.who||'—'} (${r.device||'—'})\nWhen: ${X().fmtDT(r.ts)} (${r.ts})\nText: ${r.detail||''}`;
+function copyFor(co,k){const r=rowByKey(co,k);if(!r)return;const t=`GLO Books ${r.action==='blocked'?'staff stopped':'app error'}\nWho: ${r.who||'—'} (${r.device||'—'})\nWhen: ${X().fmtDT(r.ts)} (${r.ts})\nText: ${r.detail||''}`;
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>X().toast('Copied ✓ Paste it to Claude')).catch(()=>{X().modal(`<h3>Copy this for Claude</h3><textarea style="min-height:140px" readonly>${esc(t)}</textarea><div class="row end"><button class="btn" data-a="close">Close</button></div>`)})}
 /* open the staff member's GLO Studio chat with the matter written in the box, ready for you to edit and send */
 function msgAbout(co,k){const r=rowByKey(co,k),st=r&&staffOf(r);if(!st)return;const cid=st.id;const t=`Hi ${st.name}, about the app message at ${X().fmtDT(r.ts)}: "${String(r.detail||'').slice(0,160)}". What were you doing then, and is it sorted now?`;

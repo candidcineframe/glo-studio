@@ -31,11 +31,12 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
 | App | Address | Who uses it |
 |---|---|---|
-| **GLO Studio** (root `index.html`) | https://candidcineframe.github.io/glo-studio/ | Counter, staff, accountant, owner. Billing, orders, stock, staff, roster, payroll, chat, plus the Candid Cine Frame (CCF) section: quotations, jobs, drives, commissions, Austriya ledger |
+| **GLO Books**, called GLO Studio until 26 Dec 2026 (root `index.html`) | https://candidcineframe.github.io/glo-studio/ | Counter, staff, accountant, owner. Billing, orders, stock, staff, roster, payroll, chat, plus the Candid Cine Frame (CCF) section: quotations, jobs, drives, commissions, Austriya ledger |
 | **CCF Shoot** (`shoot/`) | https://candidcineframe.github.io/glo-studio/shoot/ | CCF crew on shoot day: job details, ritual timetable, gear and memory-card logs, chat. Moved here from a Claude artifact on 11 Dec 2026 |
 
 ## Where things live
 - **Hosting:** GitHub Pages from `main` / root. Push to `main` = live in about a minute.
+- **Name:** the app is GLO Books since 26 Dec 2026 (before: GLO Studio, or "the management app"). GLO STUDIO (Pvt) Ltd is a company, not the app: never replace it. An iPhone, iPad or Mac Dock icon keeps the old name until it is removed and added again; Chrome on Android and computers takes the new name from manifest.json by itself after some days. `start_url` and the manifest's address must stay as they are, or an installed app counts as another app.
 - **Database, sign-in, files:** Supabase project `glo-studio` (ref `ajwmbvwpyaojattengty`, Singapore).
   - Almost all data is JSON in table `docs`, keyed by `path` (e.g. `co/ccf/cfg/settings`, `co/ccf/jobs/<id>`, `co/ccf/shoot/<collection>/<id>`).
   - Other tables: `forms`, `gallery`, `gallery_item`, `gallery_note`, `gallery_pick`, `plan_feed`, `activity_log`, `restricted_users`.
