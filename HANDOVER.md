@@ -280,4 +280,5 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
     - **Staff link:** box "Uploaded photos" (`ups` in `staff/home.js`, `_sl_ups` and act `upok` in `setup-staff-link.sql`): look, Confirm, copy the link or WhatsApp without a number. No phone number leaves the server.
     - Tests: `tests/ui/photo-up.js`, `tests/ui/gallery-fill.js`, `tests/office-link.mjs`, `tests/staff-link.sh`, `PART=ups tests/ui/staff-link.js`.
     - **To put it live, each with the owner's own yes:** everything of rule 22 first; then add `<script src="photo-up.js?v=...">` next to the two Google lines in index.html; run the new `setup-staff-link.sql` (can be run again safely); the owner ticks Photo uploads in Candid Cine Frame settings and the people who may upload. First real try with one made-up job. **Way back:** untick it; the photos stay in Drive.
+    - Test copies: `node tests/photo-demo/build.js <folder>` (management app) and `node tests/staff-demo/build.js <folder>` (staff phone page).
     - Not built yet: the same button inside AI Studio (its project gets the calls from here) and the check of its login in `who()` of index.ts.
