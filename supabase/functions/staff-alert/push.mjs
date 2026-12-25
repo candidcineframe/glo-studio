@@ -32,15 +32,17 @@ export function words(a) {
   const ta = a.lang === "ta", n = a.name || (ta ? "ஊழியர்" : "Staff"), co = a.co === "ccf" ? "Candid Cine Frame" : "GLO DIGITAL";
   if (a.k === "sos") return { t: (ta ? "அவசரம்: " : "Emergency: ") + n, b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "leave") return { t: ta ? `${n} விடுப்பு கேட்கிறார்` : `${n} asks for leave`, b: ta ? "பதில் சொல்ல தொடவும்" : "Tap to answer" };
+  if (a.k === "call") return { t: ta ? `${n} அழைக்கிறார்` : `${n} is calling`, b: ta ? "பேச தொடவும்" : "Tap to answer" };
+  if (a.k === "missed") return { t: n, b: ta ? "தவறிய அழைப்பு" : "Missed call" };
   const m = a.imp ? (ta ? "முக்கியமான செய்தி" : "Important message") : ta ? "புதிய செய்தி" : "New message";
   return a.ch.startsWith("all~") ? { t: ta ? `${co} குழு` : `${co} team`, b: `${n}: ${m}` } : { t: n, b: m };
 }
 /** Sends one alert. The answer: "ok", "gone" (this phone no longer takes alerts) or "failed". */
 export async function send(a, keys, go = fetch) {
-  const urgent = a.k !== "chat" || a.imp, body = await lock(a, JSON.stringify({ ...words(a), tag: a.ch || a.k + a.id, go: { co: a.co, k: a.k, ch: a.ch } }));
+  const call = a.k === "call", urgent = a.k !== "chat" || a.imp, body = await lock(a, JSON.stringify({ ...words(a), tag: a.ch || a.k + a.id, go: { co: a.co, k: a.k, ch: a.ch } }));
   for (let i = 0; i < 2; i++) {
     let r; try {
-      r = await go(a.endpoint, { method: "POST", signal: AbortSignal.timeout(10000), body, headers: { authorization: await sign(a.endpoint, keys), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: urgent ? "86400" : "14400", urgency: urgent ? "high" : "normal" } });
+      r = await go(a.endpoint, { method: "POST", signal: AbortSignal.timeout(10000), body, headers: { authorization: await sign(a.endpoint, keys), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: call ? "30" : urgent ? "86400" : "14400", urgency: urgent ? "high" : "normal" } });
       if (r.ok) return "ok"; if (r.status === 404 || r.status === 410) return "gone"; if (r.status < 500 && r.status !== 429) { console.warn("push refused", r.status); return "failed"; }
     } catch (e) { console.warn("push", String(e)); }
     if (!i) await new Promise((ok) => setTimeout(ok, 1500));

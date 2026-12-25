@@ -2,6 +2,7 @@
 -- First: setup-staff-link.sql, then deploy supabase/functions/staff-alert (Verify JWT off). Then this script. Needs pg_net (already there, setup-v6.sql).
 -- How it goes: a new chat message, emergency or leave request is saved -> the trigger below notes who and what kind (never the text) and wakes
 -- staff-alert -> it asks staff_alert('take') which phones should ring and sends. Whatever goes wrong here can never stop the record from being saved.
+-- Voice calls (setup-staff-calls.sql) ring through the same way: 'call' while it rings, 'missed' after it.
 -- Safe to run twice. Undo: drop trigger "staff alert" on public.docs; update public.link_keys set pub = null;
 insert into public.link_keys(id, url, apikey) values (1, 'https://ajwmbvwpyaojattengty.supabase.co/functions/v1/staff-alert', 'sb_publishable_Xh-OR3qS7L5ebuQOkIDHVw_vcOD1E3g')   -- the public key of config.js
   on conflict (id) do update set url = excluded.url, apikey = excluded.apikey;
@@ -29,12 +30,12 @@ begin
     update public.link_keys set pub = p_arg->>'pub', priv = p_arg->>'priv' where id = 1 and pub is null and p_arg->>'pub' <> '';
     return (select jsonb_build_object('pub', pub, 'priv', priv) from public.link_keys where id = 1);
   elsif p_act = 'take' then
-    with a as (update public.link_alert set sent = now() where sent is null and at > now() - interval '15 minutes' returning *),
+    with a as (update public.link_alert set sent = now() where sent is null and at > now() - case when k = 'call' then interval '20 seconds' else interval '15 minutes' end returning *),
       ph as (select s.endpoint, s.p256dh, s.auth, p.lang, c.co, me.id sid, me.role = 'owner' own from public.link_push s join public.link_phones p on p.id = s.phone and not p.off join public._sl_people(p.co) i on i.id = p.sid
         join (values ('gd'), ('ccf')) c(co) on c.co = p.co or i.role = 'owner' join lateral (select * from public._sl_people(c.co) q where case when c.co = p.co then q.id = p.sid else q.role = 'owner' end limit 1) me on true)
       select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'k', a.k, 'ch', a.ch, 'imp', a.imp, 'co', ph.co, 'lang', ph.lang, 'endpoint', ph.endpoint, 'p256dh', ph.p256dh, 'auth', ph.auth,
           'name', (select n.name from public._sl_people(ph.co) n where public._sl_cid(ph.co, n.id) = a.who limit 1)) order by a.at), '[]') into list
-      from a join ph on case when a.k = 'chat' then public._sl_cid(ph.co, ph.sid) <> a.who and public._sl_mine(a.ch, ph.co, ph.sid) else ph.own and a.co = ph.co end; return list;
+      from a join ph on case when a.k = 'chat' then public._sl_cid(ph.co, ph.sid) <> a.who and public._sl_mine(a.ch, ph.co, ph.sid) when a.k in ('call', 'missed') then a.co = ph.co and public._sl_cid(ph.co, ph.sid) <> a.who and public._sl_mine(a.ch, ph.co, ph.sid) else ph.own and a.co = ph.co end; return list;
   elsif p_act = 'gone' then delete from public.link_push where endpoint in (select jsonb_array_elements_text(p_arg->'list')); return '{"ok":true}'; end if;
   return '{"ok":false}';
 end $$;

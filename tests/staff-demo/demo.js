@@ -124,7 +124,16 @@ function phone(co,sid,lang){let p=D.phones.find(x=>x.co===co&&x.sid===sid&&!x.of
 /* the made-up studio starts afresh each day and after an update; the phone that was being tried must stay known, or it would ask for the 8-number code */
 async function boot(S,kv){let w=await kv.get('trywho');const t=await kv.get('tok');if(!w||D.phones.some(p=>p.tok===t&&!p.off))return;if(w==='|')await kv.set('trywho',w='gd|kavin');const[c,sid]=w.split('|');
  const l=await kv.get('lang')||'en';for(const[k,v]of Object.entries({tok:phone(c,sid,l),who:whois(c,sid),view:undefined,board:undefined,q:[],shoot:undefined,shootq:undefined,open:0,shootOn:false}))await kv.set(k,v)}
-return{boot,start(old,saver){try{D=old&&old.v===6&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+/* voice calls in the test copy: the other person is made up. Everyone answers after a few seconds, except Arun (day off): nobody answers there */
+const calls=(()=>{let k=null,me=null,snd=null;const end=st=>{if(!k||k.end)return;k.end=st;const s=k.on?Math.max(1,Math.round((Date.now()-k.on)/1000)):0;say(D[k.co],k.ch,k.a,st==='end'&&k.on?`📞 Voice call, ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'📞 Missed call');save()};
+ return{incoming(tok){const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||k&&!k.end)return;const from=p.co==='gd'?(p.sid==='nila'?'kavin':'nila'):(p.sid==='ruban'?'suren':'ruban');k={id:'call'+rid(),co:p.co,ch:dm(from,p.sid),a:from,t:Date.now()}},
+ rpc(tok,act,a){const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p)return{ok:false,error:'phone'};
+  if(act==='ring'){if(k&&!k.end&&k.a!==p.sid&&!k.on&&Date.now()-k.t>3e4)end('miss');return k&&!k.end&&!k.on&&k.a!==p.sid&&k.ch.split('~').includes(p.sid)?{ok:true,call:{id:k.id,co:k.co,from:k.a,ch:k.ch}}:{ok:true}}
+  if(act==='start'){if(k&&!k.end)end('end');const co=p.sid==='own'?a.co:p.co;k={id:a.id,co,ch:a.ch,a:p.sid,t:Date.now(),to:a.ch.split('~').slice(1).find(x=>x!==p.sid)};return{ok:true,alerts:k.to!=='arun'}}
+  if(!k||k.id!==a.id)return{ok:false,error:'gone'};if(act==='take')return{ok:true,sdp:'v=0'};if(act==='answer'){k.on=Date.now();return{ok:true}}if(act==='no'||act==='end'){end(act);return{ok:true}}
+  if(act==='poll'){if(!k.end&&!k.on&&k.a===p.sid){const w=Date.now()-k.t;if(k.to==='arun'){if(w>12e3)end('miss')}else if(w>4e3)k.on=Date.now()}return{ok:true,st:k.end||(k.on?'on':'ring'),n:1,an:k.on?1:0,...(k.a===p.sid&&k.on&&!a.an?{sdp:'v=0'}:{})}}return{ok:true}},
+ line(on){const up=()=>setTimeout(()=>{on.up();try{snd=new Audio(sound(5));snd.volume=.5;snd.play().catch(()=>{})}catch(e){}},900);return{offer:async()=>'v=0',answer:async()=>{up();return'v=0'},accept:async()=>up(),mute(){},tell(){},back:async()=>true,close(){if(snd)snd.pause()}}}}})();
+return{boot,calls,start(old,saver){try{D=old&&old.v===6&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();
