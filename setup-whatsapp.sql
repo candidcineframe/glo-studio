@@ -1,4 +1,4 @@
--- WhatsApp of GLO DIGITAL inside GLO Books. NOT on the live database until Vasanth runs it. Goes with supabase/functions/whatsapp.
+-- WhatsApp of GLO DIGITAL inside GLO Books. On the live database since 26 Dec 2026. Goes with supabase/functions/whatsapp.
 -- Run after setup-pin.sql and setup-office-google.sql (office_who). Safe to run twice.
 -- Who sees what: the owner everything; a member of GLO staff only the customers the owner gave to them; Candid Cine Frame nobody.
 -- No browser reads or writes the tables: reading goes through wa_list and wa_get, writing only through the server function.
