@@ -8,7 +8,11 @@ const run = async (subs, scopes, fail) => { const calls = [], logs = [];
 const S = [{ scope: "whatsapp_business_management", target_ids: ["77"] }, { scope: "whatsapp_business_messaging", target_ids: ["77"] }];
 let x = await run([], S); ok("joins when missing, once", x.calls.filter((c) => c === "POST 77/subscribed_apps").length === 1);
 x = await run([{ whatsapp_business_api_data: { id: "9" } }], S); ok("already joined: changes nothing", !x.calls.some((c) => c.startsWith("POST")));
-x = await run([], []); ok("no account: says so, changes nothing", /no WhatsApp account/.test(x.r) && x.calls.length === 1);
+x = await run([], []); ok("no account: says so, changes nothing", /no WhatsApp account/.test(x.r) && !x.calls.some((c) => c.startsWith("POST")));
+{ const calls = [], R = (b) => ({ ok: true, status: 200, json: async () => b });
+  const fetch = async (u, o = {}) => { calls.push((o.method || "GET") + " " + u); return R(u.includes("debug_token") ? { data: { app_id: "9", granular_scopes: [] } } : u.includes("me/assigned") ? { data: [{ id: "1" }, { id: "77" }] } : u.includes("/phone_numbers") ? { data: [{ id: u.includes("/77/") ? "55" : "3" }] } : u.includes("/subscribed_apps") ? { data: [] } : {}); };
+  await join({ fetch, token: "TOK", version: "v26.0", account: "", number: "55", log: () => 0 });
+  const p = calls.filter((c) => c.startsWith("POST")); ok("a key for all accounts: joins only the account with our number", p.length === 1 && p[0].includes("/77/")); }
 x = await run([], S, 1); ok("a refused key is logged without the key", /190/.test(x.logs[0]) && !x.logs[0].includes("TOK"));
 ok("no key: does nothing", await join({ token: "" }) === "no key yet");
 process.exit(bad ? 1 : 0);

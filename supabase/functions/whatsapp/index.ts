@@ -19,7 +19,7 @@ const core = make({
   link: async (path: string, name?: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, 300, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
 });
 // @ts-ignore: EdgeRuntime is Supabase's own
-if (E("WA_TOKEN")) EdgeRuntime.waitUntil(join({ fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), log: (t: string) => console.log("whatsapp", t) }));
+if (E("WA_TOKEN")) EdgeRuntime.waitUntil(join({ fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), number: E("WA_NUMBER"), log: (t: string) => console.log("whatsapp", t) }));
 const C = { "Access-Control-Allow-Origin": ORIGIN, "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 Deno.serve(async (req) => {
   const out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
