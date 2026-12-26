@@ -13,5 +13,6 @@ const [, t, k] = got.o.headers.authorization.match(/^vapid t=(.+), k=(.+)$/), [h
 ck("signed for this service", crypto.verify("sha256", Buffer.from(h + "." + c), { key: pub, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url")) && cl.aud === "https://web.push.apple.com" && cl.exp * 1000 < Date.now() + 864e5 && k === keys.pub);
 ck("a phone that is gone", await send(a, keys, reply(410)) === "gone"); ck("tries again once", await send(a, keys, reply(0, 201)) === "ok" && await send(a, keys, reply(503)) === "failed"); ck("refused", await send(a, keys, reply(403)) === "failed");
 await send({ ...a, k: "sos", ch: "" }, keys, reply(201)); ck("an emergency goes first", got.o.headers.urgency === "high");
+ck("feedback words", words({ ...a, lang: "en", k: "feedback", imp: true }).t === "Customer feedback: 3 stars or less" && words({ ...a, lang: "en", k: "feedback" }).t === "New customer feedback" && !JSON.stringify(words({ ...a, lang: "en", k: "feedback", name: "Kavin" })).includes("Kavin"));
 ck("words", words({ ...a, lang: "en", k: "sos", name: "Kavin" }).t === "Emergency: Kavin" && words({ ...a, lang: "en", ch: "all~ccf", name: "Ruban", imp: true }).b === "Ruban: Important message" && words({ ...a, k: "leave" }).t === "நிலா விடுப்பு கேட்கிறார்");
 console.log(bad ? bad + " bad" : "all ok"); process.exit(bad ? 1 : 0);

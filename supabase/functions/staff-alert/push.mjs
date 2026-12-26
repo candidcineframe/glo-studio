@@ -32,6 +32,7 @@ export function words(a) {
   const ta = a.lang === "ta", n = a.name || (ta ? "ஊழியர்" : "Staff"), co = a.co === "ccf" ? "Candid Cine Frame" : "GLO DIGITAL";
   if (a.k === "sos") return { t: (ta ? "அவசரம்: " : "Emergency: ") + n, b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "leave") return { t: ta ? `${n} விடுப்பு கேட்கிறார்` : `${n} asks for leave`, b: ta ? "பதில் சொல்ல தொடவும்" : "Tap to answer" };
+  if (a.k === "feedback") return { t: a.imp ? (ta ? "வாடிக்கையாளர் கருத்து: 3 நட்சத்திரம் அல்லது குறைவு" : "Customer feedback: 3 stars or less") : ta ? "புதிய வாடிக்கையாளர் கருத்து" : "New customer feedback", b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   const m = a.imp ? (ta ? "முக்கியமான செய்தி" : "Important message") : ta ? "புதிய செய்தி" : "New message";
   return a.ch.startsWith("all~") ? { t: ta ? `${co} குழு` : `${co} team`, b: `${n}: ${m}` } : { t: n, b: m };
 }
