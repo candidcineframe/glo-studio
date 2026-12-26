@@ -8,7 +8,11 @@ create function auth.role() returns text language sql stable as $$ select auth.j
 grant usage on schema auth, public, extensions, storage to anon, authenticated;
 create table docs(path text primary key, coll text not null, data jsonb not null, ts text, updated_at timestamptz default now(), base_ver timestamptz);
 grant select, insert, update, delete on docs to authenticated;
-create table storage.objects(bucket_id text, name text);
+create table storage.objects(bucket_id text, name text, created_at timestamptz default now()); alter table storage.objects enable row level security;
+create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table forms(id bigserial, token text, data jsonb, created_at timestamptz default now()); alter table forms enable row level security;
+create function valid_form_token(t text) returns boolean language sql stable security definer set search_path = public as $$ select exists(select 1 from docs where data->'app'->>'token' = t and data->'app'->>'status' = 'waiting') and (select count(*) from forms where token = t) < 20 $$;
+grant select, insert, delete on storage.objects to anon, authenticated;
 create table activity_log(id bigserial, ts timestamptz default now(), co text, who text, device text, action text, detail text);
 create table restricted_users(email text, company text, staff_id text);
 create function my_staff() returns text language sql stable security definer as $$ select staff_id from public.restricted_users where email = lower(auth.jwt()->>'email') limit 1 $$;
@@ -67,12 +71,12 @@ select ck('the menu: only what customers may see', (select string_agg(x->>'id', 
 select ck('no cost, stock, phone or name in it', kiosk_ipad((select v from kk), 'menu')::text !~ '77|m1|secret|Kavya|0770');
 select ck('asked most: sold ones that are shown', kiosk_ipad((select v from kk), 'menu')->'top' = '["b"]');
 insert into t select 'r1', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","phone":"077 000 0001","name":"<b>Mala</b>","lang":"ta","lines":[{"id":"a","qty":2,"price":1},{"id":"b","qty":3},{"id":"h","qty":1},{"id":"x","qty":1},{"id":"q","qty":1}]}')::text;
-select ck('an order: number 1, prices from the price list', (select v::jsonb from t where k = 'r1') = '{"no":1,"total":2600}');
-select ck('the same order sent again stays one order', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","lines":[{"id":"a","qty":9}]}') = '{"no":1,"total":2600}');
-select ck('the answer is the same for a known and an unknown phone', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa02","phone":"0719999999","lines":[{"id":"a","qty":1}]}') = '{"no":2,"total":1000}');
+select ck('an order: number 1, prices from the price list', (select v::jsonb from t where k = 'r1') - 'tok' = '{"no":1,"total":2600}');
+select ck('the same order sent again stays one order', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","lines":[{"id":"a","qty":9}]}') - 'tok' = '{"no":1,"total":2600}');
+select ck('the answer is the same for a known and an unknown phone', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa02","phone":"0719999999","lines":[{"id":"a","qty":1}]}') - 'tok' = '{"no":2,"total":1000}');
 select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa07","lang":"si","lines":[{"id":"a","qty":1,"note":"Border SP19, Portrait"},{"id":"a","qty":2,"note":"Border <b>SP2</b>\u0027;"},{"id":"a","qty":1,"note":"Border SP19, Portrait"}]}');
 select ck('NIC says it needs a form and an envelope with it', (select x->>'form' = 'nic' and x->'plus' = '{"name":"Service charge","price":100}' from jsonb_array_elements(kiosk_ipad((select v from kk), 'menu')->'items') x where x->>'id' = 'n'));
-select ck('two NIC, one envelope; the answer gives no details back', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa21","phone":"0770000001","lines":[{"id":"n","qty":2}],"app":{"nic":{"via":"counter","people":[{"fullName":"KAVYA <b>TEST","dob":"1990-01-02","evil":"x"}]},"passport":{"via":"counter","people":[{"nameInit":"X"}]}}}') = '{"no":4,"total":900}');
+select ck('two NIC, one envelope; the answer gives no details back', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa21","phone":"0770000001","lines":[{"id":"n","qty":2}],"app":{"nic":{"via":"counter","people":[{"fullName":"KAVYA <b>TEST","dob":"1990-01-02","evil":"x"}]},"passport":{"via":"counter","people":[{"nameInit":"X"}]}}}') - 'tok' = '{"no":4,"total":900}');
 select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa22","phone":"0770000001","lines":[{"id":"n","qty":1}],"app":{"nic":"rubbish"}}'), kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa23","lines":[{"id":"a","qty":1}],"app":{"nic":{"via":"counter","people":[{"fullName":"X"}]}}}');
 select ck('the menu has the shop WhatsApp and the borders out of stock', kiosk_ipad((select v from kk), 'menu') @> '{"wa":"WA1","out":["SP1"]}');
 select ck('bad ones are refused', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa03","phone":"12","lines":[{"id":"a","qty":1}]}')->>'error' = 'phone'
@@ -95,11 +99,51 @@ select ck('cash or card goes along, nothing else', (select data->>'pay' from doc
 delete from docs where path in ('co/gd/ipad/aaaaaaaaaaaa41', 'co/gd/ipad/aaaaaaaaaaaa42');
 select ck('details older than 2 days leave the iPad order', (select not data ? 'app' and data ? 'lines' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21') and (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22'));
 select ck('it is not a bill', (select count(*) from docs where coll = 'co/gd/orders') = 1);
+-- the customer's own page
+reset role; create temp table p(k text primary key, v text); grant all on p to anon, authenticated;
+set role anon; select ses('');
+insert into p select 'a', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp01","phone":"0770000001","name":"Kavya Secret","pay":"Cash","lines":[{"id":"n","qty":2},{"id":"b","qty":3}]}')->>'tok';
+insert into p select 'b', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp02","phone":"0770000002","lines":[{"id":"b","qty":1}]}')->>'tok';
+select ck('every order gets its own secret of 40 signs', (select count(distinct v) from p where v ~ '^[0-9a-f]{40}$') = 2);
+select ck('the same order sent again keeps its secret', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp01","lines":[{"id":"b","qty":1}]}')->>'tok' = (select v from p where k = 'a'));
+create function pg_temp.pp(w text, act text default 'get', a jsonb default '{}') returns jsonb language sql as $$ select ipad_page((select v from p where k = w), act, a) $$;
+select ck('a guessed, short or empty secret opens nothing', ipad_page(repeat('0', 40)) = '{"error":"old"}' and ipad_page('') = '{"error":"old"}' and ipad_page(null) = '{"error":"old"}' and ipad_page('%') = '{"error":"old"}' and ipad_page(left((select v from p where k = 'a'), 39)) = '{"error":"old"}');
+select ck('the page has the order, never the name or the phone number', pg_temp.pp('a')->>'total' = '1500' and jsonb_array_length(pg_temp.pp('a')->'lines') = 2 and pg_temp.pp('a')::text !~ 'Kavya|0770000001');
+select ck('two people still to fill in', pg_temp.pp('a')->'forms' = '[{"k":"nic","n":2,"have":0}]');
+select ck('the first person from the phone', pg_temp.pp('a', 'form', '{"k":"nic","v":{"fullName":"PERSON <b>ONE","evil":"x"}}')->'forms' = '[{"k":"nic","n":2,"have":1}]');
+select ck('what was typed never comes back', pg_temp.pp('a')::text !~ 'PERSON');
+select ck('no form that was not ordered', pg_temp.pp('a', 'form', '{"k":"passport","v":{"nameInit":"X"}}') = '{"error":"done"}' and pg_temp.pp('b', 'form', '{"k":"nic","v":{"fullName":"X"}}') = '{"error":"done"}' and pg_temp.pp('a', 'form', '{"k":"x","v":{}}') = '{"error":"form"}' and pg_temp.pp('a', 'form', '{"k":"nic","v":{"evil":"x"}}') = '{"error":"form"}');
+insert into storage.objects(bucket_id, name) select 'ipad-photos', v || '/aaaaaaaa.jpg' from p where k = 'a';
+select ck('a photo can come in with the secret of an order', true);
+select ck('no photo without it, in another place or of another kind', fails($$insert into storage.objects(bucket_id, name) values ('ipad-photos', repeat('0', 40) || '/aaaaaaaa.jpg')$$) and fails($$insert into storage.objects(bucket_id, name) select 'files', v || '/aaaaaaaa.jpg' from p where k = 'a'$$) and fails($$insert into storage.objects(bucket_id, name) select 'ipad-photos', v || '/aaaaaaaa.html' from p where k = 'a'$$) and fails($$insert into storage.objects(bucket_id, name) select 'ipad-photos', v || '/../aaaaaaaa.jpg' from p where k = 'a'$$));
+select ck('nobody outside sees a photo or a list', (select count(*) from storage.objects) = 0 and fails('select _ipad_tok(repeat(''0'', 40))') and fails('select * from ipad_photos_old()'));
+select ck('the photo stands on the order', pg_temp.pp('a', 'photo', '{"f":"aaaaaaaa.jpg","n":"my <b>.jpg"}')->'pics'->0->>'f' = 'aaaaaaaa.jpg' and jsonb_array_length(pg_temp.pp('a', 'photo', '{"f":"aaaaaaaa.jpg"}')->'pics') = 1);
+select ck('no photo of another order, none that did not arrive', pg_temp.pp('b', 'photo', '{"f":"aaaaaaaa.jpg"}') = '{"error":"file"}' and pg_temp.pp('b')->'pics' = '[]');
+select ck('a photo can be taken back', pg_temp.pp('a', 'unphoto', '{"f":"aaaaaaaa.jpg"}')->'pics' = '[]');
+reset role;
+select ck('the staff order has the person, plain letters only', (select data->'app' = '{"nic":{"via":"whatsapp","people":[{"fullName":"PERSON  b ONE"}]}}' from docs where path = 'co/gd/ipad/pppppppppppp01'));
+-- billed: one person was filled in before, the other still waits
+insert into docs(path, coll, data) values ('co/gd/orders/oP', 'co/gd/orders', '{"no":"GD-9","ts":"2026-12-26T10:00:00Z","status":"new","name":"Kavya Secret","phone":"0770000001","total":1450,"vch":{"amt":50,"from":"GD-1"},"by":"a","assignee":"b","lines":[{"name":"NIC form","qty":2,"price":400,"cost":77,"use":[]},{"name":"Print","qty":3,"price":200,"cost":78}],"pays":[{"ts":"x","amt":1000,"method":"Cash","by":"a"}],"app":{"n":2,"type":"nic","kinds":["nic","nic"],"token":"tok1","status":"waiting","fields":{"fullName":"PERSON ONE"},"more":[{"fields":null}]}}');
+update docs set data = (data - 'app') || '{"st":"billed","bill":"GD-9","oid":"oP"}' where path = 'co/gd/ipad/pppppppppppp01'; set role anon;
+select ck('the bill comes by itself', pg_temp.pp('a')->'bill' @> '{"no":"GD-9","total":1450,"vch":50,"st":"new","pays":[{"m":"Cash","amt":1000}]}' and jsonb_array_length(pg_temp.pp('a')->'bill'->'lines') = 2);
+select ck('no name, cost, staff or typed details in it', pg_temp.pp('a')::text !~ 'Kavya|0770|77|78|PERSON|cost|assignee|tok1|GD-1"');
+select ck('one person is still open after the bill', pg_temp.pp('a')->'forms' = '[{"k":"nic","n":2,"have":1}]');
+select ck('filled in after the bill: goes the way of the form link', pg_temp.pp('a', 'form', '{"k":"nic","v":{"fullName":"PERSON TWO"}}')->'forms' = '[{"k":"nic","n":2,"have":2}]');
+reset role; select ck('it waits for the counter', (select data = '{"_k":"nic","fullName":"PERSON TWO"}' and token = 'tok1' from forms));
+update docs set data = data || '{"st":"gone"}' where path = 'co/gd/ipad/pppppppppppp02'; set role anon; select ck('an order that staff removed: the page is closed', pg_temp.pp('b') = '{"error":"old"}' and fails($$insert into storage.objects(bucket_id, name) select 'ipad-photos', v || '/bbbbbbbb.jpg' from p where k = 'b'$$)); reset role;
+insert into storage.objects(bucket_id, name, created_at) values ('ipad-photos', 'x/old.jpg', now() - interval '15 days'), ('files', 'keep.pdf', now() - interval '90 days');
+set role authenticated; select ses('s1');
+select ck('the studio sees the photos, and which are older than 14 days', (select count(*) from storage.objects where bucket_id = 'ipad-photos') = 2 and (select string_agg(x, ',') from ipad_photos_old() x) = 'x/old.jpg');
+delete from storage.objects; reset role; select ck('only those can be cleared, never a newer one or another file', (select string_agg(right(name, 8), ',' order by name) from storage.objects) = 'aaaa.jpg,keep.pdf' or (select count(*) from storage.objects where name in ('keep.pdf') or name like '%aaaaaaaa.jpg') = 2);
+select ck('and the old one is gone', not exists (select 1 from storage.objects where name = 'x/old.jpg'));
+set role authenticated; select ses('c', 'crew@x'); select ck('a crew phone sees no photos', (select count(*) from storage.objects) = 0 and (select count(*) from ipad_photos_old()) = 0); reset role; select ses('');
+update docs set data = data || jsonb_build_object('ts', to_char(now() - interval '15 days', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) where path = 'co/gd/ipad/pppppppppppp01'; set role anon; select ck('after 14 days the page is closed', pg_temp.pp('a') = '{"error":"old"}'); reset role;
+delete from docs where path like 'co/gd/ipad/pppp%' or path = 'co/gd/orders/oP';
 -- the feedback discount of the typed number: by itself, never on government items, never a name
 update docs set data = jsonb_set(data, '{list}', data->'list' || '[{"id":"g","name":"Online form","price":500,"gov":true}]') where path = 'co/gd/cfg/items';
 insert into docs(path, coll, data) select 'co/gd/customers/' || p, 'co/gd/customers', jsonb_build_object('name', 'Kavya', 'voucher', '{"pct":10,"cap":500,"used":false,"from":"GD-1"}'::jsonb || v || jsonb_build_object('until', to_char(now() at time zone 'Asia/Colombo' + d, 'YYYY-MM-DD')))
   from (values ('0775550001', '{}'::jsonb, interval '0 day'), ('0775550002', '{"used":true}', interval '5 days'), ('0775550003', '{}', interval '-1 day'), ('0775550004', '{"pct":"x","cap":"y"}', interval '5 days')) q(p, v, d);
-create function gf(ph text, l jsonb) returns jsonb language sql as $$ select kiosk_ipad((select v from t where k = 'key'), 'order', jsonb_build_object('rid', 'gggggggggg' || lpad((select count(*) from public.docs)::text, 4, '0'), 'phone', ph, 'lines', l)) - 'no' $$;
+create function gf(ph text, l jsonb) returns jsonb language sql as $$ select kiosk_ipad((select v from t where k = 'key'), 'order', jsonb_build_object('rid', 'gggggggggg' || lpad((select count(*) from public.docs)::text, 4, '0'), 'phone', ph, 'lines', l)) - 'no' - 'tok' $$;
 select ck('10% off by itself, on its last day too', gf('0775550001', '[{"id":"a","qty":1},{"id":"b","qty":2}]') = '{"total":1260,"off":140}');
 select ck('it is written on the iPad order, the full prices stay', (select data->'vch' = '{"pct":10,"cap":500,"amt":140}' and data->'lines'->0->'price' = '1000' from docs where coll = 'co/gd/ipad' and data ? 'vch'));
 select ck('never more than the limit', gf('077 555 0001', '[{"id":"a","qty":9}]') = '{"total":8500,"off":500}');

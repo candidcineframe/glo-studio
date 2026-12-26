@@ -671,13 +671,14 @@ function doBill(){
   const appType=c.lines.map(l=>itemById(l.iid)?.form).find(Boolean);
   if(appType&&!c.app){toast('Choose how the application details will be filled');return}
   if(appType&&c.app.via==='whatsapp'&&(c.walkin||c.noWa)){toast('No WhatsApp — fill the details at the counter');return}
+  if(c.ipad&&window.IPADDESK)try{IPADDESK.fresh(c,id=>itemById(id)?.form)}catch(e){console.warn('ipad',e)}
   const t=cartTotal(),paid=Math.max(0,Math.min(t,num(c.paid??t))),p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
     sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:cartV().pct,cap:cartV().cap||500,amt:cartVch(),from:cartV().from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
-    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
+    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[],...(c.ipad?{ipad:c.ipad}:{})};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,...frSup(l,c),ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext;const fe=ext.find(x=>x.kind==='frame'&&x.sup&&x.sup!=='stock');if(fe&&!o.frame.supplier&&!o.frame.src)o.frame.supplier=fe.sup}
   if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'};
     /* from the customer iPad: the details go to the people with that form, one after the other; who has none still waits */
@@ -687,7 +688,7 @@ function doBill(){
   put('orders',id,o);
   if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
   if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1,ptsUsed:num(old.ptsUsed)+(o.pts?num(o.pts.used):0),...(old.voucher?{voucher:o.vch?{...old.voucher,used:true,usedOn:o.no,usedTs:ts}:old.voucher}:{})})}
-  if(c.ipad&&window.IPADDESK)IPADDESK.done(c.ipad,o.no);
+  if(c.ipad&&window.IPADDESK)IPADDESK.done(c.ipad,o.no,id);
   ui.done=id;cart=newCart();redrawBill();toast('Billed '+o.no);
 }
 function gotForm(row){
@@ -776,7 +777,7 @@ function jobCard(o){
   ${o.details?`<div class="sm"><b>Note:</b> ${esc(o.details)}</div>`:''}
   ${o.frame?`<div class="sm">🖼 ${esc(o.frame.type)} frame${frameSpec(o.frame)?' · '+esc(frameSpec(o.frame)):''}${o.frame.supplier?' · '+esc(supName(o.frame.supplier)):o.frame.src==='stock'?' · own stock':''}</div>`:''}
   ${extWait(o)?`<div class="sm" style="color:var(--amb);font-weight:600">⏳ ${extOpen(o).map(x=>esc(x.what)+(x.sup?x.st==='ordered'?' (ordered '+fmtD(dkey(x.ordTs))+')':' (not ordered yet)':' (choose supplier)')).join(', ')} <button class="lnk" data-a="extedit" data-id="${esc(o.id)}">${T('Outside work')}</button></div>`:o.extBack&&o.status!=='ready'&&o.status!=='delivered'?`<div class="sm" style="color:var(--grn);font-weight:600">✓ ${T('Frame / outside work arrived')} ${fmtD(dkey(o.extBack))}</div>`:''}
-  ${appBlock(o)}${o.album&&window.ALB?ALB.card(o):''}
+  ${appBlock(o)}${o.album&&window.ALB?ALB.card(o):''}${o.ipad&&window.IPADDESK?IPADDESK.card(o):''}
   <div class="sm mut">${o.walkin?'Walk-in':esc(o.name||o.phone)}${oBal(o)>0?` · <b style="color:var(--gold)">${T('Balance')} ${rs(oBal(o))}</b>`:''}</div>
   <div class="row"><select data-asg="${esc(o.id)}" aria-label="Assigned to" style="flex:1;min-height:36px;font-size:14px">${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant').map(x=>`<option value="${esc(x.id)}"${o.assignee===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${s!=='delivered'&&s!=='cancelled'?`<select data-help="${esc(o.id)}" aria-label="Helped by" style="flex:1;min-height:36px;font-size:14px"><option value="">👥 ${T('Helped by')}…</option>${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant'&&x.id!==o.assignee&&!(o.helpers||[]).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`:''}</div>
   ${(o.helpers||[]).length?`<div class="sm">👥 ${T('Helped by')}: ${o.helpers.map(h=>`<span class="chip c-gry">${esc(sname(h))} <button class="lnk" data-a="unhelp" data-id="${esc(o.id)}" data-v="${esc(h)}" aria-label="Remove">×</button></span>`).join(' ')}</div>`:''}
@@ -830,7 +831,7 @@ function orderModal(id){
   modal(`<div class="row"><h2 style="margin:0">${esc(o.no)}</h2><span class="pill p-${o.status}">${SLBL[o.status]}</span></div>
   <div class="sm mut">${fmtDT(o.ts)} · billed by ${esc(sname(o.by))} · assigned to ${esc(sname(o.assignee))}</div>${o.ccf?`<div class="card" style="border:1px solid var(--amb);margin:8px 0"><b>🎬 Candid Cine Frame order</b> · ${esc(o.ccf.label||'')} · billed to GLO STUDIO (monthly)${o.ccf.dueSet?` · ready by <b>${fmtDT(o.due)}</b>`:` · <b style="color:var(--red)">ready date not set</b>`} ${o.status!=='cancelled'?`<button class="btn sm pri" data-a="ccfdue" data-id="${esc(o.id)}">${o.ccf.dueSet?'Change':'Set'} ready date</button>`:''}</div>`:''}
   <div>${o.walkin?'Walk-in customer':`<b>${esc(o.name||'')}</b> ${esc(o.phone)}${o.email?' · '+esc(o.email):''}${o.noWa?' · no WhatsApp':''}`}</div>
-  ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}${o.album&&window.ALB?ALB.card(o):''}
+  ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}${o.album&&window.ALB?ALB.card(o):''}${o.ipad&&window.IPADDESK?IPADDESK.card(o):''}
   <table><tbody>${o.lines.map(l=>`<tr><td>${esc(l.name)}${l.qty>1?' ×'+l.qty:''}${l.free?' <b>FREE</b>':''}</td><td class="r">${rs(l.price*l.qty)}</td></tr>`).join('')}${o.disc?`<tr><td>Discount ${o.disc.pct}% (${esc(sname(o.disc.by))})</td><td class="r">− ${rs(o.disc.amt)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="r"><b>${rs(o.total)}</b></td></tr>${(o.pays||[]).map(p=>`<tr class="mut"><td>Paid ${fmtDT(p.ts)} · ${esc(p.method)} · ${esc(sname(p.by))}</td><td class="r">${rs(p.amt)}</td></tr>`).join('')}${b>0?`<tr><td><b>Balance</b></td><td class="r"><b style="color:var(--gold)">${rs(b)}</b></td></tr>`:''}</tbody></table>
   <div class="sm"><b>Promised:</b> ${fmtDT(o.due0)}${o.due!==o.due0?' → now '+fmtDT(o.due):''}${o.readyTs?' · ready '+fmtDT(o.readyTs):''}${o.deliveredTs?' · delivered '+fmtDT(o.deliveredTs)+' ('+mins((new Date(o.deliveredTs)-new Date(o.ts))/60000)+' after billing)':''}${o.late?` · <b style="color:var(--red)">late ${mins(o.late.mins)}</b>`:''}</div>
   ${o.frame?`<div class="sm"><b>Frame:</b> ${esc(o.frame.type)} ${esc(frameSpec(o.frame))} · ${esc(supName(o.frame.supplier)||(o.frame.src==='stock'?'own stock':'supplier not chosen'))} · ${o.frame.billId?'on supplier bill':'not yet on a supplier bill'}</div>`:''}
