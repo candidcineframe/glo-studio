@@ -149,3 +149,9 @@ html:is([lang=ta],[lang=si]) .h1 b{font-size:clamp(12px,1.35cqw,17px)}html:is([l
 @container (max-width:350px){.tw2 .cs .q [data-a="more"]{display:none}.tw2 .nx{width:28px}.tw2{gap:4px}.tw2 .ll{gap:6px;grid-auto-columns:calc((100% - 6px)/2)}.tw2 .cs small{font-size:16px;overflow-wrap:normal}html:is([lang=ta],[lang=si]) .tw2 .cs small{font-size:12.5px;letter-spacing:-.02em}.tw2 .cs>button{padding-left:1px;padding-right:1px}}
 /* the thank-you floats over the top of the pictures: nothing on the page moves under the finger */
 .note.gn{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:5;margin:6px 0 0;width:max-content;max-width:94vw;padding:12px 26px;border-radius:16px;background:#fbf3dc;border:3px solid #d9b04f;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none}
+
+/* Passport and NIC: the square code in the place of the form */
+.scan{display:grid;grid-template-columns:minmax(200px,290px) minmax(0,1fr);gap:26px;align-items:center;background:#fff;border:2px solid #d9b04f;border-radius:20px;padding:16px 22px}.scan .qr{width:100%}.scan h4{margin:0 0 10px;font-size:28px;line-height:1.2}.scan p{font-size:21px;margin:0 0 10px}.items .nop{font-size:19px;margin:4px 0}
+html:is([lang=ta],[lang=si]) .scan h4{font-size:23px}html:is([lang=ta],[lang=si]) :is(.scan p,.items .nop){font-size:17px}
+@media(max-height:900px){.scan{grid-template-columns:200px 1fr;padding:10px 16px}.scan h4{font-size:23px}.scan p{font-size:18px;margin-bottom:6px}}
+.shop.first :is(.five,.items){opacity:.3;filter:saturate(.5)}
