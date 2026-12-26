@@ -10,7 +10,8 @@ const mem={};let dbp=null;
 const idb=()=>dbp||(dbp=new Promise(ok=>{try{const r=indexedDB.open('staff-link',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null);setTimeout(()=>ok(null),3000)}catch(e){ok(null)}}));
 const kv={async get(k){const d=await idb();if(!d)return mem[k];return new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(mem[k])})},
  async set(k,v){mem[k]=v;const d=await idb();if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');v===undefined?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch(e){ok(false)}})}};
-const S={tok:'',who:null,view:null,q:[],lang:'en',open:0,noSignal:false,online:true,theme:'',shootOn:false};
+/* S.view = what one company shows. Vasanth's phone holds both in S.views; use() says which one is meant just now. */
+const S={tok:'',who:null,view:null,views:{},q:[],lang:'en',open:0,noSignal:false,online:true,theme:'',shootOn:false};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 let on=()=>{};const net=()=>{const e=new Error('no signal');e.net=true;return e};
 const setOnline=v=>{if(S.online!==v){S.online=v;on('net')}};
@@ -45,16 +46,23 @@ const media=(()=>{const url={},wait={};let keys=null;
  async function keep(k,d){url[k]=URL.createObjectURL(blob(d));keys=keys||await kv.get('mkeys')||[];keys=keys.filter(x=>x!==k);keys.push(k);await kv.set('m:'+k,d);while(keys.length>60)await kv.set('m:'+keys.shift(),undefined);await kv.set('mkeys',keys)}
  /* the address of it if it is here already */
  const have=k=>url[k]||'';
- async function get(k,kind,mid,n){if(url[k])return url[k];if(wait[k])return wait[k];return wait[k]=(async()=>{try{let d=await kv.get('m:'+k);if(d)url[k]=URL.createObjectURL(blob(d));else{const r=await rpc('media',{kind,mid,n:n||0,...(co?{co}:{})},120000);if(!r.ok)throw new Error(r.error);await keep(k,r.data)}return url[k]}finally{delete wait[k]}})()}
+ async function get(k,kind,mid,n){const of=co;if(url[k])return url[k];if(wait[k])return wait[k];return wait[k]=(async()=>{try{let d=await kv.get('m:'+k);if(d)url[k]=URL.createObjectURL(blob(d));else{const r=await rpc('media',{kind,mid,n:n||0,...(of?{co:of}:{})},120000);if(!r.ok)throw new Error(r.error);await keep(k,r.data)}return url[k]}finally{delete wait[k]}})()}
  async function clear(){for(const k in url){URL.revokeObjectURL(url[k]);delete url[k]}for(const k of keys||await kv.get('mkeys')||[])kv.set('m:'+k,undefined);keys=[];kv.set('mkeys',undefined)}
  return{have,get,keep,clear,blob}})();
 /* ---------- reading ---------- */
 let co='',seq=0;
-async function load(){if(!S.tok||!S.open)return false;const n=++seq;try{const v=await rpc('load',co?{co}:{});if(n!==seq)return true;if(!v.ok){lost(v.error);return false}const was=S.view;S.view=v;kv.set('view',v);on('view',{was});return true}catch(e){if(!e.net)console.warn(e);return false}}
-function lost(why){if(why==='phone'){if(!demo&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager&&r.pushManager.getSubscription()).then(s=>s&&s.unsubscribe()).catch(()=>{});kv.set('alerts',undefined);S.tok='';S.who=null;S.view=null;S.q=[];for(const k of['tok','who','view','q','shoot','shootq'])kv.set(k,undefined);shoot.clear();media.clear();kv.set('board',undefined)}S.open=0;kv.set('open',0);on('lock',{why})}
+const use=c=>{if(S.views[c]){co=c;S.view=S.views[c]}},home=()=>S.who&&S.who.co||S.view&&S.view.co||'gd';
+/* staff: their own company, which only the server decides. Vasanth: both companies, one after the other if the phone did not know yet that it is Vasanth's */
+async function load(){if(!S.tok||!S.open)return false;const n=++seq,one=c=>rpc('load',c?{co:c}:{});
+ try{const h=home(),o=h==='gd'?'ccf':'gd';let v,w=null;if(S.view&&S.view.me.owner)[v,w]=await Promise.all([one(h),one(o)]);else{v=await one('');if(v.ok&&v.me.owner&&n===seq)w=await one(o)}
+  if(n!==seq)return true;if(!v.ok){lost(v.error);return false}
+  if(!v.me.owner){const was=S.view;S.view=v;S.views={};co='';kv.set('view',v);on('view',{was,co:v.co});return true}
+  const was={...S.views};S.views[v.co]=v;if(w&&w.ok)S.views[w.co]=w;S.view=S.views[co]||v;co=S.view.co;kv.set('view',v);kv.set('views',S.views);for(const c of[v.co,o])if(S.views[c])on('view',{was:was[c],co:c});return true}
+ catch(e){if(!e.net)console.warn(e);return false}}
+function lost(why){if(why==='phone'){if(!demo&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager&&r.pushManager.getSubscription()).then(s=>s&&s.unsubscribe()).catch(()=>{});kv.set('alerts',undefined);S.tok='';S.who=null;S.view=null;S.views={};co='';S.q=[];for(const k of['tok','who','view','views','q','shoot','shootq'])kv.set(k,undefined);shoot.clear();media.clear();kv.set('board',undefined)}S.open=0;kv.set('open',0);on('lock',{why})}
 const HOURS=18;
 async function start(){if(demo){demo.start(await kv.get('demo'),d=>kv.set('demo',JSON.parse(JSON.stringify(d))));if(demo.boot)await demo.boot(S,kv)}
- S.tok=await kv.get('tok')||'';S.who=await kv.get('who')||null;S.q=await kv.get('q')||[];S.view=await kv.get('view')||null;S.lang=await kv.get('lang')||S.lang;S.theme=await kv.get('theme')||'';S.shootOn=!!(await kv.get('shootOn'));
+ S.tok=await kv.get('tok')||'';S.who=await kv.get('who')||null;S.q=await kv.get('q')||[];S.view=await kv.get('view')||null;S.views=S.view&&S.view.me.owner&&await kv.get('views')||{};S.lang=await kv.get('lang')||S.lang;S.theme=await kv.get('theme')||'';S.shootOn=!!(await kv.get('shootOn'));
  const o=await kv.get('open')||0;S.open=Date.now()-o<HOURS*36e5?o:0;await shoot.start();if(S.open){flush();load()}
  addEventListener('online',()=>{flush();load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(()=>{if(!document.hidden)tick()},15000)}
 async function tick(){if(S.open&&Date.now()-S.open>HOURS*36e5)return lost('pin');await flush();await load();if(S.shootOn)shoot.pull()}
@@ -84,7 +92,7 @@ const shoot=(()=>{let rows={},Q={},pulling=false,ready=false,cb=()=>{};const sav
     if(r.error==='ver')continue;if(r.error==='pin'||r.error==='phone')return lost(r.error);delete Q[k];await saveQ();on('q');on('refused',{w:{act:'shoot'},error:r.error});break}}}
  return{pull,put,coll,merge,flush:flushS,get count(){return Object.keys(Q).length},get ready(){return ready},on:f=>{cb=f},clear(){rows={};Q={};ready=false},async start(){rows=await kv.get('shoot')||{};Q=await kv.get('shootq')||{};ready=Object.keys(rows).length>0}}})();
 return{S,kv,uid,act,drop,media,load,start,join,pin,newPin,lock,rpc,flush,tick,shoot,on:f=>{on=f},get demo(){return demo},get waiting(){return S.q.length+shoot.count},
- setCo:c=>{co=c;return load()},get co(){return co},
+ use,get home(){return home()},
  lang(l){S.lang=l;kv.set('lang',l)},setTheme(t){S.theme=t;kv.set('theme',t)},setShoot(v){S.shootOn=v;kv.set('shootOn',v)},
  /* test copy only: be another made-up person on this phone */
- async as(c,sid){S.tok=demo.phone(c,sid,S.lang);S.who=demo.whois(c,sid);co='';S.view=null;S.q=[];shoot.clear();await media.clear();S.shootOn=false;S.open=0;for(const[k,v]of Object.entries({tok:S.tok,who:S.who,view:undefined,q:[],shoot:undefined,shootq:undefined,board:undefined,open:0,shootOn:false}))await kv.set(k,v)}}})();
+ async as(c,sid){S.tok=demo.phone(c,sid,S.lang);S.who=demo.whois(c,sid);co='';S.view=null;S.views={};S.q=[];shoot.clear();await media.clear();S.shootOn=false;S.open=0;for(const[k,v]of Object.entries({tok:S.tok,who:S.who,view:undefined,views:undefined,q:[],shoot:undefined,shootq:undefined,board:undefined,open:0,shootOn:false}))await kv.set(k,v)}}})();

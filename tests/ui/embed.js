@@ -32,6 +32,9 @@ async function app(embed,who){
 // a photographer in the Photo app
 let a=await app({v:1,sid:'ph',day:day(0),token:'T1',until:now()+6e5},{pin:'ph'});let s=await a.state();
 ok(s&&s.on&&s.tab==='jobs'&&!s.counter,'opens as the person signed in to the Photo app, no second PIN');
+for(const [th,dk] of [['dark','#4B4639'],['light','#111111'],['dark','']]){await a.p.evaluate(([th,dk])=>{const e=document.documentElement;e.dataset.theme=th;dk?e.style.setProperty('--dk',dk):e.style.removeProperty('--dk')},[th,dk]);
+ const c=await a.p.evaluate(()=>[...document.querySelectorAll('nav a.on,.tab.on')].filter(e=>e.offsetParent).map(e=>{const s=getComputedStyle(e),L=v=>v.match(/\d+/g).slice(0,3).map(q=>{q/=255;return q<=.04045?q/12.92:((q+.055)/1.055)**2.4}).reduce((t,q,i)=>t+q*[.2126,.7152,.0722][i],0),x=L(s.color),y=L(s.backgroundColor);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}));
+ ok(c.length>1&&Math.min(...c)>=4.5,'chosen tabs are easy to read in the Photo app, '+th+(dk?'':', without its own colour')+': '+c.map(x=>x.toFixed(1)))}await a.p.evaluate(()=>{delete document.documentElement.dataset.theme});
 ok(a.log.rest.length>10&&a.log.rest.every(x=>x.t==='Bearer T1'),'every read uses the token the Photo app gave');
 ok(a.log.auth===0,'never signs in, renews or signs out by itself');ok(!a.log.rpc.includes('pin_end'),'never ends the PIN sign-in');
 ok(a.log.ws.some(m=>m.event==='phx_join'&&m.payload.access_token==='T1'),'live changes use that token too');

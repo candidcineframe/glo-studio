@@ -14,4 +14,6 @@ ck("signed for this service", crypto.verify("sha256", Buffer.from(h + "." + c), 
 ck("a phone that is gone", await send(a, keys, reply(410)) === "gone"); ck("tries again once", await send(a, keys, reply(0, 201)) === "ok" && await send(a, keys, reply(503)) === "failed"); ck("refused", await send(a, keys, reply(403)) === "failed");
 await send({ ...a, k: "sos", ch: "" }, keys, reply(201)); ck("an emergency goes first", got.o.headers.urgency === "high");
 ck("words", words({ ...a, lang: "en", k: "sos", name: "Kavin" }).t === "Emergency: Kavin" && words({ ...a, lang: "en", ch: "all~ccf", name: "Ruban", imp: true }).b === "Ruban: Important message" && words({ ...a, k: "leave" }).t === "நிலா விடுப்பு கேட்கிறார்");
+await send({ ...a, k: "call", lang: "en", name: "Nila" }, keys, reply(201)); const cm = open(got.o.body); ck("a call goes first and not late", got.o.headers.urgency === "high" && got.o.headers.ttl === "30" && cm.t === "Nila is calling" && cm.go.k === "call" && words({ ...a, k: "missed", lang: "en" }).b === "Missed call");
+ck("Claude needs you, without the question", words({ k: "claude", ch: "", co: "gd", lang: "en" }).t === "Claude needs you" && !/[a-z]{3}/.test(words({ k: "claude", ch: "", lang: "ta" }).b));
 console.log(bad ? bad + " bad" : "all ok"); process.exit(bad ? 1 : 0);
