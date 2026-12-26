@@ -1,4 +1,4 @@
--- Staff link: voice calls in the chat. The first version is live since 26 Dec 2026; this one adds a second call (hold, call waiting, joining) and is NOT live until Vasanth runs it.
+-- Staff link: voice calls in the chat. The first version is live since 26 Dec 2026; the second one (hold, call waiting, joining) since the same evening.
 -- First: setup-staff-link.sql (live), the new setup-staff-alerts.sql (it knows the ring of a call), and staff-alert deployed again. Then this script.
 -- What it does: two phones that want to talk have to swap one small "how to reach me" text each. This table holds that for the moment of the call.
 -- The voice itself goes straight from phone to phone (or through a relay, see supabase/functions/staff-ice), locked on the way. It never comes here and is never recorded.

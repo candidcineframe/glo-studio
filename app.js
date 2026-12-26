@@ -48,8 +48,8 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],attvoid:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[],inbox:[]};
-const ARR=['voice','tasks','orders','customers','att','attvoid','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques','leavereq','holidays','inbox'];
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],attvoid:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[],inbox:[],feedback:[]};
+const ARR=['voice','tasks','orders','customers','att','attvoid','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques','leavereq','holidays','inbox','feedback','ipad'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc',fq:'',fkind:'',fsort:'desc'};
 let cart=newCart();
@@ -99,7 +99,7 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
   if(Array.isArray(m)&&Array.isArray(t)&&Array.isArray(b)){const pre=a=>a.length>=b.length&&jeq(a.slice(0,b.length),b);if(pre(m)&&pre(t)){const out=jclone(t);for(const x of m.slice(b.length))if(!out.some(y=>jeq(y,x)))out.push(jclone(x));return out}}
   if(isObj(m)&&isObj(t)&&(b===undefined||isObj(b))){const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   return jclone(m)}
-const PRIVATE=/^(co\/ccf\/(chat|voice|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs))$/;
+const PRIVATE=/^(co\/ccf\/(chat|voice|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs|feedback))$/;
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   seen(path,data,ver){if(!ver)return;if(isCfgPath(path)){this.ver[path]=ver;this.base[path]=jclone(data)}else if(isRecPath(path))this.ver[path]=ver},
   async writeRec(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt?opt.b:undefined,ver=opt&&opt.v||this.ver[path],mine=data,merged=false;
@@ -342,7 +342,9 @@ function defaultDue(c=cart){
 const cartSub=()=>sum(cart.lines,l=>(l.free?0:num(l.price))*l.qty);
 const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
 const vchOf=d=>{const c=S.customers.find(x=>x.id===d);const v=c&&c.voucher;return v&&!v.used&&String(v.until)>=todayK()?v:null};
-const cartVch=()=>{if(!cart.vch)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(cart.vch.cap)||500,Math.round(el*num(cart.vch.pct)/100))};
+/* the feedback discount comes off by itself as soon as the number is on the bill; staff can take it away and put it back (Vasanth, voice, 26 Dec 2026, 4:42 PM) */
+const cartV=()=>{const d=digits(cart.phone);return cart.walkin||d.length<9||cart.vchNo===d?null:vchOf(d)};
+const cartVch=()=>{const v=cartV();if(!v)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(v.cap)||500,Math.round(el*num(v.pct)/100))};
 /* Loyalty points: 1 point per Rs 100 spent; 100 points = Rs 300 off. Earned from all past bills on the phone number. */
 const loy=()=>({per:100,need:100,value:300,...((set()&&set().loyalty)||{})});
 function ptsOf(d){if(!d||d.length<9)return{earned:0,used:0,bal:0};const L=loy(),c=S.customers.find(x=>x.id===d)||{};const earned=sum(S.orders.filter(o=>o.status!=='cancelled'&&digits(o.phone)===d),o=>Math.floor(num(o.total)/L.per));const used=num(c.ptsUsed);return{earned,used,bal:Math.max(0,earned-used)}}
@@ -427,6 +429,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 /* ================= shell ================= */
 const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const chatN=()=>(window.CCF?CCF.unread():0)+(window.WA?WA.unread():0);
 function render(){
   const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Books…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -452,7 +455,7 @@ function render(){
     <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header${cosw?' class="own"':''}><img class="logo" src="assets/glo-mark.svg" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
-  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
+  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&chatN()?` (${chatN()})`:''}</a>`).join('')}</nav>
   ${meBox}</header>
   <div class="strip" id="strip">${nrOwnerChips()}${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
@@ -580,7 +583,7 @@ function custHint(){
   const n=S.orders.filter(o=>digits(o.phone)===d).length;
   const v=vchOf(d),P=ptsOf(d),L=loy();
   const ptsBox=`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px solid var(--line)">⭐ <b>${P.bal} points</b> <span class="sm mut">(${L.need} points = Rs ${L.value} off)</span> ${cart.pts?`<b style="color:var(--grn)">✓ ${L.need} points used − ${rs(cartPts())}</b> <button class="lnk" data-a="ptsoff">undo</button>`:P.bal>=L.need?`<button class="btn sm ok" data-a="ptson">Use ${L.need} points</button>`:`<span class="sm mut">${L.need-P.bal} more to a reward</span>`}</div>`;
-  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px dashed var(--gold)">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:var(--grn)">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px dashed var(--gold)">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cartV()?`<b style="color:var(--grn)">✓ ${T('taken off by itself')}${cartVch()?` − ${rs(cartVch())}`:''}</b> <button class="lnk" data-a="vchoff">${T('remove')}</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
 }
 const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
   passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
@@ -611,6 +614,7 @@ function billPanel(){
   ${hasFrame?frameBox(c.frame,'c'):''}
   <div class="g2"><label>${T('Ready by')}<input type="datetime-local" data-c="due" value="${esc(due)}"></label><label>${T('Assign to')}<select data-c="assignee">${staff().filter(s=>s.role!=='owner'&&s.role!=='accountant').map(s=>`<option value="${esc(s.id)}"${(c.assignee||defaultAssignee(c.lines))===s.id?' selected':''}>${esc(s.name)}${onLeave(s.id,todayK())?' (leave)':''}</option>`).join('')}</select></label></div>
   <div class="g2"><label>${T('Discount %')} <span class="mut">(up to ${lim}%${me.role!=='owner'?', more needs approval':''})</span><input data-c="disc" inputmode="decimal" value="${esc(c.disc)}" placeholder="0"></label>${dpct?`<div class="hint" style="align-self:end">− ${rs(cartDisc())}${needAppr?(appr&&appr.status==='pending'?' · <b>waiting for approval…</b>':appr&&appr.status==='rejected'?' · <b style="color:var(--red)">rejected</b>':` · <button class="btn sm dark" data-a="askappr">Ask approval</button>`):appr&&appr.status==='approved'?' · approved by '+esc(sname(appr.by2)):''}</div>`:''}</div>
+  <div id="vchrow">${vchRow()}</div>
   <div class="total"><span>${T('Total')}${cartDisc()?` <span class="sm mut">(${rs(sub)} − ${rs(cartDisc())})</span>`:''}</span><b>${rs(t)}</b></div>
   <div class="pm">${['Cash','Card','Transfer'].map(m=>`<button class="btn ${c.method===m?'on':''}" data-a="method" data-v="${m}">${T(m)}</button>`).join('')}</div>
   <label>${T('Paying now (Rs.)')} — less than total = advance<input data-c="paid" inputmode="decimal" value="${esc(c.paid??t)}"></label>
@@ -618,6 +622,9 @@ function billPanel(){
   <button class="btn pri big" data-a="bill" ${!bs.ok||needAppr?'disabled':''}>${T('Bill')} ${rs(t)}</button>`:''}`;
 }
 const leadLbl=r=>r.startsWith('weekday:')?'delivers '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][+r.split(':')[1]]:r.split(':')[1]+' day'+(r.split(':')[1]==='1'?'':'s');
+const vchRow=()=>cartVch()?`<div class="row" style="justify-content:space-between;margin-top:8px;color:var(--grn);font-weight:600"><span>${T('Feedback discount')} ${cartV().pct}%</span><span>− ${rs(cartVch())}</span></div>`:'';
+/* the sums under a bill that is being typed, without drawing the fields again */
+function billSums(){const t=cartTotal(),S1=(q,f)=>{const e=$('#bill '+q);if(e)f(e)};S1('#vchrow',e=>e.innerHTML=vchRow());S1('.total b',e=>e.textContent=rs(t));S1('[data-a="bill"]',e=>e.textContent=T('Bill')+' '+rs(t));S1('[data-c="paid"]',e=>{if(cart.paid==null)e.value=t});S1('#balshow',e=>e.innerHTML=balText())}
 function balText(){const t=cartTotal(),p=Math.min(t,num(cart.paid??t));return t-p>0?`Advance ${rs(p)} · <b style="color:var(--gold)">${T('Balance')} ${rs(t-p)}</b>`:T('Paid in full')}
 function donePanel(o){
   return`<div class="done"><div class="mut">${T('Order number')}</div><div class="ono">${esc(o.no)}</div><div>${rs(o.total)} · ${oBal(o)>0?T('Balance')+' '+rs(oBal(o)):T('Paid in full')} · ${T('Ready by')} ${fmtDT(o.due)}</div><div class="mut sm">→ ${esc(sname(o.assignee))}</div></div>
@@ -634,6 +641,18 @@ function addItem(id){
   if(!cart.dueManual)cart.due='';
   redrawBill();
 }
+/* a bill started on the customer iPad (ipad-desk.js): the same as tapping the items here. Gives back what is no longer in the price list */
+function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad,...(['Cash','Card'].includes(b.pay)?{method:b.pay}:{})});
+  const seen=new Set(),det=[];
+  for(const x of b.lines){
+    /* a frame in a size that is not in the price list: the counter types the price */
+    const cf=/^custom-(glass|duro)$/.exec(x.id);if(cf){cart.lines.push({iid:null,name:`${cf[1]==='duro'?'Duro':'Glass'} frame ${(/Custom (\d+ x \d+)/.exec(x.note||'')||[])[1]||''} (custom size)`.replace(' x ','×'),price:'',qty:x.qty,kind:'frame',variable:true,free:false});cart.frame.type=cf[1]==='duro'?'Duro':'Glass';if(x.note){seen.add(x.id);det.push(`Custom frame: ${x.note}`)}continue}
+    const it=itemById(x.id);if(!it||!sellable(it)){miss.push(x.name||x.id);continue}const has=seen.has(x.id);if(!has)addItem(x.id);seen.add(x.id);const l=cart.lines.find(y=>y.iid===x.id);if(l)l.qty=has?l.qty+x.qty:Math.max(l.qty,x.qty);if(x.note)det.push(`${it.name}${x.qty>1?' ×'+x.qty:''}: ${x.note}`)}
+  /* passport and NIC details: typed on the iPad, or the form goes by WhatsApp after the bill */
+  if(b.app){const E=Object.entries(b.app),forms=Object.fromEntries(E.filter(([,a])=>(a.people||[]).length).map(([k,a])=>[k,a.people])),ft=cart.lines.map(l=>itemById(l.iid)?.form).find(Boolean),all=E.every(([,a])=>a.via==='counter'&&(a.people||[]).length);if(ft)cart.app={via:all?'counter':b.walkin?'later':'whatsapp',fields:(forms[ft]||[])[0]||null,forms}}
+  /* borders chosen on the iPad: the first one goes into the frame box, all of them into the details */
+  if(det.length){cart.details=det.join('\n');const n=(b.lines.find(x=>/Border|Portrait|Landscape/.test(x.note||'')&&seen.has(x.id))||{note:''}).note,m=n.match(/Border (\S+?)(?:,|$)/);if(m)cart.frame.model=m[1];const o=n.match(/Portrait|Landscape/);if(o)cart.frame.orient=o[0]}
+  render();return miss}
 /* date of birth typed as DD/MM/YYYY (easier than the calendar on phones); saved as YYYY-MM-DD */
 const dobFmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v||'')};
 function dobParse(t){t=String(t||'').trim();let m=t.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);let y,mo,d;if(m){y=+m[1];mo=+m[2];d=+m[3]}else{m=t.match(/^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/)||t.match(/^(\d{2})(\d{2})(\d{4})$/);if(!m)return null;d=+m[1];mo=+m[2];y=+m[3]}
@@ -653,20 +672,24 @@ function doBill(){
   const appType=c.lines.map(l=>itemById(l.iid)?.form).find(Boolean);
   if(appType&&!c.app){toast('Choose how the application details will be filled');return}
   if(appType&&c.app.via==='whatsapp'&&(c.walkin||c.noWa)){toast('No WhatsApp — fill the details at the counter');return}
+  if(c.ipad&&window.IPADDESK)try{IPADDESK.fresh(c,id=>itemById(id)?.form)}catch(e){console.warn('ipad',e)}
   const t=cartTotal(),paid=Math.max(0,Math.min(t,num(c.paid??t))),p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
-    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:c.vch.pct,cap:c.vch.cap,amt:cartVch(),from:c.vch.from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
+    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:cartV().pct,cap:cartV().cap||500,amt:cartVch(),from:cartV().from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
-    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
+    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[],...(c.ipad?{ipad:c.ipad}:{})};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,...frSup(l,c),ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext;const fe=ext.find(x=>x.kind==='frame'&&x.sup&&x.sup!=='stock');if(fe&&!o.frame.supplier&&!o.frame.src)o.frame.supplier=fe.sup}
-  if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
+  if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'};
+    /* from the customer iPad: the details go to the people with that form, one after the other; who has none still waits */
+    if(c.app.forms){const fs=Object.fromEntries(Object.entries(c.app.forms).map(([k,L])=>[k,[...L]])),P=[o.app,...o.app.more];kinds.forEach((k,i)=>{const f=(fs[k]||[]).shift();if(!P[i].fields&&f)P[i].fields=f});if(c.app.via==='whatsapp')o.app.status='waiting'}}
   {const fl=o.lines.filter(l=>l.kind==='frame');if(fl.length&&o.lines.some(l=>l.kind==='print'||l.kind==='photo'||l.kind==='sitting')&&!o.lines.some(l=>/lamination/i.test(l.name))){for(const f of fl){const g=/(\d+)\s*[×x]\s*(\d+)/.exec(f.name);const a=g?num(g[1])*num(g[2]):0,L=g?Math.max(num(g[1]),num(g[2])):12;if(L>13)continue;o.lines.push({iid:null,name:'Lamination (thermal) – free with frame',price:0,listPrice:a>=80?500:200,free:true,qty:f.qty,kind:'service',cost:Math.round((L+13)*1.016),use:[],auto:true})}}}
   if(window.ALB)ALB.billAlbum(o,c,token());
   put('orders',id,o);
   if(c.apprId){const a=S.approvals.find(x=>x.id===c.apprId);if(a)put('approvals',a.id,{...a,status:'used',orderNo:o.no})}
   if(o.phone){const d=digits(o.phone),old=S.customers.find(x=>x.id===d)||{};put('customers',d,{phone:o.phone,name:o.name||old.name||'',email:o.email||old.email||'',noWa:o.noWa,ts,count:num(old.count)+1,ptsUsed:num(old.ptsUsed)+(o.pts?num(o.pts.used):0),...(old.voucher?{voucher:o.vch?{...old.voucher,used:true,usedOn:o.no,usedTs:ts}:old.voucher}:{})})}
+  if(c.ipad&&window.IPADDESK)IPADDESK.done(c.ipad,o.no,id);
   ui.done=id;cart=newCart();redrawBill();toast('Billed '+o.no);
 }
 function gotForm(row){
@@ -755,7 +778,7 @@ function jobCard(o){
   ${o.details?`<div class="sm"><b>Note:</b> ${esc(o.details)}</div>`:''}
   ${o.frame?`<div class="sm">🖼 ${esc(o.frame.type)} frame${frameSpec(o.frame)?' · '+esc(frameSpec(o.frame)):''}${o.frame.supplier?' · '+esc(supName(o.frame.supplier)):o.frame.src==='stock'?' · own stock':''}</div>`:''}
   ${extWait(o)?`<div class="sm" style="color:var(--amb);font-weight:600">⏳ ${extOpen(o).map(x=>esc(x.what)+(x.sup?x.st==='ordered'?' (ordered '+fmtD(dkey(x.ordTs))+')':' (not ordered yet)':' (choose supplier)')).join(', ')} <button class="lnk" data-a="extedit" data-id="${esc(o.id)}">${T('Outside work')}</button></div>`:o.extBack&&o.status!=='ready'&&o.status!=='delivered'?`<div class="sm" style="color:var(--grn);font-weight:600">✓ ${T('Frame / outside work arrived')} ${fmtD(dkey(o.extBack))}</div>`:''}
-  ${appBlock(o)}${o.album&&window.ALB?ALB.card(o):''}
+  ${appBlock(o)}${o.album&&window.ALB?ALB.card(o):''}${o.ipad&&window.IPADDESK?IPADDESK.card(o):''}
   <div class="sm mut">${o.walkin?'Walk-in':esc(o.name||o.phone)}${oBal(o)>0?` · <b style="color:var(--gold)">${T('Balance')} ${rs(oBal(o))}</b>`:''}</div>
   <div class="row"><select data-asg="${esc(o.id)}" aria-label="Assigned to" style="flex:1;min-height:36px;font-size:14px">${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant').map(x=>`<option value="${esc(x.id)}"${o.assignee===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${s!=='delivered'&&s!=='cancelled'?`<select data-help="${esc(o.id)}" aria-label="Helped by" style="flex:1;min-height:36px;font-size:14px"><option value="">👥 ${T('Helped by')}…</option>${staff().filter(x=>x.role!=='owner'&&x.role!=='accountant'&&x.id!==o.assignee&&!(o.helpers||[]).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`:''}</div>
   ${(o.helpers||[]).length?`<div class="sm">👥 ${T('Helped by')}: ${o.helpers.map(h=>`<span class="chip c-gry">${esc(sname(h))} <button class="lnk" data-a="unhelp" data-id="${esc(o.id)}" data-v="${esc(h)}" aria-label="Remove">×</button></span>`).join(' ')}</div>`:''}
@@ -809,7 +832,7 @@ function orderModal(id){
   modal(`<div class="row"><h2 style="margin:0">${esc(o.no)}</h2><span class="pill p-${o.status}">${SLBL[o.status]}</span></div>
   <div class="sm mut">${fmtDT(o.ts)} · billed by ${esc(sname(o.by))} · assigned to ${esc(sname(o.assignee))}</div>${o.ccf?`<div class="card" style="border:1px solid var(--amb);margin:8px 0"><b>🎬 Candid Cine Frame order</b> · ${esc(o.ccf.label||'')} · billed to GLO STUDIO (monthly)${o.ccf.dueSet?` · ready by <b>${fmtDT(o.due)}</b>`:` · <b style="color:var(--red)">ready date not set</b>`} ${o.status!=='cancelled'?`<button class="btn sm pri" data-a="ccfdue" data-id="${esc(o.id)}">${o.ccf.dueSet?'Change':'Set'} ready date</button>`:''}</div>`:''}
   <div>${o.walkin?'Walk-in customer':`<b>${esc(o.name||'')}</b> ${esc(o.phone)}${o.email?' · '+esc(o.email):''}${o.noWa?' · no WhatsApp':''}`}</div>
-  ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}${o.album&&window.ALB?ALB.card(o):''}
+  ${o.details?`<div><b>Note:</b> ${esc(o.details)}</div>`:''}${o.album&&window.ALB?ALB.card(o):''}${o.ipad&&window.IPADDESK?IPADDESK.card(o):''}
   <table><tbody>${o.lines.map(l=>`<tr><td>${esc(l.name)}${l.qty>1?' ×'+l.qty:''}${l.free?' <b>FREE</b>':''}</td><td class="r">${rs(l.price*l.qty)}</td></tr>`).join('')}${o.disc?`<tr><td>Discount ${o.disc.pct}% (${esc(sname(o.disc.by))})</td><td class="r">− ${rs(o.disc.amt)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="r"><b>${rs(o.total)}</b></td></tr>${(o.pays||[]).map(p=>`<tr class="mut"><td>Paid ${fmtDT(p.ts)} · ${esc(p.method)} · ${esc(sname(p.by))}</td><td class="r">${rs(p.amt)}</td></tr>`).join('')}${b>0?`<tr><td><b>Balance</b></td><td class="r"><b style="color:var(--gold)">${rs(b)}</b></td></tr>`:''}</tbody></table>
   <div class="sm"><b>Promised:</b> ${fmtDT(o.due0)}${o.due!==o.due0?' → now '+fmtDT(o.due):''}${o.readyTs?' · ready '+fmtDT(o.readyTs):''}${o.deliveredTs?' · delivered '+fmtDT(o.deliveredTs)+' ('+mins((new Date(o.deliveredTs)-new Date(o.ts))/60000)+' after billing)':''}${o.late?` · <b style="color:var(--red)">late ${mins(o.late.mins)}</b>`:''}</div>
   ${o.frame?`<div class="sm"><b>Frame:</b> ${esc(o.frame.type)} ${esc(frameSpec(o.frame))} · ${esc(supName(o.frame.supplier)||(o.frame.src==='stock'?'own stock':'supplier not chosen'))} · ${o.frame.billId?'on supplier bill':'not yet on a supplier bill'}</div>`:''}
@@ -1744,9 +1767,9 @@ function assetModal(id){
 
 /* ================= team ================= */
 function vTeam(){
-  const tabs=[['att',T('Attendance')],['roster',T('Roster')],['now',T('Working now')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')]]:[])];
+  const tabs=[['att',T('Attendance')],['roster',T('Roster')],['now',T('Working now')],...(isMgr()?[['work','Work by staff'],['pay','Salary'],['hr','Staff files'],['late','Job times & late'],['tasks','Tasks & cleaning']]:[]),...(isOwner()?[['voice','💬 Staff voice'+(voiceNew()?` (${voiceNew()})`:'')],...(window.FEEDP?[['feedback','⭐ '+T('Customer feedback')+(FEEDP.count()?` (${FEEDP.count()})`:'')]]:[])]:[])];
   if(!tabs.find(t=>t[0]===ui.sub.team))ui.sub.team='att';
-  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,now:tNow,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice})[ui.sub.team]()}`;
+  return`<h1>${T('Team')}</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.team===t[0]?' on':''}" data-a="sub" data-g="team" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div>${({att:tAtt,roster:tRoster,now:tNow,work:tWork,pay:()=>window.PAY?PAY.view():tPay(),hr:()=>window.HR?HR.view():'',late:tLate,tasks:tTasks,voice:tVoice,feedback:()=>FEEDP.view()})[ui.sub.team]()}`;
 }
 const AST={null:'Not in',in:'Working',lunch:'On lunch',back:'Working',brk:'Short break',brkback:'Working',out:'Gone home'};
 const ATL={in:'In',lunch:'Lunch',back:'Back',brk:'Break',brkback:'Back',out:'Out'};
@@ -1936,7 +1959,7 @@ function gdNeeds(){const it=[],ap=S.approvals.filter(a=>a.status==='pending'),rf
   if(ap.length)it.push({icon:'🏷',title:`${ap.length} discount${ap.length>1?'s':''} waiting for approval`,detail:ap.map(a=>a.pct+'% · '+sname(a.by)).join(', '),btn:'<button class="btn sm pri" data-a="approvals">Open</button>'});
   if(rf.length)it.push({icon:'↩️',title:`${rf.length} refund request${rf.length>1?'s':''}`,detail:rf.map(r=>(r.no||'')+' '+rs(r.amt)).join(', '),btn:'<button class="btn sm pri" data-dw="go" data-co="gd" data-v="money" data-g="refunds">Open</button>'});
   if(pc.length)it.push({icon:'📦',title:`${pc.length} stock count${pc.length>1?'s':''} to accept`,detail:pc.map(x=>matName(x.mat)+' '+(num(x.gap)>0?'+':'')+Math.round(num(x.gap)*10)/10).join(', '),btn:'<button class="btn sm pri" data-dw="go" data-co="gd" data-v="stock" data-g="levels">Open</button>'});
-  it.push(...OUT.needs());if(window.MLOG)it.push(...MLOG.needs());
+  it.push(...OUT.needs());if(window.MLOG)it.push(...MLOG.needs());if(window.FEEDP)it.push(...FEEDP.needs());
   if(pp.length)it.push({icon:'💵',title:`${pp.length} payment${pp.length>1?'s':''} taken outside the counter`,detail:'Waiting for the counter person to confirm: '+pp.map(x=>x.o.no+' '+rs(x.p.amt)).join(', '),btn:'<button class="btn sm" data-dw="go" data-co="gd" data-v="jobs">Open</button>'});
   if(Q.length)it.push({icon:'☁️',title:`${Q.length} change${Q.length>1?'s':''} on this device not uploaded yet`,detail:'They upload by themselves when the internet is back.'});
   return DASH.needsHtml('gd',it)}
@@ -2062,7 +2085,7 @@ function sStaff(){const L=S.cfg.staff||[];const own=isOwner();const co=counterOr
   return`<div class="row" style="margin-bottom:10px">${own?'<button class="btn pri" data-a="addstaff">Add staff</button>':''}</div><p class="sm mut"><b>Role</b> is each person's main section: it opens first when they log in. Ticks add the other sections they can switch to. Skills also decide who can cover each job in the roster. ${own?'Only you can set PINs and see salaries. Nobody can see a PIN, not even you.':''}</p>
   <div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${SKILLS.map(k=>`<th>${k[1]}</th>`).join('')}${own?'<th>PIN</th><th class="r">Basic salary</th>':''}<th>Active</th></tr></thead><tbody>${L.map(s=>`<tr><td><input data-sf="${esc(s.id)}" data-f="name" value="${esc(s.name)}" ${own?'':'disabled'} aria-label="Name"></td><td><select data-sf="${esc(s.id)}" data-f="role" ${own?'':'disabled'} aria-label="Role">${ROLE_OPTS.map(r=>`<option value="${r[0]}"${roleVal(s)===r[0]?' selected':''}>${r[1]}</option>`).join('')}</select></td>${SKILLS.map(k=>`<td><input type="checkbox" data-sf="${esc(s.id)}" data-sk="${k[0]}" ${(s.skills||[]).includes(k[0])?'checked':''} ${isMgr()?'':'disabled'} aria-label="${k[1]}"></td>`).join('')}${own?`<td style="width:100px"><button class="btn sm" data-a="pinreset" data-id="${esc(s.id)}">Set PIN</button> <button class="btn sm" data-a="phonecode" data-id="${esc(s.id)}">Phone code</button></td><td style="width:130px"><input data-sf="${esc(s.id)}" data-f="basic" inputmode="decimal" value="${esc(s.basic||'')}" aria-label="Basic salary"></td>`:''}<td><input type="checkbox" data-sf="${esc(s.id)}" data-f="active" ${s.active!==false?'checked':''} ${own?'':'disabled'} aria-label="Active"></td></tr>`).join('')}</tbody></table></div>
   <h3>Who has the counter</h3><p class="sm mut">Only one person can bill at a time. The first person in this list who is clocked in (and not on lunch) has the counter. When they go for lunch or leave, the next one takes over automatically. Anusha can't bill.</p>
-  ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}${window.DUTY?DUTY.setting():''}`}
+  ${co.map((id,k)=>`<div class="row" style="margin-bottom:6px"><b style="width:24px">${k+1}.</b><span style="flex:1">${esc(sname(id))}</span>${isOwner()?`<button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="-1" aria-label="Up">▲</button><button class="btn sm" data-a="mvco" data-id="${esc(id)}" data-d="1" aria-label="Down">▼</button>`:''}</div>`).join('')}${window.DUTY?DUTY.setting():''}${window.IPADDESK?IPADDESK.setting():''}`}
 function sNums(){const s=set(),n=nextSeq();
   return`<div class="card"><p>Current series: <b>${esc(s.prefix)}</b> · next order number <b>${esc(s.prefix+pad(n,4))}</b></p><p class="sm mut">One number sequence for all orders. Staff can't change numbers. Starting a new series keeps every old bill; new bills start again from 0001 with the new prefix.</p>
   ${isOwner()?`<div class="g3"><label>New series prefix<input id="np" placeholder="e.g. GD27-"></label><button class="btn dang" data-a="newseries">Start new series</button></div>`:'<p class="mut">Only the owner can start a new series.</p>'}</div>`}
@@ -2120,7 +2143,7 @@ document.addEventListener('click',e=>{
     pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);pinWire('ccf',id,true,()=>{me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()})},
     pinreset:()=>pinReset('gd',id,sname(id)),phonecode:()=>phoneCode('gd',id,sname(id)),
     co:()=>{coView=v;ls.set('gloCo',v);render()},
-    nrchat:()=>{closeModal();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
+    nrchat:()=>{closeModal();if(window.WA)WA.staff();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
     nrsend:()=>{const t=($('#nrtx')||{}).value||'';if(!t.trim()){toast('Write a message first');return}CCF.dmOwner(me.id,'🔒 (app locked) '+t.trim());$('#nrtx').value='';toast('Sent to Vasanth ✓')},
     nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
     logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');pinEnd();me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
@@ -2139,11 +2162,11 @@ document.addEventListener('click',e=>{
     method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
     ptson:()=>{const P=ptsOf(digits(cart.phone));if(P.bal>=loy().need){cart.pts=1;redrawBill()}},ptsoff:()=>{cart.pts=0;redrawBill()},
-    vchon:()=>{const v=vchOf(digits(cart.phone));if(v){cart.vch={pct:v.pct,cap:v.cap||500,from:v.from};redrawBill()}},vchoff:()=>{cart.vch=null;redrawBill()},
+    vchon:()=>{cart.vchNo='';redrawBill()},vchoff:()=>{cart.vchNo=digits(cart.phone);redrawBill()},
     newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
-    appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
+    appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f,...(cart.app&&cart.app.forms?{forms:{...cart.app.forms,[v]:[f,...(cart.app.forms[v]||[]).slice(1)]}}:{})};redrawBill()},cart.app&&cart.app.fields),
     appwa:()=>{cart.app={via:'whatsapp',fields:null};redrawBill()},
     applater:()=>{cart.app={via:'later',fields:null};redrawBill()},
     appkind:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0,ks=Array.from({length:appN(o)},(_,i)=>appKind(o,i));const had=appPeople(o)[k].fields;if(had&&!confirm(T('Change this person\'s form? The details already filled here will be removed.')))return;ks[k]=ks[k]==='nic'?'passport':'nic';const a={...o.app,kinds:ks,more:(o.app.more||[]).map(x=>({...x}))};if(had){if(k===0)a.fields=null;else a.more[k-1].fields=null;if(a.status==='received')a.status=a.via==='whatsapp'?'waiting':'later'}put('orders',o.id,{...o,app:a})},
@@ -2236,11 +2259,11 @@ document.addEventListener('input',e=>{
   if(t.id==='supq'){ui.supq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#supq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
-  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();const tb=$('#bill .total b'),bb=$('#bill [data-a="bill"]');if(tb)tb.textContent=rs(cartTotal());if(bb)bb.textContent=T('Bill')+' '+rs(cartTotal());return}
+  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;billSums();return}
   const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
     if(c==='due'){cart.due=t.value;cart.dueManual=true;return}
     if(c.startsWith('frame.'))cart.frame[c.slice(6)]=t.value;else cart[c]=t.value;
-    if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
+    if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();billSums();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
     if(c==='paid'){const h=$('#balshow');if(h)h.innerHTML=balText()}
   }
 });
@@ -2556,7 +2579,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:supSug(l.name),auto:true,st:'todo',ts});if(ext.length){o.ext=ext;o.frame.supplier=(ext.find(x=>x.sup)||{}).sup||''}
   put('orders',id,o);return o}
-window.GLOAPP={...API,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
+window.GLOAPP={...API,T,fillBill,waLink,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
 if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,holds:()=>counterPerson()===me.id,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
   if(t==='counter'&&mySect!=='counter'&&(staffSects(me).includes('counter')||billState().ok))enterSect('counter');
   if(t==='hand'){ui.tab='counter';render();if(window.DUTY)DUTY.give();return}
@@ -2599,7 +2622,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('attvoid',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);
+  arr('tasks',60);arr('voice',90);arr('feedback',365);arr('orders',125);arr('customers');arr('att',70);arr('attvoid',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);arr('ipad',3);
   Store.realtime();flushQ();setTimeout(purgeOld,15000);setTimeout(autoRead,20000);setInterval(autoRead,10*60000);
   /* slow internet: keep saying "Still loading" until the settings are here or the server gave an error. An unloaded list is not an empty database. */
   const late=()=>{if(ready)return;if(Store.err||payReady()){ready=true;render()}else setTimeout(late,1000)};setTimeout(late,8000);
