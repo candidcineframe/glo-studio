@@ -20,7 +20,11 @@ export async function join({ fetch, token, version, account, business, number, l
     const done = [];
     for (const id of ids) {
       let has = false; try { has = ((await get(id + "/subscribed_apps")).data || []).some((x) => String((x.whatsapp_business_api_data || {}).id) === app); } catch (e) { log("join: " + e.message); }
-      if (number) { try { const n = (await get(id + "/phone_numbers?fields=id,status,platform_type,code_verification_status")).data || []; log("join: numbers in the account " + n.length + ", ours " + (n.some((x) => String(x.id) === String(number)) ? "is there" : "is NOT there") + " " + JSON.stringify(n.map(({ id, ...x }) => x))); } catch (e) { log("join: " + e.message); } }
+      if (number) {   // never join an account that doesn't hold our own number
+        const n = (await get(id + "/phone_numbers?fields=id,status,platform_type,code_verification_status")).data || [], mine = n.find((x) => String(x.id) === String(number));
+        if (!mine) { done.push("not joined, our number is not in it (" + n.length + " numbers)"); continue; }
+        log("join: our number " + JSON.stringify({ ...mine, id: undefined }));
+      }
       if (!has) await get(id + "/subscribed_apps", { method: "POST" });
       done.push(has ? "was joined" : "joined now");
     }
