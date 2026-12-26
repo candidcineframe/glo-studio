@@ -14,6 +14,8 @@ document.documentElement.classList.add('embed');
 const css=document.createElement('style');css.textContent=`.embed header>.logo,.embed header>.co,.embed .me>b,.embed .cosw,.embed .sectb,.embed [data-a="mypin"],.embed [data-a="logout"],.embed #chatfab,.embed [data-ca="notify"]{display:none!important}
 /* Jobs and Orders share one tab of the Photo app: only these two stay in the menu, and only there */
 .embed header>nav a{display:none}.embed[data-work] header>nav a[href="#jobs"],.embed[data-work] header>nav a[href="#orders"]{display:inline-block}
+/* the Photo app gives the page its own dark --dk in Light and Dark, so the words on it are always white (index.html has black words on a pale --dk in Dark) */
+.embed{--ondk:#ffffff;--dk:light-dark(#111111,#4b4639)}
 .embed #ctralert{bottom:124px!important}
 .embed header{border-bottom-width:1px;padding-top:2px;padding-bottom:2px}`;document.head.appendChild(css);
 const live=()=>token&&Date.now()<until;

@@ -5,7 +5,7 @@
    So the screen is kept on during a call, and the other side is told when somebody can't be heard.
    Draws in its own box (#call) above everything, so the rest of the app can be used during a call. window.SLDEMO.calls answers in the test copy. */
 window.SLCALLS=(H,M)=>{
-const{S,ui,L,V,own,co,esc,ic,nm,say,draw}=H,CFG=window.GLO_CONFIG||{},demo=window.SLDEMO&&SLDEMO.calls,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const{both,within,CO,S,ui,L,V,own,co,esc,ic,nm,say,draw}=H,CFG=window.GLO_CONFIG||{},demo=window.SLDEMO&&SLDEMO.calls,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const box=document.createElement('div');box.id='call';box.hidden=true;document.querySelector('#root').append(box);
 /* c = the call that is on this phone now. st: calling, ringing (somebody calls me), joining, talking, over */
 let c=null,off=!demo&&!CFG.supabaseUrl,misses=0;
@@ -78,11 +78,11 @@ async function answer(){const k=c;if(!k||k.st!=='ringing')return;ring();k.st='jo
  catch(e){if(mic&&!k.line)mic.getTracks().forEach(t=>t.stop());finish(k,e.net?'net':'x','end')}}
 /* somebody calls: asked every 5 seconds while the app is in front, and at once when an alert comes in */
 let asking=false;async function check(){if(off||asking||!S.tok||!S.open||!V()||c&&c.st!=='over'||document.hidden)return;asking=true;
- try{const w=co(),r=await srv('ring',{co:w});misses=0;if(r.ok&&sw[w]!==!!r.on){sw[w]=!!r.on;draw()}if(r.ok&&r.call&&(!c||c.st==='over')&&!(c&&c.id===r.call.id)){if(c)clearTimeout(c.gone);
-   if(own()&&r.call.co!==co()){ui.sheet='';await SL.setCo(r.call.co);if(co()!==r.call.co)return}
+ try{const w=co(),r=await srv('ring',{co:w});misses=0;if(r.ok){const x=r.sw||{[w]:!!r.on};if(Object.keys(x).some(q=>sw[q]!==x[q])){Object.assign(sw,x);draw()}}if(r.ok&&r.call&&(!c||c.st==='over')&&!(c&&c.id===r.call.id)){if(c)clearTimeout(c.gone);
+   if(own()&&!S.views[r.call.co]){await SL.load();if(!S.views[r.call.co])return}
    M.leaveThread();const k=c={id:r.call.id,ch:r.call.ch,co:r.call.co,who:r.call.from,dir:'in',st:'ringing',muted:false,small:false,n:0};ring('in');paint();k.poll=setTimeout(function see(){if(!live(k)||k.st!=='ringing')return;srv('ring').then(x=>{if(live(k)&&k.st==='ringing'&&x.ok&&!(x.call&&x.call.id===k.id))finish(k,'miss')}).catch(()=>{}).finally(()=>{if(live(k)&&k.st==='ringing')k.poll=setTimeout(see,1500)})},1500)}}
  catch(e){misses++}finally{asking=false}}
-let beat=0;setInterval(()=>{beat++;if(beat%4===0||!misses&&sw[co()]!==false)check()},5000);
+let beat=0;setInterval(()=>{beat++;if(beat%4===0||!misses&&!(sw[co()]===false&&!Object.values(sw).some(Boolean)))check()},5000);
 document.addEventListener('visibilitychange',async()=>{const k=c;if(!k||k.st==='over'){if(!document.hidden)check();return}if(!k.line)return;
  if(document.hidden){if(ios)k.line.tell({quiet:1});return}
  wake(true);try{k.quiet=!await k.line.back(k.muted)}catch(e){k.quiet=true}if(live(k)){k.line.tell({quiet:k.quiet||k.muted?1:0});paint()}});
@@ -96,12 +96,14 @@ const line=k=>k.st==='over'?ENDS[k.why]()+(k.t0&&k.why!=='elsewhere'?', '+clock(
 const hint=k=>k.st==='over'?'':k.st==='calling'&&k.noAlerts?L('Alerts are off on their phone. They see this only if the app is open.','அவர் போனில் அறிவிப்பு இல்லை. ஆப் திறந்திருந்தால் மட்டும் தெரியும்.'):k.st!=='talking'?'':demo?L('Test copy: you hear a sample sound, not a real person.','சோதனைப் பிரதி: இது மாதிரி ஒலி, உண்மையான ஆள் இல்லை.'):k.quiet?L('Your phone switched the microphone off. Tap Mute twice, or open this app again.','போன் உங்கள் மைக்கை நிறுத்தியது. ஒலி நிறுத்து-ஐ இருமுறை தொடவும், அல்லது ஆப்பை மீண்டும் திறக்கவும்.'):k.farQuiet?L('You can’t hear them now: muted, or their screen is off.','அவர் குரல் இப்போது வராது: மைக் நிறுத்தம், அல்லது அவர் திரை அணைந்துள்ளது.'):ios?L('Keep this app open. If the screen locks, they can’t hear you.','இந்த ஆப்பைத் திறந்தே வைக்கவும். திரை பூட்டினால் அவருக்கு உங்கள் குரல் கேட்காது.'):'';
 const round=(a,i,t,cl='',x='')=>`<button type="button" data-c="${a}" class="${cl}" ${x}><i>${ic(i)}</i><span>${t}</span></button>`;
 let html='';
-function paint(){const k=c;if(!k||!V()){if(!box.hidden){box.hidden=true;box.innerHTML=html=''}return}const n=nm(k.who),h=k.small?`<button type="button" class="cbar" data-c="big">${ic('phone','s20')}<b>${esc(n)}</b><span class="ct">${esc(line(k))}</span><span>${L('Open','திற')}</span></button>`:
+/* Vasanth's phone holds both companies: the names and faces are those of the call's own company */
+function paint(){const k=c;if(!k||!V()){if(!box.hidden){box.hidden=true;box.innerHTML=html=''}return}within(k.co,()=>show(k))}
+function show(k){const n=nm(k.who)+(both()?' ('+CO[k.co][0]+')':''),h=k.small?`<button type="button" class="cbar" data-c="big">${ic('phone','s20')}<b>${esc(n)}</b><span class="ct">${esc(line(k))}</span><span>${L('Open','திற')}</span></button>`:
  `<div class="cfull" role="dialog" aria-modal="true" aria-label="${L('Voice call','குரல் அழைப்பு')}"><div class="cwho">${M.face(k.who,'xl')}<h1 class="h1">${esc(n)}</h1><p class="ct" role="status">${esc(line(k))}</p><p class="sub">${esc(hint(k))}</p></div>${k.st==='over'?`<div class="cbtn">${round('hang','cross',L('Close','மூடு'))}</div>`:k.st==='ringing'?`<div class="cbtn">${round('hang','hang',L('Decline','மறு'),'red')}${round('answer','phone',L('Answer','எடு'),'go')}</div>`:`<div class="cbtn">${round('mute','micoff',L('Mute','ஒலி நிறுத்து'),'',`aria-pressed="${k.muted}"`)}${round('small','chat',L('Chat','அரட்டை'))}${round('hang','hang',L('End','முடி'),'red')}</div>`}<p class="sub cnote">${L('Calls are never recorded','அழைப்புகள் பதிவு செய்யப்படுவதில்லை')}</p></div>`;
  if(h!==html){box.innerHTML=html=h;box.className=k.small?'small':''}box.hidden=false}
 setInterval(()=>{if(c&&c.st==='talking')paint()},500);
 box.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!c)return;e.stopPropagation();const a=b.dataset.c;
- if(a==='hang')hang();if(a==='answer')answer();if(a==='big')big();if(a==='small'){c.small=true;ui.sheet='';if(ui.screen!=='thread')ui.back=ui.screen==='shoot'?'shoot':'';ui.thread=c.ch;ui.screen='thread';paint();draw()}
+ if(a==='hang')hang();if(a==='answer')answer();if(a==='big')big();if(a==='small'){if(own())SL.use(c.co);c.small=true;ui.sheet='';if(ui.screen!=='thread')ui.back=ui.screen==='shoot'?'shoot':'';ui.thread=c.ch;ui.screen='thread';paint();draw()}
  if(a==='mute'){c.muted=!c.muted;if(c.line){c.line.mute(c.muted);c.line.back(c.muted).then(ok=>{if(c&&c.line){c.quiet=!ok;c.line.tell({quiet:c.quiet||c.muted?1:0});paint()}}).catch(()=>{});}paint()}});
 /* the line a call leaves in the chat, in the reader's language */
 const LOG=/^📞 (Missed call|Voice call, (\d+:\d\d))$/,log=(m,mine)=>{const x=LOG.exec(m.text||'');return x?{text:x[2]?L('Voice call, ','குரல் அழைப்பு, ')+x[2]:mine?L('No answer','பதில் இல்லை'):L('Missed call','தவறிய அழைப்பு'),done:!!x[2]}:null};

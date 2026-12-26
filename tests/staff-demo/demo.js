@@ -18,7 +18,7 @@ function sound(sec=2){const r=8000,n=r*sec,b=new Uint8Array(44+n),v=new DataView
 const FILE='data:application/octet-stream;base64,'+btoa('Sizes for the wall frames (made-up)\n\n8 x 12\n12 x 18\n16 x 24\n');
 function fresh(){
  const O=(id,no,name,item,due,status,who)=>[id,{no,name,item,due,status,who}];
- return{v:6,made:day(0),pins:{},fails:{},phones:[],codes:{},
+ return{v:7,made:day(0),pins:{},fails:{},phones:[],codes:{},
  gd:{people:[{id:'own',name:'Vasanth',role:'owner'},{id:'kavin',name:'Kavin',role:'studio'},{id:'nila',name:'Nila',role:'counter'},{id:'divya',name:'Divya',role:'studio'},{id:'arun',name:'Arun',role:'counter'}],
   off:{[day(0)]:['arun'],[day(2)]:['kavin'],[day(5)]:['nila'],[day(6)]:['divya'],[day(20)]:['kavin']},hol:{'2026-12-25':'Christmas','2027-01-15':'Thai Pongal','2027-01-22':'Poya'},limit:5,
   work:Object.fromEntries([O('o1','GD-2101','Mrs. Selvi','Family portrait, 12×18 frame',at(0,16),'progress','kavin'),O('o2','GD-2107','Mr. Rajan','Baby photos, 10 prints',at(3,17),'new','kavin'),O('o3','GD-2110','Ms. Tharani','Birthday album, 20 pages',at(5,12),'approval','kavin'),O('o4','GD-2112','Mr. Fazil','Canvas print, 24×36',at(3,15),'new','nila'),O('o5','GD-2113','Mrs. Devi','Old photo repair',at(0,17),'progress','nila'),O('o6','GD-2115','Mr. Imran','Glass frame, 8×12',at(4,11),'new','divya')]),
@@ -34,8 +34,8 @@ function fresh(){
   ups:[{id:'j741~finished',no:'741',name:'Priya & Nathan',kind:'finished',n:48,drive:'https://drive.example/priya-nathan',send:'https://drive.example/priya-nathan',st:'check',ts:ago(25),by:'Suren'},{id:'j745~choose',no:'745',name:'Anjali & Ravi',kind:'choose',n:312,drive:'https://drive.example/anjali-ravi',send:'https://gallery.example/anjali-ravi',st:'check',ts:ago(140),by:'Suren'},{id:'j732~finished',no:'732',name:'Meena & Arjun',kind:'finished',n:96,drive:'https://drive.example/meena-arjun',send:'https://drive.example/meena-arjun',st:'ok',ts:ago(3100),by:'Suren',okBy:'Vasanth',okTs:ago(2900)}],upmay:['own','suren'],
   shoots:[{id:'s1',name:'Meena & Arjun',kind:'Wedding',venue:'Lakshmi Hall, Wellawatte',day:day(0),time:'06:30',crew:['suren','ruban']},{id:'s2',name:'Priya & Nathan',kind:'Pre-shoot',venue:'Galle Fort',day:day(3),time:'05:30',crew:['suren']},{id:'s3',name:'Anjali & Ravi',kind:'Reception',venue:'Sea View Hotel, Negombo',day:day(15),time:'16:00',crew:['suren','ruban']}],reqs:[],sos:[],
   chat:[{id:'c1',ch:'all~ccf',from:'ruban',text:'I have the drone batteries.',ts:ago(80)},{id:'c2',ch:'dm~own~suren',from:'own',text:'Please get the family photo before the hall.',ts:ago(45)}],reads:{},shoot:shootData(),clock:{},places:[],
-  pics:{ruban:{v:'1',img:pic('face2',240,240)}},stories:[{id:'st1',by:'ruban',text:'Sunset at Galle',img:pic('sea'),ts:ago(150),seen:[]}],
-  ideas:[{id:'i1',title:'One bag only for batteries',text:'Then nobody has to look for them at the hall.',by:'ruban',ts:ago(900),st:'talk',okNote:'',imgs:[],likes:['suren'],notes:[]}],voice:[],notices:[{id:'n1',text:'Copy both cards the same night, please.',byName:'Vasanth',ts:ago(500)}],info:[{id:'d1',title:'On a shoot day',text:'Be there 30 minutes before the time on the list.'}]}}}
+  pics:{ruban:{v:'1',img:pic('face2',240,240)}},stories:[{id:'st9',by:'ruban',text:'Sunset at Galle',img:pic('sea'),ts:ago(150),seen:[]}],
+  ideas:[{id:'i9',title:'One bag only for batteries',text:'Then nobody has to look for them at the hall.',by:'ruban',ts:ago(900),st:'talk',okNote:'',imgs:[],likes:['suren'],notes:[]}],voice:[],notices:[{id:'n9',text:'Copy both cards the same night, please.',byName:'Vasanth',ts:ago(500)}],info:[{id:'d9',title:'On a shoot day',text:'Be there 30 minutes before the time on the list.'}]}}}
 /* the day in Shoot mode. As in the real one, Shoot can know a person under another id than the team list (Ruban here) */
 function shootData(){const now=Date.now(),e=(coll,id,d)=>[coll+'/'+id,{coll,id,data:d,ver:'1'}];
  const st=(i,time,title,x)=>({id:'st'+i,time,title,cover:'both',note:'',...x});
@@ -128,7 +128,7 @@ async function boot(S,kv){let w=await kv.get('trywho');const t=await kv.get('tok
 const calls=(()=>{const on={gd:true,ccf:true};let k=null,me=null,snd=null;const end=st=>{if(!k||k.end)return;k.end=st;const s=k.on?Math.max(1,Math.round((Date.now()-k.on)/1000)):0;say(D[k.co],k.ch,k.a,st==='end'&&k.on?`📞 Voice call, ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'📞 Missed call');save()};
  return{incoming(tok){const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||k&&!k.end)return;const from=p.co==='gd'?(p.sid==='nila'?'kavin':'nila'):(p.sid==='ruban'?'suren':'ruban');k={id:'call'+rid(),co:p.co,ch:dm(from,p.sid),a:from,t:Date.now()}},
  rpc(tok,act,a){const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p)return{ok:false,error:'phone'};
-  if(act==='ring'){if(k&&!k.end&&k.a!==p.sid&&!k.on&&Date.now()-k.t>3e4)end('miss');const r={ok:true,on:on[p.sid==='own'?a.co:p.co]};return k&&!k.end&&!k.on&&k.a!==p.sid&&k.ch.split('~').includes(p.sid)?{...r,call:{id:k.id,co:k.co,from:k.a,ch:k.ch}}:r}
+  if(act==='ring'){if(k&&!k.end&&k.a!==p.sid&&!k.on&&Date.now()-k.t>3e4)end('miss');const r=p.sid==='own'?{ok:true,sw:{...on}}:{ok:true,on:on[p.co]};return k&&!k.end&&!k.on&&k.a!==p.sid&&k.ch.split('~').includes(p.sid)?{...r,call:{id:k.id,co:k.co,from:k.a,ch:k.ch}}:r}
   if(act==='switch'){if(p.sid!=='own')return{ok:false,error:'who'};on[a.co]=!!a.on;return{ok:true}}
   if(act==='start'){if(k&&!k.end)end('end');const co=p.sid==='own'?a.co:p.co;k={id:a.id,co,ch:a.ch,a:p.sid,t:Date.now(),to:a.ch.split('~').slice(1).find(x=>x!==p.sid)};return{ok:true,alerts:k.to!=='arun'}}
   if(!k||k.id!==a.id)return{ok:false,error:'gone'};if(act==='take')return{ok:true,sdp:'v=0'};if(act==='answer'){k.on=Date.now();return{ok:true}}if(act==='no'||act==='end'){end(act);return{ok:true}}
@@ -138,7 +138,7 @@ const calls=(()=>{const on={gd:true,ccf:true};let k=null,me=null,snd=null;const 
 let needs=[{id:'need1',ts:ago(12),text:'The new price list is ready. May it go live, or do you want to look at it first?',link:'https://claude.ai/'}],needN=1;
 const need=(tok,act,a)=>{const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||p.sid!=='own')return{ok:false,error:'who'};if(act==='done')needs=needs.filter(x=>x.id!==a.id);return{ok:true,list:needs.map(x=>({...x}))}};
 need.ask=ta=>{needs=[{id:'need'+(++needN),ts:new Date().toISOString(),text:ta?'புதிய விலைப் பட்டியல் தயார். இன்று நேரலைக்குப் போகலாமா, அல்லது முதலில் பார்க்க வேண்டுமா?':'Two staff phones are ready to join. Shall I make their codes now?',link:'https://claude.ai/'},...needs].slice(0,3)};
-return{boot,calls,need,start(old,saver){try{D=old&&old.v===6&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+return{boot,calls,need,start(old,saver){try{D=old&&old.v===7&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();

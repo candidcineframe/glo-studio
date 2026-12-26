@@ -1,9 +1,9 @@
-/* Colours button in the top bar. Each studio has its own three pairs of colours (RULES.md P5): the first is the default and comes from data-co on <html>, the other two are data-pal. The colours themselves are variables in index.html.
+/* Colours button in the top bar. Each studio has its own sets of colours (RULES.md P5): the first, gold and black, is the default for both; the others are data-pal on <html>. The colours themselves are variables in index.html.
    Each person's choice is kept on that device, one per studio, under gloPal:<their id>:<gd or ccf>, so on a shared counter computer nobody changes another person's screen.
    Not shown inside the GLO Photo app. Owner, 25 Dec 2026. */
 window.PAL=(()=>{
-const P={gd:[['','Sage green and dusty red','#b7cfc2','#985058'],['mist','Mist blue and terracotta','#bccdd6','#94523f'],['olive','Soft olive and plum','#d0d2ae','#7c4a68']],
-  ccf:[['','Stone brown and muted blue','#d6c9b6','#456477'],['charcoal','Charcoal grey and muted blue','#cbcbc6','#456477'],['violet','Soft violet and bronze','#d2c8de','#7a5520']]};
+const P={gd:[['','Gold and black','#c99a3a','#111111'],['sage','Sage green and dusty red','#b7cfc2','#985058'],['mist','Mist blue and terracotta','#bccdd6','#94523f'],['olive','Soft olive and plum','#d0d2ae','#7c4a68']],
+  ccf:[['','Gold and black','#c99a3a','#111111'],['stone','Stone brown and muted blue','#d6c9b6','#456477'],['charcoal','Charcoal grey and muted blue','#cbcbc6','#456477'],['violet','Soft violet and bronze','#d2c8de','#7a5520']]};
 const R=document.documentElement;let who='';
 const list=()=>P[R.dataset.co==='ccf'?'ccf':'gd'],key=()=>'gloPal:'+who+':'+(R.dataset.co==='ccf'?'ccf':'gd');
 const get=()=>{try{const v=who&&localStorage.getItem(key());return list().some(p=>p[0]===v)?v:''}catch(e){return''}};

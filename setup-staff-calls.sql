@@ -49,8 +49,8 @@ begin
 
   if p_act = 'ring' then                                                                                    -- is somebody calling me?
     select * into c from public.link_call l where l.st = 'ring' and l.b = cid and (own or l.co = here.co) order by l.at desc limit 1;
-    if own and arg->>'co' in ('gd', 'ccf') then co := arg->>'co'; end if;
-    return ok || jsonb_build_object('on', exists (select 1 from public.link_call_on o where o.co = here.co)) || case when c.id is null then '{}' else jsonb_build_object('call', jsonb_build_object('id', c.id, 'co', c.co, 'from', c.a, 'ch', c.ch)) end;
+    return ok || case when own then jsonb_build_object('sw', (select jsonb_object_agg(x, exists (select 1 from public.link_call_on o where o.co = x)) from unnest(array['gd', 'ccf']) x))   -- the owner's phone shows both companies
+      else jsonb_build_object('on', exists (select 1 from public.link_call_on o where o.co = here.co)) end || case when c.id is null then '{}' else jsonb_build_object('call', jsonb_build_object('id', c.id, 'co', c.co, 'from', c.a, 'ch', c.ch)) end;
   elsif p_act = 'switch' then
     if not own or coalesce(arg->>'co', '') not in ('gd', 'ccf') then return '{"ok":false,"error":"who"}'; end if;
     if arg->'on' = 'true' then insert into public.link_call_on(co) values (arg->>'co') on conflict do nothing; else delete from public.link_call_on o where o.co = arg->>'co'; end if; return ok;
