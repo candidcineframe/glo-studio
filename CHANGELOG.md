@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-26 · Claude · Customer iPad, visa cards: every country name stands directly below its own flag. NOT live · Vasanth (voice, 26 Dec 2026): "we have to put the name below the country flag, that will only suit"
 - 2026-12-26 · Claude · Customer iPad, visas: one touch on a size or on India, UK, Malaysia puts it in the order and the order opens; a size with several countries goes with the note "Size only, ask the country"; a small Details button in the corner opens the countries and photo rules, and a country chosen there takes the place of the size. NOT live · Vasanth (voice, 26 Dec 2026): "automatically it should go to the order, I don't want to select other one"
 - 2026-12-26 · Claude · Customer iPad: the round go-back button takes one step back from everywhere (open order, Change number, a country, a page inside Visa, a page), nothing typed is lost. After Cash or Card the order is sent, so there is no way back from the number page. NOT live · Vasanth (voice, 26 Dec 2026): "wherever they click, they should be able to go back"
 - 2026-12-26 · Claude · Customer iPad, Passport and NIC: Add another person and Add another item at the left, the big button at the right, with the WhatsApp logo while it sends the form. NOT live · Vasanth (voice, 26 Dec 2026)
