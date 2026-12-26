@@ -5,7 +5,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 body{color:var(--ink);font:500 20px/1.4 Inter,'Noto Sans Tamil','Noto Sans Sinhala',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 h1,h2,h3,button,.big,.amt{font-family:Montserrat,'Noto Sans Tamil','Noto Sans Sinhala',Inter,sans-serif}h1,h2,h3,p{margin:0}
 button{font-size:22px;font-weight:700;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:18px;min-height:68px;padding:10px 26px;cursor:pointer}
-button:active{transform:scale(.98)}button:focus-visible,input:focus-visible{outline:4px solid var(--dk);outline-offset:2px}
+button:active{transform:scale(.98)}.pad button:active{background:#f2d887;border-color:#d9b04f}.pad .hit{animation:hit .45s ease-out}@keyframes hit{0%,35%{background:#f2d887;border-color:#d9b04f}}button:focus-visible,input:focus-visible{outline:4px solid var(--dk);outline-offset:2px}
 button.go{background:var(--shine);border-color:#b8892d;color:#111}button:disabled{opacity:.4}
 #app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:14px;padding:9px 22px;border-bottom:3px solid var(--goldf);flex:none}header img{height:48px;width:auto}header .sp{flex:1}
@@ -99,7 +99,7 @@ html:is([lang=ta],[lang=si]) .h1 b{font-size:clamp(12px,1.35cqw,17px)}html:is([l
 /* Portrait / Landscape and Glass / Duro: the same line, a gap with a small line in the center keeps them apart (Vasanth, voice, 26 Dec 2026, 1:21 PM) */
 .g1{gap:22px}.lnd .g1{gap:72px}.gx+.gx{position:relative}.gx+.gx:before{content:"";position:absolute;background:#d9b04f;border-radius:2px;left:0;right:0;top:-12px;height:2px}.lnd .gx+.gx:before{left:-37px;right:auto;top:8px;bottom:8px;height:auto;width:3px}
 /* the slim bar: the way back and the logo, Call staff in the center from the middle of NIC to the middle of Frames, the other languages at the right (Vasanth, voice, 26 Dec 2026, 1:25 PM) */
-.hb{background:#1f7a43!important;border-color:#1f7a43!important;color:#fff!important}.hb.red{background:#b3261e!important;border-color:#b3261e!important}
+.hb{background:#1f7a43!important;border-color:#1f7a43!important;color:#fff!important}.hb.red{background:#b3261e!important;border-color:#b3261e!important;padding-left:74px!important;padding-right:74px!important}.cb{position:relative;display:flex;flex:none}.stripw .cb .hb{flex:1}.hx{position:absolute;right:5px;top:5px;bottom:5px;width:62px;min-height:0!important;padding:0!important;font-size:24px!important;border:0;border-radius:10px;background:#fff!important;color:#b3261e!important}
 .stripw{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,calc(40vw - 8px)) minmax(max-content,1fr);align-items:center;border-bottom:3px solid var(--goldf);min-height:61px;padding:3px 0}
 .lf{display:flex;align-items:center;gap:10px}
 .lf{padding-left:22px}.lf img{height:38px;width:auto}.stripw .hb{min-height:50px;font-size:23px;padding:2px 14px;border-radius:14px}.sl{display:flex;justify-content:flex-end;gap:10px;padding:0 18px 0 12px}

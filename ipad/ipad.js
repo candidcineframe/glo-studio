@@ -64,8 +64,8 @@ const wantPics=()=>lines().some(l=>/^(print|frame|design)$/.test(l.i.kind)||/^(p
 
 /* ---------- screens ---------- */
 const LANG=[['en','English'],['ta','தமிழ்'],['si','සිංහල']];
-/* green; red once it is touched, and it stays so until somebody comes, so nobody has to press it again and again (Vasanth, voice, 26 Dec 2026, 1:25 PM) */
-const callb=()=>`<button class="hb${help?' red':''}" data-a="help" aria-disabled="${!!help}">${t(help?'called':'help')}</button>`;
+/* green; red once it is touched, and it stays so until somebody comes, so nobody has to press it again and again (Vasanth, voice, 26 Dec 2026, 1:25 PM). The X takes the call back, here and on the staff side (1:36 PM: "because they will try things") */
+const callb=()=>`<div class="cb"><button class="hb${help?' red':''}" data-a="help" aria-disabled="${!!help}">${t(help?'called':'help')}</button>${help?`<button class="hx" data-a="nohelp" aria-label="${t('close')}">✕</button>`:''}</div>`;
 /* always two rounds: Tamil and Sinhala; the one in use turns into English in its place (Vasanth, voice, 26 Dec 2026, 1:32 PM) */
 const langb=()=>LANG.slice(1).map(x=>x[0]===lang?LANG[0]:x).map(([k,n])=>`<button class="rd1" data-a="lang" data-v="${k}" aria-label="${n}">${k==='en'?'EN':n}</button>`).join('');
 const head=()=>`<header class="${slid==='bar'?'in':''}"><img src="../assets/glo-mark.svg" alt="GLO DIGITAL">${backb()}<div class="langs">${langb()}</div><span class="sp"></span>${callb()}<button class="ab" data-a="again">${t('again')}</button><button class="up" data-a="top" aria-label="${t('close')}">▴</button></header>${note?`<div class="note" role="status">${esc(note)}</div>`:''}`;
@@ -195,7 +195,9 @@ function groupView(){
   for(const i of part?part[1]:g.L){const k=/^(frame|print|sitting)$/.test(i.kind)&&/^\d/.test(nm(i).big)?nm(i).sub:'';by.set(k,[...(by.get(k)||[]),i])}
   const S=[...by].map(([k,L])=>[k&&L.length<3?'':k,L]).reduce((m,[k,L])=>m.set(k,[...(m.get(k)||[]),...L]),new Map()),many=S.size>1;
   return top+`${[...S].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)).map(([k,L])=>`${many?`<h3>${esc(k||t('other'))}</h3>`:''}<div class="grid">${L.map(card).join('')}</div>`).join('')}`}
-const pad=(L,x='')=>`<div class="pad${x}">${L.map(k=>k===''?'<span></span>':`<button data-a="key" data-v="${k}"${k==='⌫'?' aria-label="Delete"':''}>${k}</button>`).join('')}</div>`,KEYS=[1,2,3,4,5,6,7,8,9,'+',0,'⌫'];
+/* the number that was just touched is light gold for a moment (Vasanth, voice, 26 Dec 2026, 1:36 PM); the screen is drawn again at every touch, so :active alone would not be seen */
+let hit='',hitAt=0;
+const pad=(L,x='')=>`<div class="pad${x}">${L.map(k=>k===''?'<span></span>':`<button data-a="key" data-v="${k}" class="${String(k)===hit&&Date.now()-hitAt<400?'hit':''}"${k==='⌫'?' aria-label="Delete"':''}>${k}</button>`).join('')}</div>`,KEYS=[1,2,3,4,5,6,7,8,9,'+',0,'⌫'];
 const side=()=>`<aside class="${open?'typing':'pull'}${slid==='list'?' in':''}">${open?`<div class="tel${warn?' bad':''}"><h2>${t('num')}</h2><div class="num${phone?'':' none'}" aria-live="polite">${phone?esc(show(phone)):'077 000 0000'}</div><p class="${warn?'warn':''}">${warn||t('why')}</p>${pad(KEYS)}<div class="two"><button data-a="nonum">${t('nonum')}</button><button class="go" data-a="phoneok"${phone?'':' disabled'}>${t('okay')}</button></div></div>`:`<div class="telok"><button class="cl" data-a="list" aria-label="${t('close')}">›</button><b>${phone?esc(show(phone)).replace(/ /g,'\u00a0'):t('nonum')}</b><button data-a="chg">${t('chg')}</button></div>`}<h2>${t('yours')}</h2><div class="ls">${lines().map(line).join('')||`<p class="none1">${t('empty')}</p>`}</div><div class="sum">${!open&&warn?`<p class="warn">${warn}</p>`:''}<div class="t"><b>${t('total')}</b><span class="amt">${rs(total())}${asks()?' +':''}</span></div><p>${t('conf')}</p><button class="go" data-a="send"${busy||!cart.size?' disabled':''}>${busy?t('sending'):t('send')}</button></div></aside>`;
 /* the customer's own WhatsApp opens with this text; nothing is sent by the iPad */
 /* before there is an order number: the staff know the customer by the number the message comes from */
@@ -242,7 +244,7 @@ const A={
  addp:(_,id)=>{const i=M.by.get(id),P=ps(i),k=P.L.findIndex(p=>!p.ok&&!typed(i,p));if(k>=0)P.at=k;else if(P.L.length<MAXP)P.at=P.L.push(np())-1;rule='';over=null;list=false;grp=(top3().find(g=>g.L.includes(i))||{id:grp}).id;draw();$('.items').scrollTop=0},
  rmp:(_,id)=>{const i=M.by.get(id),P=ps(i);if(P.L.length<2)return;P.L.splice(P.at,1);P.at=Math.max(0,P.at-1);sync(i)},
  wake:()=>{go('start');say('hello',['ta','en'])},lang:v=>{lang=v;bar=false;if(note)note=t('coming');warn='';draw()},
- key:v=>{warn='';if(v==='⌫')phone=phone.slice(0,-1);else if(v==='+'){if(!phone)phone='+'}else if(!key)phone=(phone+v).slice(0,8);else if(phone.length<(phone[0]==='+'?16:phone[0]==='0'?10:11))phone+=v;
+ key:v=>{warn='';hit=v;hitAt=Date.now();if(v==='⌫')phone=phone.slice(0,-1);else if(v==='+'){if(!phone)phone='+'}else if(!key)phone=(phone+v).slice(0,8);else if(phone.length<(phone[0]==='+'?16:phone[0]==='0'?10:11))phone+=v;
   if(key&&/^0\d{9}$/.test(phone))return A.phoneok();draw()},                      /* a full number closes the pad by itself */
  phoneok:()=>{if(/^7\d{8}$/.test(phone))phone='0'+phone;if(/^94\d{9}$/.test(phone))phone='+'+phone;if(!phoneOk(phone)){warn=t('bad');return draw()}open=false;warn='';draw();if(!cart.size)say('shop');beat()},nonum:()=>{phone='';open=false;warn='';draw()},chg:()=>{open=true;draw()},list:()=>{list=!list;slid=list?'list':'';draw();slid=''},top:()=>{bar=!bar;slid=bar?'bar':'';draw();slid=''},
  part:v=>{tabn=+v;draw();$('.items').scrollTop=0},grp:v=>{rule='';grp=v;tabn=0;list=false;draw()},add:(_,id)=>put(id,id,((cart.get(id)||{}).q||0)+1),more:(_,k)=>{const x=cart.get(k);if(x&&FORM[M.by.get(x.id).form])return A.addp('',x.id);if(x)put(k,x.id,x.q+1,x.note)},less:(_,k)=>{const x=cart.get(k),i=x&&M.by.get(x.id);if(i&&FORM[i.form]){const P=ps(i),n=P.L.map(p=>!!p.ok).lastIndexOf(true);if(n>=0){if(P.L.length>1)P.L.splice(n,1);else Object.assign(P.L[n],{ok:'',saved:'',tell:true});P.at=Math.min(P.at,P.L.length-1)}return sync(i)}if(x)put(k,x.id,x.q-1,x.note)},
@@ -251,7 +253,7 @@ const A={
   else if(k==='s'&&v==='own'){if(F.s!=='own'){const[w,h]=F.s.split('×').map(Number);F.cw=F.land?h:w;F.ch=F.land?w:h}F.s=v}
   else{F[k]=k==='land'?v==='true':k==='m'?+v:v;if(k==='land'&&F.s==='own'){const a=Math.min(F.cw,F.ch),b=Math.max(F.cw,F.ch);F.cw=F.land?b:a;F.ch=F.land?a:b}}draw()},
  qfr:(_,id)=>{const i=M.by.get(id);F=null;grp=(low().find(g=>g.L.includes(i))||{id:grp}).id;frameNow();F.k=i.fr.k;F.s=i.fr.w+'×'+i.fr.h;rule='';draw();$('.items').scrollTop=0},addfr:()=>{const{i,b}=frameNow(),n=frameNote(i,b),k=i.id+'|'+n;put(k,i.id,((cart.get(k)||{}).q||0)+1,n)},
- help:()=>{if(help)return;bar=false;help=Date.now();note='';draw();say('help');beat()},again:()=>{if(!cart.size&&!phone)return reset();over={k:'clear'};draw()},
+ help:()=>{if(help)return;bar=false;help=Date.now();note='';draw();say('help');beat()},nohelp:()=>{help=0;note='';draw();beat()},again:()=>{if(!cart.size&&!phone)return reset();over={k:'clear'};draw()},
  shut:()=>{over=null;draw()},reset:()=>reset(),finish:()=>reset(),
  send:async()=>{if(busy||!cart.size)return;const miss=i=>D[i.id]?D[i.id].L.findIndex(p=>unsaved(i,p)&&!p.tell):-1,u=withForm().find(i=>miss(i)>=0);if(u){D[u.id].at=miss(u);df(u).tell=true;rule='';grp=(top3().find(g=>g.L.includes(u))||{id:grp}).id;list=false;return draw()}   /* details typed but not saved: show them once before the order goes */
   const need=lines().filter(l=>l.i.form&&FORM[l.i.form]),wa=need.some(l=>(forms[l.i.form]||{via:'whatsapp'}).via==='whatsapp');if(wa&&!phone)open=true;if(open){if(!phoneOk(phone)){warn=phone?t('bad'):t('first');draw();return say('phone')}open=false}

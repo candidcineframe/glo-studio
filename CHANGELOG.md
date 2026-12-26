@@ -2,6 +2,8 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-26 · Claude · Customer iPad: an X on the red Staff called button takes the call back, on the iPad and on the staff side. NOT live · Vasanth (voice, 26 Dec 2026): "they can cancel it, because they will try things"
+- 2026-12-26 · Claude · Customer iPad: a touched number turns light gold for a moment. NOT live · Vasanth (voice, 26 Dec 2026): "when they click, a slight change would be preferable on the color"
 - 2026-12-26 · Claude · Customer iPad, top bar: slim from the start, everything works on it; a small arrow opens the bigger one with Start again; a round go-back button beside the logo; always two language rounds at the right, the one in use turns into English in its place. NOT live · Vasanth (voice, 26 Dec 2026): "normally it should work on the slimmer version itself"
 - 2026-12-26 · Claude · Customer iPad, first screen: bigger number pad below Frames and Prints, 12 quick items (three rows of four) below Passport, NIC and Visa, no total, list or Order button until the number is typed or "I don't have a number" is touched. NOT live · Vasanth (voice, 26 Dec 2026): "remove that and make it bigger"
 - 2026-12-26 · Claude · Customer iPad, slim top bar: Call staff in the center (from the middle of NIC to the middle of Frames), green, red "Staff called" once touched until somebody comes; at the right only the other languages (English: Tamil and Sinhala; otherwise English). NOT live · Vasanth (voice, 26 Dec 2026): "So only one time, otherwise they will knock knock knock"
