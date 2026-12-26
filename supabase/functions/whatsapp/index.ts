@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
       return out(r.status, {});
     }
     const { op, args } = await req.json(), a = req.headers.get("Authorization") || "";
-    const r: any = op === "send" ? await core.send(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
+    const r: any = op === "send" ? await core.send(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
     return out(r.status, r);
   } catch (e) { console.error("whatsapp", String(e)); return out(500, { error: "failed" }); }   // Meta tries again later
 });

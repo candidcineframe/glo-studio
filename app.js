@@ -429,6 +429,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 /* ================= shell ================= */
 const TABS=[['today','Today',()=>!!window.PLAN],['counter','Counter',r=>r!=='studio'||(me&&(counterOrder().includes(me.id)||counterPerson()===me.id))],['jobs','Jobs',()=>1],['orders','Orders',()=>1],['dash','Dashboard',r=>r==='owner'||r==='accountant'],['money','Money',r=>r==='owner'||r==='accountant'],['stock','Stock',r=>r==='owner'||r==='accountant'],['assets','Assets',r=>r==='owner'||r==='accountant'],['office','Office',()=>!!window.OFFICE&&OFFICE.on()],['team','Team',()=>1],['chat','Chat',()=>1],['mail','Email',()=>!!window.OFG&&OFG.on()&&GW.can('mail')],['ideas','Ideas',()=>!!window.IDEAS],['settings','Settings',r=>r==='owner'||r==='accountant']];
+const chatN=()=>(window.CCF?CCF.unread():0)+(window.WA?WA.unread():0);
 function render(){
   const app=$('#app');if(!me&&window.CCF)CCF.away();
   if(!ready){app.innerHTML='<main class="login"><img class="round" src="assets/glo-digital.svg" alt=""><p class="mut">Opening GLO Books…</p><p id="slow" class="sm mut" style="display:none">Still loading: the internet is slow. Your data is safe. <button class="btn sm" onclick="location.reload()">Reload</button></p></main>';const slow=()=>{const x=$('#slow');if(x)x.style.display=''};if(performance.now()>8000)slow();else setTimeout(slow,8000-performance.now());return}
@@ -454,7 +455,7 @@ function render(){
     <div class="strip one" id="strip">${CCF.strip()}${Q.length?`<span class="chip c-amb">${Q.length} change${Q.length>1?'s':''} waiting to upload</span>`:''}</div><main id="main">${CCF.view()}</main>`;return}
   const tabs=TABS.filter(t=>t[2](me.role));if(!tabs.find(t=>t[0]===ui.tab))ui.tab=tabs[0][0];
   app.innerHTML=`<header${cosw?' class="own"':''}><img class="logo" src="assets/glo-mark.svg" alt="GLO Digital"><span class="co">${esc(set().legal)}</span>
-  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&window.CCF&&CCF.unread()?` (${CCF.unread()})`:''}</a>`).join('')}</nav>
+  <nav aria-label="Sections">${tabs.map(t=>`<a href="#${t[0]}" class="${t[0]===ui.tab?'on':''}">${esc(T(t[1]))}${t[0]==='chat'&&chatN()?` (${chatN()})`:''}</a>`).join('')}</nav>
   ${meBox}</header>
   <div class="strip" id="strip">${nrOwnerChips()}${strip(stripCounts())}</div>
   <main id="main">${VIEWS[ui.tab]()}</main>`;
@@ -2142,7 +2143,7 @@ document.addEventListener('click',e=>{
     pickc:()=>{const m=CCF.member(id);modal(`<h2>${esc(m.name)}</h2><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="pinok">OK</button></div>`);pinWire('ccf',id,true,()=>{me={...m,role:'ccf',co:'ccf'};ls.set('gloMe','ccf:'+m.id+'|'+todayK());CCF.ui.tab='home';ui.lsect=null;if(CCF.presence)CCF.presence('in');render()})},
     pinreset:()=>pinReset('gd',id,sname(id)),phonecode:()=>phoneCode('gd',id,sname(id)),
     co:()=>{coView=v;ls.set('gloCo',v);render()},
-    nrchat:()=>{closeModal();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
+    nrchat:()=>{closeModal();if(window.WA)WA.staff();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
     nrsend:()=>{const t=($('#nrtx')||{}).value||'';if(!t.trim()){toast('Write a message first');return}CCF.dmOwner(me.id,'🔒 (app locked) '+t.trim());$('#nrtx').value='';toast('Sent to Vasanth ✓')},
     nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
     logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');pinEnd();me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},

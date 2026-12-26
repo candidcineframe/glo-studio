@@ -28,6 +28,13 @@ export function read(body, numId) {
 }
 export const ext = (mime) => ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp4": "m4a", "video/mp4": "mp4" })[String(mime || "").split(";")[0]] || "bin";
 
+/* after 24 hours only wording that Meta has approved: these names and texts are made in Meta (WhatsApp Manager, Message templates, category Utility),
+   once in English and once in Tamil. The same texts stand in wa.js. */
+export const READY = {
+  order_ready: { en: "Your order is ready. You can collect it at the shop. GLO DIGITAL", ta: "உங்கள் ஆர்டர் தயார். கடைக்கு வந்து பெற்றுக்கொள்ளலாம். GLO DIGITAL" },
+  order_question: { en: "We have a question about your order. Please reply here. GLO DIGITAL", ta: "உங்கள் ஆர்டர் பற்றி ஒரு கேள்வி உள்ளது. இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
+};
+
 /* d = { env, db(act, arg), who(auth, phone), fetch, put(path, blob, mime), link(path, name) } */
 export function make(d) {
   const G = "https://graph.facebook.com/" + d.env.version, H = { authorization: "Bearer " + d.env.token };
@@ -38,6 +45,13 @@ export function make(d) {
       const f = await d.fetch(j.url, { headers: H }); if (!f.ok) throw new Error("file " + f.status);
       const path = `${m.phone}/${m.id}.${ext(m.mime)}`; await d.put(path, await f.blob(), String(m.mime || "application/octet-stream").split(";")[0]); await d.db("file", { id: m.id, path });
     } catch (e) { d.log(String(e.message)); }
+  }
+  async function out(phone, sid, body, msg) {
+    const { id } = await d.db("new", { phone, body, sid });
+    let r, j; try { r = await d.fetch(`${G}/${d.env.numId}/messages`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: phone, ...msg }) }); j = await r.json(); } catch { r = null; }
+    const wid = j?.messages?.[0]?.id;
+    if (!r?.ok || !wid) { await d.db("failed", { id, err: r ? j?.error?.message || "Meta " + r.status : "No answer from Meta, check before sending again" }); return { status: 502, error: r ? "failed" : "unsure", id }; }
+    await d.db("sent", { id, wid }); return { status: 200, id };
   }
   return {
     hook: async (raw, sig) => {
@@ -51,11 +65,12 @@ export function make(d) {
       const body = String(a.body || "").trim(), phone = String(a.phone || ""); if (!body || body.length > 4096) return { status: 400, error: "text" };
       const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
       if (!p.open) return { status: 409, error: "closed" };   // more than 24 hours since the customer wrote: Meta allows only approved wording
-      const { id } = await d.db("new", { phone, body, sid: p.sid });
-      let r, j; try { r = await d.fetch(`${G}/${d.env.numId}/messages`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: phone, type: "text", text: { body, preview_url: false } }) }); j = await r.json(); } catch { r = null; }
-      const wid = j?.messages?.[0]?.id;
-      if (!r?.ok || !wid) { await d.db("failed", { id, err: r ? j?.error?.message || "Meta " + r.status : "No answer from Meta, check before sending again" }); return { status: 502, error: "failed", id }; }
-      await d.db("sent", { id, wid }); return { status: 200, id };
+      return out(phone, p.sid, body, { type: "text", text: { body, preview_url: false } });
+    },
+    ready: async (auth, a) => {
+      const phone = String(a.phone || ""), T = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!T) return { status: 400, error: "text" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      return out(phone, p.sid, T[lang], { type: "template", template: { name: a.key, language: { code: lang } } });
     },
     file: async (auth, a) => {
       let m = await d.db("path", { id: String(+a.id || 0) }); if (!m || !await d.who(auth, m.phone)) return { status: 403, error: "rights" };
