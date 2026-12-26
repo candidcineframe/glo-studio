@@ -1,0 +1,37 @@
+// The server's rules for locked statements, in Node: PDFCRYPT=/path/to/node_modules/@cantoo/pdf-lib node tests/stmt-open.mjs. Made-up statements only.
+import { createRequire } from 'module';import * as core from '../supabase/functions/stmt-open/core.js';
+const rq=createRequire(import.meta.url);globalThis.PDFCRYPT=rq(process.env.PDFCRYPT||'@cantoo/pdf-lib');globalThis.pdfjsLib=rq('../vendor/pdfjs/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=rq.resolve('../vendor/pdfjs/pdf.worker.min.js');rq('./ui/fake-stmt.js');
+let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};
+const own={co:'gd',sid:'owner',owner:true,level:'owner',ok:true},acc={co:'gd',sid:'a',owner:false,level:'manager',ok:true},ctr={co:'gd',sid:'c',owner:false,level:'staff',ok:true};let me=own;
+const S=FAKES.server(core,()=>me,btoa('0123456789abcdef0123456789abcdef')),as=async(w,op,a)=>{me=w;try{return await S.run(op,a)}catch(e){if(!e.code)throw e;return{code:e.code,list:e.list,text:JSON.stringify(e)+e.message}}};
+const F=Object.fromEntries((await FAKES.files()).map(f=>[f.id,f])),b=f=>({pdf:core.b64(f.bytes)}),PW=Object.values(FAKES.PASS);
+ok((await as(null,'me')).code==='signin'&&(await as(ctr,'me')).code==='rights'&&(await as(ctr,'open',b(F.bank))).code==='rights','nobody and the counter get nothing');
+ok((await as(acc,'save',{label:'X',bank:'B',last4:'1111',kind:'bank',co:'gd',pass:'p'})).code==='rights'&&(await as(acc,'remove',{id:'x'})).code==='rights','accounts cannot add or remove a password');
+ok((await as(own,'constructor')).code==='bad'&&(await as(own,'nothing')).code==='bad','only the known requests');
+ok((await as(own,'open',b(F.bank))).code==='locked','no password saved: locked');
+const g=await as(own,'save',{label:'GLO bank',bank:'HNB',last4:'4401',kind:'bank',co:'gd',pass:FAKES.PASS.gd}),k=await as(own,'save',{label:'GLO card',bank:'HNB',last4:'7710',kind:'card',co:'gd',pass:FAKES.PASS.card}),o=await as(own,'save',{label:'My card',bank:'Made up',last4:'1234',kind:'card',co:'me',pass:FAKES.PASS.own});
+ok(g.id&&k.id&&o.id&&!PW.some(p=>JSON.stringify([g,k,o]).includes(p))&&typeof g.keys==='number','saving answers without the password');
+ok(!PW.some(p=>JSON.stringify(S.T).includes(p)||JSON.stringify(S.T).includes(btoa(p))),'the table holds no readable password');
+ok((await as(own,'save',{label:'Again',bank:'hnb',last4:'4401',kind:'bank',co:'gd',pass:'z'})).code==='twice'&&(await as(own,'save',{label:'',bank:'',last4:'44',kind:'bank',co:'gd',pass:'z'})).code==='fill'&&(await as(own,'save',{label:'N',bank:'N',last4:'4444',kind:'bank',co:'gd'})).code==='nopass','twice, half filled and without a password are refused');
+let r=await as(own,'open',b(F.own));ok(r.acct&&r.acct.co==='me'&&r.sure,'owner opens the own card');
+const plain=await PDFCRYPT.PDFDocument.load(core.unb(r.pdf)).then(d=>!d.isEncrypted,()=>false);ok(plain,'what comes back opens without a password');
+ok(!PW.some(p=>JSON.stringify(r).includes(p)),'the answer holds no password');
+ok((await as(acc,'open',b(F.bank))).acct?.id===g.id&&(await as(acc,'open',b(F.card))).acct?.id===k.id,'accounts open the company ones');
+r=await as(acc,'open',b(F.own));ok(r.code==='personal'&&!r.list&&!/My card|1234/.test(r.text),'accounts cannot open the personal one and learn nothing about it');
+ok(!(await as(acc,'me')).list.some(x=>x.co==='me')&&(await as(own,'me')).list.length===3,'the personal account is not in the list of accounts');
+ok((await as(own,'open',b(F.own2))).code==='locked','changed password: locked');
+await as(own,'save',{id:o.id,label:'My card',bank:'Made up',last4:'1234',kind:'card',co:'me',pass:FAKES.PASS.own2});
+r=await as(own,'open',b(F.own2));const r0=await as(own,'open',b(F.own));ok(r.acct&&!r.old&&r0.acct&&r0.old,'the new password works, and the old one still opens older statements');
+await as(own,'save',{id:o.id,label:'My Visa',bank:'Made up',last4:'1234',kind:'card',co:'me',pass:''});ok((await as(own,'open',b(F.own2))).acct?.label==='My Visa','a new name keeps the password');
+// the same password everywhere: the number in the statement decides
+for(const x of [g,k,o])await as(own,'save',{id:x.id,label:x.label,bank:x.bank,last4:x.last4,kind:x.kind,co:x.co,pass:'same'});
+const same=async(no)=>({pdf:core.b64(await FAKES.card1(no,FAKES.D(-3),FAKES.D(9),0,[[FAKES.D(-4),'SHOP',100]],'same'))});
+ok((await as(acc,'open',await same('4000 12XX XXXX 7710'))).acct?.id===k.id,'one password for all cards: the last 4 digits decide');
+ok((await as(acc,'open',await same('5100 98XX XXXX 1234'))).code==='personal'&&(await as(acc,'open',await same('no number'))).code==='personal','if it is or may be the personal one, accounts are refused');
+r=await as(own,'open',await same('no number'));ok(r.code==='pick'&&r.list.length===3,'the owner is asked which one');ok((await as(own,'open',{...await same('no number'),acct:k.id})).acct?.id===k.id,'and the choice is used');
+ok((await as(own,'open',{pdf:btoa('hello')})).code==='file'&&(await as(own,'open',{pdf:'%%%'})).code==='file'&&(await as(own,'open',{})).code==='big','other files are refused');
+const other=FAKES.server(core,()=>own,btoa('ffffffffffffffffffffffffffffffff'));S.T.forEach(x=>other.T.push(x));ok(await other.run('open',b(F.bank)).then(()=>0,e=>e.code==='key'),'another key cannot read the passwords and says so');
+const mv=JSON.parse(JSON.stringify(S.T[0].keys[0]));ok(await core.locker(btoa('0123456789abcdef0123456789abcdef')).open(mv,S.T[1].id).then(()=>0,()=>1),'a locked password moved to another account does not open');
+ok(S.LOG.length&&!PW.some(p=>JSON.stringify(S.LOG).includes(p))&&S.LOG.every(l=>Object.keys(l).sort().join()==='acct,act,sid'),'the log holds only who, what and which account');
+await as(own,'remove',{id:g.id});ok((await as(own,'open',b(F.bank))).code==='locked','removed: no longer opens');
+console.log(`${n-bad} of ${n} passed`);process.exit(bad?1:0);

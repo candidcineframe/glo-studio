@@ -48,7 +48,7 @@ const DEF_SET={studio:'GLO DIGITAL STUDIO',legal:'GLO DIGITAL (Pvt) Ltd',address
   groups:[],heroes:[],layout:{size:'M',billSide:'right'},counterOrder:[],discount:{staff:5,accountant:10},
   expCats:['Frames & framing','Printing & lab','Paper & ink','Electricity','Water','Telephone & internet','Rent','Salaries','EPF / ETF','Commissions','Staff tea & food','Stationery','Cleaning','Repairs & maintenance','Renovation & equipment','Transport & delivery','Accountant fees','Advertising','Bank charges','Taxes','Other'],
   recurring:[],policies:{photo:'',frame:'',refund:''},policiesTa:{photo:'',frame:'',refund:''}};
-const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],attvoid:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[],inbox:[]};
+const S={cfg:{items:[],materials:[],suppliers:[],staff:[],settings:{...DEF_SET}},tasks:[],voice:[],orders:[],customers:[],att:[],attvoid:[],moves:[],expenses:[],payments:[],cash:[],cashouts:[],advances:[],refunds:[],roster:[],payroll:[],approvals:[],assets:[],live:[],fines:[],devices:[],bank:[],bankstmts:[],ownerdocs:[],cheques:[],plan:[],plantick:[],leavereq:[],holidays:[],inbox:[],owner:[]};
 const ARR=['voice','tasks','orders','customers','att','attvoid','moves','expenses','payments','cash','cashouts','advances','refunds','roster','payroll','approvals','assets','live','fines','devices','bank','bankstmts','ownerdocs','cheques','leavereq','holidays','inbox'];
 let ready=false,me=null,online=true;
 const ui={tab:'counter',grp:null,search:'',arr:false,oq:'',ofil:'open',jfil:'todo',jmine:false,sub:{money:'close',team:'att',settings:'studio',stock:'levels'},month:mkey(new Date()),date:null,fy:fyOf(new Date()),done:null,unp:{},iq:'',bq:'',bacct:'',bmon:'',bday:'',bsort:'desc',fq:'',fkind:'',fsort:'desc'};
@@ -99,7 +99,7 @@ function merge3(b,m,t){if(jeq(m,b))return jclone(t);if(jeq(t,b)||t===undefined&&
   if(Array.isArray(m)&&Array.isArray(t)&&Array.isArray(b)){const pre=a=>a.length>=b.length&&jeq(a.slice(0,b.length),b);if(pre(m)&&pre(t)){const out=jclone(t);for(const x of m.slice(b.length))if(!out.some(y=>jeq(y,x)))out.push(jclone(x));return out}}
   if(isObj(m)&&isObj(t)&&(b===undefined||isObj(b))){const o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const v=merge3(b?b[k]:undefined,m[k],t[k]);if(v!==undefined)o[k]=v}return o}
   return jclone(m)}
-const PRIVATE=/^(co\/ccf\/(chat|voice|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs))$/;
+const PRIVATE=/^(co\/ccf\/(chat|voice|pay\/[^/]+|exp|aus|ownerq)|co\/gd\/(cfg|voice|fines|advances|ownerq|payments|bank|bankstmts|payroll|cheques|assets|inbox|ownerdocs|owner))$/;
 const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   seen(path,data,ver){if(!ver)return;if(isCfgPath(path)){this.ver[path]=ver;this.base[path]=jclone(data)}else if(isRecPath(path))this.ver[path]=ver},
   async writeRec(path,data,opt){const coll=path.split('/').slice(0,-1).join('/');let base=opt?opt.b:undefined,ver=opt&&opt.v||this.ver[path],mine=data,merged=false;
@@ -212,10 +212,10 @@ const Store={mode:'none',db:null,sb:null,session:null,ver:{},base:{},
   },
   async loadForms(){if(this.mode!=='supabase')return;const {data}=await this.sb.from('forms').select('*');(data||[]).forEach(gotForm)},
   async delForm(id){if(this.mode==='supabase')await this.sb.from('forms').delete().eq('id',id)},
-  async upload(file){
+  async upload(file,dir){   // dir 'owner' = only the owner can open it (setup-statements.sql)
     const id=uid();let blob=file,type=file.type||'application/octet-stream',name=file.name||'file';
     if(/^image\//.test(type)){blob=await shrinkImage(file,this.mode==='supabase'?2000:1400,this.mode==='supabase'?.8:.68);type='image/jpeg';name=name.replace(/\.\w+$/,'')+'.jpg'}
-    if(this.mode==='supabase'){const path=`${CO}/${mkey(new Date())}/${id}-${name.replace(/[^\w.\-]+/g,'_')}`;const r=await this.sb.storage.from('files').upload(path,blob,{contentType:type});if(r.error)throw r.error;return{ref:'sb:'+path,name,type}}
+    if(this.mode==='supabase'){const path=`${dir||CO}/${mkey(new Date())}/${id}-${name.replace(/[^\w.\-]+/g,'_')}`;const r=await this.sb.storage.from('files').upload(path,blob,{contentType:type});if(r.error)throw r.error;return{ref:'sb:'+path,name,type}}
     if(blob.size>900000)throw new Error('File is too large for the preview version (max ~900 KB). It will work on your own hosting.');
     const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(blob)});
     await this.write(BASE+'files/'+id,{name,type,data,ts:nowISO()});return{ref:'doc:'+id,name,type};
@@ -1449,9 +1449,9 @@ function makeStock(){
 
 /* ================= money ================= */
 function vMoney(){
-  const ibn=window.INBOX&&isMgr()?INBOX.count():0;const tabs=[...(isMgr()&&window.INBOX?[['inbox','📥 Inbox'+(ibn?` (${ibn})`:'')]]:[]),['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['sups','Suppliers'],['util','Utility bills'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],['bank','Bank'],['files','📁 All documents'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),...(isOwner()&&window.MLOG?[['log','Changes']]:[]),['export','Reports & export']];
+  const ibn=window.INBOX&&isMgr()?INBOX.count():0;const tabs=[...(isMgr()&&window.INBOX?[['inbox','📥 Inbox'+(ibn?` (${ibn})`:'')]]:[]),['close','Day close'],['bills','Bills & expenses'],['owed','To pay'],['paid','Payments made'],['sups','Suppliers'],['util','Utility bills'],['owner',"Owner's account"],['between','Between companies'],['refunds','Refunds'],['card','Card settlements'],...(window.STMT&&STMT.on()?[['cards','Cards to pay']]:[]),['bank','Bank'],['files','📁 All documents'],...(isMgr()?[['pl','Profit & loss'],['stmt','Statements'],['cheques','Cheques']]:[]),...(isOwner()&&window.MLOG?[['log','Changes']]:[]),['export','Reports & export']];
   const unpaid=S.expenses.filter(e=>e.status==='unpaid').length,reqd=S.refunds.filter(r=>r.status!=='paid'&&r.status!=='rejected').length;
-  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({inbox:()=>window.INBOX?INBOX.view():'',close:mClose,bills:mBills,owed:mOwed,paid:mPaid,sups:mSups,util:mUtil,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,bank:mBank,files:mFiles,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport,log:()=>window.MLOG?MLOG.view():''})[ui.sub.money]()}`;
+  return`<h1>Money</h1><div class="sub">${tabs.map(t=>`<button class="tab${ui.sub.money===t[0]?' on':''}" data-a="sub" data-g="money" data-v="${t[0]}">${t[1]}${t[0]==='owed'&&unpaid?` (${unpaid})`:''}${t[0]==='refunds'&&reqd?` (${reqd})`:''}</button>`).join('')}</div>${({inbox:()=>window.INBOX?INBOX.view():'',close:mClose,bills:mBills,owed:mOwed,paid:mPaid,sups:mSups,util:mUtil,owner:mOwner,between:mBetween,refunds:mRefunds,card:mCard,cards:()=>window.STMT&&STMT.on()?STMT.page():mBank(),bank:mBank,files:mFiles,cheques:()=>window.PAY?PAY.cheques():'',stmt:()=>window.HR?HR.statement():'',pl:mPL,export:mExport,log:()=>window.MLOG?MLOG.view():''})[ui.sub.money]()}`;
 }
 function takings(day){const r={Cash:0,Card:0,Transfer:0};for(const o of S.orders){if(o.status==='cancelled')continue;for(const p of o.pays||[])if(!p.pending&&dkey(p.ts)===day)r[p.method]=(r[p.method]||0)+num(p.amt)}return r}
 function drawerOf(d){
@@ -1976,7 +1976,7 @@ function sStudio(){const s=set();
   <h3>Policies — added to bills (English)</h3><label>Photos<textarea id="p_photo">${esc(s.policies.photo)}</textarea></label><label>Frames<textarea id="p_frame">${esc(s.policies.frame)}</textarea></label><label>Refunds<textarea id="p_refund">${esc(s.policies.refund)}</textarea></label>
   <h3>Policies — Tamil</h3><label>Photos<textarea id="pt_photo" class="ta">${esc(s.policiesTa.photo)}</textarea></label><label>Frames<textarea id="pt_frame" class="ta">${esc(s.policiesTa.frame)}</textarea></label><label>Refunds<textarea id="pt_refund" class="ta">${esc(s.policiesTa.refund)}</textarea></label>
   <label>Expense categories, one per line<textarea id="s_expCats">${esc(s.expCats.join('\n'))}</textarea></label>
-  <div class="row end"><button class="btn pri">Save</button></div></form>${window.OFFICE?OFFICE.settings():''}`;
+  <div class="row end"><button class="btn pri">Save</button></div></form>${window.OFFICE?OFFICE.settings():''}${window.STMT?STMT.settings():''}`;
 }
 const KINDS=[['photo','Passport/visa photo'],['sitting','Studio sitting'],['print','Print'],['frame','Frame'],['design','Design'],['service','Counter service']];
 const TAS=[[10,'10 min'],[30,'30 min'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours'],[1440,'1 day'],[2880,'2 days'],[4320,'3 days'],[10080,'1 week']];
@@ -2071,6 +2071,7 @@ function sNums(){const s=set(),n=nextSeq();
 function modal(h){modalLive=false;const sh=$('#sheet');sh.oninput=sh.onchange=sh.onclick=null;delete sh.dataset.dr;sh.innerHTML=`<button class="x" data-a="close" aria-label="Close">×</button>`+h;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on');$('#sheet').innerHTML='';delete $('#sheet').dataset.dr;modalLive=false;if(pending){pending=false;render()}}
 async function viewFile(ref,type){
+  if(window.STMT&&/locked/.test(type))return STMT.view(ref);
   try{const u=await Store.fileUrl(ref);if(!u)return toast('File not found');
     if(/^image\//.test(type))modal(`<img class="view" src="${esc(u)}" alt="Attached bill"><div class="row end">${window.OFFICE?OFFICE.viewBtn(ref):''}<button class="btn" data-a="close">Close</button></div>`);
     else if(u.startsWith('https://')){window.open(u,'_blank','noopener')||modal(`<p><a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener">Open PDF</a></p>`)}
@@ -2372,6 +2373,7 @@ async function xlsxLines(f){
   return out}
 async function bankFile(f){
   /* 21 Dec 2026: a PDF statement opens "Add bank statement", which reads it (doc-read.js) and keeps the file */
+  if(window.STMT&&await STMT.catchIt(f))return;
   if(window.DOCREAD&&DOCREAD.isPdf(f))return stmtAddModal(null,f);
   try{toast(addBank(await xlsxLines(f),'statement')+' new lines added')}catch(e){toast(e.message)}
 }
@@ -2391,10 +2393,10 @@ async function readStmtFile(f){
 /* statement lines → Bank, same shape as the lines loaded on 15 Dec: id h<last4><ref>[-n], status 'stmt', seq = order */
 function stmtNew(r){const l4=r.last4||'',used=new Set();let n=0;
   for(const l of r.lines){const m=S.bank.find(b=>!used.has(b.id)&&(b.acct||'')===l4&&b.date===l.date&&Math.abs(num(b.amt)-l.amt)<0.01&&(!b.ref||!l.ref||b.ref===l.ref));if(m)used.add(m.id);else n++}return n}
-function loadStmtLines(r,sid){const l4=r.last4||'',used=new Set();let seq=Math.max(0,...S.bank.map(b=>num(b.seq))),n=0,skip=0;
+function loadStmtLines(r,sid,o={}){const l4=r.last4||'',used=new Set();let seq=Math.max(0,...S.bank.map(b=>num(b.seq))),n=0,skip=0;
   for(const l of r.lines){const m=S.bank.find(b=>!used.has(b.id)&&(b.acct||'')===l4&&b.date===l.date&&Math.abs(num(b.amt)-l.amt)<0.01&&(!b.ref||!l.ref||b.ref===l.ref));if(m){used.add(m.id);skip++;continue}
     const base='h'+l4+(String(l.ref||'').replace(/[^\w]/g,'')||uid());let id=base,k=1;while(S.bank.some(b=>b.id===id))id=base+'-'+(++k);used.add(id);
-    put('bank',id,{date:l.date,ref:l.ref||'',...(l.inst?{inst:l.inst}:{}),desc:l.desc,amt:l.amt,dir:l.dir,bal:l.bal,acct:l4,co:coOfAcct(l4)||CO,bank:'HNB',src:'stmt',status:'stmt',seq:String(++seq).padStart(4,'0'),stmt:sid,exps:[],by:me?me.id:'',ts:nowISO()});n++}
+    put('bank',id,{date:l.date,ref:l.ref||'',...(l.inst?{inst:l.inst}:{}),desc:l.desc,amt:l.amt,dir:l.dir,bal:l.bal,acct:l4,co:o.co||coOfAcct(l4)||CO,bank:o.bank||'HNB',...(o.kind==='card'?{kind:'card'}:{}),src:'stmt',status:'stmt',seq:String(++seq).padStart(4,'0'),stmt:sid,exps:[],by:me?me.id:'',ts:nowISO()});n++}
   return{n,skip}}
 function bankStmtsCard(){if(!isMgr())return'';const L=(S.bankstmts||[]).slice().sort((a,b)=>String(b.to).localeCompare(String(a.to)));
   const coN=c=>c==='ccf'?'Candid Cine Frame':c==='gd'?'GLO DIGITAL':c==='me'?'Personal':c||'';
@@ -2407,7 +2409,7 @@ function stmtAddModal(id,file0){const x=id?(S.bankstmts||[]).find(s=>s.id===id):
   <div id="srd" class="sm" style="margin:6px 0 10px">${pick?'Reading '+esc(pick.name)+'…':'<span class="mut">Choose the file: the account, the period and every line are read from it.</span>'}</div>
   <div class="g2"><label>Company<select id="sco">${[['gd','GLO DIGITAL'],['ccf','Candid Cine Frame'],['me','Personal']].map(([v,t])=>`<option value="${v}"${(x?x.co:CO)===v?' selected':''}>${t}</option>`).join('')}</select></label><label>Bank<input id="sbk" value="${esc(x?x.bank||'HNB':'HNB')}"></label><label>Account (last 4 digits)<input id="sac" inputmode="numeric" maxlength="4" value="${esc(x?x.acct||'':'')}"></label><label>From<input type="date" id="sfr" value="${esc(x?x.from||'':'')}"></label><label>To<input type="date" id="sto" value="${esc(x?x.to||'':'')}"></label></div>
   <p class="sm mut">The period is filled in from the statement. Only the last 4 digits of the account are kept. The file is kept so you can download it from here anytime.</p><div class="row end"><button class="btn" data-a="close">Cancel</button><button class="btn pri" id="sgo">Save</button></div>`);
-  const show=async f=>{pick=f;rd=null;const h=$('#srd');h.textContent='Reading '+f.name+'…';try{rd=await readStmtFile(f)}catch(e){console.warn('statement read',e)}
+  const show=async f=>{if(!x&&window.STMT&&STMT.on()&&f!==file0&&await DOCREAD.isLocked(f).catch(()=>false)){closeModal();return STMT.catchIt(f)}pick=f;rd=null;const h=$('#srd');h.textContent='Reading '+f.name+'…';try{rd=await readStmtFile(f)}catch(e){console.warn('statement read',e)}
     if(!$('#srd'))return;
     if(rd&&rd.lines.length){if(rd.last4)$('#sac').value=rd.last4;const c=coOfAcct(rd.last4);if(c)$('#sco').value=c;$('#sfr').value=rd.from;$('#sto').value=rd.to;const nw=rd.fmt==='xlsx'?null:stmtNew(rd);
       $('#srd').innerHTML=`<span style="color:var(--grn)">✓ Read from the file:</span> <b>${rd.lines.length} lines</b>, ${fmtD(rd.from)} – ${fmtD(rd.to)}${rd.last4?' · account ··'+esc(rd.last4):''}${nw!=null?` · <b>${nw}</b> new, ${rd.lines.length-nw} already in Bank`:''}${rd.warn?`<div style="color:var(--amb)">⚠ ${esc(rd.warn)}</div>`:''}`}
@@ -2556,7 +2558,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:supSug(l.name),auto:true,st:'todo',ts});if(ext.length){o.ext=ext;o.frame.supplier=(ext.find(x=>x.sup)||{}).sup||''}
   put('orders',id,o);return o}
-window.GLOAPP={...API,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
+window.GLOAPP={...API,viewFile,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
 if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,holds:()=>counterPerson()===me.id,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
   if(t==='counter'&&mySect!=='counter'&&(staffSects(me).includes('counter')||billState().ok))enterSect('counter');
   if(t==='hand'){ui.tab='counter';render();if(window.DUTY)DUTY.give();return}
@@ -2571,7 +2573,7 @@ function purgeOld(){ // delete customers' NIC / passport details 30 days after b
 /* 21 Dec 2026: receipts and statements saved without being read (before the reader existed, or a photo, or a failed read)
    are read once in the background on the owner's / accountant's device: payments get their receipt no. (ref), statements
    their lines in Bank. A file that downloads but can't be read gets readTs so it isn't tried again ("Read again" redoes it). */
-async function savedFile(f){const u=await Store.fileUrl(f.ref);const r=await fetch(u);if(!r.ok)throw new Error('download '+r.status);const b=await r.blob();return new File([b],f.name||'file.pdf',{type:f.type||b.type||'application/pdf'})}
+async function savedFile(f){if(window.STMT&&STMT.isLk(f))return STMT.plain(f);const u=await Store.fileUrl(f.ref);const r=await fetch(u);if(!r.ok)throw new Error('download '+r.status);const b=await r.blob();return new File([b],f.name||'file.pdf',{type:f.type||b.type||'application/pdf'})}
 let autoReadOn=false;
 async function autoRead(){if(autoReadOn||Store.moneyLoading()||!isMgr()||!window.DOCREAD||Store.mode!=='supabase')return;autoReadOn=true;
   const get=savedFile;
@@ -2599,7 +2601,7 @@ async function afterAuth(){
     if(firstCfg){firstCfg=false;ready=true;const raw=ls.get('gloMe')||'',id=raw.split('|')[1]===todayK()?raw.split('|')[0]:null;if(Store.mode==='supabase'&&Store.session&&CFG.ownerEmail&&Store.session.user.email===CFG.ownerEmail&&ls.get('gloNoAuto')!=='1')me=(S.cfg.staff||[]).find(s=>s.role==='owner')||null;else if(id&&!id.startsWith('ccf:'))me=staffById(id)||null;else if(id&&id.startsWith('ccf:'))pendingCcf=id.slice(4)}
     else if(me&&me.co!=='ccf')me=staffById(me.id)||null;schedule()});
   const arr=(c,d)=>Store.subscribe(c,d?since(d):null,L=>{S[c]=L;schedule()});
-  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('attvoid',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);
+  arr('tasks',60);arr('voice',90);arr('orders',125);arr('customers');arr('att',70);arr('attvoid',70);arr('moves');arr('expenses');arr('payments');arr('cash');arr('cashouts');arr('advances');arr('refunds');arr('roster');arr('payroll');arr('approvals',30);arr('assets');arr('live');arr('fines',100);arr('devices');arr('bank',400);arr('bankstmts');arr('ownerdocs');arr('cheques',400);arr('plan',4);arr('plantick',4);arr('leavereq',60);arr('holidays');arr('inbox',120);arr('owner');
   Store.realtime();flushQ();setTimeout(purgeOld,15000);setTimeout(autoRead,20000);setInterval(autoRead,10*60000);
   /* slow internet: keep saying "Still loading" until the settings are here or the server gave an error. An unloaded list is not an empty database. */
   const late=()=>{if(ready)return;if(Store.err||payReady()){ready=true;render()}else setTimeout(late,1000)};setTimeout(late,8000);

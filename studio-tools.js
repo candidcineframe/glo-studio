@@ -18,7 +18,7 @@ async function flush(){if(off||!q.length||!sbOk()||flush.busy)return;flush.busy=
   flush.busy=false}
 setInterval(flush,20000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
 
-const SKIP=new Set(['live','devices','chat','presence','todo','notice']);
+const SKIP=new Set(['owner','live','devices','chat','presence','todo','notice']);
 const LBL={orders:'bill',customers:'customer',att:'attendance',moves:'stock',expenses:'bill/expense',payments:'supplier payment',cash:'cash record',cashouts:'cash out',advances:'salary advance',refunds:'refund',roster:'roster',payroll:'payroll',approvals:'approval',assets:'asset',fines:'fine',bank:'bank line',
   jobs:'job',quotes:'quotation',money:'job payment',drives:'drive',aus:'Austriya',exp:'CCF expense',summaries:'month summary'};
 const key=d=>d&&(d.no||d.name||d.title||d.date||d.month)||'';

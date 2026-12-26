@@ -26,6 +26,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `gallery-fill.js` | The real `GAL.fill` and `GAL.takeOut` against a made-up store: sizes, order, no doubles, bad line, a chosen or closed gallery is left alone |
 | `../office-link.mjs` | The server's rules alone, in Node: `node tests/office-link.mjs`. The database part: `sh tests/office-google.sh` |
 | `office.js` (`m` = phone) | Office, Scan and PDF: made-up files in `files/`; the saved PDF is read by poppler (`pdftotext`, `pdfinfo`, `pdftoppm`) and compared with the screen |
+| `stmt.js` (`m` = phone, needs `PDFCRYPT` = folder of the npm package @cantoo/pdf-lib) | Locked statements against `fake-stmt.js` with the server's real rules: off by default, waiting, passwords, card and bank read, matches only after OK, personal lines, changed password, accounts and counter. Server alone: `../stmt-open.mjs`, database: `../statements.sh` |
 | `money.js` (`m` = phone) | Paid bills locked, ask and unlock, take a payment back, Changes page with Put back, every total opens its lines and the sum matches, new settings |
 | `sums.js` | Salary of the new plan and stock left, worked out by hand and compared with the app |
 | `loading.js` (needs `SB`) | How the lists load: each once, four at a time, settings first, tried again after a failure, chat photos only when on the screen, changes and another sign-in during a slow load |

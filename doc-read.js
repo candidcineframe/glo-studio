@@ -80,5 +80,42 @@
       remarks:g(/Transfer Remarks\s*:?\s*([^\n]+)/i),status:g(/Transaction Status\s*:?\s*([^\n]+)/i),fromAcct:g(/From Account\s*:?\s*(\d+)/i).slice(-4)};
     return r.no||r.amt?r:null}
 
-  window.DOCREAD={readStatement,readReceipt,isPdf,_rowsOf:rowsOf};
+  /* ---------- card statements (26 Dec 2026) ----------
+     readCard(file) → {last4, from, to, date, due, min, dueDate, open, lines:[{date, ref:'', desc, amt, dir:'out'|'in'}], warn}
+     No bank's own layout is known yet: it looks for the usual words (payment due date, minimum payment, total amount due) and for rows that start
+     with a date and end with an amount; CR or a minus = money in. The sum is checked: old balance + spent − paid = amount due. */
+  const MO=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],p2=x=>String(x).padStart(2,'0');
+  const DT='(?:\\d{1,2}[\\/.-]\\d{1,2}[\\/.-](?:\\d{4}|\\d{2})|\\d{1,2}[ -]?(?:'+MO.join('|')+')[A-Z]*(?:[ ,-]*(?:\\d{4}|\\d{2})(?![\\d.,]))?|\\d{1,2}\\/\\d{1,2})(?![\\d])';
+  /* at the start of a line a year of two digits counts only after a dash or slash: "24 DEC 24 DEC" is two dates */
+  const RDT=new RegExp('^'+DT.replace('(?:[ ,-]*(?:\\d{4}|\\d{2})','(?:(?:[ ,-]*\\d{4}|[-\\/]\\d{2})'),'i'),ADT=new RegExp(DT,'i'),AM=/(\(?-?\s?[\d,]+\.\d{2}\)?)\s*(CR|DR|-)?/i;
+  /* near = the statement's date: gives the year when a line has none */
+  function cdate(s,near){s=String(s).toUpperCase();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}|\d{2}))?/),d,mo,y;
+    if(m){d=+m[1];mo=+m[2];y=m[3]}else{m=s.match(/^(\d{1,2})[ -]?([A-Z]{3})[A-Z]*[ ,-]*(\d{4}|\d{2})?/);if(!m)return'';d=+m[1];mo=MO.indexOf(m[2])+1;y=m[3]}
+    if(!mo||mo>12||!d||d>31)return'';if(y)y=y.length===2?2000+ +y:+y;else{const n0=near||new Date().toISOString().slice(0,10);y=+n0.slice(0,4);if(y+'-'+p2(mo)+'-'+p2(d)>n0)y--}
+    return y+'-'+p2(mo)+'-'+p2(d)}
+  async function readCard(file){
+    if(!isPdf(file))return null;const L=await pdfLib(),pages=await rowsOf(file,L);
+    /* the value of a label: to its right in the same row, or under it in one of the next two rows */
+    const val=(re,vre)=>{for(const R of pages)for(let i=0;i<R.length;i++){const I=R[i].items;
+      for(let a=0;a<I.length;a++){let t='',b=a;while(b<I.length&&b<a+5&&!re.test(t))t=(t+' '+I[b++].s).trim();const m=t.match(re);if(!m||re.test(I.slice(a+1,b).map(x=>x.s).join(' ')))continue;
+        const rest=(t.slice(m.index+m[0].length)+' '+I.slice(b).map(x=>x.s).join(' ')).trim(),v=rest.match(vre);
+        if(v&&v.index<30&&!/[a-z]{4,}/i.test(rest.slice(0,v.index).replace(/rs\.?|lkr/ig,'')))return v[0];
+        const x0=I[a].x,x1=I[b-1].r;for(const r of R.slice(i+1,i+3)){const u=r.items.filter(x=>x.r>=x0-15&&x.x<=x1+15).map(x=>x.s).join(' ').match(vre);if(u)return u[0]}break}}return''};
+    const money=s=>{if(!s)return null;const m=s.match(AM);return m?Math.round(num2(m[1])*100)/100*(/CR|-/i.test(m[2]||'')||/^\(|-/.test(m[1])?-1:1):null},num2=s=>Number(String(s).replace(/[^\d.]/g,''))||0;
+    const date=cdate(val(/statement\s*date/i,ADT)),dueDate=cdate(val(/(?:payment\s*)?due\s*date|pay(?:ment)?\s*(?:on or )?before/i,ADT),date?String(+date.slice(0,4)+1)+date.slice(4):'');
+    const min=money(val(/min(?:imum|\.)?\s*(?:payment|amount)?\s*(?:due|payable)?/i,AM)),due=money(val(/total\s*(?:amount\s*)?(?:due|payable|outstanding)|closing\s*balance|new\s*balance|statement\s*balance/i,AM)),open=money(val(/(?:previous|opening|last)\s*(?:statement\s*)?balance|balance\s*b(?:rought)?\s*\/?\s*f(?:orward)?/i,AM));
+    const all=pages.flat().map(txt),no=(all.join('\n').replace(/([\dX*•])[ -]+(?=[\dX*•])/gi,'$1').match(/\d{4,6}[X*•]{4,}\d{0,4}|[X*•]{4,}\d{4}|\b[3-6]\d{15}\b/i)||[''])[0],lines=[];
+    for(const r of pages.flat()){let t=txt(r);const m=t.match(RDT);if(!m)continue;const d=cdate(m[0],date);if(!d)continue;t=t.slice(m[0].length).trim();
+      const m2=t.match(RDT);if(m2&&cdate(m2[0],date))t=t.slice(m2[0].length).trim();   // date of posting
+      const a=t.match(/(\(?-?\s?[\d,]+\.\d{2}\)?)\s*(CR|DR|-)?$/i);if(!a)continue;const desc=t.slice(0,a.index).replace(/\s*(?:LKR|RS\.?)\s*$/i,'').trim();
+      if(!/[a-z]{2,}/i.test(desc)||/^(?:previous|opening|closing|new|last)\b.*balance|^balance\b|^total\b|minimum|due date/i.test(desc))continue;
+      const amt=num2(a[1]);if(!amt)continue;lines.push({date:d,ref:'',desc,amt,dir:/CR|-/i.test(a[2]||'')||/^\(|-/.test(a[1])?'in':'out'})}
+    lines.sort((a,b)=>a.date.localeCompare(b.date));
+    const ds=lines.map(l=>l.date),sum=(k)=>lines.filter(l=>l.dir===k).reduce((s,l)=>s+l.amt,0);let warn='';
+    if(lines.length){if(due==null||open==null)warn='The sum could not be checked: the old balance or the amount due was not found';else if(Math.abs(open+sum('out')-sum('in')-due)>0.01)warn='The lines do not add up to the amount due. A line may be missing: compare it with the statement'}
+    return{last4:/\d{4}$/.test(no)?no.slice(-4):'',date,from:ds[0]||'',to:date||ds[ds.length-1]||'',due,min,dueDate,open,lines,warn}}
+  /* true = a PDF that asks for a password before it opens */
+  async function isLocked(file){if(!isPdf(file))return false;const L=await pdfLib();try{const d=await L.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;d.destroy();return false}catch(e){return!!e&&e.name==='PasswordException'}}
+
+  window.DOCREAD={readStatement,readReceipt,readCard,isLocked,isPdf,_rowsOf:rowsOf};
 })();

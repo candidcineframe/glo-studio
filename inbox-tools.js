@@ -77,7 +77,7 @@ function mergeHnb(res,h){if(!h)return res;
   if(h.st&&(!res||res.kind==='bank_statement'||res.kind==='other'))return{...(res||{}),kind:'bank_statement',company:res&&res.company!=='unknown'?res.company:(typeof coOfAcct==='function'&&coOfAcct(h.st.last4))||'unknown',bank:'HNB',acct4:h.st.last4||(res&&res.acct4)||'',from:h.st.from||(res&&res.from)||'',to:h.st.to||(res&&res.to)||'',date:h.st.to||'',amount:0,confidence:'high',summary:(res&&res.summary)||`HNB statement ··${h.st.last4}, ${h.st.lines.length} lines`};
   if(h.rc&&(!res||res.kind==='payment_receipt'||res.kind==='other'))return{...(res||{}),kind:'payment_receipt',company:(res&&res.company)||'unknown',receiptNo:h.rc.no||(res&&res.receiptNo)||'',amount:num(h.rc.amt)||num(res&&res.amount),date:h.rc.date||(res&&res.date)||'',supplier:(res&&res.supplier)||h.rc.to||'',confidence:'high',summary:(res&&res.summary)||['HNB receipt',h.rc.to,h.rc.remarks].filter(Boolean).join(' · ')};
   return res}
-async function readOne(id){if(busy.has(id))return;busy.add(id);const x=L().find(y=>y.id===id);if(!x){busy.delete(id);return}
+async function readOne(id){if(busy.has(id))return;{const y=L().find(z=>z.id===id);if(y&&window.STMT&&STMT.isLk((y.files||[])[0])){G().put('inbox',id,{...y,status:'locked'});return STMT.again(id)}}busy.add(id);const x=L().find(y=>y.id===id);if(!x){busy.delete(id);return}
   const f=(x.files||[])[0];let res=null,reader='',why='',blob=null,h=null;
   const getBlob=async()=>blob||(blob=await(await fetch(await G().Store.fileUrl(f.ref))).blob());
   try{res=await readClaude(f);reader='claude'}catch(e){why=String(e.message||e)}
@@ -134,7 +134,7 @@ function unfile(x){const A=G(),S=A.S,f=x.filed;if(!f)return'';
 
 /* ---------- actions ---------- */
 async function add(fileList){const A=G(),fs=[...fileList];if(!fs.length)return;A.toast('Saving '+fs.length+' document'+(fs.length>1?'s':'')+'…');const me=A.me()||{};
-  for(const f of fs){try{const up=await A.Store.upload(f);const id=A.uid();await A.put('inbox',id,{files:[up],status:'reading',by:me.id||'',byName:me.name||'',ts:A.nowISO()});readOne(id)}catch(e){A.toast('Could not save '+f.name+': '+(e.message||e))}}}
+  for(const f of fs){try{if(window.STMT&&await STMT.catchIt(f))continue;const up=await A.Store.upload(f);const id=A.uid();await A.put('inbox',id,{files:[up],status:'reading',by:me.id||'',byName:me.name||'',ts:A.nowISO()});readOne(id)}catch(e){A.toast('Could not save '+f.name+': '+(e.message||e))}}}
 function ok(id){const x=L().find(y=>y.id===id);if(x)G().put('inbox',id,{...x,status:'ok',okTs:G().nowISO(),okBy:(G().me()||{}).id||''})}
 function undoOk(id){const x=L().find(y=>y.id===id);if(x)G().put('inbox',id,{...x,status:'filed',okTs:''})}
 function recall(id){const x=L().find(y=>y.id===id);if(!x)return;const why=unfile(x);if(why){G().toast(why);return}
@@ -182,7 +182,7 @@ function view(){const A=L().slice().sort((a,b)=>String(b.ts).localeCompare(Strin
   for(const x of A)if(x.status==='reading'&&!busy.has(x.id)&&Date.now()-Date.parse(x.ts)>90e3)readOne(x.id);
   const R=A.filter(x=>x.status==='filed'),N=A.filter(x=>x.status==='new'||x.status==='recalled'),W=A.filter(x=>x.status==='reading'),O=A.filter(x=>x.status==='ok').slice(0,30);
   return`<label class="card" id="ibdrop" style="display:block;text-align:center;border:2px dashed var(--line,#c7c7cc);padding:28px 12px;cursor:pointer;margin-bottom:14px"><div style="font-size:34px">📥</div><b>Drop documents here</b><div class="sm mut">or tap to choose: bills, payment receipts, bank statements, CCF slips, letters (photo, PDF, Excel). The app reads each one and files it; you check it below.</div><input type="file" id="ibfile" multiple accept="image/*,application/pdf,.csv,.xlsx,.xls,.txt" hidden></label>
-  ${W.length?`<h3>Reading (${W.length})</h3>${W.map(x=>row(x,'wait')).join('')}`:''}
+  ${window.STMT?STMT.waitBox():''}${W.length?`<h3>Reading (${W.length})</h3>${W.map(x=>row(x,'wait')).join('')}`:''}
   <h3>🔎 To review (${R.length})</h3>${R.map(x=>row(x,'review')).join('')||'<p class="mut">Nothing to review.</p>'}
   ${N.length?`<h3>Choose where it goes (${N.length})</h3>${N.map(x=>row(x,'new')).join('')}`:''}
   ${O.length?`<h3 style="color:var(--grn)">✓ Accepted</h3>${O.map(x=>row(x,'ok')).join('')}`:''}
@@ -191,7 +191,7 @@ function view(){const A=L().slice().sort((a,b)=>String(b.ts).localeCompare(Strin
 function docs(){return L().filter(x=>x.status!=='reading').flatMap(x=>{const r=x.read||{},k=(KINDS[r.kind]||KINDS.other)[1];
   if(x.filed&&x.filed.coll!=='kept'&&x.filed.coll!=='ccfjob')return[];/* already listed under its own record */
   return(x.files||[]).map(f=>({kind:'Inbox · '+k,date:String(r.date||x.ts||'').slice(0,10),title:r.title||f.name,amt:num(r.amount)||null,f}))})}
-function count(){return L().filter(x=>x.status==='filed'||x.status==='new'||x.status==='recalled').length}
+function count(){return L().filter(x=>x.status==='filed'||x.status==='new'||x.status==='recalled').length+(window.STMT?STMT.count():0)}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ib]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.id;
@@ -203,7 +203,7 @@ document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.clo
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#ibdrop');if(!d)return;e.preventDefault();d.style.background='';add(e.dataTransfer.files)});
 
 /* Dashboard → Needs you (owner) */
-function needs(){const n=count();if(!n)return[];const R=L().filter(x=>x.status==='filed').length,N=n-R;
+function needs(){const n=count()-(window.STMT?STMT.count():0);if(!n)return[];const R=L().filter(x=>x.status==='filed').length,N=n-R;
   return[{icon:'📥',title:`${n} document${n>1?'s':''} in the Inbox to check`,detail:[R?R+' filed, waiting for your OK':'',N?N+' waiting for you to choose where':''].filter(Boolean).join(' · '),btn:`<button class="btn sm pri" data-ib="go">Open</button>`}]}
 function hook(){if(window.DASH&&DASH.source){DASH.source('gd',needs);DASH.source('ccf',needs)}else setTimeout(hook,500)}hook();
 

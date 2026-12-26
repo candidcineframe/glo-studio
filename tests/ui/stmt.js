@@ -1,0 +1,63 @@
+// Locked statements (stmt-lock.js) with made-up statements and the server's real rules: PDFCRYPT=/path/to/node_modules/@cantoo/pdf-lib node tests/ui/stmt.js [m]
+const {open,day,done,ROOT}=require('./lib.js');const fs=require('fs'),path=require('path');const M=process.argv[2]==='m',SH=process.env.SHOT;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)},wait=ms=>new Promise(r=>setTimeout(r,ms));
+const LIB=fs.readFileSync(path.join(process.env.PDFCRYPT,'dist/pdf-lib.min.js'),'utf8'),CORE=fs.readFileSync(path.join(ROOT,'supabase/functions/stmt-open/core.js'),'utf8').replace(/^export /gm,''),FAKE=fs.readFileSync(path.join(__dirname,'fake-stmt.js'),'utf8');
+(async()=>{const {b,p}=await open({co:'gd',w:M?390:1280,h:M?844:900,touch:M});
+const inject=async()=>{const T=await p.evaluate(()=>window.FAKES?JSON.stringify(FAKES.S.T):sessionStorage.stT||'[]');
+  await p.addScriptTag({content:`(()=>{const module={exports:{}},exports=module.exports;${LIB}\n;window.PDFCRYPT=module.exports})();(()=>{${CORE}\nwindow.STMTCORE={make,locker}})();\n${FAKE}`});
+  await p.evaluate(async T=>{await GLOAPP.loadScript('vendor/pdfjs/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.js';FAKES.hook();FAKES.S.T.push(...JSON.parse(T));window.FF=await FAKES.files()},T)};
+const as=async id=>{await p.evaluate(id=>{sessionStorage.stT=JSON.stringify(FAKES.S.T);localStorage.setItem('gloMe',id)},id+'|'+day(0));await p.reload();await wait(1500);await inject();await p.evaluate(()=>GLOAPP.closeModal())};
+const shot=async(x,full)=>{if(SH)await p.screenshot({path:`${SH}${M?'m-':''}${x}.png`,fullPage:!!full})},txt=(s='#main')=>p.evaluate(s=>document.querySelector(s)?.innerText||'',s),go=async(t,g)=>{await p.evaluate(([t,g])=>GLOAPP.goTab(t,g),[t,g]);await wait(250)};
+const drop=i=>p.evaluate(async i=>{const f=FF.find(x=>x.id===i);await INBOX.add([new File([f.bytes],f.name,{type:'application/pdf'})])},i),click=async(s,w=400)=>{await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('no '+s);e.click()},s);await wait(w)},S=c=>p.evaluate(c=>JSON.parse(JSON.stringify(GLOAPP.S[c])),c),cnt=()=>p.evaluate(()=>({b:GLOAPP.S.bank.length,o:GLOAPP.S.owner.length,i:GLOAPP.S.inbox.length,s:GLOAPP.S.bankstmts.length,e:GLOAPP.S.expenses.length}));
+const wide=async t=>{const x=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(x<=1,t+': fits the screen'+(x>1?' ('+x+'px too wide)':''))};
+await inject();await go('money','inbox');let t=await txt('#main');
+ok(!/Locked statements/.test(t)&&!(await p.evaluate(()=>[...document.querySelectorAll('[data-g="money"]')].some(b=>b.dataset.v==='cards'))),'switched off: nothing new shows');
+await go('settings','studio');ok(/Switched off/.test(await txt('#stset')),'the owner finds the switch in Settings');await click('#stset [data-stset]',700);ok(/No account yet/.test(await txt('#stset')),'switched on: the list of accounts');
+// a statement comes before its password
+const c0=await cnt();await drop('own');await wait(300);let O=await S('owner');ok(O.length===c0.o+1&&O.at(-1).t==='wait'&&(await cnt()).i===c0.i,'no password yet: the owner\'s own list keeps it, not the Inbox that accounts see');
+await go('money','inbox');t=await txt();ok(/Locked, password not accepted/.test(t)&&/Type the password/.test(t),'it says: Locked, password not accepted');await shot('locked');await wide('Inbox');
+ok((await p.evaluate(()=>STMT.needs().map(x=>x.title).join()))==='1 statement is locked','it is in Needs you');
+const add=async(v)=>{await go('settings','studio');await p.waitForSelector('#stset .btn.pri');await click('#stset .btn.pri[data-st="edit"]',200);await p.evaluate(v=>{const f=document.querySelector('#stpwf');for(const k in v)f.elements[k].value=v[k]},v);if(v.label==='My Visa')await shot('form');await p.evaluate(()=>document.querySelector('#stpwf .pri').click());await wait(1500)};
+const PASS=await p.evaluate(()=>FAKES.PASS);
+await add({label:'My Visa',bank:'Made up bank',last4:'1234',kind:'card',co:'me',pass:PASS.own});O=await S('owner');
+const st=O.find(x=>x.t==='stmt'),L=O.filter(x=>x.t==='line');ok(st&&!O.some(x=>x.t==='wait')&&L.length===5,'after the password is saved the waiting one opens by itself: 5 lines');
+ok(st&&Math.abs(st.due-28870.5)<0.01&&st.min===1443.53&&!!st.dueDate&&!st.note,`card, look 2: amount due, minimum and date are read and the sum fits (${st&&[st.due,st.min,st.dueDate,st.note]})`);
+await add({label:'GLO bank',bank:'HNB',last4:'4401',kind:'bank',co:'gd',pass:PASS.gd});await add({label:'GLO card',bank:'HNB',last4:'7710',kind:'card',co:'gd',pass:PASS.card});
+t=await txt('#stset');ok(/My Visa/.test(t)&&/GLO bank/.test(t)&&/GLO card/.test(t)&&!Object.values(PASS).some(x=>t.includes(x)),'three accounts in the list, no password');await p.evaluate(()=>document.querySelector('#stset').scrollIntoView());await shot('settings');await wide('Settings');
+await click('#stset [data-st="edit"][data-id]',200);ok(await p.evaluate(()=>document.querySelector('#stpwf [name=pass]').value===''&&document.querySelector('#stpwf [name=pass]').type==='password'),'Change does not show the password');await p.evaluate(()=>GLOAPP.closeModal());
+// bills to match
+await p.evaluate(async()=>{const G=GLOAPP,D=FAKES.D;await G.put('expenses','fb1',{company:'gd',paidBy:'gd',date:D(-10),ts:G.nowISO(),sup:'s2',cat:'Frames',invNo:'F-88',amt:41300,status:'unpaid',from:'',note:'',files:[]});await G.put('expenses','fb2',{company:'gd',paidBy:'gd',date:D(-20),ts:G.nowISO(),sup:'s1',cat:'Paper',invNo:'P-12',amt:12600,status:'unpaid',from:'',note:'',files:[]})});
+const c1=await cnt();await drop('bank');await wait(400);await drop('card');await wait(400);let c2=await cnt();ok(c2.b-c1.b===8&&c2.s-c1.s===2&&c2.i-c1.i===2&&c2.o===c1.o,'company statements go to Bank and the Inbox, nothing to the owner\'s list');
+let B=await S('bank'),BS=await S('bankstmts');ok(B.filter(x=>x.acct==='4401').every(x=>x.co==='gd'&&x.bank==='HNB')&&B.filter(x=>x.acct==='7710').every(x=>x.kind==='card')&&BS.some(x=>x.kind==='card'&&Math.abs(x.due-24050.75)<0.01&&x.dueDate),'card, look 1: read right, with company and bank');
+await drop('bank');await wait(300);ok((await cnt()).b===c2.b&&(await cnt()).s===c2.s,'the same statement twice changes nothing');
+await go('money','inbox');t=await txt();ok(/Opened with the saved password/.test(t)&&/GLO bank ··4401/.test(t),'the Inbox shows them to review');await shot('inbox');
+await go('money','cards');t=await txt();ok(/Is this right\? \(4\)/.test(t),'four suggestions: '+(t.match(/Is this right[^\n]*/)||[''])[0]);await shot('cards',true);await wide('Cards');
+ok(!(await S('expenses')).find(x=>x.id==='fb1').bankLine,'nothing is linked before OK');
+const okOf=async re=>{const i=await p.evaluate(re=>[...document.querySelectorAll('[data-st="ok"]')].findIndex(b=>new RegExp(re).test(b.parentElement.innerText)),re);if(i<0)return ok(false,'suggestion '+re);await p.evaluate(i=>document.querySelectorAll('[data-st="ok"]')[i].click(),i);await wait(450)};
+await okOf('F-88');let E=(await S('expenses')).find(x=>x.id==='fb1');ok(E.status==='paid'&&E.from==='Bank'&&E.bankLine,'OK on the bill: paid from the bank and linked');
+await okOf('P-12');E=(await S('expenses')).find(x=>x.id==='fb2');ok(E.status==='paid'&&E.from==='Owner'&&E.own&&!E.bankLine,'a supplier bill paid with the own card: paid by the owner');
+await okOf('7710.*[^]*paid the card');BS=await S('bankstmts');ok(BS.find(x=>x.kind==='card').paid&&(await S('bank')).some(x=>x.cat==='loan'&&x.paidCard),'the bank payment is matched with the company card');
+await okOf('My Visa');ok((await S('owner')).find(x=>x.t==='stmt').paid,'and the other one with the own card');const own=(await S('bank')).find(x=>x.cat==='owner'&&x.paidCard);ok(own&&!/Visa|1234/.test(JSON.stringify(own)),'the company\'s bank line says only "owner", not which card');
+t=await txt();ok(!/Is this right/.test(t)&&/✓ Paid/.test(t),'no suggestion left, both cards show Paid');
+await click('[data-st="unpaid"][data-in="bankstmts"]',500);ok(!(await S('bankstmts')).find(x=>x.kind==='card').paid&&!(await S('bank')).some(x=>x.cat==='loan'&&x.paidCard)&&/Is this right/.test(await txt()),'Undo paid takes both sides back');await click('[data-st="no"]',400);ok(!/Is this right/.test(await txt()),'"Not this" is remembered');
+await click('[data-st="paid"][data-in="bankstmts"]',200);await click('#stpg',500);ok((await S('bankstmts')).find(x=>x.kind==='card').paid.hand,'"I paid it" marks it by hand');
+// a personal line for a company, and back
+const e0=(await cnt()).e;const lid=(await S('owner')).find(x=>/ONLINE MUSIC/.test(x.desc)).id;await click(`[data-st="for"][data-co="ccf"][data-id="${lid}"]`,200);await p.evaluate(()=>{const s=document.querySelector('#stc');s.selectedIndex=1});await click('#stadd',500);E=(await S('expenses')).find(x=>x.own===lid);
+ok(E&&E.company==='ccf'&&E.from==='Owner'&&E.amt===1520.5&&E.status==='paid','For Candid: one expense, paid by the owner');await shot('cards-after',true);await click(`[data-st="back"][data-id="${lid}"]`,500);ok((await cnt()).e===e0&&!(await S('owner')).find(x=>x.id===lid).exp,'Undo takes it out again');
+await p.evaluate(()=>{const i=document.querySelector('#stq');i.value='grocery';i.dispatchEvent(new Event('input',{bubbles:true}))});ok((await txt('#stl')).split('\n').filter(x=>/KUMAR/.test(x)).length===1&&!/SEA VIEW/.test(await txt('#stl')),'search in the own lines');
+// view
+await click('[data-st="view"]',1800);ok(await p.evaluate(()=>{const c=document.querySelector('#stv canvas');if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let k=0;for(let i=0;i<d.length;i+=4)if(d[i]<120)k++;return k>500}),'Open statement shows it without a password');await shot('view');await p.evaluate(()=>GLOAPP.closeModal());
+// changed password
+await drop('own2');await wait(400);ok((await S('owner')).some(x=>x.t==='wait'),'the bank changed the password: it waits');await go('settings','studio');await p.waitForSelector('#stset [data-id]');await p.evaluate(()=>[...document.querySelectorAll('#stset [data-st="edit"][data-id]')].find(b=>/My Visa/.test(b.parentElement.innerText)).click());await wait(200);await p.fill('#stpwf [name=pass]',PASS.own2);await p.evaluate(()=>document.querySelector('#stpwf .pri').click());await wait(1500);
+O=await S('owner');ok(!O.some(x=>x.t==='wait')&&O.filter(x=>x.t==='stmt').length===2,'the new password opens it, both statements are there');await go('money','cards');ok((await txt()).match(/My Visa ··1234/g).length>=1&&/2,150/.test(await txt()),'the newest amount due shows');
+await click('[data-st="view"]',1500);ok(await p.evaluate(()=>!!document.querySelector('#stv canvas')),'the older statement still opens');await p.evaluate(()=>GLOAPP.closeModal());
+// nothing in the page, the memory of the browser or an answer holds a password
+ok(!await p.evaluate(P=>{document.querySelectorAll('script:not([src])').forEach(s=>s.remove());const a=document.documentElement.outerHTML+JSON.stringify(localStorage)+JSON.stringify(GLOAPP.S)+JSON.stringify(FAKES.out);return Object.values(P).some(x=>a.includes(x))},PASS),'no password in the page, in the saved data or in an answer');
+// Recall in the Inbox
+await go('money','inbox');const b0=(await cnt()).b;ok(await p.evaluate(()=>{const r=GLOAPP.S.inbox.find(x=>x.filed&&/4401/.test(x.read.acct4+''));return!!r}),'the bank statement is in the Inbox');
+// accounts
+await as('acc');await go('money','cards');t=await txt();ok(/GLO card/.test(t)&&!/My Visa|1234|KUMAR|Your own/.test(t),'accounts: only the company card');await shot('accounts',true);
+await go('money','inbox');const c3=await cnt();await drop('own');await wait(300);ok((await cnt()).i===c3.i&&(await cnt()).o===c3.o&&/only the owner can open it/.test(await txt('#toast')),'accounts drops the personal one: refused and not kept');
+await go('settings','studio');ok(!await p.evaluate(()=>document.querySelector('#stset')),'accounts has no password settings');
+await p.evaluate(()=>{FAKES.S.T.splice(FAKES.S.T.findIndex(x=>x.last4==='4401'),1)});await drop('bank');await wait(300);await go('money','inbox');t=await txt();ok(/Locked, password not accepted/.test(t)&&/The owner adds the password/.test(t)&&!/Type the password/.test(t),'accounts drops one without a password: it waits for the owner');await shot('accounts-locked');
+await as('ctr');ok(await p.evaluate(()=>!STMT.on()&&!STMT.needs().length&&!STMT.settings()&&!STMT.waitBox()),'the counter has nothing of it');
+ok(!p.errs.length,'no errors '+p.errs.slice(0,3).join(' | '));console.log(`${n-bad} of ${n} passed`);await b.close();done();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
