@@ -3,8 +3,11 @@
 -- The iPad has no sign-in. It holds one long key, given once for an 8-number code that only the owner can make, and it can only call kiosk_ipad().
 -- That function reads the price list and writes orders waiting for the counter (co/gd/ipad/<id>). It never gives back a customer, a bill, a name or points.
 -- One thing it does say for a typed number: whether the feedback discount of that number (setup-feedback.sql) is still open, its per cent and its limit. An order here is not a bill: the counter opens it, takes the money and bills it as always.
+-- The customer's own page (my.html) is opened by the square code on the last page: a secret of 40 signs made here for each order, 14 days long. ipad_page() answers only for that one order:
+-- adding photos and form details, and the bill once the counter has made it. Never a name, a phone number or anything else about a customer (part at the end of this file).
 -- Switched off until the owner ticks it in Settings, Staff & counter (co/gd/cfg/settings → ipad.on).
--- Undo: drop function public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off(), public._ipad_app(jsonb, jsonb), public._ipad_gift(text, jsonb), public._ipad_lines(jsonb), public._ipad_menu();
+-- Undo: drop function public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off(), public._ipad_app(jsonb, jsonb), public._ipad_gift(text, jsonb), public._ipad_lines(jsonb), public._ipad_menu(), public.ipad_page(text, text, jsonb), public.ipad_photos_old();
+--   drop policy "ipad photos in" on storage.objects; drop policy "ipad photos studio" on storage.objects; drop policy "ipad photos old" on storage.objects; drop function public._ipad_up_ok(text), public._ipad_tok(text); drop index public.docs_ipad_tok;
 --   drop table public.ipad_device, public.ipad_code, public.ipad_try; delete from public.docs where coll = 'co/gd/ipad' or path in ('co/gd/live/ipad', 'co/gd/live/ipadnow');
 
 create table if not exists public.ipad_device(key_hash text primary key, made timestamptz not null default now(), seen timestamptz not null default now());
@@ -64,7 +67,7 @@ language sql stable security definer set search_path = public as $$
 
 create or replace function public.kiosk_ipad(p_key text, p_act text, p_arg jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; rid text; step text; nowd jsonb; nxt jsonb; ctl jsonb; gf jsonb;
+declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; tok text; rid text; step text; nowd jsonb; nxt jsonb; ctl jsonb; gf jsonb;
   today text := to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD'); at text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   p_arg := coalesce(p_arg, '{}');
@@ -107,7 +110,7 @@ begin
     if coalesce(rid, '') !~ '^[a-z0-9]{12,40}$' then return '{"error":"rid"}'; end if;
     perform pg_advisory_xact_lock(hashtextextended('gd ipad order', 0));
     select data into ex from docs where path = 'co/gd/ipad/' || rid;             -- sent twice because the answer got lost: the same order
-    if ex is not null then return jsonb_strip_nulls(jsonb_build_object('no', ex->'no', 'total', ex->'total', 'off', ex->'vch'->'amt')); end if;
+    if ex is not null then return jsonb_strip_nulls(jsonb_build_object('no', ex->'no', 'total', ex->'total', 'off', ex->'vch'->'amt', 'tok', ex->'tok')); end if;
     if (select data->>'st' from docs where path = 'co/gd/live/ipad') = 'stop' then return '{"error":"stop"}'; end if;
     if ph <> '' and length(regexp_replace(ph, '\D', '', 'g')) not between 9 and 15 then return '{"error":"phone"}'; end if;
     ln := _ipad_lines(p_arg->'lines');
@@ -119,10 +122,11 @@ begin
     if ph <> '' then gf := _ipad_gift(ph, ln); end if;
     if coalesce((gf->>'amt')::numeric, 0) <= 0 then gf := null; end if;
     tot := coalesce(tot, 0) - coalesce((gf->>'amt')::numeric, 0);
+    tok := encode(gen_random_bytes(20), 'hex');                                 -- the customer's own page
     insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
       'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end,
-      'lines', ln, 'total', tot) || jsonb_strip_nulls(jsonb_build_object('vch', gf, 'pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
-    return jsonb_strip_nulls(jsonb_build_object('no', no, 'total', tot, 'off', gf->'amt'));
+      'lines', ln, 'total', tot, 'tok', tok) || jsonb_strip_nulls(jsonb_build_object('vch', gf, 'pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
+    return jsonb_strip_nulls(jsonb_build_object('no', no, 'total', tot, 'off', gf->'amt', 'tok', tok));
   end if;
   return '{"error":"act"}';
 end $$;
@@ -147,3 +151,93 @@ end $$;
 revoke all on function public._ipad_menu(), public._ipad_lines(jsonb), public._ipad_app(jsonb, jsonb), public._ipad_gift(text, jsonb), public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off() from public, anon, authenticated;
 grant execute on function public.kiosk_ipad(text, text, jsonb) to anon, authenticated;
 grant execute on function public.kiosk_ipad_code(), public.kiosk_ipad_off() to authenticated;
+
+-- ---------- the customer's own page (my.html): photos, form and bill of one order ----------
+create index if not exists docs_ipad_tok on public.docs ((data->>'tok')) where coll = 'co/gd/ipad' and data ? 'tok';
+-- the order of a secret: only a full one, for 14 days, and not one that staff removed
+create or replace function public._ipad_tok(t text) returns text
+language sql stable security definer set search_path = public as $$
+  select path from docs where coll = 'co/gd/ipad' and data ? 'tok' and data->>'tok' = t and t ~ '^[0-9a-f]{40}$' and data->>'st' <> 'gone' and (data->>'ts')::timestamptz > now() - interval '14 days' limit 1 $$;
+
+-- photos wait here for the studio: nobody outside can open or list them. 25 MB each, only pictures
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('ipad-photos', 'ipad-photos', false, 26214400, array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
+  on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+create or replace function public._ipad_up_ok(n text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select n ~ '^[0-9a-f]{40}/[a-z0-9]{8,40}\.(jpg|png|webp|heic|heif)$' and _ipad_tok(split_part(n, '/', 1)) is not null
+    and (select count(*) from storage.objects o where o.bucket_id = 'ipad-photos' and o.name like split_part(n, '/', 1) || '/%') < 60 $$;
+drop policy if exists "ipad photos in" on storage.objects; drop policy if exists "ipad photos studio" on storage.objects; drop policy if exists "ipad photos old" on storage.objects;
+create policy "ipad photos in" on storage.objects for insert to anon with check (bucket_id = 'ipad-photos' and public._ipad_up_ok(name));
+create policy "ipad photos studio" on storage.objects for select to authenticated using (bucket_id = 'ipad-photos' and (select public.my_staff()) is null);
+-- the shop keeps no photos (its own words on the bill): a studio computer clears those older than 14 days, never a newer one
+create policy "ipad photos old" on storage.objects for delete to authenticated using (bucket_id = 'ipad-photos' and (select public.my_staff()) is null and created_at < now() - interval '14 days');
+create or replace function public.ipad_photos_old() returns setof text
+language sql stable security definer set search_path = public as $$
+  select o.name from storage.objects o where o.bucket_id = 'ipad-photos' and o.created_at < now() - interval '14 days' and auth.role() = 'authenticated' and my_staff() is null limit 100 $$;
+
+create or replace function public.ipad_page(p_tok text, p_act text default 'get', p_arg jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare pt text; d jsonb; o jsonb; st jsonb; k text; f jsonb; n int; have int; ne jsonb := '[]'; b jsonb; nm text; ta boolean;
+  at text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  p_arg := coalesce(p_arg, '{}');
+  if length(p_arg::text) > 5000 then return '{"error":"big"}'; end if;
+  pt := _ipad_tok(p_tok);
+  if pt is null then return '{"error":"old"}'; end if;
+  if p_act = 'get' then select data into d from docs where path = pt; else select data into d from docs where path = pt for update; end if;
+  if d->>'oid' ~ '^[A-Za-z0-9_-]{1,60}$' then select data into o from docs where path = 'co/gd/orders/' || (d->>'oid'); end if;
+
+  if p_act = 'photo' then
+    -- a picture that has arrived is written on the order, so the staff see it at once
+    nm := p_tok || '/' || coalesce(p_arg->>'f', '');
+    if not exists (select 1 from storage.objects where bucket_id = 'ipad-photos' and name = nm) then return '{"error":"file"}'; end if;
+    if jsonb_array_length(coalesce(d->'pics', '[]')) >= 40 then return '{"error":"many"}'; end if;
+    if not coalesce(d->'pics', '[]') @> jsonb_build_array(jsonb_build_object('f', p_arg->>'f')) then
+      d := d || jsonb_build_object('pics', coalesce(d->'pics', '[]') || jsonb_build_object('f', p_arg->>'f', 'n', left(trim(regexp_replace(coalesce(p_arg->>'n', ''), '[[:cntrl:]<>"/\\]', '', 'g')), 80), 'ts', at));
+      update docs set data = d, updated_at = now() where path = pt;
+    end if;
+  elsif p_act = 'unphoto' then
+    d := d || jsonb_build_object('pics', (select coalesce(jsonb_agg(x order by i), '[]') from jsonb_array_elements(coalesce(d->'pics', '[]')) with ordinality q(x, i) where x->>'f' <> coalesce(p_arg->>'f', '')));
+    update docs set data = d, updated_at = now() where path = pt;
+  elsif p_act = 'form' then
+    k := p_arg->>'k'; if coalesce(k, '') not in ('passport', 'nic') then return '{"error":"form"}'; end if;
+    select jsonb_object_agg(e.key, left(trim(regexp_replace(e.value, '[[:cntrl:]<>]', ' ', 'g')), 300)) into f from jsonb_each_text(case when jsonb_typeof(p_arg->'v') = 'object' then p_arg->'v' else '{}' end) e
+      where e.key in ('appType', 'fullName', 'currentId', 'dob', 'gender', 'address', 'tel', 'nameInit', 'child', 'guardian', 'relation');
+    if f is null then return '{"error":"form"}'; end if;
+    if o is not null then
+      -- billed already: the same way in as the link in the bill message (form.html)
+      if o->'app'->>'token' is null or not valid_form_token(o->'app'->>'token') then return '{"error":"done"}'; end if;
+      insert into forms(token, data) values (o->'app'->>'token', f || jsonb_build_object('_k', k));
+    else
+      select coalesce(sum((l->>'qty')::int), 0) into n from jsonb_array_elements(d->'lines') l join jsonb_array_elements(_ipad_menu()->'items') m on m->>'id' = l->>'iid' where m->>'form' = k;
+      have := jsonb_array_length(coalesce(d->'app'->k->'people', '[]'));
+      if have >= least(n, 20) then return '{"error":"done"}'; end if;
+      d := jsonb_set(d, '{app}', coalesce(d->'app', '{}') || jsonb_build_object(k, jsonb_build_object('via', case when have + 1 >= n then 'counter' else 'whatsapp' end, 'people', coalesce(d->'app'->k->'people', '[]') || f)));
+      update docs set data = d, updated_at = now() where path = pt;
+    end if;
+  elsif p_act <> 'get' then return '{"error":"act"}'; end if;
+
+  select data into st from docs where path = 'co/gd/cfg/settings';
+  -- which forms are still open: how many people, how many are filled. What was typed never comes back
+  if o is null then
+    select coalesce(jsonb_agg(jsonb_build_object('k', q.k, 'n', q.n, 'have', least(q.n, jsonb_array_length(coalesce(d->'app'->q.k->'people', '[]')))) order by q.k), '[]') into ne
+      from (select m->>'form' k, sum((l->>'qty')::int) n from jsonb_array_elements(d->'lines') l join jsonb_array_elements(_ipad_menu()->'items') m on m->>'id' = l->>'iid' where m ? 'form' group by 1) q;
+  elsif o ? 'app' and jsonb_typeof(o->'app') = 'object' then
+    select coalesce(jsonb_agg(jsonb_build_object('k', q.k, 'n', q.n, 'have', case when o->'app'->>'status' = 'waiting' then least(q.n, q.h + (select count(*) from forms where token = o->'app'->>'token' and data->>'_k' = q.k)) else q.n end) order by q.k), '[]') into ne
+      from (select coalesce(o->'app'->'kinds'->>(i::int - 1), o->'app'->>'type') k, count(*) n, count(*) filter (where jsonb_typeof(p->'fields') = 'object') h
+        from jsonb_array_elements(jsonb_build_array(o->'app') || coalesce(o->'app'->'more', '[]')) with ordinality z(p, i) group by 1) q;
+  end if;
+  if o is not null then
+    ta := d->>'lang' = 'ta';
+    b := jsonb_strip_nulls(jsonb_build_object('no', o->'no', 'ts', o->'ts', 'st', o->'status', 'due', o->'due', 'total', o->'total', 'disc', o->'disc'->'amt', 'vch', o->'vch'->'amt', 'pts', o->'pts'->'amt',
+      'lines', (select jsonb_agg(jsonb_build_object('name', l->'name', 'qty', l->'qty', 'price', l->'price', 'free', l->'free') order by i) from jsonb_array_elements(o->'lines') with ordinality q(l, i)),
+      'pays', (select jsonb_agg(jsonb_build_object('m', p->'method', 'amt', p->'amt', 'ts', p->'ts') order by i) from jsonb_array_elements(case when jsonb_typeof(o->'pays') = 'array' then o->'pays' else '[]' end) with ordinality q(p, i)),
+      'pol', nullif(concat_ws(E'\n', case when jsonb_typeof(o->'frame') = 'object' then st->(case when ta then 'policiesTa' else 'policies' end)->>'frame' end, case when jsonb_typeof(o->'frame') = 'object' or o->'lines' @> '[{"kind":"design"}]' then st->(case when ta then 'policiesTa' else 'policies' end)->>'refund' end), '')));
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object('no', d->'no', 'ts', d->'ts', 'lang', d->'lang', 'pay', d->'pay', 'total', d->'total', 'off', d->'vch'->'amt', 'pics', coalesce(d->'pics', '[]'), 'forms', ne, 'bill', b,
+    'lines', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('name', l->'name', 'qty', l->'qty', 'price', l->'price', 'plus', l->'plus', 'note', l->'note')) order by i) from jsonb_array_elements(d->'lines') with ordinality q(l, i)),
+    'shop', jsonb_build_object('a', st->'address', 'p', st->'phones')));
+end $$;
+revoke all on function public._ipad_tok(text), public._ipad_up_ok(text), public.ipad_page(text, text, jsonb), public.ipad_photos_old() from public, anon, authenticated;
+grant execute on function public.ipad_page(text, text, jsonb), public._ipad_up_ok(text) to anon;
+grant execute on function public.ipad_page(text, text, jsonb), public.ipad_photos_old() to authenticated;

@@ -1,7 +1,7 @@
 /* Test copy of the customer iPad: made-up customers and prices, nothing leaves this browser. Built by build.js, never in the live app. */
 (()=>{
 /*DATA*/
-const KEY='ipad-10',G='co/gd/';
+const KEY='ipad-11',G='co/gd/';
 const start=()=>{const A=data(),s=A[G+'cfg/settings'],st=A[G+'cfg/staff'].list;s.ipad={on:true,hide:['env']};A[G+'cfg/items'].list.find(i=>i.id==='h2').addWith='env';A[G+'cfg/items'].list.find(i=>i.id==='s1').name='Full sitting 4×6 + image';s.counterOrder=['ph'];for(const[id,n]of[['i2','Visa – India 2×2 in (4 copies + image)'],['i3','Visa – UK 35×45 (4 copies + image)']])A[G+'cfg/items'].list.find(i=>i.id===id).name=n;
  Object.assign(st.find(x=>x.id==='ph'),{name:'Sagithyan',skills:['photo','framing','counter']});st.find(x=>x.id==='acc').name='Anusha';
  /* frame sizes to choose from, prices made up */

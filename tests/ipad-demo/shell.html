@@ -12,19 +12,22 @@ section{display:flex;flex-direction:column;min-height:0;gap:6px}section[hidden]{
 .box{flex:1;min-height:0;position:relative;overflow:hidden}iframe{border:0;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0;border-radius:10px;box-shadow:0 0 0 1px var(--line)}.pad iframe{border-radius:26px;box-shadow:0 0 0 10px #222}
 body.full nav,body.full h2{display:none}body.full main{padding:0;gap:0}body.full .pad iframe{border-radius:0;box-shadow:none}#out{position:fixed;left:42%;bottom:0;z-index:5;min-height:20px;padding:0 8px;font-size:11px;background:#fff;color:#444;border:1px solid #bbb;opacity:.85;border-radius:6px;display:none}body.full #out{display:block}
 </style></head><body>
-<nav><span><b>Version __V__.</b> Test copy with made-up data. Order on the iPad and watch the other screen.</span><button data-v="both">Both</button><button data-v="ipad">iPad</button><button data-v="desk">Photo computer</button><button data-v="office">Office</button><button id="full">Full screen</button><button id="turn">Turn the iPad</button><button id="again">Start again</button></nav>
+<nav><span><b>Version __V__.</b> Test copy with made-up data. Order on the iPad and watch the other screen.</span><button data-v="both">Both</button><button data-v="ipad">iPad</button><button data-v="phone">Customer's phone</button><button data-v="desk">Photo computer</button><button data-v="office">Office</button><button id="full">Full screen</button><button id="turn">Turn the iPad</button><button id="again">Start again</button></nav>
 <button id="out">Version __V__ · Leave full screen</button><main><section id="ipad"><h2>The iPad at the counter (12 inch)</h2><div class="box pad"><iframe title="iPad" src="ipad/index.html"></iframe></div></section>
 <section id="desk"><h2>Sagithyan, photo computer</h2><div class="box"><iframe title="Photo computer" src="desk.html"></iframe></div></section>
+<section id="phone"><h2>The customer's own phone: this page opens when the phone camera sees the square code on the iPad. <span id="nophone">Send an order on the iPad first.</span></h2><div class="box pad"><iframe title="Customer's phone" src="my.html"></iframe></div></section>
 <section id="office"><h2>Vasanth, watch window in the office</h2><div class="box"><iframe title="Office watch window" src="desk.html#ipad"></iframe></div></section></main>
 <script>{
 const $=s=>document.querySelector(s),F=[...document.querySelectorAll('iframe')],main=$('main');let v=innerWidth<900?'ipad':'both',up=false,full=false;
-function fit(){const S={ipad:v==='both'||v==='ipad',desk:v==='desk'||v==='both',office:v==='office'};for(const k in S)$('#'+k).hidden=!S[k];main.className=v==='both'?'both':'';
+function fit(){const S={ipad:v==='both'||v==='ipad',desk:v==='desk'||v==='both',phone:v==='phone',office:v==='office'};for(const k in S)$('#'+k).hidden=!S[k];main.className=v==='both'?'both':'';
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
- F.forEach((f,i)=>{const b=f.parentNode,w=b.clientWidth,h=b.clientHeight;if(!w)return;if(i){const z=Math.min(1,w/(i===1?1000:560));f.style.width=w/z+'px';f.style.height=h/z+'px';f.style.transform=`scale(${z})`;return}
+ F.forEach((f,i)=>{const b=f.parentNode,w=b.clientWidth,h=b.clientHeight;if(!w)return;if(i===2){const W=Math.min(430,w-24);f.style.width=W+'px';f.style.height=Math.min(900,h-24)+'px';f.style.transform=`translate(${(w-W)/2}px,12px)`;return}if(i){const z=Math.min(1,w/(i===1?1000:560));f.style.width=w/z+'px';f.style.height=h/z+'px';f.style.transform=`scale(${z})`;return}
   if(full){const up=innerHeight>innerWidth,W=up?1024:1366,z=w/W;f.style.width=W+'px';f.style.height=h/z+'px';f.style.transform=`scale(${z})`;return}
   const[W,H]=up?[1024,1366]:[1366,1024],z=Math.min((w-24)/W,(h-24)/H);f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${(w-W*z)/2}px,12px) scale(${z})`})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){v=b.dataset.v;fit()}});
 $('#full').onclick=()=>{full=true;v='ipad';document.body.classList.add('full');fit();try{const x=document.documentElement.requestFullscreen;if(x)x.call(document.documentElement).catch(()=>{})}catch(e){}};$('#out').onclick=()=>{full=false;document.body.classList.remove('full');fit();if(document.fullscreenElement)document.exitFullscreen()};
 $('#turn').onclick=()=>{up=!up;fit()};$('#again').onclick=()=>{F[0].contentWindow.demoStart();F.forEach(f=>f.contentWindow.location.reload())};
+/* the phone always has the page of the last order */
+let tk='';setInterval(()=>{let t='';try{const a=JSON.parse(localStorage.getItem('gloLocal')||'{}'),L=Object.keys(a).filter(k=>k.startsWith('co/gd/ipad/')&&a[k].tok).map(k=>a[k]).sort((x,y)=>x.ts<y.ts?1:-1);t=L.length?L[0].tok:''}catch(e){}if(t===tk)return;tk=t;$('#nophone').hidden=!!t;F[2].contentWindow.location.replace('my.html'+(t?'#'+t:''));if(!t)F[2].contentWindow.location.reload()},700);
 addEventListener('resize',fit);fit();
 }</script></body></html>
