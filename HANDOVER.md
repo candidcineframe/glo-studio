@@ -26,6 +26,15 @@ This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up t
 15. **Clock-in time** (16 Dec 2026): new attendance records get the server's time (trigger docs_att_server_time). >3 min difference = device time kept + 'clock' warning in Needs you. Don't trust device time for anything that decides pay.
 14. **Settings lock** (16 Dec 2026): saves to `co/<co>/cfg/*` must go through `Store.write` (app.js), which sends `base_ver` and merges on conflict. Never write cfg docs from the app another way, or the server refuses them (GL409). SQL/Claude edits are not checked. See setup-cfg-lock.sql.
 
+28. **Customer feedback** (owner, 26 Dec 2026; LIVE since 26 Dec 2026, way back: branch `backup-2026-12-26-before-customer-feedback`; in the staff app once the two scripts below have been run). The owner watches and answers in the staff app on the phone; the page in GLO Books (Team, Customer feedback, owner only) is the same list.
+    - Records `co/gd/feedback/<order id>` are written by the customer's page (`feedback.html`, `setup-feedback.sql`). Added by us: `care:{how: msg|call|none, ts, by}` and `said` (what the customer answered).
+    - Files: `staff/feedback.js` (phone), `feedback-page.js` (GLO Books), `staff/feedback-words.js` (the message and the "still to do" rule: 3 stars or less 30 days, 4 and 5 stars 3 days; used by both, change it once). The 10% is named only while the voucher from that same bill can still be used.
+    - **Nothing is sent by itself.** WhatsApp or SMS opens with the words, the owner presses send and then says so.
+    - **Private:** `_sl_fb()` goes only into the owner's GLO DIGITAL view; studio devices may read these records only after the owner's PIN. The alert has no name, number or words.
+    - Known: at 3 stars or less `feedback_submit` also puts a line in the chat of whoever billed, asking them to call the customer (since before this work).
+    - Tests: `tests/staff-link.sh`, `PART=feedback tests/ui/staff-link.js`, `tests/ui/feedback.js [m]`, `node tests/staff-alert.mjs`.
+    - **Going live, each with the owner's yes:** backup branch from main; take in main; deploy the function `staff-alert`; compare the live `staff_link` and `_sl_view` with main, then run `setup-staff-link.sql` and `setup-feedback-alert.sql`; merge. **Way back:** main back to the backup branch; `drop trigger "feedback alert" on public.docs`.
+
 ## What this is
 Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 
