@@ -2,10 +2,11 @@
 // Meta calls it: GET = the check when the address is saved, POST with x-hub-signature-256 = messages and ticks. GLO Books calls it: POST {op, args} with the sign-in of the device.
 // Needs setup-whatsapp.sql and these secrets (Supabase > Edge Functions > Secrets, typed there by the owner, never in a file or a chat):
 //   WA_TOKEN    the lasting key of Meta's system user     WA_SECRET   the app's secret     WA_VERIFY   a word of our own, the same one typed in Meta
-//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v26.0
+//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v26.0     WA_ACCOUNT   optional, the WhatsApp account's ID, only if the key doesn't tell it
 // Deploy with "Verify JWT" off: Meta has no sign-in. Everything is checked here.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { make } from "./core.mjs";
+import { join } from "./join.mjs";
 const E = (k: string) => (Deno.env.get(k) || "").trim(), url = E("SUPABASE_URL"), ORIGIN = "https://candidcineframe.github.io";
 const admin = createClient(url, E("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const core = make({
@@ -17,6 +18,8 @@ const core = make({
   put: async (path: string, b: Blob, mime: string) => { const { error } = await admin.storage.from("whatsapp").upload(path, b, { contentType: mime, upsert: true }); if (error) throw error; },
   link: async (path: string, name?: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, 300, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
 });
+// @ts-ignore: EdgeRuntime is Supabase's own
+if (E("WA_TOKEN")) EdgeRuntime.waitUntil(join({ fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), log: (t: string) => console.log("whatsapp", t) }));
 const C = { "Access-Control-Allow-Origin": ORIGIN, "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 Deno.serve(async (req) => {
   const out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
