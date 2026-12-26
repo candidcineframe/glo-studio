@@ -33,6 +33,7 @@ export function words(a) {
   if (a.k === "sos") return { t: (ta ? "அவசரம்: " : "Emergency: ") + n, b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "leave") return { t: ta ? `${n} விடுப்பு கேட்கிறார்` : `${n} asks for leave`, b: ta ? "பதில் சொல்ல தொடவும்" : "Tap to answer" };
   if (a.k === "feedback") return { t: a.imp ? (ta ? "வாடிக்கையாளர் கருத்து: 3 நட்சத்திரம் அல்லது குறைவு" : "Customer feedback: 3 stars or less") : ta ? "புதிய வாடிக்கையாளர் கருத்து" : "New customer feedback", b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
+  if (a.k === "fbreply") return { t: ta ? "ஒரு வாடிக்கையாளர் பதில் எழுதினார்" : "A customer answered you", b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "call") return { t: ta ? `${n} அழைக்கிறார்` : `${n} is calling`, b: ta ? "பேச தொடவும்" : "Tap to answer" };
   if (a.k === "claude") return { t: ta ? "Claude உங்களைக் கேட்கிறது" : "Claude needs you", b: ta ? "பார்க்க தொடவும்" : "Tap to see it" };
   if (a.k === "missed") return { t: n, b: ta ? "தவறிய அழைப்பு" : "Missed call" };

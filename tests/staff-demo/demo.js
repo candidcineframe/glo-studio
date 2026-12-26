@@ -145,7 +145,19 @@ const calls=(()=>{const on={gd:true,ccf:true};let ks=[];const other=(k,sid)=>k.c
 let needs=[{id:'need1',ts:ago(12),text:'The new price list is ready. May it go live, or do you want to look at it first?',link:'https://claude.ai/'}],needN=1;
 const need=(tok,act,a)=>{const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||p.sid!=='own')return{ok:false,error:'who'};if(act==='done')needs=needs.filter(x=>x.id!==a.id);return{ok:true,list:needs.map(x=>({...x}))}};
 need.ask=ta=>{needs=[{id:'need'+(++needN),ts:new Date().toISOString(),text:ta?'புதிய விலைப் பட்டியல் தயார். இன்று நேரலைக்குப் போகலாமா, அல்லது முதலில் பார்க்க வேண்டுமா?':'Two staff phones are ready to join. Shall I make their codes now?',link:'https://claude.ai/'},...needs].slice(0,3)};
-return{boot,customer,calls,need,start(old,saver){try{D=old&&old.v===8&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+/* WhatsApp in the test copy: nothing leaves the page. Four seconds after the first message a made-up customer answers. Keeps the rules of setup-feedback-wa.sql */
+const WA={fbq5:[{id:'w0',out:true,kind:'text',body:'Hello, this is GLO DIGITAL. Thank you very much for coming to us and for your kind rating of order GD-2085. It means a lot to our team.',status:'read',at:ago(8800)}]};let waN=0,waRead={},waFail='';
+const fbwa=async(tok,act,a)=>{await new Promise(r=>setTimeout(r,act==='send'?500:80));const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||p.sid!=='own')return act==='send'?{status:403,error:'rights'}:{ok:false,error:'who'};
+ const F=D.gd.fb,num=r=>r&&!r.noWa&&r.phone,open=id=>(WA[id]||[]).some(m=>!m.out&&Date.now()-Date.parse(m.at)<864e5),put=(id,m)=>{const x={id:'w'+(++waN),kind:'text',at:new Date().toISOString(),...m};(WA[id]=WA[id]||[]).push(x);return x},first=id=>((WA[id]||[]).filter(m=>m.first).pop()||{}).status;
+ if(act==='list')return{ok:true,list:Object.fromEntries(F.map(r=>[r.id,(WA[r.id]||[]).filter(m=>!m.out&&!(waRead[r.id]||{})[m.id])]).filter(x=>x[1].length).map(([id,X])=>[id,{n:X.length,at:X[X.length-1].at,text:X[X.length-1].body,kind:X[X.length-1].kind}]))};
+ const r=F.find(x=>x.id===a.fb);if(!r)return act==='send'?{status:403}:{ok:false,error:'gone'};
+ if(act==='get'){const X=WA[r.id]||[];waRead[r.id]=Object.fromEntries(X.map(m=>[m.id,1]));return JSON.parse(JSON.stringify({ok:true,can:!!num(r),rows:X,first:first(r.id),open:open(r.id)}))}
+ if(a.file)return{status:200,url:pic('frame')};if(a.body!==undefined&&!open(r.id))return{status:409,error:'closed'};if(a.body===undefined&&first(r.id)&&first(r.id)!=='failed')return{status:409,error:'again'};
+ const m=put(r.id,{out:true,body:a.body===undefined?FBWORDS.first(r,a.lang==='ta'):a.body,first:a.body===undefined,status:waFail?'failed':'sent',err:waFail});if(waFail){waFail='';return{status:502,error:'failed'}}setTimeout(()=>{m.status='read'},2000);
+ if(a.body===undefined)setTimeout(()=>{const ta=a.lang==='ta';if(r.stars>3)put(r.id,{body:ta?'மிக்க நன்றி! மீண்டும் வருவேன்.':'Thank you! I will come again.'});else{put(r.id,{body:ta?'நான் நீண்ட நேரம் காத்திருந்தேன். நேரத்தைச் சொன்னால் நன்றாக இருக்கும்.':'I waited a long time and nobody told me how long it takes. Next time please tell the time.'});put(r.id,{kind:'image',body:'',file:true,mime:'image/jpeg'})}if(fbwa.ring)fbwa.ring(r.id)},4000);
+ return{status:200,id:m.id}};
+fbwa.fail=t=>{waFail=t};
+return{boot,customer,calls,need,fbwa,start(old,saver){try{D=old&&old.v===8&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();

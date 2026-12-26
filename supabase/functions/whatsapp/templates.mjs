@@ -1,6 +1,7 @@
 // Every wording we start a chat with must be approved by Meta. The function looks once when it starts and hands in what is missing
-// (category Utility, English and Tamil); it never changes or deletes one. How far Meta is stands in the log: "templates: ...".
+// (English and Tamil; category Utility, only the feedback thank-you with the discount is Marketing); it never changes or deletes one. How far Meta is stands in the log: "templates: ...".
 import { BILL, READY, STORE } from "./core.mjs";
+import { feedWanted } from "./feedback.mjs";
 const EXAMPLE = {
   en: ["GD-0001", "Passport photo ×2 · Glass frame 8×12", "Rs. 2,500", "Rs. 1,000 (Cash) · Balance: Rs. 1,500", "Mon, 28 Dec, 5:00 pm", "Questions: 077 000 0000. Please collect your frame within two months of the ready date."],
   ta: ["GD-0001", "Passport photo ×2 · Glass frame 8×12", "Rs. 2,500", "Rs. 1,000 (Cash) · மீதி: Rs. 1,500", "Mon, 28 Dec, 5:00 pm", "கேள்விகளுக்கு: 077 000 0000."],
@@ -11,7 +12,7 @@ const SHOP = {
 };
 export const wanted = () => [...Object.entries(READY).flatMap(([name, T]) => ["en", "ta"].map((language) => ({ name, language, category: "UTILITY", components: [{ type: "BODY", text: T[language] }] }))),
   ...["en", "ta"].map((language) => ({ name: "bill_receipt", language, category: "UTILITY", components: [{ type: "BODY", text: BILL[language], example: { body_text: [EXAMPLE[language]] } }] })),
-  ...Object.keys(STORE).map((name) => ({ name, language: "en", category: "UTILITY", components: [{ type: "BODY", text: STORE[name], example: { body_text: [SHOP[name]] } }] }))];
+  ...Object.keys(STORE).map((name) => ({ name, language: "en", category: "UTILITY", components: [{ type: "BODY", text: STORE[name], example: { body_text: [SHOP[name]] } }] })), ...feedWanted()];
 export async function templates({ fetch, token, version, account, log }) {
   if (!token || !account) return "no account";
   const url = `https://graph.facebook.com/${version}/${account}/message_templates`, headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };

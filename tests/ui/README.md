@@ -11,7 +11,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `dash.js`, `t4.js` (`m` = phone) | Owner Home of Candid Cine Frame: order, items, bill, jobs, frames, accounts, lists, Arrange |
 | `links.js` (`m` = phone) | Job window: owner removes a wrong email, order book entry or file and puts it back; accounts has no Remove; Google Drive folder for the gallery |
 | `fold.js` (`m` = phone) | The same Home: widgets open and close, the short lines, remembered on the device; GLO dashboard has none |
-| `staff-link.js` | Staff link: a whole round between staff and the owner, codes, no signal, Shoot mode, chat tools, stories, ideas, cleaning, information, clock, own first screen, English and Tamil, five screen sizes. `PART=more` (or round, home, shoot, 360, 390, 320, 1280, 844) runs one part |
+| `staff-link.js` | Staff link: a whole round between staff and the owner, codes, no signal, Shoot mode, chat tools, stories, ideas, cleaning, information, clock, own first screen, English and Tamil, five screen sizes. `PART=more` (or round, feedback, fbchat, home, shoot, 360, 390, 320, 1280, 844) runs one part |
 | `staff-alert.js` | Alerts of the staff link with the real page and service worker (turning on, an alert, the tap on it), and the Phone code button |
 | `staff-calls.js` | Voice calls: several made-up phones, the real server rules in a throwaway Postgres 16, a real line with a made-up microphone: answer, decline, missed, busy, mute, a new way in the middle, companies apart, no microphone, Tamil |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |

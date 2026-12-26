@@ -19,6 +19,7 @@ const core = make({
   db: async (act: string, arg: unknown = {}) => { const { data, error } = await admin.rpc("wa_server", { p_act: act, p_arg: arg }); if (error) throw new Error(act + " " + error.message); return data; },
   who: (auth: string, phone: string) => ask(auth, "wa_may", { p_phone: phone }),
   bill: (auth: string, id: string) => ask(auth, "wa_bill", { p_order: id }),
+  feed: async (token: string, fb: string) => { const { data, error } = await admin.rpc("feedback_wa_may", { p_token: token, p_fb: fb }); return error ? null : data; },   // the staff app has no sign-in, only its own secret and the PIN
   put: async (path: string, b: Blob, mime: string) => { const { error } = await admin.storage.from("whatsapp").upload(path, b, { contentType: mime, upsert: true }); if (error) throw error; },
   link: async (path: string, name?: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, 300, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
 });
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
       return out(r.status, {});
     }
     const { op, args } = await req.json(), a = req.headers.get("Authorization") || "";
-    const r: any = op === "send" ? await core.send(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "store" ? await core.store() : op === "bill" ? await core.bill(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
+    const r: any = op === "send" ? await core.send(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "feedback" ? await core.feedback(args || {}) : op === "store" ? await core.store() : op === "bill" ? await core.bill(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
     return out(r.status, r);
   } catch (e) { console.error("whatsapp", String(e)); return out(500, { error: "failed" }); }   // Meta tries again later
 });

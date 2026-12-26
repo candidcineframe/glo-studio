@@ -1,7 +1,7 @@
 /* Staff link: the screens. One web page for staff phones (iPhone and Android), GLO DIGITAL and Candid Cine Frame kept apart:
    PIN, own roster, own work with handing over, emergency, leave with Vasanth's yes, chat. For Candid Cine Frame the switch
    "Shoot mode" turns this same app into CCF Shoot. Vasanth's own phone gets the answers instead (approve, seen, give a job, phones), for both companies together.
-   Clock and own boxes on the first screen: home.js. Alerts while the app is closed: alerts.js. Customer feedback, only for Vasanth: feedback.js. Voice calls: calls.js. "Claude needs you": claude.js. Chat tools, stories, profile pictures, ideas, cleaning, information: more.js.
+   Clock and own boxes on the first screen: home.js. Alerts while the app is closed: alerts.js. Customer feedback, only for Vasanth: feedback.js, and the WhatsApp chat with that customer: feedback-chat.js. Voice calls: calls.js. "Claude needs you": claude.js. Chat tools, stories, profile pictures, ideas, cleaning, information: more.js.
    Words: L('English','தமிழ்'), one language at a time. Data: SL.S.view, made by staff_link('load') (setup-staff-link.sql). */
 (()=>{
 const S=SL.S,$=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -179,12 +179,12 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea')){if(e.key==
 /* a short sound and buzz for a new message, once the person has touched the app */
 let ac=null;addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}},{once:true});
 const beep=()=>{try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=740;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch(e){}};
-SL.on((k,x)=>{x=x||{};if(k==='net'&&S.online)M.retry();if(k==='lock'){C.locked();K.locked();SL.use(SL.home);ui.setOf='';P.gone();closeShoot();M.leaveThread();ui.story=ui.view=null;ui.pin='';ui.err=x.why==='phone'?'phone':'';ui.sheet='';ui.first=''}
+SL.on((k,x)=>{x=x||{};if(k==='net'&&S.online)M.retry();if(k==='lock'){C.locked();K.locked();F.locked();SL.use(SL.home);ui.setOf='';P.gone();closeShoot();M.leaveThread();ui.story=ui.view=null;ui.pin='';ui.err=x.why==='phone'?'phone':'';ui.sheet='';ui.first=''}
  if(k==='refused'){if(/^(clockplace|storyseen|read|placeok)$/.test(x.w.act))return;const n=(x.w.act==='answer'||x.w.act==='give')&&x.error==='gone';ui.refused=n?L('This job is already with someone else, or finished.','இந்த வேலை ஏற்கனவே வேறொருவரிடம், அல்லது முடிந்தது.'):x.w.act==='clock'?L('Your work time was already changed on another device. Please look again.','உங்கள் வேலை நேரம் வேறு கருவியில் ஏற்கனவே மாறியது. மீண்டும் பார்க்கவும்.'):x.w.act==='upok'?L('These photos have changed. Look at them again.','இந்தப் படங்கள் மாறிவிட்டன. மீண்டும் பார்க்கவும்.'):x.w.act==='decide'?L('This was already answered or taken back.','இதற்கு ஏற்கனவே பதில் சொல்லியாயிற்று, அல்லது திரும்பப் பெறப்பட்டது.'):L('One change could not be saved. Please do it again.','ஒரு மாற்றம் சேமிக்கப்படவில்லை. மீண்டும் செய்யவும்.');return say(ui.refused)}
  if(k==='view'&&x.was&&x.was.co===x.co){const r=within(x.co,()=>{if(x.was.me.id!==V().me.id)return;const old=new Set(x.was.chat.map(m=>m.id)),N=V().chat.filter(m=>!old.has(m.id)&&m.from!==V().me.cid&&!(C.log(m)||{}).done&&!(ui.screen==='thread'&&ui.thread===m.ch));if(N.length){const m=N[N.length-1];beep();const i=N.filter(z=>z.imp).pop();const z=i||m;return[nm(z.from)+(both()?' ('+CO[co()][0]+')':'')+': '+M.short(z).slice(0,90),z.ch,!!i,co()]}const s=V().sos.find(z=>!x.was.sos.some(y=>y.id===z.id));if(s&&own())beep();const f=F.news(x.was);if(f){beep();return f}});if(r)return say(...r)}
  draw()});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{paint();post({op:'theme',v:document.documentElement.dataset.theme})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&V()&&S.open)markRead()});
-window.STAFF={draw,ui,enter,closeShoot,feed:id=>F.open(id),calls:C,claude:K};
+window.STAFF={draw,ui,enter,closeShoot,feed:id=>F.open(id),feedCheck:()=>F.check(),calls:C,claude:K};
 SL.start().then(()=>{if(S.tok&&S.open&&V())enter();draw()});
 })();

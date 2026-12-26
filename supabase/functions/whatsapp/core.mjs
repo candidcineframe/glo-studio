@@ -1,4 +1,5 @@
 // The rules of GLO DIGITAL's WhatsApp, without anything of the server, so tests/whatsapp.mjs can run them in Node.
+import { feedback } from "./feedback.mjs";
 const te = new TextEncoder();
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 /* only Meta knows the app secret: a message without its right signature is refused */
@@ -88,7 +89,7 @@ export function billValues(o, st = {}) {
   return [...v, note.join(" ")];
 }
 
-/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), fetch, put(path, blob, mime), link(path, name) } */
+/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), feed(phone secret, feedback), fetch, put(path, blob, mime), link(path, name) } */
 export function make(d) {
   const G = "https://graph.facebook.com/" + d.env.version, H = { authorization: "Bearer " + d.env.token };
   async function pull(list) {   // photos and papers are copied into our own private store, because Meta keeps them only a few days
@@ -106,6 +107,11 @@ export function make(d) {
     const wid = j?.messages?.[0]?.id;
     if (!r?.ok || !wid) { await d.db("failed", { id, err: r ? j?.error?.message || "Meta " + r.status : "No answer from Meta, check before sending again" }); return { status: 502, error: r ? "failed" : "unsure", id }; }
     await d.db("sent", { id, wid }); return { status: 200, id };
+  }
+  async function file(id, may) {
+    id = String(+id || 0); let m = await d.db("path", { id }); if (!m || !await may(m.phone)) return { status: 403, error: "rights" };
+    if (!m.path) { await pull(await d.db("need", { id })); m = await d.db("path", { id }); }
+    return m.path ? { status: 200, url: await d.link(m.path, m.fname) } : { status: 404, error: "gone" };
   }
   return {
     hook: async (raw, sig) => {
@@ -144,10 +150,7 @@ export function make(d) {
       } catch (e) { d.log("store " + String(e.message)); }
       return { status: 200 };
     },
-    file: async (auth, a) => {
-      let m = await d.db("path", { id: String(+a.id || 0) }); if (!m || !await d.who(auth, m.phone)) return { status: 403, error: "rights" };
-      if (!m.path) { await pull(await d.db("need", { id: String(+a.id) })); m = await d.db("path", { id: String(+a.id) }); }
-      return m.path ? { status: 200, url: await d.link(m.path, m.fname) } : { status: 404, error: "gone" };
-    },
+    file: async (auth, a) => file(a.id, async (phone) => !!await d.who(auth, phone)),
+    feedback: feedback({ d, out, T, fill, file: (id, phone) => file(id, async (p) => p === phone) }),   // the owner's staff app, see feedback.mjs
   };
 }
