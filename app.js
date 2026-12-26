@@ -638,6 +638,8 @@ function addItem(id){
 function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad});
   const seen=new Set(),det=[];
   for(const x of b.lines){const it=itemById(x.id);if(!it||!sellable(it)){miss.push(x.name||x.id);continue}const has=seen.has(x.id);if(!has)addItem(x.id);seen.add(x.id);const l=cart.lines.find(y=>y.iid===x.id);if(l)l.qty=has?l.qty+x.qty:Math.max(l.qty,x.qty);if(x.note)det.push(`${it.name}${x.qty>1?' ×'+x.qty:''}: ${x.note}`)}
+  /* passport and NIC details: typed on the iPad, or the form goes by WhatsApp after the bill */
+  if(b.app){const E=Object.entries(b.app),forms=Object.fromEntries(E.filter(([,a])=>a.fields).map(([k,a])=>[k,a.fields])),ft=cart.lines.map(l=>itemById(l.iid)?.form).find(Boolean),all=E.every(([,a])=>a.fields);if(ft)cart.app={via:all?'counter':b.walkin?'later':'whatsapp',fields:forms[ft]||null,forms}}
   /* borders chosen on the iPad: the first one goes into the frame box, all of them into the details */
   if(det.length){cart.details=det.join('\n');const n=b.lines.find(x=>x.note&&seen.has(x.id)).note,m=n.match(/Border (\S+?)(?:,|$)/);if(m)cart.frame.model=m[1];const o=n.match(/Portrait|Landscape/);if(o)cart.frame.orient=o[0]}
   render();return miss}
@@ -668,7 +670,9 @@ function doBill(){
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,...frSup(l,c),ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext;const fe=ext.find(x=>x.kind==='frame'&&x.sup&&x.sup!=='stock');if(fe&&!o.frame.supplier&&!o.frame.src)o.frame.supplier=fe.sup}
-  if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'}}
+  if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'};
+    /* from the customer iPad: the details of each form go to the first person with that form; the others still wait */
+    if(c.app.forms){const fs={...c.app.forms},P=[o.app,...o.app.more];kinds.forEach((k,i)=>{if(!P[i].fields&&fs[k])P[i].fields=fs[k];if(P[i].fields)delete fs[k]});if(c.app.via==='whatsapp')o.app.status='waiting'}}
   {const fl=o.lines.filter(l=>l.kind==='frame');if(fl.length&&o.lines.some(l=>l.kind==='print'||l.kind==='photo'||l.kind==='sitting')&&!o.lines.some(l=>/lamination/i.test(l.name))){for(const f of fl){const g=/(\d+)\s*[×x]\s*(\d+)/.exec(f.name);const a=g?num(g[1])*num(g[2]):0,L=g?Math.max(num(g[1]),num(g[2])):12;if(L>13)continue;o.lines.push({iid:null,name:'Lamination (thermal) – free with frame',price:0,listPrice:a>=80?500:200,free:true,qty:f.qty,kind:'service',cost:Math.round((L+13)*1.016),use:[],auto:true})}}}
   if(window.ALB)ALB.billAlbum(o,c,token());
   put('orders',id,o);
@@ -2151,7 +2155,7 @@ document.addEventListener('click',e=>{
     newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
-    appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f};redrawBill()},cart.app&&cart.app.fields),
+    appfill:()=>appModal(v,f=>{cart.app={via:'counter',fields:f,...(cart.app&&cart.app.forms?{forms:{...cart.app.forms,[v]:f}}:{})};redrawBill()},cart.app&&cart.app.fields),
     appwa:()=>{cart.app={via:'whatsapp',fields:null};redrawBill()},
     applater:()=>{cart.app={via:'later',fields:null};redrawBill()},
     appkind:()=>{const o=S.orders.find(x=>x.id===id),k=num(v)||0,ks=Array.from({length:appN(o)},(_,i)=>appKind(o,i));const had=appPeople(o)[k].fields;if(had&&!confirm(T('Change this person\'s form? The details already filled here will be removed.')))return;ks[k]=ks[k]==='nic'?'passport':'nic';const a={...o.app,kinds:ks,more:(o.app.more||[]).map(x=>({...x}))};if(had){if(k===0)a.fields=null;else a.more[k-1].fields=null;if(a.status==='received')a.status=a.via==='whatsapp'?'waiting':'later'}put('orders',o.id,{...o,app:a})},

@@ -1,12 +1,13 @@
 /* Test copy of the customer iPad: made-up customers and prices, nothing leaves this browser. Built by build.js, never in the live app. */
 (()=>{
 /*DATA*/
-const KEY='ipad-2',G='co/gd/';
-const start=()=>{const A=data(),s=A[G+'cfg/settings'],st=A[G+'cfg/staff'].list;s.ipad={on:true,hide:['i4']};s.counterOrder=['ph'];
+const KEY='ipad-4',G='co/gd/';
+const start=()=>{const A=data(),s=A[G+'cfg/settings'],st=A[G+'cfg/staff'].list;s.ipad={on:true,hide:['i4','env']};A[G+'cfg/items'].list.find(i=>i.id==='h2').addWith='env';s.counterOrder=['ph'];
  Object.assign(st.find(x=>x.id==='ph'),{name:'Sagithyan',skills:['photo','framing','counter']});st.find(x=>x.id==='acc').name='Anusha';
  /* frame sizes to choose from, prices made up */
  const L=A[G+'cfg/items'].list;for(const[w,h,c]of[[5,7,900],[6,8,1000],[8,10,1400],[10,12,2200],[16,20,5200],[20,30,9500]])L.push({id:'g'+w+h,name:`Glass frame ${w}×${h}`,price:c,cat:'frames',kind:'frame'});
  L.splice(L.findIndex(i=>i.id==='f3'),1);for(const[w,h,c]of[[8,12,2000],[12,18,4000],[16,24,7000]])L.push({id:'d'+w+h,name:`Duro frame ${w}×${h}`,price:c,cat:'frames',kind:'frame'});
+ for(const[id,n,c,cat]of[['e1','Background change',500,'design'],['e2','Old photo restoration',2500,'design'],['e3','Dress change',1000,'design'],['c1','Photocopy A4',20,'copies'],['c2','Colour copy A4',100,'copies'],['c3','Scan to email',200,'copies'],['env','Envelope',100,''],['v4','Visa – Malaysia 35×50 (4 copies + image)',1000,'photos'],['v5','Visa – Schengen 35×45 (4 copies + image)',1000,'photos'],['v6','Visa – Egypt / Vietnam / Indonesia 40×60 (4 copies + image)',1000,'photos'],['s1','Stamp size 25×35 (6 copies + image)',1000,'photos'],['v1','Visa – Canada 35×45 (4 copies + image)',1000,'photos'],['v2','Visa – USA 2×2 in (4 copies + image)',1000,'photos'],['v3','Visa – Japan 35×45 (4 copies + image)',1000,'photos']])L.push({id,name:n,price:c,cat,kind:cat==='photos'?'photo':'service'});
  delete A[G+'att/x1'];                                  /* only one person works today */
  A[G+'live/ipadnow']={step:'start',phone:'',lines:[],lang:'en',help:false,ts:new Date().toISOString()};
  localStorage.clear();localStorage.setItem('gloLocal',JSON.stringify(A));localStorage.setItem('gloCo','gd');localStorage.setItem('gloIpad','k'.repeat(48));localStorage.setItem('demoDay',day(0));localStorage.setItem('demoKey',KEY)};

@@ -42,7 +42,7 @@ create function fails(q text) returns boolean language plpgsql as $$ begin execu
 grant execute on function ck(text, boolean), ses(text, text), fails(text) to anon, authenticated;
 insert into docs(path, coll, data) values
  ('co/gd/cfg/settings', 'co/gd/cfg', '{"studio":"GLO","phones":"secret-phone","whatsapp":"WA1","borderOut":["SP1"],"groups":[{"id":"photos","name":"Photos"}],"ipad":{"on":false,"hide":["h"]}}'),
- ('co/gd/cfg/items', 'co/gd/cfg', '{"list":[{"id":"a","name":"Passport photo","price":1000,"cost":77,"cat":"photos","kind":"photo","recipe":[{"m":"m1"}]},{"id":"b","name":"Print","price":200,"cat":"photos"},{"id":"q","name":"Restoration (quote)","price":0,"variable":true},{"id":"h","name":"Service charge","price":100},{"id":"x","name":"Old","price":5,"hidden":true},{"id":"z","name":"No price","price":0}]}'),
+ ('co/gd/cfg/items', 'co/gd/cfg', '{"list":[{"id":"a","name":"Passport photo","price":1000,"cost":77,"cat":"photos","kind":"photo","recipe":[{"m":"m1"}]},{"id":"b","name":"Print","price":200,"cat":"photos"},{"id":"q","name":"Restoration (quote)","price":0,"variable":true},{"id":"h","name":"Service charge","price":100},{"id":"x","name":"Old","price":5,"hidden":true},{"id":"z","name":"No price","price":0},{"id":"n","name":"NIC form","price":400,"form":"nic","addWith":"h"}]}'),
  ('co/gd/orders/o1', 'co/gd/orders', jsonb_build_object('status','new','ts',to_char(now(),'YYYY-MM-DD'),'name','Kavya','phone','0770000001','lines','[{"iid":"b"},{"iid":"h"}]'::jsonb));
 create table t(k text primary key, v text); grant all on t to anon, authenticated;
 
@@ -63,7 +63,7 @@ select ck('the code works once', kiosk_ipad('', 'join', jsonb_build_object('code
 create temp view kk as select v from t where k = 'key';
 select ck('switched off: nothing', kiosk_ipad((select v from kk), 'menu')->>'error' = 'off');
 reset role; update docs set data = jsonb_set(data, '{ipad,on}', 'true') where path = 'co/gd/cfg/settings'; set role anon;
-select ck('the menu: only what customers may see', (select string_agg(x->>'id', ',') from jsonb_array_elements(kiosk_ipad((select v from kk), 'menu')->'items') x) = 'a,b,q');
+select ck('the menu: only what customers may see', (select string_agg(x->>'id', ',') from jsonb_array_elements(kiosk_ipad((select v from kk), 'menu')->'items') x) = 'a,b,q,n');
 select ck('no cost, stock, phone or name in it', kiosk_ipad((select v from kk), 'menu')::text !~ '77|m1|secret|Kavya|0770');
 select ck('asked most: sold ones that are shown', kiosk_ipad((select v from kk), 'menu')->'top' = '["b"]');
 insert into t select 'r1', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","phone":"077 000 0001","name":"<b>Mala</b>","lang":"ta","lines":[{"id":"a","qty":2,"price":1},{"id":"b","qty":3},{"id":"h","qty":1},{"id":"x","qty":1},{"id":"q","qty":1}]}')::text;
@@ -71,6 +71,9 @@ select ck('an order: number 1, prices from the price list', (select v::jsonb fro
 select ck('the same order sent again stays one order', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","lines":[{"id":"a","qty":9}]}') = '{"no":1,"total":2600}');
 select ck('the answer is the same for a known and an unknown phone', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa02","phone":"0719999999","lines":[{"id":"a","qty":1}]}') = '{"no":2,"total":1000}');
 select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa07","lang":"si","lines":[{"id":"a","qty":1,"note":"Border SP19, Portrait"},{"id":"a","qty":2,"note":"Border <b>SP2</b>\u0027;"},{"id":"a","qty":1,"note":"Border SP19, Portrait"}]}');
+select ck('NIC says it needs a form and an envelope with it', (select x->>'form' = 'nic' and x->'plus' = '{"name":"Service charge","price":100}' from jsonb_array_elements(kiosk_ipad((select v from kk), 'menu')->'items') x where x->>'id' = 'n'));
+select ck('two NIC, one envelope; the answer gives no details back', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa21","phone":"0770000001","lines":[{"id":"n","qty":2}],"app":{"nic":{"via":"counter","fields":{"fullName":"KAVYA <b>TEST","dob":"1990-01-02","evil":"x"}},"passport":{"via":"counter","fields":{"nameInit":"X"}}}}') = '{"no":4,"total":900}');
+select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa22","phone":"0770000001","lines":[{"id":"n","qty":1}],"app":{"nic":"rubbish"}}'), kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa23","lines":[{"id":"a","qty":1}],"app":{"nic":{"via":"counter","fields":{"fullName":"X"}}}}');
 select ck('the menu has the shop WhatsApp and the borders out of stock', kiosk_ipad((select v from kk), 'menu') @> '{"wa":"WA1","out":["SP1"]}');
 select ck('bad ones are refused', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa03","phone":"12","lines":[{"id":"a","qty":1}]}')->>'error' = 'phone'
   and kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa04","lines":[{"id":"h","qty":1}]}')->>'error' = 'empty' and kiosk_ipad((select v from kk), 'order', '{"rid":"../x","lines":[]}')->>'error' = 'rid'
@@ -78,6 +81,11 @@ select ck('bad ones are refused', kiosk_ipad((select v from kk), 'order', '{"rid
 reset role;
 select ck('what is saved', (select data->>'name' = 'bMala/b' and data->>'phone' = '0770000001' and data->>'st' = 'new' and data->>'lang' = 'ta' and jsonb_array_length(data->'lines') = 3 from docs where path = 'co/gd/ipad/aaaaaaaaaaaa01'));
 select ck('two borders are two lines, the same border one; only plain letters', (select data->'lines' = '[{"iid":"a","name":"Passport photo","price":1000,"qty":2,"note":"Border SP19, Portrait"},{"iid":"a","name":"Passport photo","price":1000,"qty":2,"note":"Border bSP2b"}]' and data->>'lang' = 'si' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa07'));
+select ck('typed details: only the fields of the form, for what was ordered', (select data->'app' = '{"nic":{"via":"counter","fields":{"fullName":"KAVYA  b TEST","dob":"1990-01-02"}}}' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21'));
+select ck('no details typed: the form by WhatsApp; no application: nothing', (select data->'app' = '{"nic":{"via":"whatsapp"}}' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22') and (select not data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa23'));
+update docs set updated_at = now() - interval '3 days' where path = 'co/gd/ipad/aaaaaaaaaaaa21'; select ck('an old one', (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21'));
+set role anon; select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa24","lines":[{"id":"a","qty":1}]}'); reset role;
+select ck('details older than 2 days leave the iPad order', (select not data ? 'app' and data ? 'lines' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21') and (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22'));
 select ck('it is not a bill', (select count(*) from docs where coll = 'co/gd/orders') = 1);
 set role anon;
 select ck('state: ready', kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0770000001","lines":[{"id":"b","qty":2}],"help":true}')->>'st' = 'on');
