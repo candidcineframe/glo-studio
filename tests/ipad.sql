@@ -104,6 +104,8 @@ reset role; create temp table p(k text primary key, v text); grant all on p to a
 set role anon; select ses('');
 insert into p select 'a', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp01","phone":"0770000001","name":"Kavya Secret","pay":"Cash","lines":[{"id":"n","qty":2},{"id":"b","qty":3}]}')->>'tok';
 insert into p select 'b', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp02","phone":"0770000002","lines":[{"id":"b","qty":1}]}')->>'tok';
+select ck('the secret the iPad made before the order is kept, so its square code works', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp11","lines":[{"id":"b","qty":1}],"tok":"abababababababababababababababababababab"}')->>'tok' = repeat('ab', 20) and ipad_page(repeat('ab', 20), 'get')->>'error' is null);
+select ck('a used secret or a wrong one is replaced', (select bool_and(x ~ '^[0-9a-f]{40}$' and x <> repeat('ab', 20)) from (values (kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp12","lines":[{"id":"b","qty":1}],"tok":"abababababababababababababababababababab"}')->>'tok'), (kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp13","lines":[{"id":"b","qty":1}],"tok":"short"}')->>'tok')) q(x)));
 select ck('every order gets its own secret of 40 signs', (select count(distinct v) from p where v ~ '^[0-9a-f]{40}$') = 2);
 select ck('the same order sent again keeps its secret', kiosk_ipad((select v from kk), 'order', '{"rid":"pppppppppppp01","lines":[{"id":"b","qty":1}]}')->>'tok' = (select v from p where k = 'a'));
 create function pg_temp.pp(w text, act text default 'get', a jsonb default '{}') returns jsonb language sql as $$ select ipad_page((select v from p where k = w), act, a) $$;
