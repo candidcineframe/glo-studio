@@ -153,6 +153,19 @@ create or replace function public._sl_ups(p_sid text, p_own boolean) returns jso
       'st', u->>'st', 'ts', u->>'ts', 'by', public._sl_who(u->>'by')) || case when u->>'st' = 'ok' then jsonb_build_object('okBy', public._sl_who(u->>'okBy'), 'okTs', u->>'okTs') else '{}' end order by u->>'st' = 'ok', coalesce(u->>'okTs', u->>'ts') desc)
     from public._sl_list('co/ccf/jobs') j, jsonb_each(case when jsonb_typeof(j.data->'ups') = 'object' then j.data->'ups' else '{}' end) e, lateral (select e.value u) z
     where e.key in ('choose', 'finished') and jsonb_typeof(u) = 'object' and coalesce(j.data->>'status', '') <> 'cancelled' and (u->>'st' = 'check' or (u->>'st' = 'ok' and u->>'okTs' > public._sl_iso(now() - interval '7 days')))), '[]') end $$;
+-- Customer feedback of GLO DIGITAL (feedback.html, setup-feedback.sql), only for Vasanth: the newest 60, with the bill, who served, and the thank-you discount that belongs to it.
+-- care = what Vasanth did about it (a message, a call, or nothing needed), said = what the customer answered. The customer's name and number leave the server only in Vasanth's own view.
+create or replace function public._sl_fb() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(z order by z->>'ts' desc), '[]') from (select jsonb_strip_nulls(jsonb_build_object('id', f.id, 'no', coalesce(f.data->>'no', o.data->>'no', ''), 'stars', case when f.data->>'stars' ~ '^[1-5]$' then (f.data->>'stars')::int else 0 end,
+      'tags', case when jsonb_typeof(f.data->'tags') = 'array' then f.data->'tags' else '[]' end, 'comment', coalesce(f.data->>'comment', ''), 'ts', f.data->>'ts',
+      'name', coalesce(nullif(o.data->>'name', ''), f.data->>'name', ''), 'phone', coalesce(nullif(o.data->>'phone', ''), f.data->>'phone', ''), 'noWa', case when o.data->>'noWa' = 'true' then true end,
+      'item', coalesce((select string_agg((l->>'name') || case when coalesce(l->>'qty', '1') <> '1' then ' × ' || (l->>'qty') else '' end, ', ') from jsonb_array_elements(case when jsonb_typeof(o.data->'lines') = 'array' then o.data->'lines' else '[]' end) l), ''),
+      'by', coalesce(f.data->>'by', ''), 'who', coalesce(o.data->>'assignee', f.data->>'assignee', ''), 'got', o.data->>'deliveredTs',
+      'vch', case when c.data->'voucher'->>'from' = coalesce(f.data->>'no', o.data->>'no') then jsonb_build_object('pct', c.data->'voucher'->'pct', 'cap', c.data->'voucher'->'cap', 'until', c.data->'voucher'->>'until', 'used', coalesce(c.data->'voucher'->>'used', '') = 'true') end,
+      'care', f.data->'care', 'said', f.data->>'said')) z
+    from public._sl_list('co/gd/feedback') f left join public.docs o on o.path = 'co/gd/orders/' || f.id
+      left join public.docs c on c.path = 'co/gd/customers/' || nullif(regexp_replace(coalesce(nullif(o.data->>'phone', ''), f.data->>'phone', ''), '\D', '', 'g'), '')
+    order by f.data->>'ts' desc limit 60) q $$;
 create or replace function public._sl_view(p_co text, p_sid text) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare me record; own boolean; cid text; today text := public._sl_day(now()); r jsonb;
 begin
@@ -197,6 +210,7 @@ begin
       from (select coalesce((select data from public.docs where path = 'co/gd/cfg/settings'), '{}') as data) c) end,
    'push', (select pub from public.link_keys where id = 1),
    'ups', case when p_co = 'ccf' then public._sl_ups(p_sid, own) end,
+   'fb', case when own and p_co = 'gd' then public._sl_fb() end,
    'studio', exists (select 1 from public.docs where path = 'co/' || p_co || '/cfg/stafflink' and data ? 'place'),
    'here', case when own then (select coalesce(jsonb_agg(jsonb_build_object('sid', p.id, 'taps', public._clock_out(public._clock_taps(p_co, p.id, today))) order by p.n), '[]') from public._sl_people(p_co) p where p.role <> 'owner' and (p.role <> 'freelancer' or jsonb_array_length(public._clock_taps(p_co, p.id, today)) > 0)) end,
    'places', case when own then (select coalesce(jsonb_agg((data - 'lat' - 'lng' - 'acc') || jsonb_build_object('id', id) order by data->>'ts'), '[]') from public._sl_list('co/' || p_co || '/clockplace')
@@ -415,6 +429,11 @@ begin
     select string_agg(to_char(q::date, 'FMDD/FMMM'), ', ') into m from jsonb_array_elements_text(d->'days') q;
     perform public._sl_say(aid || 'd', public._sl_dm('vasanth', d->>'sid'), 'vasanth', case when t = 'ta' then case when v = 'yes' then 'விடுப்பு ஒப்புதல்: ' else 'விடுப்பு இல்லை: ' end else case when v = 'yes' then 'Leave approved: ' else 'Leave not approved: ' end end || m);
     delete from public.docs where path = 'co/' || co || '/ownerq/sl-' || aid; return ok;
+  elsif p_act = 'fbcare' then                                                                               -- customer feedback: what was done about it (how), and what the customer said
+    pth := 'co/gd/feedback/' || coalesce(a->>'fb', ''); select data into d from public.docs where path = pth for update; if co <> 'gd' or d is null then return gone; end if;
+    if a ? 'how' then if a->>'how' = 'open' then d := d - 'care'; elsif a->>'how' in ('msg', 'call', 'none') then d := d || jsonb_build_object('care', jsonb_build_object('how', a->>'how', 'ts', nowt, 'by', cid)); else return '{"ok":false,"error":"how"}'; end if; end if;
+    if a ? 'said' then d := d || jsonb_build_object('said', left(trim(coalesce(a->>'said', '')), 1000)); end if;
+    perform public._sl_put(pth, d); return ok;
   elsif p_act = 'placeok' then update public.docs set data = data || jsonb_build_object('ok', nowt), updated_at = now() where path = 'co/' || co || '/clockplace/' || coalesce(a->>'tap', ''); return ok;
   elsif p_act = 'studio' then pth := 'co/' || co || '/cfg/stafflink'; insert into public.docs(path, coll, updated_at, data) values (pth, 'co/' || co || '/cfg', now(), '{}') on conflict (path) do nothing;
     update public.docs set data = data || jsonb_build_object('place', jsonb_build_object('lat', (a->>'lat')::float, 'lng', (a->>'lng')::float)), updated_at = now() where path = pth; return ok;
@@ -456,14 +475,14 @@ begin
   insert into public.link_codes values (public._sl_hash('code|' || t), p_co, p_sid, now() + interval '24 hours') on conflict (code_hash) do nothing; return t;
 end $$;
 
--- why someone needs leave, and emergencies, are between that person and Vasanth: the shared studio devices can't read or change them
+-- why someone needs leave, and emergencies, are between that person and Vasanth: the shared studio devices can't read or change them. The same for what customers said (co/gd/feedback)
 -- files and story pictures from phones: studio devices may open them like the photos in the chat, and add a new document in the same form, but not change or remove one
 drop policy if exists "staff link private" on public.docs; drop policy if exists "staff link add" on public.docs; drop policy if exists "staff link change" on public.docs; drop policy if exists "staff link remove" on public.docs;
-create policy "staff link private" on public.docs as restrictive for select to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
-create policy "staff link add" on public.docs as restrictive for insert to authenticated with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]'
+create policy "staff link private" on public.docs as restrictive for select to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace)|gd/feedback|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
+create policy "staff link add" on public.docs as restrictive for insert to authenticated with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|gd/feedback|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]'
   or (path ~ '^co/(gd|ccf)/linkfile/[A-Za-z0-9~._-]{6,80}$' and left(data->>'data', 37) = 'data:application/octet-stream;base64,' and length(data->>'data') <= 2900000));   -- a document sent from a studio computer; adding only
-create policy "staff link change" on public.docs as restrictive for update to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]') with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
-create policy "staff link remove" on public.docs as restrictive for delete to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
+create policy "staff link change" on public.docs as restrictive for update to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|gd/feedback|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]') with check (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|gd/feedback|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
+create policy "staff link remove" on public.docs as restrictive for delete to authenticated using (path !~ '^co/((gd|ccf)/(leaveask|sos|clockplace|linkfile)|gd/feedback|ccf/voice)/' or (select public.pin_who()) ~ '^owner[|]');
 
 -- the reading account of Vasanth's assistant (digi_reader, if there is one) reads all records; these private ones stay closed to it too
 do $$ begin if exists (select 1 from pg_roles where rolname = 'digi_reader') then

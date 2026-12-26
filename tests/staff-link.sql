@@ -207,6 +207,32 @@ select ck('uploads: confirmed, who and when', sl('c1','upok','{"up":"j9~finished
 select ck('uploads: twice is no harm, Vasanth is told once', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}') @> '{"ok":true}' and sl('own','upok','{"co":"ccf","up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}')->>'error' = 'gone' and (select count(*) = 1 from docs where coll = 'co/ccf/chat' and data->>'text' like '%checked and confirmed: Job 741 Priya & Nathan, 48 finished photos%' and data->>'ch' = 'dm~c1~vasanth'));
 \i tests/staff-calls.sql
 \i tests/staff-claude.sql
+-- customer feedback: only Vasanth sees it, everything about it comes from the bill, and his phone rings for each one
+\i setup-feedback.sql
+\i setup-feedback-alert.sql
+\i setup-feedback-alert.sql
+insert into docs(path, coll, data) values ('co/gd/cfg/feedback','co/gd/cfg','{"pct":10,"cap":500,"days":30}') on conflict do nothing;
+insert into docs(path, coll, data) values ('co/gd/orders/fbo1aaaa','co/gd/orders','{"no":"GD-9001","name":"Mrs. Rani","phone":"077 999 0001","by":"b","assignee":"a","status":"new","lines":[{"name":"Visa photo","qty":4}]}'),
+ ('co/gd/orders/fbo2aaaa','co/gd/orders','{"no":"GD-9002","phone":"077 999 0002","noWa":true,"by":"b","status":"delivered","deliveredTs":"2026-12-26T05:00:00.000Z","lines":[{"name":"Frame"}]}');
+update link_phones set off = false, pin_at = now(); delete from link_push; delete from link_alert; select sub('own'); select sub('a'); select sub('c1');
+set role anon; select feedback_submit('fbo1aaaa', 5, '{}', '', 'ta'); reset role;
+create temp table fbr as select x from jsonb_array_elements(staff_alert('take')) x;
+select ck('feedback: only Vasanth rings', (select count(*) = 1 from fbr where x->>'k' = 'feedback' and x->>'endpoint' like '%/own' and x->>'ch' = 'fbo1aaaa' and x->>'imp' = 'false') and (select count(*) = 1 from fbr));
+select ck('feedback: the alert has no name, number or words', (select x::text !~ 'Rani|999|GD-9' from fbr)); delete from fbr;
+set role anon; select feedback_submit('fbo2aaaa', 3, '{Price}', 'Too long a wait', 'ta'); reset role;
+insert into fbr select x from jsonb_array_elements(staff_alert('take')) x;
+select ck('feedback: 3 stars rings as important', (select count(*) = 1 from fbr where x->>'k' = 'feedback' and x->>'imp' = 'true' and x->>'endpoint' like '%/own') and not exists (select 1 from fbr where x->>'k' = 'feedback' and x->>'endpoint' not like '%/own'));
+create function fbk(i int) returns jsonb language sql as $$ select sl('own','load','{"co":"gd"}')->'fb'->i $$;
+select ck('feedback: newest first, with the bill, who served and the discount', fbk(0) @> '{"id":"fbo2aaaa","no":"GD-9002","stars":3,"tags":["Price"],"comment":"Too long a wait","noWa":true,"item":"Frame","by":"b","got":"2026-12-26T05:00:00.000Z","vch":{"pct":10,"cap":500,"used":false}}' and fbk(1) @> '{"id":"fbo1aaaa","name":"Mrs. Rani","phone":"077 999 0001","item":"Visa photo × 4","who":"a","stars":5}' and not fbk(1) ? 'care');
+select ck('feedback: never on a staff phone, never for the other company', sl('a','load')->'fb' = 'null' and sl('c1','load')->'fb' = 'null' and sl('a','load')::text !~ '9990001|999 0001|Rani' and sl('own','load','{"co":"ccf"}')->'fb' = 'null');
+select ck('feedback: staff cannot answer it', sl('a','fbcare','{"fb":"fbo1aaaa","how":"msg"}')->>'error' = 'owner' and sl('c1','fbcare','{"fb":"fbo1aaaa","how":"msg"}')->>'error' = 'owner' and not dt('co/gd/feedback/fbo1aaaa') ? 'care');
+select ck('feedback: what was done and what the customer said', sl('own','fbcare','{"co":"gd","fb":"fbo2aaaa","how":"call"}') @> '{"ok":true}' and sl('own','fbcare','{"co":"gd","fb":"fbo2aaaa","said":" The queue was long "}') @> '{"ok":true}' and fbk(0) @> '{"care":{"how":"call","by":"vasanth"},"said":"The queue was long","stars":3,"comment":"Too long a wait"}');
+select ck('feedback: open again, and nothing odd', sl('own','fbcare','{"co":"gd","fb":"fbo2aaaa","how":"open"}') @> '{"ok":true}' and not fbk(0) ? 'care' and sl('own','fbcare','{"co":"gd","fb":"fbo2aaaa","how":"x"}')->>'error' = 'how' and sl('own','fbcare','{"co":"gd","fb":"nope"}')->>'error' = 'gone' and sl('own','fbcare','{"co":"ccf","fb":"fbo2aaaa","how":"msg"}')->>'error' = 'gone');
+alter table link_alert rename to link_alert_x; insert into docs(path, coll, data) values ('co/gd/orders/fbo3aaaa','co/gd/orders','{"no":"GD-9003","phone":"0779990003"}'); set role anon; select feedback_submit('fbo3aaaa', 4, '{}', '', 'ta'); reset role; alter table link_alert_x rename to link_alert;
+select ck('feedback: a fault in the alert never stops the customer', dt('co/gd/feedback/fbo3aaaa')->>'stars' = '4');
+delete from pin_sessions; set role authenticated;
+select ck('feedback: a studio device cannot read it, and cannot change it', (select count(*) = 0 from docs where path like 'co/gd/feedback/%') and fails($$insert into docs(path, coll, data) values ('co/gd/feedback/zzzzzz','co/gd/feedback','{}')$$));
+select pin_check('gd','owner','1111',true); select ck('feedback: with Vasanth''s PIN it can', (select count(*) = 3 from docs where path like 'co/gd/feedback/%')); reset role;
 -- the way back: everything of the staff link gone, the records and the closed doors stay; and it can be put in again
 create temp table n0 as select count(*) n from docs;
 \i undo-staff-link.sql
