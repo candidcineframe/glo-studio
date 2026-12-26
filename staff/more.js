@@ -25,8 +25,8 @@ function face(id,cls=''){const p=pers(id),w=p.id===V().me.id?pend('pic').pop():n
 /* ---------- chat: what is inside a message ---------- */
 const mk=m=>'chat:'+m.id.split('~').pop(),link=t=>esc(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>`<a class="ln" href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const size=n=>n>1e6?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB',secT=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
-const short=m=>m.file?L('File: ','கோப்பு: ')+m.file.name:m.img?L('Photo','படம்')+(m.text?': '+m.text:''):m.aud?L('Voice message','குரல் செய்தி'):m.text;
-function body(m,near){const k=mk(m);let h=m.imp?`<span class="impt">${ic('flag','s20')}${L('Important','முக்கியம்')}</span>`:'';
+const short=m=>m.file?L('File: ','கோப்பு: ')+m.file.name:m.img?L('Photo','படம்')+(m.text?': '+m.text:''):m.aud?L('Voice message','குரல் செய்தி'):(H.log(m,m.from===V().me.cid)||m).text;
+function body(m,near){const cl=H.log(m,m.from===V().me.cid);if(cl)return`<span class="cl">${ic('phone','s20')}${esc(cl.text)}</span>`;const k=mk(m);let h=m.imp?`<span class="impt">${ic('flag','s20')}${L('Important','முக்கியம்')}</span>`:'';
  if(m.img)h+=`<button type="button" class="ph" data-a="vphoto" data-id="${esc(m.id)}" aria-label="${L('Open the photo','படத்தைத் திற')}">${near||SL.media.have(k)?img(k,'chat',m.id,0,L('Photo','படம்')):`<span class="wait">${ic('photo')}<span>${L('Tap to see the photo','படத்தைப் பார்க்க தொடவும்')}</span></span>`}</button>`;
  if(m.aud){if(near)want(k,'chat',m.id);const on=play.k===k;h+=`<button type="button" class="vo" data-a="vplay" data-id="${esc(m.id)}" aria-label="${on?L('Stop','நிறுத்து'):L('Play the voice message','குரல் செய்தியைக் கேள்')}"><i>${ic(on?'stop':'play','s22')}</i><span class="wv"><b data-play="${on?1:''}" style="width:${on&&play.a.duration?Math.min(100,play.a.currentTime/(m.secs||play.a.duration)*100):0}%"></b></span><span>${secT(m.secs||0)}</span></button>`}
  if(m.file)h+=`<button type="button" class="fi" data-a="vfile" data-id="${esc(m.id)}">${ic('file')}${two(m.file.name,size(m.file.size||0))}</button>`;
