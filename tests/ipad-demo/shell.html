@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer iPad test copy</title>
+<meta name="claude:search" content="A test copy of a customer order iPad for a photo studio counter, with made-up data. A customer types a phone number, taps services and gets an order number; beside it the staff computer and the office watch window show the order live and can stop, continue or take over. A self-order kiosk.">
+<style>
+:root{color-scheme:light;--ink:#2b2f36;--mut:#5b616b;--line:#d9dbe0;--card:#f4f4f6;--dk:#5b616b}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card)}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--ink);color:#fff}nav span{flex:1 1 200px}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#fff;color:var(--ink)}button:focus-visible{outline:3px solid #d9b04f;outline-offset:2px}
+main{flex:1;min-height:0;display:grid;gap:12px;padding:12px}main.both{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+section{display:flex;flex-direction:column;min-height:0;gap:6px}section[hidden]{display:none}h2{margin:0;font-size:15px;color:var(--mut)}
+.box{flex:1;min-height:0;position:relative;overflow:hidden}iframe{border:0;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0;border-radius:10px;box-shadow:0 0 0 1px var(--line)}.pad iframe{border-radius:26px;box-shadow:0 0 0 10px #222}
+body.full nav,body.full h2{display:none}body.full main{padding:0;gap:0}body.full .pad iframe{border-radius:0;box-shadow:none}#out{position:fixed;left:42%;bottom:0;z-index:5;min-height:20px;padding:0 8px;font-size:11px;background:#fff;color:#444;border:1px solid #bbb;opacity:.85;border-radius:6px;display:none}body.full #out{display:block}
+</style></head><body>
+<nav><span><b>Version __V__.</b> Test copy with made-up data. Order on the iPad and watch the other screen.</span><button data-v="both">Both</button><button data-v="ipad">iPad</button><button data-v="desk">Photo computer</button><button data-v="office">Office</button><button id="full">Full screen</button><button id="turn">Turn the iPad</button><button id="again">Start again</button></nav>
+<button id="out">Version __V__ · Leave full screen</button><main><section id="ipad"><h2>The iPad at the counter (12 inch)</h2><div class="box pad"><iframe title="iPad" src="ipad/index.html"></iframe></div></section>
+<section id="desk"><h2>Sagithyan, photo computer</h2><div class="box"><iframe title="Photo computer" src="desk.html"></iframe></div></section>
+<section id="office"><h2>Vasanth, watch window in the office</h2><div class="box"><iframe title="Office watch window" src="desk.html#ipad"></iframe></div></section></main>
+<script>{
+const $=s=>document.querySelector(s),F=[...document.querySelectorAll('iframe')],main=$('main');let v=innerWidth<900?'ipad':'both',up=false,full=false;
+function fit(){const S={ipad:v==='both'||v==='ipad',desk:v==='desk'||v==='both',office:v==='office'};for(const k in S)$('#'+k).hidden=!S[k];main.className=v==='both'?'both':'';
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ F.forEach((f,i)=>{const b=f.parentNode,w=b.clientWidth,h=b.clientHeight;if(!w)return;if(i){const z=Math.min(1,w/(i===1?1000:560));f.style.width=w/z+'px';f.style.height=h/z+'px';f.style.transform=`scale(${z})`;return}
+  if(full){const up=innerHeight>innerWidth,W=up?1024:1366,z=w/W;f.style.width=W+'px';f.style.height=h/z+'px';f.style.transform=`scale(${z})`;return}
+  const[W,H]=up?[1024,1366]:[1366,1024],z=Math.min((w-24)/W,(h-24)/H);f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${(w-W*z)/2}px,12px) scale(${z})`})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){v=b.dataset.v;fit()}});
+$('#full').onclick=()=>{full=true;v='ipad';document.body.classList.add('full');fit();try{const x=document.documentElement.requestFullscreen;if(x)x.call(document.documentElement).catch(()=>{})}catch(e){}};$('#out').onclick=()=>{full=false;document.body.classList.remove('full');fit();if(document.fullscreenElement)document.exitFullscreen()};
+$('#turn').onclick=()=>{up=!up;fit()};$('#again').onclick=()=>{F[0].contentWindow.demoStart();F.forEach(f=>f.contentWindow.location.reload())};
+addEventListener('resize',fit);fit();
+}</script></body></html>
