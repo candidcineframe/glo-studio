@@ -1,6 +1,6 @@
 # HANDOVER — read this first (any AI tool or developer)
 
-Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 24 Dec 2026.
+Owner: G. Vasanthagopal (Vasanth), Director. Last updated: 26 Dec 2026.
 This file lets Claude, Antigravity, ChatGPT/Codex or a human developer pick up the work without asking. Keep it current.
 
 ## Rules for whoever works on this project
@@ -174,7 +174,16 @@ Owner's wish: keep the old look, the top bar and the widgets as they are, and ad
 - Lists the owner can change are in `co/ccf/cfg/look`. A second package on an order is saved in `money.extras` with `pkg` and `incl`.
 - If the owner has already arranged Home (`co/ccf/cfg/dash`), new widgets are under Arrange, Add widget.
 
-## Current state (12 Dec 2026)
+## Current state (26 Dec 2026)
+- **GLO Books** (this app, called Studio Books or GLO Studio in older notes) is live for both companies. Build stamp in `version.json`. Old layout with the gold, black, cream and white colours since 26 Dec. The new design is not live and needs a new yes from the owner.
+- **Live since 23 Dec:** PINs and reading limits on the server, couples' planner with a Christian version, staff phone app (`staff/`), new staff chat, supplier orders and bill check, money records and the lock on paid bills, faster opening, couples' messages, office Google link and Email page.
+- **Live but switched off until the owner ticks it:** scan and PDF, album gallery for GLO DIGITAL customers, Hand Over Counter.
+- **Branch only, not live:** voice calls and "Claude needs you"; one app per team with mail, files and uploads (`claude/photo-app-office`); work times (`setup-work-times.sql`); the customer iPad (`claude/customer-ipad`, its own notes are there).
+- **Other programs that use this database:** GLO Photo app (repo glo-photo-studio, branch claude/counter-orders, test copy; the counter still runs version 6), AI Studio (repo ai-studio), online store (repo glodigitalstudio-website, live, orders arrive as OG- numbers), www.candidcineframe.com (live).
+- **Where every project stands:** the owner's project board at www.candidcineframe.com/projects/ (owner sign-in). Update its card when something goes live.
+- Every step to live, and every script on the live database, needs the owner's own yes.
+
+## Earlier state (from 12 Dec 2026, kept for the details)
 - GLO Studio live and in daily staff use since end of Nov 2026; build stamp in `version.json`.
 - CCF Shoot just moved to GitHub + Supabase (staff sign in with GLO Studio PIN).
 - Feature freeze for staff to settle in was agreed in early Dec; check with the owner before large new features.

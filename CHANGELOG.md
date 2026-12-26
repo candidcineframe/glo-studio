@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-26 · Claude · HANDOVER.md: new "Current state (26 Dec 2026)", the older part kept below it. Notes only, no change in the app.
 - 2026-12-26 · Claude · Inside the GLO Photo app in Dark, chosen buttons (Jobs, All work, To do), section bars and the note at the bottom have white words again; since the gold colours they were black on dark brown (embed.js, tests/ui/embed.js) · Found by the GLO PHOTO APP project. GLO Books in a normal browser did not have it
 - 2026-12-26 · Claude · LIVE: GLO DIGITAL and Candid Cine Frame are both back in the app's first colours: black, gold and cream on white, navy only on the passport and NIC tiles, red only for late. Amber, green, blue and pink stay out. Layout, icons and logos are as before; sage green and stone brown stay as choices in the Colours button. Way back: branch `backup-2026-12-26-before-first-colours` (index.html, palette.js, RULES.md P5, HANDOVER.md, tests/ui/chat.js) · Vasanth: the layout is fine, go back to the first style for the colours, without the many colours; chose "Gold for both companies" on the card
 - 2026-12-26 · Claude · version.json brought to the build number of index.html (202612260925): the Phone code change set the number by hand in index.html only, so every open page showed "New version available" and reloaded itself again and again. Always run `./bump.sh`, it writes both
