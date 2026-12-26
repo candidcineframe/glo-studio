@@ -1,9 +1,12 @@
 /* Test copy of the customer iPad: made-up customers and prices, nothing leaves this browser. Built by build.js, never in the live app. */
 (()=>{
 /*DATA*/
-const KEY='ipad-1',G='co/gd/';
+const KEY='ipad-2',G='co/gd/';
 const start=()=>{const A=data(),s=A[G+'cfg/settings'],st=A[G+'cfg/staff'].list;s.ipad={on:true,hide:['i4']};s.counterOrder=['ph'];
  Object.assign(st.find(x=>x.id==='ph'),{name:'Sagithyan',skills:['photo','framing','counter']});st.find(x=>x.id==='acc').name='Anusha';
+ /* frame sizes to choose from, prices made up */
+ const L=A[G+'cfg/items'].list;for(const[w,h,c]of[[5,7,900],[6,8,1000],[8,10,1400],[10,12,2200],[16,20,5200],[20,30,9500]])L.push({id:'g'+w+h,name:`Glass frame ${w}×${h}`,price:c,cat:'frames',kind:'frame'});
+ L.splice(L.findIndex(i=>i.id==='f3'),1);for(const[w,h,c]of[[8,12,2000],[12,18,4000],[16,24,7000]])L.push({id:'d'+w+h,name:`Duro frame ${w}×${h}`,price:c,cat:'frames',kind:'frame'});
  delete A[G+'att/x1'];                                  /* only one person works today */
  A[G+'live/ipadnow']={step:'start',phone:'',lines:[],lang:'en',help:false,ts:new Date().toISOString()};
  localStorage.clear();localStorage.setItem('gloLocal',JSON.stringify(A));localStorage.setItem('gloCo','gd');localStorage.setItem('gloIpad','k'.repeat(48));localStorage.setItem('demoDay',day(0));localStorage.setItem('demoKey',KEY)};

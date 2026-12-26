@@ -15,7 +15,7 @@ const mine=()=>{const m=me();return!!m&&on()&&(WIN||!X.inCCF())&&m.co!=='ccf'};
 const old=()=>{const n=now();return!n.ts||Date.now()-Date.parse(n.ts)>5*6e4};      /* the iPad gives a sign of life every 2 minutes */
 const STEP={sleep:'Sleeping, nobody there',start:'Ready for a customer',phone:'Customer is typing the number',shop:'Customer is choosing',check:'Customer is checking the order',done:'Order sent'};
 const says=()=>ctl().st==='stop'?'Stopped by staff':old()?'Not connected':STEP[now().step]||STEP.start;
-const lst=L=>(L||[]).map(l=>`${esc(l.name)}${num(l.qty)>1?' ×'+num(l.qty):''}`).join(', '),sum=L=>(L||[]).reduce((s,l)=>s+num(l.price)*num(l.qty),0);
+const lst=L=>(L||[]).map(l=>`${esc(l.name)}${l.note?' ('+esc(l.note)+')':''}${num(l.qty)>1?' ×'+num(l.qty):''}`).join(', '),sum=L=>(L||[]).reduce((s,l)=>s+num(l.price)*num(l.qty),0);
 const tell=ch=>{const c={...ctl()};delete c.id;put('live','ipad',{st:'on',...c,...ch,by:me().id,ts:nowISO()})};
 
 const DO={
@@ -33,21 +33,24 @@ const DO={
 let drop='',sound=false;
 /* into the normal new bill; prices come from the price list, as if the counter had tapped the items */
 function fill(o){closeModal();if(WIN){try{if(window.opener&&!window.opener.closed&&window.opener.IPADDESK){window.opener.IPADDESK.fill(o);window.opener.focus();return}}catch(e){}}
-  X.goTab('counter');const miss=X.fillBill({phone:o.phone||'',name:o.name||'',walkin:!o.phone,lines:(o.lines||[]).map(l=>({id:l.iid,qty:num(l.qty)})),ipad:o.id||''});
+  X.goTab('counter');const miss=X.fillBill({phone:o.phone||'',name:o.name||'',walkin:!o.phone,lines:(o.lines||[]).map(l=>({id:l.iid,qty:num(l.qty),name:l.name,note:l.note||''})),ipad:o.id||''});
   if(miss.length)toast('Not in the price list any more: '+miss.join(', '));if($('#main')&&!document.querySelector('#bill'))toast(T('You are not set up to use the counter.'))}
 function done(id,no){const o=(S.ipad||[]).find(x=>x.id===id);if(!o)return;const {id:_,...d}=o;put('ipad',id,{...d,st:'billed',bill:no,by:me().id,doneTs:nowISO()})}
 
+/* opens WhatsApp with a ready message to the customer; a person presses send there */
+const LG={ta:o=>`வணக்கம், GLO DIGITAL. உங்கள் iPad ஆர்டர் ${num(o.no)}. உங்கள் படங்களை இங்கே அனுப்புங்கள். நல்ல பிரிண்டுக்கு Document ஆக அனுப்புங்கள்.`,en:o=>`Hello from GLO DIGITAL. This is about your iPad order ${num(o.no)}. Please send your photos here. For the best print, send them as a Document.`};
+const wa=o=>o.phone&&X.waLink?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(X.waLink(o.phone,(LG[o.lang]||LG.en)(o)))}">WhatsApp</a>`:'';
 /* ---------- what is drawn ---------- */
 const help=()=>now().help&&!old()?`<div class="iphelp"><b>${T('The customer is asking for help')}</b><button class="btn dark" data-ip="helped">${T('I am coming')}</button></div>`:'';
-const order=o=>`<div class="iporder"><span class="ipno">${num(o.no)}</span><div><b>${o.name?esc(o.name)+' · ':''}${esc(o.phone||T('No number'))}</b> <span class="sm mut">${fmtT(o.ts)}</span><div class="sm">${lst(o.lines)}</div><b>${rs(num(o.total))}</b></div><div class="row"><button class="btn sm" data-ip="drop" data-id="${esc(o.id)}"${drop===o.id?' data-sure="1"':''}>${T(drop===o.id?'Tap again to remove':'Remove')}</button>${me().role==='accountant'?'':`<button class="btn pri" data-ip="bill" data-id="${esc(o.id)}">${T('Open the bill')}</button>`}</div></div>`;
+const order=o=>`<div class="iporder"><span class="ipno">${num(o.no)}</span><div><b>${o.name?esc(o.name)+' · ':''}${esc(o.phone||T('No number'))}</b> <span class="sm mut">${fmtT(o.ts)}</span><div class="sm">${lst(o.lines)}</div><b>${rs(num(o.total))}</b></div><div class="row">${wa(o)}<button class="btn sm" data-ip="drop" data-id="${esc(o.id)}"${drop===o.id?' data-sure="1"':''}>${T(drop===o.id?'Tap again to remove':'Remove')}</button>${me().role==='accountant'?'':`<button class="btn pri" data-ip="bill" data-id="${esc(o.id)}">${T('Open the bill')}</button>`}</div></div>`;
 function bar(){const W=waiting(),n=now(),act=['phone','shop','check'].includes(n.step)&&!old();
   return`<div class="ipbar"><button class="chip ${act||W.length?'c-gold':'c-gry'}" data-ip="watch">${T('Customer iPad')}: ${T(says())}${W.length?` · ${W.length}`:''}</button>${help()}</div>${W.slice(0,3).map(order).join('')}${W.length>3?`<button class="lnk" data-ip="watch">+ ${W.length-3}</button>`:''}`}
 function watch(){const n=now(),st=ctl().st||'on',act=['shop','check'].includes(n.step)&&!old()&&st!=='stop',W=waiting(),B=billed();
   return`<div class="ipst"><span class="dot${old()||st==='stop'?' off':''}"></span><b>${T(says())}</b></div>${help()}
   <div class="ipbtns"><button class="btn" data-ip="hello">${T('A customer is here')}</button><button class="btn" data-ip="rest">${T('Nobody is here')}</button>${st==='stop'?`<button class="btn dark" data-ip="go">${T('Continue')}</button>`:`<button class="btn" data-ip="stop">${T('Stop the iPad')}</button>`}</div>
-  ${act?`<div class="card"><b>${T('On the iPad now')}</b> <span class="sm mut">${esc(n.phone||T('No number'))}</span>${(n.lines||[]).map(l=>`<div class="ln"><span>${esc(l.name)} ×${num(l.qty)}</span><b>${rs(num(l.price)*num(l.qty))}</b></div>`).join('')||`<p class="mut">${T('Nothing chosen yet')}</p>`}<div class="row end" style="margin-top:8px"><b>${rs(sum(n.lines))}</b>${me().role==='accountant'?'':`<button class="btn sm pri" data-ip="take">${T('Take over')}</button>`}</div></div>`:''}
+  ${act?`<div class="card"><b>${T('On the iPad now')}</b> <span class="sm mut">${esc(n.phone||T('No number'))}</span>${(n.lines||[]).map(l=>`<div class="ln"><span>${esc(l.name)} ×${num(l.qty)}${l.note?`<br><small>${esc(l.note)}</small>`:''}</span><b>${rs(num(l.price)*num(l.qty))}</b></div>`).join('')||`<p class="mut">${T('Nothing chosen yet')}</p>`}<div class="row end" style="margin-top:8px"><b>${rs(sum(n.lines))}</b>${me().role==='accountant'?'':`<button class="btn sm pri" data-ip="take">${T('Take over')}</button>`}</div></div>`:''}
   <h3>${T('Orders waiting for payment')}</h3>${W.map(order).join('')||`<p class="mut">${T('No orders waiting.')}</p>`}
-  ${B.length?`<details><summary>${T('Billed today')}: ${B.length}</summary>${B.map(o=>`<div class="ln"><span>${num(o.no)} · ${esc(o.name||o.phone||T('No number'))}</span>${`<button class="lnk" data-ip="open" data-id="${esc(o.bill||'')}">${esc(o.bill||'')}</button>`}</div>`).join('')}</details>`:''}`}
+  ${B.length?`<details><summary>${T('Billed today')}: ${B.length}</summary>${B.map(o=>`<div class="ln"><span>${num(o.no)} · ${esc(o.name||o.phone||T('No number'))}</span>${wa(o)}${`<button class="lnk" data-ip="open" data-id="${esc(o.bill||'')}">${esc(o.bill||'')}</button>`}</div>`).join('')}</details>`:''}`}
 DO.open=no=>{const o=S.orders.find(x=>x.no===no);if(o)X.orderModal(o.id);else toast(no)};
 const say=()=>`<div class="ipsay"><label>${T('Show words on the iPad')}<input maxlength="200" placeholder="We are coming in 2 minutes"></label><button class="btn" data-ip="say">${T('Send')}</button></div>`;
 const foot=()=>`<div class="row end">${WIN?(sound?'':`<button class="btn sm" data-ip="sound">${T('Sound on')}</button>`):`<button class="btn sm" data-ip="win">${T('Open in its own window')}</button>`}</div>`;

@@ -13,7 +13,7 @@ create table if not exists public.ipad_try(ts timestamptz not null default now()
 alter table public.ipad_device enable row level security; alter table public.ipad_code enable row level security; alter table public.ipad_try enable row level security;
 revoke all on public.ipad_device, public.ipad_code, public.ipad_try from public, anon, authenticated;
 
--- what a customer may see: name, price, group. Never cost, stock or who added it
+-- what a customer may see: name, price, group, the shop's WhatsApp number and which frame borders are out of stock. Never cost, stock or who added it
 create or replace function public._ipad_menu() returns jsonb
 language sql stable security definer set search_path = public as $$
   with st as (select data d from docs where path = 'co/gd/cfg/settings'),
@@ -22,18 +22,19 @@ language sql stable security definer set search_path = public as $$
       and (case when x->>'price' ~ '^\d+(\.\d+)?$' then (x->>'price')::numeric else 0 end > 0 or x->>'variable' = 'true')),
   sold as (select l->>'iid' id, count(*) c from docs, jsonb_array_elements(case when jsonb_typeof(data->'lines') = 'array' then data->'lines' else '[]' end) l
       where coll = 'co/gd/orders' and data->>'status' <> 'cancelled' and data->>'ts' > to_char(now() - interval '45 days', 'YYYY-MM-DD') group by 1)
-  select jsonb_build_object('studio', (select d->>'studio' from st), 'groups', coalesce((select d->'groups' from st), '[]'),
+  select jsonb_build_object('studio', (select d->>'studio' from st), 'wa', (select d->>'whatsapp' from st), 'out', (select d->'borderOut' from st), 'groups', coalesce((select d->'groups' from st), '[]'),
     'items', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x->>'id', 'name', x->>'name', 'tn', nullif(x->>'tn', ''), 'cat', x->>'cat', 'kind', x->>'kind', 'ord', x->'ord',
       'price', case when x->>'variable' = 'true' then null else x->'price' end)) order by n) from it), '[]'),
     'top', coalesce((select jsonb_agg(id order by c desc) from (select s.id, s.c from sold s join it on it.x->>'id' = s.id order by s.c desc limit 9) q), '[]')) $$;
 
--- the customer's lines, with the name and price from the price list, never from the iPad
+-- the customer's lines, with the name and price from the price list, never from the iPad.
+-- A frame also has a note (border, which way round): letters, numbers and , . - only; the same service with another note is another line
 create or replace function public._ipad_lines(p jsonb) returns jsonb
 language sql stable security definer set search_path = public as $$
   with m as (select x from jsonb_array_elements(public._ipad_menu()->'items') x),
-  l as (select e->>'id' id, least(500, sum((e->>'qty')::int)) q, min(n) n
-    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1)
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q)) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
+  l as (select e->>'id' id, trim(left(regexp_replace(coalesce(e->>'note', ''), '[^A-Za-z0-9 ,.-]', '', 'g'), 80)) nt, least(500, sum((e->>'qty')::int)) q, min(n) n
+    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1, 2)
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q, 'note', nullif(l.nt, ''))) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
 
 create or replace function public.kiosk_ipad(p_key text, p_act text, p_arg jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -64,7 +65,7 @@ begin
     ln := case when step in ('shop', 'check') then _ipad_lines(p_arg->'lines') else '[]' end;
     if step not in ('shop', 'check') then ph := ''; end if;
     select data into nowd from docs where path = 'co/gd/live/ipadnow';
-    nxt := jsonb_build_object('step', step, 'phone', ph, 'lines', ln, 'lang', case when p_arg->>'lang' = 'ta' then 'ta' else 'en' end, 'help', p_arg->>'help' = 'true');
+    nxt := jsonb_build_object('step', step, 'phone', ph, 'lines', ln, 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end, 'help', p_arg->>'help' = 'true');
     if nowd is null or nowd - 'ts' <> nxt or (nowd->>'ts')::timestamptz < now() - interval '2 minutes' then
       insert into docs(path, coll, data, ts, updated_at) values ('co/gd/live/ipadnow', 'co/gd/live', nxt || jsonb_build_object('ts', at), at, now())
         on conflict (path) do update set data = excluded.data, ts = excluded.ts, updated_at = now();
@@ -88,7 +89,7 @@ begin
     select coalesce(max((data->>'no')::int), 0) + 1 into no from docs where coll = 'co/gd/ipad' and data->>'day' = today;
     select sum((e->>'price')::numeric * (e->>'qty')::int) into tot from jsonb_array_elements(ln) e;
     insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
-      'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' = 'ta' then 'ta' else 'en' end,
+      'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end,
       'lines', ln, 'total', coalesce(tot, 0)), at, now());
     return jsonb_build_object('no', no, 'total', coalesce(tot, 0));
   end if;
