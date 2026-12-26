@@ -23,8 +23,14 @@ clock in. Runs after `setup-staff-apps.sql`. NOT on the live database. Test copi
 | Files | only how many: photos opened, and photos saved or printed, in the Photo app itself | the same |
 
 `app` values: `glo-photo-studio` (both systems), `com.adobe.Photoshop`, `com.adobe.LightroomClassicCC7`, Bridge,
-`com.candidcineframe.aistudio`. Bridge's id can end in its version: take every id that starts with `com.adobe.bridge`, and send the id as the Mac gives it. The Mac needs only the front app's bundle id and the idle seconds: no Accessibility or
+`com.candidcineframe.aistudio`, and the moment row `glo-photo-studio.photoshop` (below). Bridge's id can end in its version: take every id that starts with `com.adobe.bridge`, and send the id as the Mac gives it. The Mac needs only the front app's bundle id and the idle seconds: no Accessibility or
 Screen Recording permission.
+
+**Opened in Photoshop** (asked for by the GLO PHOTO APP project, 26 Dec 2026): when a photo is sent from the Photo app to Photoshop, one row with `app` =
+`glo-photo-studio.photoshop`, `name` = `Opened in Photoshop`, `start` = `end` = that moment, `active` = `idle` = 0, `fileCount` = `savedCount` = 0, and the order in `job`.
+It says who opened it, for which order and when. It never says the photo's name, and it is not work time: it adds no minutes anywhere. An `id` of its own, like
+every row; the running `glo-photo-studio` row goes on. The server takes it as it is (checked in `tests/ai-studio.sql`), nothing in the script changed.
+**Not with real staff before the notice names it**: new words, so Vasanth's yes again and a new `p_version`. After 3 months it is deleted like the other rows; the monthly totals don't have it.
 
 If AI Studio's staff sign-in runs on the same Mac, both may record Photoshop. Send yours as usual: both rows are kept, and the server
 counts the shared minutes once.
@@ -74,6 +80,10 @@ What is recorded
 - EN: Active and idle minutes in this app. On a Mac also in Photoshop, Lightroom, Bridge and AI Studio, when one of them is in front.
 - TA: நீங்கள் எந்த ஆர்டரில் வேலை செய்கிறீர்கள், இந்தச் செயலியில் எத்தனை படங்களைத் திறக்கிறீர்கள், சேமிக்கிறீர்கள், அச்சிடுகிறீர்கள். படங்களின் பெயர்கள் அல்ல.
 - TA: இந்தச் செயலியில் வேலை செய்த நிமிடங்களும் வேலை செய்யாத நிமிடங்களும். Mac கணினியில் Photoshop, Lightroom, Bridge, AI Studio முன்னால் இருக்கும்போது அவற்றிலும்.
+
+NOT YET APPROVED, for "Opened in Photoshop", to go in with the next words Vasanth is asked about:
+- EN: When you open a photo in Photoshop from this app: the time and the order. Not the photo's name.
+- TA: இந்தச் செயலியிலிருந்து ஒரு படத்தை Photoshop-இல் திறக்கும்போது: நேரமும் ஆர்டரும். படத்தின் பெயர் அல்ல.
 
 What is never recorded
 - EN: What you type, or any other app you open. Nothing is recorded at lunch, on a break or after you sign out.
