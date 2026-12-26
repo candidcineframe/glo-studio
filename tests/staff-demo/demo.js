@@ -18,7 +18,7 @@ function sound(sec=2){const r=8000,n=r*sec,b=new Uint8Array(44+n),v=new DataView
 const FILE='data:application/octet-stream;base64,'+btoa('Sizes for the wall frames (made-up)\n\n8 x 12\n12 x 18\n16 x 24\n');
 function fresh(){
  const O=(id,no,name,item,due,status,who)=>[id,{no,name,item,due,status,who}];
- return{v:6,made:day(0),pins:{},fails:{},phones:[],codes:{},
+ return{v:7,made:day(0),pins:{},fails:{},phones:[],codes:{},
  gd:{people:[{id:'own',name:'Vasanth',role:'owner'},{id:'kavin',name:'Kavin',role:'studio'},{id:'nila',name:'Nila',role:'counter'},{id:'divya',name:'Divya',role:'studio'},{id:'arun',name:'Arun',role:'counter'}],
   off:{[day(0)]:['arun'],[day(2)]:['kavin'],[day(5)]:['nila'],[day(6)]:['divya'],[day(20)]:['kavin']},hol:{'2026-12-25':'Christmas','2027-01-15':'Thai Pongal','2027-01-22':'Poya'},limit:5,
   work:Object.fromEntries([O('o1','GD-2101','Mrs. Selvi','Family portrait, 12×18 frame',at(0,16),'progress','kavin'),O('o2','GD-2107','Mr. Rajan','Baby photos, 10 prints',at(3,17),'new','kavin'),O('o3','GD-2110','Ms. Tharani','Birthday album, 20 pages',at(5,12),'approval','kavin'),O('o4','GD-2112','Mr. Fazil','Canvas print, 24×36',at(3,15),'new','nila'),O('o5','GD-2113','Mrs. Devi','Old photo repair',at(0,17),'progress','nila'),O('o6','GD-2115','Mr. Imran','Glass frame, 8×12',at(4,11),'new','divya')]),
@@ -34,8 +34,8 @@ function fresh(){
   ups:[{id:'j741~finished',no:'741',name:'Priya & Nathan',kind:'finished',n:48,drive:'https://drive.example/priya-nathan',send:'https://drive.example/priya-nathan',st:'check',ts:ago(25),by:'Suren'},{id:'j745~choose',no:'745',name:'Anjali & Ravi',kind:'choose',n:312,drive:'https://drive.example/anjali-ravi',send:'https://gallery.example/anjali-ravi',st:'check',ts:ago(140),by:'Suren'},{id:'j732~finished',no:'732',name:'Meena & Arjun',kind:'finished',n:96,drive:'https://drive.example/meena-arjun',send:'https://drive.example/meena-arjun',st:'ok',ts:ago(3100),by:'Suren',okBy:'Vasanth',okTs:ago(2900)}],upmay:['own','suren'],
   shoots:[{id:'s1',name:'Meena & Arjun',kind:'Wedding',venue:'Lakshmi Hall, Wellawatte',day:day(0),time:'06:30',crew:['suren','ruban']},{id:'s2',name:'Priya & Nathan',kind:'Pre-shoot',venue:'Galle Fort',day:day(3),time:'05:30',crew:['suren']},{id:'s3',name:'Anjali & Ravi',kind:'Reception',venue:'Sea View Hotel, Negombo',day:day(15),time:'16:00',crew:['suren','ruban']}],reqs:[],sos:[],
   chat:[{id:'c1',ch:'all~ccf',from:'ruban',text:'I have the drone batteries.',ts:ago(80)},{id:'c2',ch:'dm~own~suren',from:'own',text:'Please get the family photo before the hall.',ts:ago(45)}],reads:{},shoot:shootData(),clock:{},places:[],
-  pics:{ruban:{v:'1',img:pic('face2',240,240)}},stories:[{id:'st1',by:'ruban',text:'Sunset at Galle',img:pic('sea'),ts:ago(150),seen:[]}],
-  ideas:[{id:'i1',title:'One bag only for batteries',text:'Then nobody has to look for them at the hall.',by:'ruban',ts:ago(900),st:'talk',okNote:'',imgs:[],likes:['suren'],notes:[]}],voice:[],notices:[{id:'n1',text:'Copy both cards the same night, please.',byName:'Vasanth',ts:ago(500)}],info:[{id:'d1',title:'On a shoot day',text:'Be there 30 minutes before the time on the list.'}]}}}
+  pics:{ruban:{v:'1',img:pic('face2',240,240)}},stories:[{id:'st9',by:'ruban',text:'Sunset at Galle',img:pic('sea'),ts:ago(150),seen:[]}],
+  ideas:[{id:'i9',title:'One bag only for batteries',text:'Then nobody has to look for them at the hall.',by:'ruban',ts:ago(900),st:'talk',okNote:'',imgs:[],likes:['suren'],notes:[]}],voice:[],notices:[{id:'n9',text:'Copy both cards the same night, please.',byName:'Vasanth',ts:ago(500)}],info:[{id:'d9',title:'On a shoot day',text:'Be there 30 minutes before the time on the list.'}]}}}
 /* the day in Shoot mode. As in the real one, Shoot can know a person under another id than the team list (Ruban here) */
 function shootData(){const now=Date.now(),e=(coll,id,d)=>[coll+'/'+id,{coll,id,data:d,ver:'1'}];
  const st=(i,time,title,x)=>({id:'st'+i,time,title,cover:'both',note:'',...x});
@@ -124,7 +124,7 @@ function phone(co,sid,lang){let p=D.phones.find(x=>x.co===co&&x.sid===sid&&!x.of
 /* the made-up studio starts afresh each day and after an update; the phone that was being tried must stay known, or it would ask for the 8-number code */
 async function boot(S,kv){let w=await kv.get('trywho');const t=await kv.get('tok');if(!w||D.phones.some(p=>p.tok===t&&!p.off))return;if(w==='|')await kv.set('trywho',w='gd|kavin');const[c,sid]=w.split('|');
  const l=await kv.get('lang')||'en';for(const[k,v]of Object.entries({tok:phone(c,sid,l),who:whois(c,sid),view:undefined,board:undefined,q:[],shoot:undefined,shootq:undefined,open:0,shootOn:false}))await kv.set(k,v)}
-return{boot,start(old,saver){try{D=old&&old.v===6&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+return{boot,start(old,saver){try{D=old&&old.v===7&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();
