@@ -1,10 +1,10 @@
 -- GLO Books · Customer iPad at the counter (26 Dec 2026). Run in the Supabase SQL editor (empty the box first). Safe to run twice.
 -- Needs setup-pin.sql and setup-staff-link.sql (for _pin_is_owner and _sl_hash). Changes no existing table, rule or record.
 -- The iPad has no sign-in. It holds one long key, given once for an 8-number code that only the owner can make, and it can only call kiosk_ipad().
--- That function reads the price list and writes orders waiting for the counter (co/gd/ipad/<id>). It never gives back a customer, a bill or a name,
--- not even whether a phone number is known. An order here is not a bill: the counter opens it, takes the money and bills it as always.
+-- That function reads the price list and writes orders waiting for the counter (co/gd/ipad/<id>). It never gives back a customer, a bill, a name or points.
+-- One thing it does say for a typed number: whether the feedback discount of that number (setup-feedback.sql) is still open, its per cent and its limit. An order here is not a bill: the counter opens it, takes the money and bills it as always.
 -- Switched off until the owner ticks it in Settings, Staff & counter (co/gd/cfg/settings → ipad.on).
--- Undo: drop function public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off(), public._ipad_app(jsonb, jsonb), public._ipad_lines(jsonb), public._ipad_menu();
+-- Undo: drop function public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off(), public._ipad_app(jsonb, jsonb), public._ipad_gift(text, jsonb), public._ipad_lines(jsonb), public._ipad_menu();
 --   drop table public.ipad_device, public.ipad_code, public.ipad_try; delete from public.docs where coll = 'co/gd/ipad' or path in ('co/gd/live/ipad', 'co/gd/live/ipadnow');
 
 create table if not exists public.ipad_device(key_hash text primary key, made timestamptz not null default now(), seen timestamptz not null default now());
@@ -25,8 +25,8 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('studio', (select d->>'studio' from st), 'wa', (select d->>'whatsapp' from st), 'out', (select d->'borderOut' from st), 'groups', coalesce((select d->'groups' from st), '[]'),
     'items', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x->>'id', 'name', x->>'name', 'tn', nullif(x->>'tn', ''), 'cat', x->>'cat', 'kind', x->>'kind', 'ord', x->'ord',
       'price', case when x->>'variable' = 'true' then null else x->'price' end,
-      'form', case when x->>'form' in ('passport', 'nic') then x->>'form' end,
-      'plus', (select jsonb_build_object('name', y->>'name', 'price', y->'price') from docs d2, jsonb_array_elements(d2.data->'list') y where d2.path = 'co/gd/cfg/items' and y->>'id' = x->>'addWith' and y->>'price' ~ '^\d+(\.\d+)?$'))) order by n) from it), '[]'),
+      'form', case when x->>'form' in ('passport', 'nic') then x->>'form' end, 'gov', case when coalesce(x->>'gov', 'false') not in ('false', '') then true end,   -- no feedback discount on it
+      'plus', (select jsonb_strip_nulls(jsonb_build_object('name', y->>'name', 'price', y->'price', 'gov', case when coalesce(y->>'gov', 'false') not in ('false', '') then true end)) from docs d2, jsonb_array_elements(d2.data->'list') y where d2.path = 'co/gd/cfg/items' and y->>'id' = x->>'addWith' and y->>'price' ~ '^\d+(\.\d+)?$'))) order by n) from it), '[]'),
     'top', coalesce((select jsonb_agg(id order by c desc) from (select s.id, s.c from sold s join it on it.x->>'id' = s.id order by s.c desc limit 40) q), '[]')) $$;
 
 -- the customer's lines, with the name and price from the price list, never from the iPad.
@@ -50,9 +50,21 @@ language sql stable security definer set search_path = public as $$
       from jsonb_array_elements(case when jsonb_typeof(p->f->'people') = 'array' then p->f->'people' else '[]' end) with ordinality t(x, n) where n <= 8) q where c is not null) pl from k)
   select jsonb_object_agg(f, jsonb_strip_nulls(jsonb_build_object('via', case when via = 'counter' and pl is not null then 'counter' else 'whatsapp' end, 'people', pl))) from a $$;
 
+-- the feedback discount of this number, worked out as cartVch() in app.js does it: per cent of everything but the government items, up to the limit, once, until its last day.
+-- Only shown and written on the iPad order. The counter's bill takes it off and marks it used
+create or replace function public._ipad_gift(ph text, ln jsonb) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with v as (select case when data->'voucher'->>'pct' ~ '^\d{1,2}(\.\d+)?$' then (data->'voucher'->>'pct')::numeric else 0 end pct,
+      coalesce(nullif(case when data->'voucher'->>'cap' ~ '^\d+(\.\d+)?$' then (data->'voucher'->>'cap')::numeric end, 0), 500) cap from docs
+    where path = 'co/gd/customers/' || regexp_replace(ph, '\D', '', 'g') and length(regexp_replace(ph, '\D', '', 'g')) >= 9
+      and coalesce(data->'voucher'->>'used', 'false') = 'false' and data->'voucher'->>'until' >= to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD')),
+  s as (select coalesce(sum(case when m->'gov' = 'true' then 0 else coalesce((l->>'price')::numeric, 0) * (l->>'qty')::int end + case when m->'plus'->'gov' = 'true' then 0 else coalesce((l->>'plus')::numeric, 0) end), 0) el
+    from jsonb_array_elements(ln) l left join jsonb_array_elements(_ipad_menu()->'items') m on m->>'id' = l->>'iid')
+  select jsonb_build_object('pct', pct, 'cap', cap, 'amt', least(cap, round(el * pct / 100))) from v, s where pct > 0 $$;
+
 create or replace function public.kiosk_ipad(p_key text, p_act text, p_arg jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
-declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; rid text; step text; nowd jsonb; nxt jsonb; ctl jsonb;
+declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; rid text; step text; nowd jsonb; nxt jsonb; ctl jsonb; gf jsonb;
   today text := to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD'); at text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   p_arg := coalesce(p_arg, '{}');
@@ -78,14 +90,15 @@ begin
     step := case when p_arg->>'step' in ('sleep', 'start', 'phone', 'shop', 'check', 'done') then p_arg->>'step' else 'start' end;
     ln := case when step in ('shop', 'check') then _ipad_lines(p_arg->'lines') else '[]' end;
     if step not in ('shop', 'check') then ph := ''; end if;
+    if step in ('shop', 'check') and ph <> '' then gf := _ipad_gift(ph, ln); end if;
     select data into nowd from docs where path = 'co/gd/live/ipadnow';
-    nxt := jsonb_build_object('step', step, 'phone', ph, 'lines', ln, 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end, 'help', p_arg->>'help' = 'true');
+    nxt := jsonb_build_object('step', step, 'phone', ph, 'lines', ln, 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end, 'help', p_arg->>'help' = 'true') || jsonb_strip_nulls(jsonb_build_object('vch', gf));
     if nowd is null or nowd - 'ts' <> nxt or (nowd->>'ts')::timestamptz < now() - interval '2 minutes' then
       insert into docs(path, coll, data, ts, updated_at) values ('co/gd/live/ipadnow', 'co/gd/live', nxt || jsonb_build_object('ts', at), at, now())
         on conflict (path) do update set data = excluded.data, ts = excluded.ts, updated_at = now();
     end if;
     select data into ctl from docs where path = 'co/gd/live/ipad';
-    return jsonb_build_object('st', coalesce(ctl->>'st', 'on'), 'hello', ctl->>'hello', 'take', ctl->>'take', 'helped', ctl->>'helped', 'msg', ctl->'msg',
+    return jsonb_build_object('st', coalesce(ctl->>'st', 'on'), 'hello', ctl->>'hello', 'take', ctl->>'take', 'helped', ctl->>'helped', 'msg', ctl->'msg', 'gift', gf - 'amt',
       'v', (select max(updated_at) from docs where path in ('co/gd/cfg/items', 'co/gd/cfg/settings')));
   end if;
 
@@ -94,7 +107,7 @@ begin
     if coalesce(rid, '') !~ '^[a-z0-9]{12,40}$' then return '{"error":"rid"}'; end if;
     perform pg_advisory_xact_lock(hashtextextended('gd ipad order', 0));
     select data into ex from docs where path = 'co/gd/ipad/' || rid;             -- sent twice because the answer got lost: the same order
-    if ex is not null then return jsonb_build_object('no', ex->'no', 'total', ex->'total'); end if;
+    if ex is not null then return jsonb_strip_nulls(jsonb_build_object('no', ex->'no', 'total', ex->'total', 'off', ex->'vch'->'amt')); end if;
     if (select data->>'st' from docs where path = 'co/gd/live/ipad') = 'stop' then return '{"error":"stop"}'; end if;
     if ph <> '' and length(regexp_replace(ph, '\D', '', 'g')) not between 9 and 15 then return '{"error":"phone"}'; end if;
     ln := _ipad_lines(p_arg->'lines');
@@ -103,10 +116,13 @@ begin
     select coalesce(max((data->>'no')::int), 0) + 1 into no from docs where coll = 'co/gd/ipad' and data->>'day' = today;
     update docs set data = data - 'app' where coll = 'co/gd/ipad' and data ? 'app' and updated_at < now() - interval '2 days';
     select sum((e->>'price')::numeric * (e->>'qty')::int + coalesce((e->>'plus')::numeric, 0)) into tot from jsonb_array_elements(ln) e;
+    if ph <> '' then gf := _ipad_gift(ph, ln); end if;
+    if coalesce((gf->>'amt')::numeric, 0) <= 0 then gf := null; end if;
+    tot := coalesce(tot, 0) - coalesce((gf->>'amt')::numeric, 0);
     insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
       'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end,
-      'lines', ln, 'total', coalesce(tot, 0)) || jsonb_strip_nulls(jsonb_build_object('pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
-    return jsonb_build_object('no', no, 'total', coalesce(tot, 0));
+      'lines', ln, 'total', tot) || jsonb_strip_nulls(jsonb_build_object('vch', gf, 'pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
+    return jsonb_strip_nulls(jsonb_build_object('no', no, 'total', tot, 'off', gf->'amt'));
   end if;
   return '{"error":"act"}';
 end $$;
@@ -128,6 +144,6 @@ begin
   delete from ipad_code where true; delete from ipad_device where true; get diagnostics n = row_count; return n;
 end $$;
 
-revoke all on function public._ipad_menu(), public._ipad_lines(jsonb), public._ipad_app(jsonb, jsonb), public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off() from public, anon, authenticated;
+revoke all on function public._ipad_menu(), public._ipad_lines(jsonb), public._ipad_app(jsonb, jsonb), public._ipad_gift(text, jsonb), public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off() from public, anon, authenticated;
 grant execute on function public.kiosk_ipad(text, text, jsonb) to anon, authenticated;
 grant execute on function public.kiosk_ipad_code(), public.kiosk_ipad_off() to authenticated;

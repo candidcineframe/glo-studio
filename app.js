@@ -342,7 +342,9 @@ function defaultDue(c=cart){
 const cartSub=()=>sum(cart.lines,l=>(l.free?0:num(l.price))*l.qty);
 const cartDisc=()=>Math.round(cartSub()*Math.min(100,num(cart.disc))/100);
 const vchOf=d=>{const c=S.customers.find(x=>x.id===d);const v=c&&c.voucher;return v&&!v.used&&String(v.until)>=todayK()?v:null};
-const cartVch=()=>{if(!cart.vch)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(cart.vch.cap)||500,Math.round(el*num(cart.vch.pct)/100))};
+/* the feedback discount comes off by itself as soon as the number is on the bill; staff can take it away and put it back (Vasanth, voice, 26 Dec 2026, 4:42 PM) */
+const cartV=()=>{const d=digits(cart.phone);return cart.walkin||d.length<9||cart.vchNo===d?null:vchOf(d)};
+const cartVch=()=>{const v=cartV();if(!v)return 0;const el=sum(cart.lines.filter(l=>!itemById(l.iid)?.gov),l=>(l.free?0:num(l.price))*l.qty);return Math.min(num(v.cap)||500,Math.round(el*num(v.pct)/100))};
 /* Loyalty points: 1 point per Rs 100 spent; 100 points = Rs 300 off. Earned from all past bills on the phone number. */
 const loy=()=>({per:100,need:100,value:300,...((set()&&set().loyalty)||{})});
 function ptsOf(d){if(!d||d.length<9)return{earned:0,used:0,bal:0};const L=loy(),c=S.customers.find(x=>x.id===d)||{};const earned=sum(S.orders.filter(o=>o.status!=='cancelled'&&digits(o.phone)===d),o=>Math.floor(num(o.total)/L.per));const used=num(c.ptsUsed);return{earned,used,bal:Math.max(0,earned-used)}}
@@ -580,7 +582,7 @@ function custHint(){
   const n=S.orders.filter(o=>digits(o.phone)===d).length;
   const v=vchOf(d),P=ptsOf(d),L=loy();
   const ptsBox=`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px solid var(--line)">⭐ <b>${P.bal} points</b> <span class="sm mut">(${L.need} points = Rs ${L.value} off)</span> ${cart.pts?`<b style="color:var(--grn)">✓ ${L.need} points used − ${rs(cartPts())}</b> <button class="lnk" data-a="ptsoff">undo</button>`:P.bal>=L.need?`<button class="btn sm ok" data-a="ptson">Use ${L.need} points</button>`:`<span class="sm mut">${L.need-P.bal} more to a reward</span>`}</div>`;
-  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px dashed var(--gold)">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cart.vch?`<b style="color:var(--grn)">✓ applied − ${rs(cartVch())}</b> <button class="lnk" data-a="vchoff">remove</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
+  return`<b>${esc(c.name||'Returning customer')}</b> · ${n} previous order${n===1?'':'s'}${c.noWa?' · no WhatsApp':''}${ptsBox}${v?`<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--golds);border:1px dashed var(--gold)">🎁 <b>Feedback thank-you: ${v.pct}% off</b> (max Rs ${v.cap||500}) · until ${fmtD(v.until)} ${cartV()?`<b style="color:var(--grn)">✓ ${T('taken off by itself')}${cartVch()?` − ${rs(cartVch())}`:''}</b> <button class="lnk" data-a="vchoff">${T('remove')}</button>`:`<button class="btn sm ok" data-a="vchon">Apply</button>`}<div class="sm mut">Not for online passport / NIC acknowledgement.</div></div>`:''}`;
 }
 const APPF={nic:{title:'NIC – Online Acknowledgement',fields:[['appType','Application type',['New','Renewal / Replacement']],['fullName','Full name'],['currentId','Current ID number (renewal only)'],['dob','Date of birth','date'],['gender','Gender',['Male','Female']],['address','Permanent address'],['tel','Telephone number','tel']]},
   passport:{title:'Passport – Online Acknowledgement',fields:[['nameInit','Name with initials'],['dob','Date of birth','date'],['tel','Telephone number','tel'],['child','Applicant is a child',['No','Yes']],['guardian','Parent / guardian name (children only)'],['relation','Relationship to child (children only)']]}};
@@ -611,6 +613,7 @@ function billPanel(){
   ${hasFrame?frameBox(c.frame,'c'):''}
   <div class="g2"><label>${T('Ready by')}<input type="datetime-local" data-c="due" value="${esc(due)}"></label><label>${T('Assign to')}<select data-c="assignee">${staff().filter(s=>s.role!=='owner'&&s.role!=='accountant').map(s=>`<option value="${esc(s.id)}"${(c.assignee||defaultAssignee(c.lines))===s.id?' selected':''}>${esc(s.name)}${onLeave(s.id,todayK())?' (leave)':''}</option>`).join('')}</select></label></div>
   <div class="g2"><label>${T('Discount %')} <span class="mut">(up to ${lim}%${me.role!=='owner'?', more needs approval':''})</span><input data-c="disc" inputmode="decimal" value="${esc(c.disc)}" placeholder="0"></label>${dpct?`<div class="hint" style="align-self:end">− ${rs(cartDisc())}${needAppr?(appr&&appr.status==='pending'?' · <b>waiting for approval…</b>':appr&&appr.status==='rejected'?' · <b style="color:var(--red)">rejected</b>':` · <button class="btn sm dark" data-a="askappr">Ask approval</button>`):appr&&appr.status==='approved'?' · approved by '+esc(sname(appr.by2)):''}</div>`:''}</div>
+  <div id="vchrow">${vchRow()}</div>
   <div class="total"><span>${T('Total')}${cartDisc()?` <span class="sm mut">(${rs(sub)} − ${rs(cartDisc())})</span>`:''}</span><b>${rs(t)}</b></div>
   <div class="pm">${['Cash','Card','Transfer'].map(m=>`<button class="btn ${c.method===m?'on':''}" data-a="method" data-v="${m}">${T(m)}</button>`).join('')}</div>
   <label>${T('Paying now (Rs.)')} — less than total = advance<input data-c="paid" inputmode="decimal" value="${esc(c.paid??t)}"></label>
@@ -618,6 +621,9 @@ function billPanel(){
   <button class="btn pri big" data-a="bill" ${!bs.ok||needAppr?'disabled':''}>${T('Bill')} ${rs(t)}</button>`:''}`;
 }
 const leadLbl=r=>r.startsWith('weekday:')?'delivers '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][+r.split(':')[1]]:r.split(':')[1]+' day'+(r.split(':')[1]==='1'?'':'s');
+const vchRow=()=>cartVch()?`<div class="row" style="justify-content:space-between;margin-top:8px;color:var(--grn);font-weight:600"><span>${T('Feedback discount')} ${cartV().pct}%</span><span>− ${rs(cartVch())}</span></div>`:'';
+/* the sums under a bill that is being typed, without drawing the fields again */
+function billSums(){const t=cartTotal(),S1=(q,f)=>{const e=$('#bill '+q);if(e)f(e)};S1('#vchrow',e=>e.innerHTML=vchRow());S1('.total b',e=>e.textContent=rs(t));S1('[data-a="bill"]',e=>e.textContent=T('Bill')+' '+rs(t));S1('[data-c="paid"]',e=>{if(cart.paid==null)e.value=t});S1('#balshow',e=>e.innerHTML=balText())}
 function balText(){const t=cartTotal(),p=Math.min(t,num(cart.paid??t));return t-p>0?`Advance ${rs(p)} · <b style="color:var(--gold)">${T('Balance')} ${rs(t-p)}</b>`:T('Paid in full')}
 function donePanel(o){
   return`<div class="done"><div class="mut">${T('Order number')}</div><div class="ono">${esc(o.no)}</div><div>${rs(o.total)} · ${oBal(o)>0?T('Balance')+' '+rs(oBal(o)):T('Paid in full')} · ${T('Ready by')} ${fmtDT(o.due)}</div><div class="mut sm">→ ${esc(sname(o.assignee))}</div></div>
@@ -669,7 +675,7 @@ function doBill(){
   const due=new Date(c.dueManual&&c.due?c.due:defaultDue()).toISOString();
   const o={no:p+pad(seq,4),series:p,seq,ts,phone:c.walkin?'':c.phone.trim(),name:c.name.trim(),email:c.email.trim(),noWa:!!c.noWa,walkin:!!c.walkin,lang,
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
-    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:c.vch.pct,cap:c.vch.cap,amt:cartVch(),from:c.vch.from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
+    sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:cartV().pct,cap:cartV().cap||500,amt:cartVch(),from:cartV().from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
     frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[]};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,...frSup(l,c),ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext;const fe=ext.find(x=>x.kind==='frame'&&x.sup&&x.sup!=='stock');if(fe&&!o.frame.supplier&&!o.frame.src)o.frame.supplier=fe.sup}
@@ -2154,7 +2160,7 @@ document.addEventListener('click',e=>{
     method:()=>{cart.method=v;redrawBill()},
     bill:doBill,
     ptson:()=>{const P=ptsOf(digits(cart.phone));if(P.bal>=loy().need){cart.pts=1;redrawBill()}},ptsoff:()=>{cart.pts=0;redrawBill()},
-    vchon:()=>{const v=vchOf(digits(cart.phone));if(v){cart.vch={pct:v.pct,cap:v.cap||500,from:v.from};redrawBill()}},vchoff:()=>{cart.vch=null;redrawBill()},
+    vchon:()=>{cart.vchNo='';redrawBill()},vchoff:()=>{cart.vchNo=digits(cart.phone);redrawBill()},
     newbill:()=>{const o=ui.done&&S.orders.find(x=>x.id===(ui.done.id||ui.done));if(o&&!o.walkin&&o.phone&&!o.billSent){const r=prompt(T('The bill was not sent to the customer. Send it first, or type why not:'));if(!r||!r.trim())return;put('orders',o.id,{...o,billSkip:r.trim(),billSkipBy:me?me.id:''})}ui.done=null;cart=newCart();redrawBill();$('#phone')?.focus()},
     takeover:()=>{put('live','counter',{ownerHold:true,ts:nowISO()});setTimeout(redrawBill,150)},
     handback:()=>{put('live','counter',{ownerHold:false,ts:nowISO()});setTimeout(redrawBill,150)},
@@ -2251,11 +2257,11 @@ document.addEventListener('input',e=>{
   if(t.id==='supq'){ui.supq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#supq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='bq'){ui.bq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
   if(t.id==='iq'){ui.iq=t.value;clearTimeout(t._h);t._h=setTimeout(()=>{render();const n=$('#iq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},350);return}
-  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;const h=$('#balshow');if(h)h.innerHTML=balText();const tb=$('#bill .total b'),bb=$('#bill [data-a="bill"]');if(tb)tb.textContent=rs(cartTotal());if(bb)bb.textContent=T('Bill')+' '+rs(cartTotal());return}
+  if(t.dataset.line!=null){cart.lines[+t.dataset.line].price=t.value;billSums();return}
   const c=t.dataset.c;if(c&&t.type!=='checkbox'&&t.tagName!=='SELECT'){
     if(c==='due'){cart.due=t.value;cart.dueManual=true;return}
     if(c.startsWith('frame.'))cart.frame[c.slice(6)]=t.value;else cart[c]=t.value;
-    if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
+    if(c==='phone'){const h=$('#custhint');if(h)h.innerHTML=custHint();billSums();const d=digits(t.value);const cu=S.customers.find(x=>x.id===d);if(cu&&!cart.name){cart.noWa=!!cu.noWa;cart.email=cu.email||''}}
     if(c==='paid'){const h=$('#balshow');if(h)h.innerHTML=balText()}
   }
 });

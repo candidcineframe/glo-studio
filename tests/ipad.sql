@@ -95,6 +95,22 @@ select ck('cash or card goes along, nothing else', (select data->>'pay' from doc
 delete from docs where path in ('co/gd/ipad/aaaaaaaaaaaa41', 'co/gd/ipad/aaaaaaaaaaaa42');
 select ck('details older than 2 days leave the iPad order', (select not data ? 'app' and data ? 'lines' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21') and (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22'));
 select ck('it is not a bill', (select count(*) from docs where coll = 'co/gd/orders') = 1);
+-- the feedback discount of the typed number: by itself, never on government items, never a name
+update docs set data = jsonb_set(data, '{list}', data->'list' || '[{"id":"g","name":"Online form","price":500,"gov":true}]') where path = 'co/gd/cfg/items';
+insert into docs(path, coll, data) select 'co/gd/customers/' || p, 'co/gd/customers', jsonb_build_object('name', 'Kavya', 'voucher', '{"pct":10,"cap":500,"used":false,"from":"GD-1"}'::jsonb || v || jsonb_build_object('until', to_char(now() at time zone 'Asia/Colombo' + d, 'YYYY-MM-DD')))
+  from (values ('0775550001', '{}'::jsonb, interval '0 day'), ('0775550002', '{"used":true}', interval '5 days'), ('0775550003', '{}', interval '-1 day'), ('0775550004', '{"pct":"x","cap":"y"}', interval '5 days')) q(p, v, d);
+create function gf(ph text, l jsonb) returns jsonb language sql as $$ select kiosk_ipad((select v from t where k = 'key'), 'order', jsonb_build_object('rid', 'gggggggggg' || lpad((select count(*) from public.docs)::text, 4, '0'), 'phone', ph, 'lines', l)) - 'no' $$;
+select ck('10% off by itself, on its last day too', gf('0775550001', '[{"id":"a","qty":1},{"id":"b","qty":2}]') = '{"total":1260,"off":140}');
+select ck('it is written on the iPad order, the full prices stay', (select data->'vch' = '{"pct":10,"cap":500,"amt":140}' and data->'lines'->0->'price' = '1000' from docs where coll = 'co/gd/ipad' and data ? 'vch'));
+select ck('never more than the limit', gf('077 555 0001', '[{"id":"a","qty":9}]') = '{"total":8500,"off":500}');
+select ck('not on government items, but on the rest', gf('0775550001', '[{"id":"g","qty":2}]') = '{"total":1000}' and gf('0775550001', '[{"id":"g","qty":1},{"id":"a","qty":1}]') = '{"total":1400,"off":100}');
+select ck('the envelope sold along counts, as on the bill', gf('0775550001', '[{"id":"n","qty":1}]') = '{"total":450,"off":50}');
+select ck('used, too late, broken, unknown or no number: full price', gf('0775550002', '[{"id":"a","qty":1}]') = '{"total":1000}' and gf('0775550003', '[{"id":"a","qty":1}]') = '{"total":1000}' and gf('0775550004', '[{"id":"a","qty":1}]') = '{"total":1000}' and gf('0775559999', '[{"id":"a","qty":1}]') = '{"total":1000}' and gf('', '[{"id":"a","qty":1}]') = '{"total":1000}');
+select ck('the iPad hears per cent and limit, no name', (select x->'gift' = '{"pct":10,"cap":500}' and x::text !~ 'Kavya|GD-1' from kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0775550001","lines":[{"id":"a","qty":1}]}') x));
+select ck('staff see the sum', (select data->'vch'->'amt' = '100' from docs where path = 'co/gd/live/ipadnow'));
+select ck('nothing about an unknown number', kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0775559999"}')->'gift' = 'null');
+select ck('the discount itself is not used up by an iPad order', (select data->'voucher'->>'used' = 'false' from docs where path = 'co/gd/customers/0775550001'));
+set role anon; select ck('nobody outside asks for a discount without the iPad key', fails($$select _ipad_gift('0775550001', '[]')$$)); reset role;
 set role anon;
 select ck('state: ready', kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0770000001","lines":[{"id":"b","qty":2}],"help":true}')->>'st' = 'on');
 reset role; select ck('staff see it', (select data->>'step' = 'shop' and data->'lines'->0->>'name' = 'Print' and data->>'help' = 'true' and data->>'phone' = '0770000001' from docs where path = 'co/gd/live/ipadnow'));
