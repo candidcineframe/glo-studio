@@ -254,6 +254,13 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 header{top:var(--gsbh,0px)}
 @media print{#gsb{display:none}}
 .mlk{background:var(--golds);border:1px solid var(--goldf);border-radius:12px;padding:10px 12px;margin:8px 0}.mlk .row{margin-top:6px}.mll{max-height:60vh;overflow:auto}.mll .nrow{width:100%;text-align:left;font:inherit;color:inherit;min-height:44px}.tile[data-ln]:hover,tr[data-ln]:hover td{background:var(--golds)}[data-ln]:focus-visible{outline:2px solid var(--goldd);outline-offset:2px}
+/* customer iPad (ipad-desk.js) */
+#ipbar{padding:8px max(2vw,12px);border-bottom:1px solid var(--line);display:grid;gap:8px}.ipbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.iphelp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:2px solid var(--red);border-radius:12px;padding:6px 8px 6px 14px;color:var(--red)}
+.iporder{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--wt);border-radius:14px;padding:10px 14px;background:var(--bg)}.iporder>div:nth-child(2){flex:1 1 200px}.ipno{font:800 30px Montserrat,sans-serif;color:var(--gold);min-width:1.4em;text-align:center}
+.ipst{display:flex;align-items:center;gap:10px;font-size:18px}.ipbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.ipbtns .btn{min-height:56px;white-space:normal}.ipw{display:grid;gap:12px}.ipw h3{margin:6px 0 0}.ipsay{display:flex;gap:8px;align-items:flex-end;margin:14px 0}.ipsay label{flex:1}
+.ippics{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.ippics figure{margin:0;display:grid;gap:6px;align-content:start}.ippics img{width:100%;height:150px;object-fit:contain;background:var(--card);border-radius:10px}.ippics figcaption{font-size:13px;overflow-wrap:anywhere}
+body.ipwin :is(header nav,#strip,header .co,.cosw,#gsb,#chatfab){display:none}
 </style><link rel="stylesheet" href="ccf-dash.css?v=20261225x"><link rel="stylesheet" href="chat.css?v=20261225zg"><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');if(!t.tHead)t.classList.add('nohd');c.dataset.l=t.tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
 /* rows of tabs that scroll sideways: bring the chosen one into view, and fade the edge that hides more */
 (()=>{const Q='header nav,.sub,.tabs,.scroll,.xlwrap',more=n=>n.classList.toggle('more',n.scrollWidth-n.clientWidth-n.scrollLeft>4);new MutationObserver(()=>{for(const n of document.querySelectorAll(Q)){const o=n.matches('.scroll,.xlwrap')?0:n.querySelector('.on');if(o&&n._on!==o){n._on=o;if(n.scrollWidth>n.clientWidth)n.scrollLeft=o.offsetLeft-n.offsetLeft-(n.clientWidth-o.offsetWidth)/2}more(n)}}).observe(document,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});document.addEventListener('scroll',e=>{if(e.target.matches?.(Q))more(e.target)},true);addEventListener('resize',()=>document.querySelectorAll(Q).forEach(more))})()</script><style>.xlwrap{overflow-x:auto}.xl{width:100%;border-collapse:collapse;margin:6px 0 10px}.xl th,.xl td{border:1px solid var(--line);padding:0;vertical-align:middle}.xl th{background:var(--card);font-size:12px;padding:6px 8px;text-align:left}.xl .xc{width:100%;box-sizing:border-box;border:0;background:transparent;padding:8px;font:inherit;color:inherit;min-width:0}.xl .xc:focus{outline:2px solid var(--goldf);background:#fff}.xl .xc:disabled{opacity:1;color:inherit}.xl .xc.r{text-align:right}.xl tr.xauto td{background:var(--card);color:var(--mut);padding:8px}.xl tr.xpaid td{background:var(--grnb)}.xl td.r{text-align:right;padding:4px 8px}
@@ -272,7 +279,7 @@ nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradie
 <div id="app"><main><p class="mut">Opening GLO Books…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202612261703"</script>
+<script>window.APP_BUILD="202612261930"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261226a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
@@ -287,11 +294,12 @@ nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradie
 <script src="ccf-win.js?v=20261225v"></script>
 <script src="doc-read.js?v=20261221a"></script>
 <script src="out-orders.js?v=20261225c"></script>
-<script src="app.js?v=20261226fb"></script>
+<script src="app.js?v=20261226fc"></script>
 <script src="money-log.js?v=20261225a"></script>
-<script src="staff/feedback-words.js?v=11"></script>
-<script src="feedback-page.js?v=20261226a"></script>
+<script src="staff/feedback-words.js?v=13"></script>
+<script src="feedback-page.js?v=20261226fc"></script>
 <script src="counter-duty.js?v=20261225zb"></script>
+<script src="ipad-desk.js?v=20261226ix"></script>
 <script src="album.js?v=20261225ga"></script>
 <script src="att-fix.js?v=20261224p1"></script>
 <script src="dash.js?v=20261226a"></script>
@@ -303,8 +311,8 @@ nav.more,.sub.more,.tabs.more,.scroll.more,.xlwrap.more{mask-image:linear-gradie
 <script src="hr-tools.js?v=20261205j"></script>
 <script src="ideas.js?v=20261225p"></script>
 <script src="plan.js?v=20261202a"></script>
-<script src="help.js?v=20261226fb"></script>
-<script src="search-tools.js?v=20261226fb"></script>
+<script src="help.js?v=20261226fc"></script>
+<script src="search-tools.js?v=20261226fc"></script>
 <script src="scan-tools.js?v=20261224a"></script>
 <!-- Office mail and files with one Google account (HANDOVER rule 22) and photo uploads (rule 25): off until the owner ticks them. -->
 <script src="office-link.js?v=20261225b"></script>

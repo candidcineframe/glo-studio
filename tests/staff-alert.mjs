@@ -15,4 +15,6 @@ ck("a phone that is gone", await send(a, keys, reply(410)) === "gone"); ck("trie
 await send({ ...a, k: "sos", ch: "" }, keys, reply(201)); ck("an emergency goes first", got.o.headers.urgency === "high");
 ck("feedback words", words({ ...a, lang: "en", k: "feedback", imp: true }).t === "Customer feedback: 3 stars or less" && words({ ...a, lang: "en", k: "feedback" }).t === "New customer feedback" && !JSON.stringify(words({ ...a, lang: "en", k: "feedback", name: "Kavin" })).includes("Kavin"));
 ck("words", words({ ...a, lang: "en", k: "sos", name: "Kavin" }).t === "Emergency: Kavin" && words({ ...a, lang: "en", ch: "all~ccf", name: "Ruban", imp: true }).b === "Ruban: Important message" && words({ ...a, k: "leave" }).t === "நிலா விடுப்பு கேட்கிறார்");
+await send({ ...a, k: "call", lang: "en", name: "Nila" }, keys, reply(201)); const cm = open(got.o.body); ck("a call goes first and not late", got.o.headers.urgency === "high" && got.o.headers.ttl === "30" && cm.t === "Nila is calling" && cm.go.k === "call" && words({ ...a, k: "missed", lang: "en" }).b === "Missed call");
+ck("Claude needs you, without the question", words({ k: "claude", ch: "", co: "gd", lang: "en" }).t === "Claude needs you" && !/[a-z]{3}/.test(words({ k: "claude", ch: "", lang: "ta" }).b));
 console.log(bad ? bad + " bad" : "all ok"); process.exit(bad ? 1 : 0);

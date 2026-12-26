@@ -120,7 +120,7 @@ select ck('wedding crew too', sl('c1','clock',jsonb_build_object('id','tapcccc00
 -- alerts while the app is closed
 reset role;
 create function al(act text, a jsonb default '{}') returns jsonb language sql security definer as $$ select staff_alert(act, a) $$;
-create function rings() returns text language sql security definer as $$ select coalesce(string_agg(x->>'k' || ':' || (x->>'co') || ':' || split_part(x->>'endpoint', '/', 4) || ':' || (x->>'name'), ' ' order by x->>'endpoint', x->>'k'), '') from jsonb_array_elements(staff_alert('take')) x $$;
+create function rings() returns text language sql security definer as $$ select coalesce(string_agg(x->>'k' || ':' || (x->>'co') || ':' || split_part(x->>'endpoint', '/', 4) || ':' || coalesce(x->>'name', ''), ' ' order by x->>'endpoint', x->>'k'), '') from jsonb_array_elements(staff_alert('take')) x $$;
 create function sub(w text) returns jsonb language sql as $$ select sl(w, 'alerts', jsonb_build_object('endpoint', 'https://fcm.googleapis.com/' || w, 'p256dh', repeat('B', 87), 'auth', repeat('A', 22))) $$;
 create function asked() returns bigint language sql security definer as $$ select count(*) from net.asked $$;
 set role anon;
@@ -205,6 +205,8 @@ select ck('uploads: waiting first, names, only safe links, no phone number', sl(
 select ck('uploads: only the one that was looked at', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T04:00:00.000Z"}')->>'error' = 'gone' and sl('c1','upok','{"up":"j9~choose","ts":"2026-12-25T05:00:00.000Z"}')->>'error' = 'gone' and sl('c1','upok','{"up":"j9~at","ts":"x"}')->>'error' = 'gone' and sl('c1','upok','{}')->>'error' = 'gone');
 select ck('uploads: confirmed, who and when', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}') @> '{"ok":true}' and upj() @> '{"st":"ok","okBy":"c1","n":48,"folder":"F1"}' and upj()->>'okTs' > '2026' and not upj() ? 'prev' and jsonb_array_length(upj()->'log') = 2 and dt('co/ccf/jobs/j9')->>'phone' = '0773333333' and dt('co/ccf/jobs/j9')->'ups'->>'at' = 'F0');
 select ck('uploads: twice is no harm, Vasanth is told once', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}') @> '{"ok":true}' and sl('own','upok','{"co":"ccf","up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}')->>'error' = 'gone' and (select count(*) = 1 from docs where coll = 'co/ccf/chat' and data->>'text' like '%checked and confirmed: Job 741 Priya & Nathan, 48 finished photos%' and data->>'ch' = 'dm~c1~vasanth'));
+\i tests/staff-calls.sql
+\i tests/staff-claude.sql
 -- customer feedback: only Vasanth sees it, everything about it comes from the bill, and his phone rings for each one
 \i setup-feedback.sql
 \i setup-feedback-alert.sql
@@ -234,7 +236,7 @@ select pin_check('gd','owner','1111',true); select ck('feedback: with Vasanth''s
 -- the way back: everything of the staff link gone, the records and the closed doors stay; and it can be put in again
 create temp table n0 as select count(*) n from docs;
 \i undo-staff-link.sql
-select ck('undo takes all of it away', not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and (proname like '\_sl\_%' or proname like 'staff\_link%' or proname = 'staff_alert')) and not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'link\_%'));
+select ck('undo takes all of it away', not exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and (proname like '\_sl\_%' or proname like 'staff\_link%' or proname in ('staff_alert', 'staff_call', 'claude_need', 'claude_needs'))) and not exists (select 1 from pg_tables where schemaname = 'public' and tablename like 'link\_%'));
 select ck('undo keeps the records and the private rules', (select count(*) from docs) = (select n from n0) and (select count(*) from pg_policies where tablename = 'docs' and policyname like 'staff link%') = 5 and to_regprocedure('public.pin_who()') is not null);
 insert into docs(path, coll, data) values ('co/gd/chat/afterundo','co/ccf/chat','{"ch":"all~gd","from":"nila","text":"x"}');
 \i setup-staff-link.sql
