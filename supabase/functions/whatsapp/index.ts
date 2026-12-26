@@ -23,6 +23,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: C });
   if (req.method === "GET") {
     const q = new URL(req.url).searchParams, ok = E("WA_VERIFY") && q.get("hub.mode") === "subscribe" && q.get("hub.verify_token") === E("WA_VERIFY");
+    if (!ok && q.has("hub.verify_token")) { const w = E("WA_VERIFY"), g = q.get("hub.verify_token") || ""; console.error("whatsapp", "the word from Meta is not WA_VERIFY", JSON.stringify({ saved: w.length, got: g.length, sameWithoutCase: w.toLowerCase() === g.trim().toLowerCase(), number: E("WA_NUMBER").length, secret: E("WA_SECRET").length })); }   // lengths only, never the word
     return new Response(ok ? q.get("hub.challenge") || "" : "no", { status: ok ? 200 : 403, headers: { "Content-Type": "text/plain" } });
   }
   if (req.method !== "POST") return out(405, { error: "bad" });
