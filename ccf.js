@@ -43,7 +43,7 @@ function start(api){
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
-  linkStart();if(window.COUPLES)COUPLES.start(G);
+  linkStart();if(window.COUPLES)COUPLES.start(G);if(window.WA)WA.start(G);
   if(window.GAL)GAL.start(G,galApi);
   if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
 }
@@ -1086,7 +1086,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
 /* nobody is signed in: the pop-up, the chat panel and an open photo of the last person close at once (app.js render) */
-function away(){covShut();if(window.COUPLES)COUPLES.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
+function away(){covShut();if(window.COUPLES)COUPLES.away();if(window.WA)WA.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}
@@ -1219,7 +1219,7 @@ function listRows(p){const cur=p==='f'?fui.ch:ui.ch,q=cl.q.trim().toLowerCase(),
 function listPane(p){const f=p==='f',open=myCid()==='vasanth'?missedRows(31):[],no=open.filter(z=>!z.r).length,al='Notification' in window&&Notification.permission!=='granted'&&!window.EMBED;
   const menu=[al?`<button type="button" data-ca="notify">${esc(cT('Turn on alerts'))}</button>`:'',open.length?`<button type="button" data-ca="mclist">${esc(cT('Missed calls'))} (${open.length})</button>`:'',isOwn()&&cfNow()!=='gd'&&C.voice.length?'<button type="button" data-ca="sugopen">Suggestions, CCF team</button>':''].join('');
   return`<div class="clh${cT('Chats')==='Chats'?'':' ta'}">${cl.pick?cbtn('cpick','back','Back to chats'):''}<h1>${esc(cT(cl.pick?'New chat':'Chats'))}</h1>${narrow()&&!cl.pick?statSel(p+'st'):''}${cl.pick?'':cbtn('cpick','pen','New chat')+cmenu(menu)}${f?cbtn('fclose','x','Close chat'):''}</div>
-  <div class="clt">${cl.pick||narrow()?'':statSel(p+'st')}${cfBar(f?'fcf':'ccf_cf')}<label class="cq">${cic('search',16)}<input id="${p}lq" type="search" autocomplete="off" placeholder="${esc(cT('Search a name or message'))}" aria-label="${esc(cT('Search a name or message'))}" value="${esc(cl.q)}"></label>
+  <div class="clt">${!f&&!cl.pick&&window.WA?WA.sw(false):''}${cl.pick||narrow()?'':statSel(p+'st')}${cfBar(f?'fcf':'ccf_cf')}<label class="cq">${cic('search',16)}<input id="${p}lq" type="search" autocomplete="off" placeholder="${esc(cT('Search a name or message'))}" aria-label="${esc(cT('Search a name or message'))}" value="${esc(cl.q)}"></label>
   ${cl.pick?'':`<div class="cfl" role="group">${[['all','All'],['unread','Unread'],['groups','Groups']].map(([v,l])=>`<button type="button" data-ca="cflt" data-v="${v}" aria-pressed="${cl.f===v}">${esc(cT(l))}</button>`).join('')}</div>`}
   ${no?`<button type="button" class="cmiss" data-ca="mclist">${cic('call',16)} ${esc(no>1?cT('{} missed calls without a reason',no):cT('1 missed call without a reason'))}</button>`:''}<span id="${p}sug">${sugRow()}</span></div><div class="cstos" id="${p}sto" role="group" aria-label="${esc(cT('Stories'))}"${stoRow()?'':' hidden'}>${stoRow()}</div><div class="clist" id="${p}list">${listRows(p)}</div>`}
 const cmenu=h=>h?`<details class="cmenu"><summary class="cib" aria-label="${esc(cT('More'))}" title="${esc(cT('More'))}">${cic('dots')}</summary><div>${h}</div></details>`:'';
@@ -1241,8 +1241,8 @@ function cxFit(){const m=$q('.cx.main'),v=window.visualViewport,r=document.docum
 function cxReady(root){if(!root)return;const p=root.id==='chatpanel'?'f':'c',ch=p==='f'?fui.ch:ui.ch,b=root.querySelector('.cbx'),l=root.querySelector('.clist'),t=root.querySelector('textarea');cxFit();if(b)cxScroll(b,ch);if(l)l.scrollTop=cl.scroll[p]||0;if(t&&t.value)grow(t)}
 addEventListener('resize',()=>cxFit());if(window.visualViewport)for(const n of['resize','scroll'])visualViewport.addEventListener(n,()=>{cxFit();const b=narrow()&&$q('.cx.conv .cbx');if(b&&n==='resize')cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)});
 matchMedia(PHONE).addEventListener('change',()=>{if(G&&$q('.cx.main'))G.render()});
-document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList)return;if(b.classList.contains('cbx')){if(b.clientHeight)cl.at[b.id==='fbox'?fui.ch:ui.ch]=b.scrollHeight-b.scrollTop-b.clientHeight<60?null:b.scrollTop}else if(b.classList.contains('clist'))cl.scroll[b.id[0]]=b.scrollTop},true);
-document.addEventListener('load',e=>{const b=e.target.classList&&e.target.classList.contains('cimg')&&e.target.closest('.cbx');if(b)cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)},true);
+document.addEventListener('scroll',e=>{const b=e.target;if(!b||!b.classList||b.id==='wbox'||b.id==='wlist')return;if(b.classList.contains('cbx')){if(b.clientHeight)cl.at[b.id==='fbox'?fui.ch:ui.ch]=b.scrollHeight-b.scrollTop-b.clientHeight<60?null:b.scrollTop}else if(b.classList.contains('clist'))cl.scroll[b.id[0]]=b.scrollTop},true);
+document.addEventListener('load',e=>{const b=e.target.classList&&e.target.classList.contains('cimg')&&e.target.closest('.cbx');if(b&&b.id!=='wbox')cxScroll(b,b.id==='fbox'?fui.ch:ui.ch)},true);
 document.addEventListener('input',e=>{const t=e.target,p=(t.id||'')[0];if(t.id==='clq'||t.id==='flq'){cl.q=t.value;const l=$q('#'+p+'list');if(l){l.innerHTML=listRows(p);l.scrollTop=0}}if(t.id==='cmsg'||t.id==='fmsg'){draft[p==='f'?fui.ch:ui.ch]=t.value;grow(t)}});
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.cmenu[open]'))if(!d.contains(e.target))d.open=false});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=$q('.cmenu[open]');if(d){d.open=false;d.querySelector('summary').focus()}});
@@ -1321,7 +1321,7 @@ function jobUnread(){const chs=new Set(C.chat.map(x=>x.ch).filter(c=>c.startsWit
 /* finished / cancelled jobs drop out of the chat list unless there is an unread message (still open from the job itself) */
 const liveJobCh=ch=>{const j=C.jobs.find(x=>'job~'+x.id===ch);if(!j||!['done','cancelled'].includes(j.status))return true;return unreadIn(ch)>0};
 /* open one chat where the person is: in the Chat tab when it is showing, else in the side panel */
-function showChat(ch){const e=$q('#chatpop');if(e)e.remove();cl.pick=false;delete cl.at[ch];if($q('.cx.main')){ui.ch=ch;G.render()}else{fui.open=true;fui.ch=ch;floatChat(true)}}
+function showChat(ch){if(window.WA)WA.staff();const e=$q('#chatpop');if(e)e.remove();cl.pick=false;delete cl.at[ch];if($q('.cx.main')){ui.ch=ch;G.render()}else{fui.open=true;fui.ch=ch;floatChat(true)}}
 function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=!!(G&&me()&&C.chat)&&!$q('.cx.main');
   document.body.classList.toggle('fpopen',show&&fui.open);
   if(!show){if(fab)fab.remove();if(pn)pn.remove();fui.view='';return}
@@ -1336,7 +1336,7 @@ function floatChat(force){let fab=$q('#chatfab'),pn=$q('#chatpanel');const show=
   if(!force&&key===fui.key)return;fui.key=key;cxRefresh('f')}
 setInterval(()=>{try{floatChat();const id=G&&me()?myCid():'';if(id!==fui.me){fui.me=id;if(id)popCheck()}cxFit()}catch(e){}},2500);
 function liveChat(){setTimeout(()=>{try{floatChat()}catch(e){}},0);if($q('.cx.main'))cxRefresh('c');const jb=$q('#jchat');if(jb&&ui.open){jb.innerHTML=chatList('job~'+ui.open);jb.scrollTop=jb.scrollHeight}}
-function vChat(){const T=chFor(cfNow());if(ui.ch&&!visible(ui.ch))ui.ch='';if(!ui.ch&&!narrow())ui.ch=T[0]||'';
+function vChat(){if(window.WA&&WA.tab())return WA.view();const T=chFor(cfNow());if(ui.ch&&!visible(ui.ch))ui.ch='';if(!ui.ch&&!narrow())ui.ch=T[0]||'';
   const conv=convPane('c');setTimeout(()=>cxReady($q('.cx.main')),0);
   return`<div class="cx main${ui.ch?' conv':''}"><aside aria-label="${esc(cT('Chats'))}">${listPane('c')}</aside><section>${conv}</section></div>`}
 /* ---------- v3: presence & team ---------- */
