@@ -2,14 +2,14 @@
 // Meta calls it: GET = the check when the address is saved, POST with x-hub-signature-256 = messages and ticks. GLO Books calls it: POST {op, args} with the sign-in of the device.
 // Needs setup-whatsapp.sql and these secrets (Supabase > Edge Functions > Secrets, typed there by the owner, never in a file or a chat):
 //   WA_TOKEN    the lasting key of Meta's system user     WA_SECRET   the app's secret     WA_VERIFY   a word of our own, the same one typed in Meta
-//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v24.0
+//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v26.0
 // Deploy with "Verify JWT" off: Meta has no sign-in. Everything is checked here.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { make } from "./core.mjs";
 const E = (k: string) => (Deno.env.get(k) || "").trim(), url = E("SUPABASE_URL"), ORIGIN = "https://candidcineframe.github.io";
 const admin = createClient(url, E("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const core = make({
-  env: { token: E("WA_TOKEN"), secret: E("WA_SECRET"), numId: E("WA_NUMBER"), version: E("WA_VERSION") || "v24.0" }, fetch, log: (t: string) => console.error("whatsapp", t),
+  env: { token: E("WA_TOKEN"), secret: E("WA_SECRET"), numId: E("WA_NUMBER"), version: E("WA_VERSION") || "v26.0" }, fetch, log: (t: string) => console.error("whatsapp", t),
   db: async (act: string, arg: unknown = {}) => { const { data, error } = await admin.rpc("wa_server", { p_act: act, p_arg: arg }); if (error) throw new Error(act + " " + error.message); return data; },
   who: async (auth: string, phone: string) => {
     if (!auth) return null; const sb = createClient(url, E("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
