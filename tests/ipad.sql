@@ -81,6 +81,11 @@ select ck('bad ones are refused', kiosk_ipad((select v from kk), 'order', '{"rid
 reset role;
 select ck('what is saved', (select data->>'name' = 'bMala/b' and data->>'phone' = '0770000001' and data->>'st' = 'new' and data->>'lang' = 'ta' and jsonb_array_length(data->'lines') = 3 from docs where path = 'co/gd/ipad/aaaaaaaaaaaa01'));
 select ck('two borders are two lines, the same border one; only plain letters', (select data->'lines' = '[{"iid":"a","name":"Passport photo","price":1000,"qty":2,"note":"Border SP19, Portrait"},{"iid":"a","name":"Passport photo","price":1000,"qty":2,"note":"Border bSP2b"}]' and data->>'lang' = 'si' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa07'));
+create temp table keep as select data from docs where path = 'co/gd/cfg/items';
+update docs set data = jsonb_set(data, '{list}', data->'list' || '[{"id":"gf","name":"Glass frame 8×12","price":2800,"kind":"frame","cat":"frames"}]') where path = 'co/gd/cfg/items';
+select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa29","lines":[{"id":"custom-glass","qty":1,"note":"Custom 15 x 22 in"},{"id":"custom-wood","qty":1}]}');
+select ck('a frame in another size: in the order without a price', (select data->>'total' = '0' and jsonb_array_length(data->'lines') = 1 and data->'lines'->0->>'name' = 'Glass frame, custom size' and not (data->'lines'->0 ? 'price') from docs where path = 'co/gd/ipad/aaaaaaaaaaaa29'));
+update docs set data = (select data from keep) where path = 'co/gd/cfg/items'; delete from docs where path = 'co/gd/ipad/aaaaaaaaaaaa29';
 select ck('typed details: only the fields of the form, for what was ordered', (select data->'app' = '{"nic":{"via":"counter","people":[{"fullName":"KAVYA  b TEST","dob":"1990-01-02"}]}}' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21'));
 select ck('no details typed: the form by WhatsApp; no application: nothing', (select data->'app' = '{"nic":{"via":"whatsapp"}}' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22') and (select not data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa23'));
 update docs set updated_at = now() - interval '3 days' where path = 'co/gd/ipad/aaaaaaaaaaaa21'; select ck('an old one', (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21'));

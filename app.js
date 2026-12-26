@@ -637,7 +637,10 @@ function addItem(id){
 /* a bill started on the customer iPad (ipad-desk.js): the same as tapping the items here. Gives back what is no longer in the price list */
 function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad});
   const seen=new Set(),det=[];
-  for(const x of b.lines){const it=itemById(x.id);if(!it||!sellable(it)){miss.push(x.name||x.id);continue}const has=seen.has(x.id);if(!has)addItem(x.id);seen.add(x.id);const l=cart.lines.find(y=>y.iid===x.id);if(l)l.qty=has?l.qty+x.qty:Math.max(l.qty,x.qty);if(x.note)det.push(`${it.name}${x.qty>1?' ×'+x.qty:''}: ${x.note}`)}
+  for(const x of b.lines){
+    /* a frame in a size that is not in the price list: the counter types the price */
+    const cf=/^custom-(glass|duro)$/.exec(x.id);if(cf){cart.lines.push({iid:null,name:`${cf[1]==='duro'?'Duro':'Glass'} frame ${(/Custom (\d+ x \d+)/.exec(x.note||'')||[])[1]||''} (custom size)`.replace(' x ','×'),price:'',qty:x.qty,kind:'frame',variable:true,free:false});cart.frame.type=cf[1]==='duro'?'Duro':'Glass';if(x.note){seen.add(x.id);det.push(`Custom frame: ${x.note}`)}continue}
+    const it=itemById(x.id);if(!it||!sellable(it)){miss.push(x.name||x.id);continue}const has=seen.has(x.id);if(!has)addItem(x.id);seen.add(x.id);const l=cart.lines.find(y=>y.iid===x.id);if(l)l.qty=has?l.qty+x.qty:Math.max(l.qty,x.qty);if(x.note)det.push(`${it.name}${x.qty>1?' ×'+x.qty:''}: ${x.note}`)}
   /* passport and NIC details: typed on the iPad, or the form goes by WhatsApp after the bill */
   if(b.app){const E=Object.entries(b.app),forms=Object.fromEntries(E.filter(([,a])=>(a.people||[]).length).map(([k,a])=>[k,a.people])),ft=cart.lines.map(l=>itemById(l.iid)?.form).find(Boolean),all=E.every(([,a])=>a.via==='counter'&&(a.people||[]).length);if(ft)cart.app={via:all?'counter':b.walkin?'later':'whatsapp',fields:(forms[ft]||[])[0]||null,forms}}
   /* borders chosen on the iPad: the first one goes into the frame box, all of them into the details */

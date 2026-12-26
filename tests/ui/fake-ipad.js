@@ -5,7 +5,7 @@ const get=()=>{try{return JSON.parse(localStorage.getItem('gloLocal')||'{}')}cat
 const day=()=>new Date(Date.now()+5.5*36e5).toISOString().slice(0,10),now=()=>new Date().toISOString();
 const items=(a,s)=>(a[g+'cfg/items'].list||[]).filter(i=>!i.hidden&&i.active!==false&&(+i.price>0||i.variable)&&!((s.ipad||{}).hide||[]).includes(i.id));
 const plus=(i,I)=>{const x=i.addWith&&(get()[g+'cfg/items'].list||[]).find(y=>y.id===i.addWith);return x?{name:x.name,price:+x.price}:null};
-const lines=(L,I)=>(L||[]).slice(0,60).map(l=>{const i=I.find(x=>x.id===l.id),q=Math.min(500,Math.floor(+l.qty)||0);const note=String(l.note||'').replace(/[^A-Za-z0-9 ,.-]/g,'').slice(0,80).trim();return i&&q>0?{iid:i.id,name:i.name,price:i.variable?0:+i.price,qty:q,...(note?{note}:{}),...(plus(i,I)?{plus:plus(i,I).price}:{})}:null}).filter(Boolean);
+const lines=(L,I)=>(L||[]).slice(0,60).map(l=>{const i=I.find(x=>x.id===l.id)||(/^custom-(glass|duro)$/.test(l.id)&&{id:l.id,name:(l.id==='custom-glass'?'Glass':'Duro')+' frame, custom size',variable:true}),q=Math.min(500,Math.floor(+l.qty)||0);const note=String(l.note||'').replace(/[^A-Za-z0-9 ,.-]/g,'').slice(0,80).trim();return i&&q>0?{iid:i.id,name:i.name,price:i.variable?0:+i.price,qty:q,...(note?{note}:{}),...(plus(i,I)?{plus:plus(i,I).price}:{})}:null}).filter(Boolean);
 if(!window.GLOAPP)window.IPADAPI=async(act,arg={})=>{
   await new Promise(r=>setTimeout(r,60));if(window.IPADAPI.off)throw new Error('no internet');
   const a=get(),s=a[g+'cfg/settings'];if(!s)return{error:'off'};

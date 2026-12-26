@@ -33,7 +33,9 @@ language sql stable security definer set search_path = public as $$
 -- A frame also has a note (border, which way round): letters, numbers and , . - only; the same service with another note is another line
 create or replace function public._ipad_lines(p jsonb) returns jsonb
 language sql stable security definer set search_path = public as $$
-  with m as (select x from jsonb_array_elements(public._ipad_menu()->'items') x),
+  with i as (select x from jsonb_array_elements(public._ipad_menu()->'items') x),
+  m as (select x from i union all select jsonb_build_object('id', 'custom-' || k, 'name', initcap(k) || ' frame, custom size') from unnest(array['glass', 'duro']) k   -- another size: no price, the counter says it
+    where exists (select 1 from i where x->>'kind' = 'frame' and x->>'name' ~* ('^' || k || ' frame \d'))),
   l as (select e->>'id' id, trim(left(regexp_replace(coalesce(e->>'note', ''), '[^A-Za-z0-9 ,.-]', '', 'g'), 80)) nt, least(500, sum((e->>'qty')::int)) q, min(n) n
     from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1, 2)
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q, 'note', nullif(l.nt, ''), 'plus', m.x->'plus'->'price')) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
