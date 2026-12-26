@@ -122,7 +122,8 @@ begin
     if ph <> '' then gf := _ipad_gift(ph, ln); end if;
     if coalesce((gf->>'amt')::numeric, 0) <= 0 then gf := null; end if;
     tot := coalesce(tot, 0) - coalesce((gf->>'amt')::numeric, 0);
-    tok := encode(gen_random_bytes(20), 'hex');                                 -- the customer's own page
+    tok := p_arg->>'tok';                                                        -- the customer's own page: the iPad made the secret, its code was on the screen before the order
+    if coalesce(tok, '') !~ '^[0-9a-f]{40}$' or exists (select 1 from docs where coll = 'co/gd/ipad' and data->>'tok' = tok) then tok := encode(gen_random_bytes(20), 'hex'); end if;
     insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
       'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end,
       'lines', ln, 'total', tot, 'tok', tok) || jsonb_strip_nulls(jsonb_build_object('vch', gf, 'pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());

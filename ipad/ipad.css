@@ -149,3 +149,13 @@ html:is([lang=ta],[lang=si]) .h1 b{font-size:clamp(12px,1.35cqw,17px)}html:is([l
 @container (max-width:350px){.tw2 .cs .q [data-a="more"]{display:none}.tw2 .nx{width:28px}.tw2{gap:4px}.tw2 .ll{gap:6px;grid-auto-columns:calc((100% - 6px)/2)}.tw2 .cs small{font-size:16px;overflow-wrap:normal}html:is([lang=ta],[lang=si]) .tw2 .cs small{font-size:12.5px;letter-spacing:-.02em}.tw2 .cs>button{padding-left:1px;padding-right:1px}}
 /* the thank-you floats over the top of the pictures: nothing on the page moves under the finger */
 .note.gn{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:5;margin:6px 0 0;width:max-content;max-width:94vw;padding:12px 26px;border-radius:16px;background:#fbf3dc;border:3px solid #d9b04f;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none}
+
+/* Passport and NIC: the square code in the place of the form */
+.scan{display:grid;grid-template-columns:minmax(200px,290px) minmax(0,1fr);gap:26px;align-items:center;background:#fff;border:2px solid #d9b04f;border-radius:20px;padding:16px 22px}.scan .qr{width:100%}.scan h4{margin:0 0 10px;font-size:28px;line-height:1.2}.scan p{font-size:21px;margin:0 0 10px}.items .nop{font-size:19px;margin:4px 0}
+html:is([lang=ta],[lang=si]) .scan h4{font-size:23px}html:is([lang=ta],[lang=si]) :is(.scan p,.items .nop){font-size:17px}
+@media(max-height:900px){.scan{grid-template-columns:200px 1fr;padding:10px 16px}.scan h4{font-size:23px}.scan p{font-size:18px;margin-bottom:6px}}
+.shop.first :is(.five,.items){opacity:.3;filter:saturate(.5)}
+.ex{margin-top:12px;pointer-events:none}.ex h4{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-size:21px}.ex h4 b{font-size:16px;letter-spacing:.04em;background:#efe6cf;color:#6b4f10;border-radius:99px;padding:4px 14px}.ex>div{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.ga .ex p{margin:0;font-size:20px}.ex small{display:block;font-size:16px;color:var(--ink);margin-bottom:2px}.ex span{display:block;border:2px dashed #cfc9ba;border-radius:12px;padding:8px 14px;color:#77715f;font-style:italic;line-height:1.25}
+html:is([lang=ta],[lang=si]) .ex h4{font-size:18px}html:is([lang=ta],[lang=si]) .ex small{font-size:14px}@media(max-height:900px){.ex h4{font-size:18px}.ex span{padding:4px 12px;font-size:17px}.ex{margin-top:6px}.ex>div{gap:4px 14px}}
+.ppl{display:flex;align-items:center;gap:22px;margin:0 0 10px}.ppl>b{font-size:25px}.ppl .q{gap:12px}.ppl .q button{width:84px;min-height:64px;font-size:38px}.ppl .q b{font-size:34px;min-width:56px}
+html:is([lang=ta],[lang=si]) .ppl>b{font-size:21px}@media(max-height:900px){.ppl{margin-bottom:6px}.ppl .q button{min-height:54px}}
