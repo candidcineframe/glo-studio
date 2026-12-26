@@ -3,7 +3,7 @@
 export async function join({ fetch, token, version, account, number, log }) {
   if (!token) return "no key yet";
   const G = "https://graph.facebook.com/" + version + "/", H = { headers: { Authorization: "Bearer " + token } };
-  const get = async (p, o) => { const r = await fetch(G + p, { ...H, ...o }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error("Meta " + r.status + " " + ((j.error && (j.error.code + " " + j.error.message)) || "")); return j; };
+  const get = async (p, o) => { const r = await fetch(G + p, { ...H, ...o }), j = await r.json().catch(() => ({})); if (!r.ok) { const e = j.error || {}; throw new Error("Meta " + r.status + " at " + ((o && o.method) || "GET") + " " + p.replace(/\?.*/, "") + " " + [e.code, e.error_subcode, e.message, e.error_user_msg, (e.error_data || {}).details].filter(Boolean).join(" ")); } return j; };
   try {
     const d = (await get("debug_token?input_token=" + encodeURIComponent(token))).data || {}, app = String(d.app_id || "");
     let ids = account ? [account] : [...new Set((d.granular_scopes || []).filter((s) => /^whatsapp_business_(management|messaging)$/.test(s.scope)).flatMap((s) => s.target_ids || []))];
@@ -18,7 +18,8 @@ export async function join({ fetch, token, version, account, number, log }) {
     if (!ids.length) return say("no WhatsApp account found for the key; scopes " + (d.scopes || []).join(",") + "; expires " + d.expires_at + "; tried " + tried.join(" | "));
     const done = [];
     for (const id of ids) {
-      const has = ((await get(id + "/subscribed_apps")).data || []).some((x) => String((x.whatsapp_business_api_data || {}).id) === app);
+      let has = false; try { has = ((await get(id + "/subscribed_apps")).data || []).some((x) => String((x.whatsapp_business_api_data || {}).id) === app); } catch (e) { log("join: " + e.message); }
+      if (number) { try { const n = (await get(id + "/phone_numbers?fields=id,status,platform_type,code_verification_status")).data || []; log("join: numbers in the account " + n.length + ", ours " + (n.some((x) => String(x.id) === String(number)) ? "is there" : "is NOT there") + " " + JSON.stringify(n.map(({ id, ...x }) => x))); } catch (e) { log("join: " + e.message); } }
       if (!has) await get(id + "/subscribed_apps", { method: "POST" });
       done.push(has ? "was joined" : "joined now");
     }
