@@ -17,7 +17,9 @@ Deno.serve(async (q) => {
     if (!id || !key) return out({ iceServers: STUN });
     const t = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`, { method: "POST", signal: AbortSignal.timeout(5000), headers: { authorization: "Bearer " + key, "content-type": "application/json" }, body: '{"ttl":14400}' });
     if (!t.ok) { console.error("turn", t.status); return out({ iceServers: STUN }); }
-    return out({ iceServers: (await t.json()).iceServers });
+    // browsers block port 53, asking it only makes the start of a call slower
+    const list = [(await t.json()).iceServers].flat().map((x: { urls: string | string[] }) => ({ ...x, urls: [x.urls].flat().filter((u) => !/:53(\?|$)/.test(u)) })).filter((x) => x.urls.length);
+    return out({ iceServers: list.length ? list : STUN });
   } catch (e) {
     console.error(String(e));
     return out({ iceServers: STUN });
