@@ -2,24 +2,29 @@
 // Meta calls it: GET = the check when the address is saved, POST with x-hub-signature-256 = messages and ticks. GLO Books calls it: POST {op, args} with the sign-in of the device.
 // Needs setup-whatsapp.sql and these secrets (Supabase > Edge Functions > Secrets, typed there by the owner, never in a file or a chat):
 //   WA_TOKEN    the lasting key of Meta's system user     WA_SECRET   the app's secret     WA_VERIFY   a word of our own, the same one typed in Meta
-//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v26.0     WA_ACCOUNT   optional, the WhatsApp account's ID, only if the key doesn't tell it     WA_BUSINESS   optional, the business portfolio's ID, to look the account up
+//   WA_NUMBER   the number's ID in Meta (not the phone number)     WA_VERSION   optional, e.g. v26.0     WA_ACCOUNT   optional, the WhatsApp account's ID, only if the key doesn't tell it, and for templates.mjs     WA_BUSINESS   optional, the business portfolio's ID, to look the account up
 // Deploy with "Verify JWT" off: Meta has no sign-in. Everything is checked here.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { make } from "./core.mjs";
 import { join } from "./join.mjs";
+import { templates } from "./templates.mjs";
 const E = (k: string) => (Deno.env.get(k) || "").trim(), url = E("SUPABASE_URL"), ORIGIN = "https://candidcineframe.github.io";
 const admin = createClient(url, E("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+// asked with the sign-in of the device, so the database decides who may
+const ask = async (auth: string, fn: string, args: Record<string, string>) => {
+  if (!auth) return null; const sb = createClient(url, E("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+  const { data, error } = await sb.rpc(fn, args); return error ? null : data; };
 const core = make({
   env: { token: E("WA_TOKEN"), secret: E("WA_SECRET"), numId: E("WA_NUMBER"), version: E("WA_VERSION") || "v26.0" }, fetch, log: (t: string) => console.error("whatsapp", t),
   db: async (act: string, arg: unknown = {}) => { const { data, error } = await admin.rpc("wa_server", { p_act: act, p_arg: arg }); if (error) throw new Error(act + " " + error.message); return data; },
-  who: async (auth: string, phone: string) => {
-    if (!auth) return null; const sb = createClient(url, E("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-    const { data, error } = await sb.rpc("wa_may", { p_phone: phone }); return error ? null : data; },
+  who: (auth: string, phone: string) => ask(auth, "wa_may", { p_phone: phone }),
+  bill: (auth: string, id: string) => ask(auth, "wa_bill", { p_order: id }),
   put: async (path: string, b: Blob, mime: string) => { const { error } = await admin.storage.from("whatsapp").upload(path, b, { contentType: mime, upsert: true }); if (error) throw error; },
   link: async (path: string, name?: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, 300, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
 });
 // @ts-ignore: EdgeRuntime is Supabase's own
-if (E("WA_TOKEN")) EdgeRuntime.waitUntil(join({ fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), business: E("WA_BUSINESS"), number: E("WA_NUMBER"), log: (t: string) => console.log("whatsapp", t) }));
+if (E("WA_TOKEN")) EdgeRuntime.waitUntil((async () => { const meta = { fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), log: (t: string) => console.log("whatsapp", t) };
+  await join({ ...meta, business: E("WA_BUSINESS"), number: E("WA_NUMBER") }); await templates(meta); })());
 const C = { "Access-Control-Allow-Origin": ORIGIN, "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 Deno.serve(async (req) => {
   const out = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...C, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -40,7 +45,7 @@ Deno.serve(async (req) => {
       return out(r.status, {});
     }
     const { op, args } = await req.json(), a = req.headers.get("Authorization") || "";
-    const r: any = op === "send" ? await core.send(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
+    const r: any = op === "send" ? await core.send(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "store" ? await core.store() : op === "bill" ? await core.bill(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
     return out(r.status, r);
   } catch (e) { console.error("whatsapp", String(e)); return out(500, { error: "failed" }); }   // Meta tries again later
 });

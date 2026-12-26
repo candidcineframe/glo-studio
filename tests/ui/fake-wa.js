@@ -6,7 +6,7 @@ let id=0;const m=(p,out,body,min,x={})=>({id:++id,phone:p,out,body,kind:'text',a
 const S={chats:[{phone:'94770000001',name:'Nirosha P.',sid:null,read:0},{phone:'94710000002',name:'Kumar S.',sid:'ctr',read:0},{phone:'94760000003',name:'',sid:null,read:99}],msgs:[
  m('94760000003',false,'Do you print 12x18?',4000),m('94760000003',true,'Yes, we do. Please send the photo here.',3990,{sid:'own'}),
  m('94710000002',true,'Your frame is ready. We are open until 7 PM.',60,{sid:'own'}),m('94710000002',false,'நன்றி, 6 மணிக்கு வருகிறேன்',50),
- m('94770000001',false,'Hello, passport photo price?',9),m('94770000001',false,'',8,{kind:'image',file:true,mime:'image/jpeg'}),m('94770000001',false,'Can I collect tomorrow morning?',7)],calls:[],fail:''};
+ m('94770000001',false,'Hello, passport photo price?',9),m('94770000001',false,'',8,{kind:'image',file:true,mime:'image/jpeg'}),m('94770000001',false,'Can I collect tomorrow morning?',7)],calls:[],fail:'',bills:{},sentBills:[],store:{},bank:{},late:0};
 const of=p=>S.msgs.filter(x=>x.phone===p),who=()=>{const u=window.GLOAPP&&GLOAPP.me();return!u||u.co==='ccf'||u.role==='ccf'?null:{owner:u.role==='owner',sid:u.id}};
 const may=p=>{const w=who(),c=S.chats.find(x=>x.phone===p);return w&&c&&(w.owner||c.sid===w.sid)?w:null},open=p=>of(p).some(x=>!x.out&&Date.now()-Date.parse(x.at)<864e5),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const add=(p,out,body,x={})=>{const r=m(p,out,body,0,x);S.msgs.push(r);return r};
@@ -14,6 +14,11 @@ window.WA_DEMO=async(fn,a={})=>{S.calls.push([fn,a]);await wait(60);if(S.fail===
  if(fn==='wa_list')return w&&{owner:w.owner,rows:S.chats.filter(c=>w.owner||c.sid===w.sid).map(c=>{const L=of(c.phone),l=L[L.length-1];return{phone:c.phone,name:c.name,sid:c.sid,at:l.at,lastIn:(L.filter(x=>!x.out).pop()||{}).at,text:l.body||l.kind,unread:L.filter(x=>!x.out&&x.id>c.read).length}}).sort((x,y)=>y.at.localeCompare(x.at))};
  if(fn==='wa_get'){if(!may(a.p_phone))return null;const L=of(a.p_phone).filter(x=>!a.p_before||x.id<a.p_before);if(!a.p_before)S.chats.find(c=>c.phone===a.p_phone).read=id;return JSON.parse(JSON.stringify({rows:L.slice(-60),open:open(a.p_phone)}))}
  if(fn==='wa_give'){if(!w||!w.owner)return false;S.chats.find(c=>c.phone===a.p_phone).sid=a.p_sid;return true}
+ /* bills and the online store, as setup-whatsapp.sql has them */
+ if(fn==='wa_bank'){if(!w||!w.owner)return null;if(a.p_bank)S.bank=a.p_bank;return{...S.bank}}
+ if(fn==='wa_bill')return w&&{...w,on:!!GLOAPP.set().waBill,...(S.bills[a.p_order]||{}),store:S.store[a.p_order]||null};
+ if(fn==='bill'){if(!w)return{status:403,error:'rights'};if(!GLOAPP.set().waBill&&!w.owner)return{status:409,error:'off'};if(S.late>0){S.late--;return{status:404,error:'wait'}}const b=S.bills[a.id];if(b&&!(a.again&&b.status==='failed'))return{status:409,error:'again'};S.sentBills.push(a.id);await wait(S.slow||300);
+  if(S.fail==='meta'){S.bills[a.id]={status:'failed',err:'No card'};return{status:502,error:'failed'}}const x=S.bills[a.id]={status:'sent',err:null};setTimeout(()=>{if(S.fail==='nowa'){x.status='failed';x.err='Not on WhatsApp'}else x.status='delivered'},900);return{status:200}}
  if(fn==='file')return{status:200,url:pic};
  if(!may(a.phone))return{status:403,error:'rights'};if(fn==='send'&&!open(a.phone))return{status:409,error:'closed'};
  const body=fn==='ready'?WA.READY.find(r=>r[0]===a.key&&r[1]===a.lang)[2]:a.body;await wait(S.slow||300);const r=add(a.phone,true,body,{sid:w.sid,status:S.fail==='meta'?'failed':'sent',err:S.fail==='meta'?'No card':null});

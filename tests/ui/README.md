@@ -20,6 +20,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `album.js` (`WIDTH=390` = phone) | GLO album gallery: switched off nothing shows; bill, Google Drive folder, photos, customer chooses (page like the CCF gallery, EN/TA), pages, changes, new price, accept, print |
 | `album-page.js` (`WIDTH=390` = phone) | `glo-album.html` by itself against a pretend server: the link alone opens it, hearts and sending are saved, wrong link, no internet |
 | `chat.js` (`1` to `9` = one part) | Staff chat: list, filters, search, sending, seen by, delete, voice, side panel, pop-ups, hidden page, counter alerts, phone, screen sizes, files and stories from the staff link, dark, Tamil, companies kept apart. `chat-data.js` = its made-up messages |
+| `whatsapp-bill.js` (`m` = phone, `d` = computer, then part 1 to 4 to run them side by side) | The bill sent by itself: sending, sent, reached, no WhatsApp, landline, internet gone, switched off, owner's ticks and bank boxes, online order, Tamil |
 | `whatsapp.js` (`m` = phone) | Customers on WhatsApp against `fake-wa.js`: list, photo, sending, not sent, no internet, who answers, after 24 hours, alert, Tamil, who may see them |
 | `couples.js` (`m` = phone) | Couples' messages: number in the menu, pop-up, Later, tab, answering, button on the job, lost internet, Switch user, who may see them |
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |

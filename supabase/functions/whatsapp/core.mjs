@@ -35,7 +35,60 @@ export const READY = {
   order_question: { en: "We have a question about your order. Please reply here. GLO DIGITAL", ta: "உங்கள் ஆர்டர் பற்றி ஒரு கேள்வி உள்ளது. இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
 };
 
-/* d = { env, db(act, arg), who(auth, phone), fetch, put(path, blob, mime), link(path, name) } */
+/* the bill, sent by itself after it is made. Always approved wording, so it also reaches a customer who has never written. In Meta: name bill_receipt, category Utility. */
+export const BILL = {
+  en: "Thank you for your order at GLO DIGITAL.\n\nOrder number: *{{1}}*\nItems: {{2}}\n\nTotal: *{{3}}*\nPaid: {{4}}\nReady by: {{5}}\n\n{{6}}\n\nPlease tell us your order number when you collect.",
+  ta: "GLO DIGITAL-இல் ஆர்டர் செய்ததற்கு நன்றி.\n\nஆர்டர் எண்: *{{1}}*\nபொருட்கள்: {{2}}\n\nமொத்தம்: *{{3}}*\nசெலுத்தியது: {{4}}\nதயாராகும் நேரம்: {{5}}\n\n{{6}}\n\nஎடுக்க வரும்போது உங்கள் ஆர்டர் எண்ணைக் கூறவும்.",
+};
+/* the online store (OG- orders): after the order the bank details, or, while a price is missing, only that we send the price; later that it is ready. English, like the store. */
+export const STORE = {
+  store_bank: "Thank you for your online order at GLO DIGITAL.\n\nOrder number: *{{1}}*\nItems: {{2}}\nTotal: *{{3}}*\n{{4}}\n\nPlease pay by bank transfer:\nBank: {{5}}\nAccount name: {{6}}\nAccount number: *{{7}}*\n\nPlease write the order number on the transfer and send the slip here. We start as soon as the payment shows.",
+  store_price: "Thank you for your online order at GLO DIGITAL.\n\nOrder number: *{{1}}*\nItems: {{2}}\n\nWe look at it and send you the price and the bank details here. Please don't pay before that.",
+  store_ready: "Your online order at GLO DIGITAL is ready.\n\nOrder number: *{{1}}*\n{{2}}\n{{3}}\n\nQuestions? Please reply here.",
+};
+const PAGE = "https://candidcineframe.github.io/glo-studio/", num = (x) => +x || 0, rs = (n) => "Rs. " + Math.round(num(n)).toLocaleString("en-LK");
+const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim(), cut = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;   // Meta refuses new lines and many spaces inside a value
+export const fill = (t, v) => t.replace(/\{\{(\d)\}\}/g, (_, i) => v[i - 1]);
+/* the number as WhatsApp wants it, or "" when it can't be a mobile (a Sri Lankan landline has no WhatsApp) */
+export function mobile(p) {
+  let d = String(p || "").replace(/\D/g, ""); const abroad = /^\s*(\+|00)/.test(String(p || ""));
+  if (d.startsWith("00")) d = d.slice(2); if (d.length === 10 && d[0] === "0") d = "94" + d.slice(1); else if (d.length === 9 && d[0] === "7") d = "94" + d;
+  return /^947\d{8}$/.test(d) || abroad && !d.startsWith("94") && /^[1-9]\d{8,14}$/.test(d) ? d : "";
+}
+const itemsOf = (o) => {
+  const ta = o.lang === "ta", names = (o.lines || []).map((l) => one(l.name) + (num(l.qty) > 1 ? " ×" + num(l.qty) : "") + (l.free ? (ta ? " (இலவசம்)" : " (free)") : ""));
+  let items = "", n = 0; for (const x of names) { const y = (items ? items + " · " : "") + cut(x, 90); if (y.length > 260) break; items = y; n++; } return (n < names.length ? items + ` · +${names.length - n}` : items) || "-";
+};
+const left = (o) => num(o.total) - (o.pays || []).reduce((a, p) => a + num(p.amt), 0);
+const day = (d, o) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Colombo", weekday: "short", day: "numeric", month: "short", ...o }).format(new Date(d));
+/* k = order | ready; gives [name of the wording, its values], or null when nothing should go out */
+export function storeMsg(k, o, bank, st = {}) {
+  const w = o.web || {}, deliver = /deliver/i.test(w.get || ""), no = cut(one(o.no), 30), shop = one(st.address || "118A, Galle Road, Wellawatte, Colombo 06");
+  if (k === "ready") return w.kind === "order" ? ["store_ready", [no, left(o) > 0 ? "Still to pay: " + rs(left(o)) : "Paid in full.", deliver ? "We arrange the delivery with you here." : "You can collect it at " + cut(shop, 120) + "."]] : null;
+  if (num(w.quotes) > 0 || !(num(o.total) > 0) || w.kind !== "order") return ["store_price", [no, itemsOf(o)]];
+  if (!bank?.no || !bank.bank || !bank.name || left(o) <= 0) return null;   // no account saved, or already paid
+  return ["store_bank", [no, itemsOf(o), rs(o.total), deliver ? "The delivery charge comes on top. We tell you here how much it is." : `Collect at GLO DIGITAL: ${day(o.due || o.ts)}, once the payment shows.`, ...[bank.bank, bank.name, bank.no].map((x) => cut(one(x), 90))]];
+}
+/* o = the order as the database has it, st = the settings. Gives the six values of BILL; links are never cut, policies are left out one by one when there is no room */
+export function billValues(o, st = {}) {
+  const ta = o.lang === "ta", L = o.lines || [], pays = o.pays || [], open = left(o), paid = num(o.total) - open;
+  const ways = [...new Set(pays.map((p) => one(p.method)).filter(Boolean))].join(", ");
+  const pay = rs(paid) + (paid && ways ? ` (${cut(ways, 40)})` : "") + (open > 0 ? ` · ${ta ? "மீதி" : "Balance"}: ${rs(open)}` : "");
+  const due = day(o.due || o.ts, { hour: "numeric", minute: "2-digit", hour12: true });
+  const a = o.app, note = [];
+  if (a && a.via === "whatsapp" && a.token) {
+    const N = Math.max(1, num(a.n) || 1), ks = Array.from({ length: N }, (_, i) => (a.kinds || [])[i] || a.type || "nic"), many = new Set(ks).size > 1;   // the same address as formLink in app.js
+    note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}`);
+  }
+  if (o.album?.g) note.push((ta ? "உங்கள் ஆல்பத்துக்கான படங்களை இந்த link-இல் தேர்வு செய்யலாம். படங்கள் தயாரானதும் தெரிவிப்போம்: " : "You choose the photos for your album on this link. We will tell you when they are ready: ") + `${PAGE}glo-album.html?g=${o.album.g}&l=${ta ? "ta" : "en"}`);
+  const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp || st.phones);
+  note.push(shop ? (ta ? "கேள்விகளுக்கு: " : "Questions: ") + shop + "." : "GLO DIGITAL.");
+  const v = [cut(one(o.no), 30), itemsOf(o), rs(o.total), pay, due], room = 1000 - fill(BILL[ta ? "ta" : "en"], [...v, ""]).length;
+  for (const p of [(k.has("frame") || k.has("design") || open > 0) && P.refund, k.has("frame") && P.frame, (k.has("photo") || k.has("sitting")) && P.photo]) if (p && [...note, one(p)].join(" ").length <= room) note.push(one(p));
+  return [...v, note.join(" ")];
+}
+
+/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), fetch, put(path, blob, mime), link(path, name) } */
 export function make(d) {
   const G = "https://graph.facebook.com/" + d.env.version, H = { authorization: "Bearer " + d.env.token };
   async function pull(list) {   // photos and papers are copied into our own private store, because Meta keeps them only a few days
@@ -46,8 +99,9 @@ export function make(d) {
       const path = `${m.phone}/${m.id}.${ext(m.mime)}`; await d.put(path, await f.blob(), String(m.mime || "application/octet-stream").split(";")[0]); await d.db("file", { id: m.id, path });
     } catch (e) { d.log(String(e.message)); }
   }
-  async function out(phone, sid, body, msg) {
-    const { id } = await d.db("new", { phone, body, sid });
+  const T = (name, code, v) => ({ type: "template", template: { name, language: { code }, components: [{ type: "body", parameters: v.map((text) => ({ type: "text", text })) }] } });
+  async function out(phone, sid, body, msg, more = {}) {
+    const { id } = await d.db("new", { phone, body, sid, ...more }); if (!id) return { status: 409, error: "again" };   // this bill has already gone out
     let r, j; try { r = await d.fetch(`${G}/${d.env.numId}/messages`, { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: phone, ...msg }) }); j = await r.json(); } catch { r = null; }
     const wid = j?.messages?.[0]?.id;
     if (!r?.ok || !wid) { await d.db("failed", { id, err: r ? j?.error?.message || "Meta " + r.status : "No answer from Meta, check before sending again" }); return { status: 502, error: r ? "failed" : "unsure", id }; }
@@ -68,9 +122,27 @@ export function make(d) {
       return out(phone, p.sid, body, { type: "text", text: { body, preview_url: false } });
     },
     ready: async (auth, a) => {
-      const phone = String(a.phone || ""), T = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!T) return { status: 400, error: "text" };
+      const phone = String(a.phone || ""), W = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!W) return { status: 400, error: "text" };
       const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
-      return out(phone, p.sid, T[lang], { type: "template", template: { name: a.key, language: { code: lang } } });
+      return out(phone, p.sid, W[lang], { type: "template", template: { name: a.key, language: { code: lang } } });
+    },
+    /* only the order's id comes from the app: the words are made from the order in the database */
+    bill: async (auth, a) => {
+      const id = String(a.id || ""), p = id && await d.bill(auth, id); if (!p) return { status: 403, error: "rights" };
+      if (!p.on && !p.owner) return { status: 409, error: "off" };
+      const j = await d.db("order", { id }), o = j?.order; if (!o) return { status: 404, error: "wait" };   // the counter's save is still on its way
+      const phone = mobile(o.phone), lang = o.lang === "ta" ? "ta" : "en"; if (!phone || o.walkin || o.noWa || o.ccf || o.status === "cancelled") return { status: 400, error: "phone" };
+      const v = billValues(o, j.settings || {});
+      return out(phone, p.sid, fill(BILL[lang], v), T("bill_receipt", lang, v), { ref: "bill:" + id, again: a.again === true, name: one(o.name) });
+    },
+    /* the database wakes this after an online order; anybody may knock, because only what the database has put in the queue goes out, and each once */
+    store: async () => {
+      for (const q of await d.db("due") || []) try {
+        const o = q.order || {}, m = o.status === "cancelled" ? null : storeMsg(q.kind, o, q.bank, q.settings || {}), phone = mobile(o.phone); if (!m) continue;
+        const more = { ref: `store:${q.kind}:${q.id}`, name: one(o.name) }, body = fill(STORE[m[0]], m[1]);
+        if (phone) await out(phone, null, body, T(m[0], "en", m[1]), more);
+      } catch (e) { d.log("store " + String(e.message)); }
+      return { status: 200 };
     },
     file: async (auth, a) => {
       let m = await d.db("path", { id: String(+a.id || 0) }); if (!m || !await d.who(auth, m.phone)) return { status: 403, error: "rights" };

@@ -1,7 +1,8 @@
 /* WhatsApp of GLO DIGITAL inside the Chat page: the switch Staff / Customers, the customers' list, one conversation, "Answered by" and the ready messages.
    Reads with wa_list and wa_get, gives a customer to staff with wa_give, sends and opens files through the server function `whatsapp` (setup-whatsapp.sql).
    Who: the owner sees every customer, GLO staff only the ones given to them (the database decides), Candid Cine Frame nobody. While the database part is
-   not there, nothing of this shows. Nothing is sent by itself: every message leaves on a press. Look: the classes of chat.css. */
+   not there, nothing of this shows. In a chat every message leaves on a press. Only the bill of a new order goes out by itself, once the owner has ticked it
+   in Settings, Studio & policies (settings.waBill); the words are made on the server from the order, here is only the sending, how far it is, and the old buttons. Look: the classes of chat.css. */
 window.WA=(()=>{
 'use strict';
 let G=null,data=null,off=false,busy=false,first=true,known={},tab=false,cur='',rows=[],isOpen=true,more=false,temp=null,q='',fail='',timer=0,loading=false,seq=0;
@@ -14,7 +15,8 @@ const TA={'Staff':'பணியாளர்கள்','Customers':'வாடி�
  'More than 24 hours since this customer wrote. WhatsApp allows only a ready message now.':'வாடிக்கையாளர் எழுதி 24 மணி நேரத்துக்கு மேல் ஆகிவிட்டது. இப்போது தயார் செய்தியை மட்டுமே WhatsApp அனுமதிக்கும்.','Show older messages':'பழைய செய்திகளைக் காட்டு',
  'Photo':'புகைப்படம்','Voice message':'குரல் செய்தி','Video':'வீடியோ','File':'கோப்பு','Place':'இடம்','Message of a kind that cannot be shown here':'இங்கே காட்ட முடியாத செய்தி','Play':'கேள்','Open':'திற','This file is no longer at WhatsApp.':'இந்தக் கோப்பு இப்போது WhatsApp-இல் இல்லை.',
  'Sending':'அனுப்புகிறது','Sent':'அனுப்பப்பட்டது','Delivered':'சேர்ந்தது','Read':'படித்தார்','Not sent':'அனுப்பப்படவில்லை','This customer is no longer given to you.':'இந்த வாடிக்கையாளர் இப்போது உங்களுக்கு ஒதுக்கப்படவில்லை.','Not certain that it was sent. Look at the chat before sending again.':'அனுப்பப்பட்டதா என்று உறுதியாகத் தெரியவில்லை. மீண்டும் அனுப்பும் முன் அரட்டையைப் பார்க்கவும்.',
- 'The message was not sent.':'செய்தி அனுப்பப்படவில்லை.','New WhatsApp message from {}':'{} அனுப்பிய புதிய WhatsApp செய்தி','{} unread':'{} படிக்காதவை','Send this message?':'இந்தச் செய்தியை அனுப்பவா?','Cancel':'வேண்டாம்','Today':'இன்று','Could not save. Please try again.':'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.'};
+ 'The message was not sent.':'செய்தி அனுப்பப்படவில்லை.','New WhatsApp message from {}':'{} அனுப்பிய புதிய WhatsApp செய்தி','{} unread':'{} படிக்காதவை','Send this message?':'இந்தச் செய்தியை அனுப்பவா?','Cancel':'வேண்டாம்','Today':'இன்று','Sending the bill on WhatsApp':'பில் WhatsApp-இல் அனுப்பப்படுகிறது','Bill sent on WhatsApp':'பில் WhatsApp-இல் அனுப்பப்பட்டது','Bill reached the customer':'பில் வாடிக்கையாளருக்குச் சேர்ந்தது','The customer has read the bill':'வாடிக்கையாளர் பில்லைப் படித்துவிட்டார்','The bill was not sent. Send it with the buttons below.':'பில் அனுப்பப்படவில்லை. கீழே உள்ள பொத்தான்களால் அனுப்பவும்.','Not certain that the bill was sent. Ask the customer before sending again.':'பில் அனுப்பப்பட்டதா என்று உறுதியாகத் தெரியவில்லை. மீண்டும் அனுப்பும் முன் வாடிக்கையாளரிடம் கேட்கவும்.','Send again':'மீண்டும் அனுப்பு','This message goes out by itself from the GLO DIGITAL number.':'இந்தச் செய்தி GLO DIGITAL எண்ணிலிருந்து தானாகச் செல்லும்.','The message was sent from the GLO DIGITAL number.':'செய்தி GLO DIGITAL எண்ணிலிருந்து அனுப்பப்பட்டது.','The message was not sent. Send it with the button below.':'செய்தி அனுப்பப்படவில்லை. கீழே உள்ள பொத்தானால் அனுப்பவும்.','Message after the online order':'ஆன்லைன் ஆர்டருக்குப் பின் செய்தி','Message that it is ready':'தயார் என்ற செய்தி','Saved':'சேமிக்கப்பட்டது','Fill in all three boxes.':'மூன்று பெட்டிகளையும் நிரப்பவும்.','Send from the GLO DIGITAL number':'GLO DIGITAL எண்ணிலிருந்து அனுப்பு','Other ways to send':'வேறு வழிகளில் அனுப்ப',
+ 'Could not save. Please try again.':'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.'};
 const A=()=>window.GLOAPP,t=(s,x)=>((A()&&A().lang()==='ta'&&TA[s])||s).replace('{}',()=>x);
 const I={search:'<path d="m21 21-4.3-4.3M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/>',back:'<path d="m15 18-6-6 6-6"/>',send:'<path d="m5 12 7-7 7 7M12 19V5"/>',file:'<path d="M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM9 13h6M9 17h4"/>'};
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
@@ -44,7 +46,7 @@ const seeing=()=>tab&&!document.hidden&&!!$('#wbox');
 /* the notice of the phone or computer names the customer only, never the message */
 function alertNew(c){const s=t('New WhatsApp message from {}',nameOf(c));try{const X=window.CCF&&CCF.x;if(X&&X.beep)X.beep()}catch(e){}
   if(document.hidden){try{if('Notification'in window&&Notification.permission==='granted')new Notification('GLO DIGITAL',{body:s,icon:'assets/app/management-app/icon-192.png',tag:'wa-'+c.phone})}catch(e){}}else if(!A().inCCF())G.toast(s,()=>show(c.phone))}
-function forget(){data=null;known={};first=true;tab=false;cur='';rows=[];temp=null;q='';fail='';seq++;for(const o of[draft,urls])for(const k in o)delete o[k]}
+function forget(){data=null;known={};first=true;tab=false;cur='';rows=[];temp=null;q='';fail='';BD={};seq++;for(const o of[draft,urls,B,SB])for(const k in o)delete o[k]}
 async function load(before){const p=cur,s=seq;if(!p)return;let d;try{d=await rpc('wa_get',before?{p_phone:p,p_before:before}:{p_phone:p})}catch(e){if(p===cur&&s===seq&&loading){loading=false;fail='x';drawBox()}return}
   if(p!==cur||s!==seq)return;const w=loading;loading=false;fail='';if(!d){cur='';rows=[];redraw();G.toast(t('This customer is no longer given to you.'));return}
   const M=new Map(rows.map(r=>[r.id,r]));for(const r of d.rows)M.set(r.id,r);if(before||!rows.length)more=d.rows.length>=60;const was=JSON.stringify(rows),o=isOpen;rows=[...M.values()].sort((a,b)=>a.id-b.id);isOpen=!!d.open;
@@ -95,6 +97,7 @@ function sendTyped(){const e=$('#wmsg'),v=e?e.value.trim():'';if(v)send('send',{
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-wab]');if(!b||!G||!can())return;e.preventDefault();const a=b.dataset.wab,v=b.dataset.v;
   if(a==='tab'){tab=v==='1';if(!tab){cur='';rows=[]}G.render();if(tab)check()}
   if(a==='open')pick(v);if(a==='back'){cur='';rows=[];redraw()}if(a==='send')sendTyped();
+  if(a==='bill')bill(v,!!b.dataset.again);
   if(a==='older'&&rows.length)load(rows[0].id);
   if(a==='ready'){const r=READY[+v],p=cur;G.modal(`<h2>${esc(t('Send this message?'))}</h2><p lang="${r[1]}">${esc(r[2])}</p><p class="mut">${esc(nameOf(of(p)||{phone:p}))}</p><div class="row end"><button class="btn" type="button" data-wab="no">${esc(t('Cancel'))}</button><button class="btn pri" type="button" data-wab="readygo" data-v="${v}">${esc(t('Send'))}</button></div>`)}
   if(a==='no')G.closeModal();if(a==='readygo'){const r=READY[+v];G.closeModal();send('ready',{key:r[0],lang:r[1]},r[2])}
@@ -105,6 +108,46 @@ document.addEventListener('change',async e=>{if(e.target.id!=='wgive'||!owner())
 document.addEventListener('input',e=>{if(e.target.id==='wq'){q=e.target.value;const l=$('#wlist');if(l){l.innerHTML=rowsHtml();l.scrollTop=0}}if(e.target.id==='wmsg'){draft[cur]=e.target.value;grow()}});
 document.addEventListener('keydown',e=>{if(e.target.id==='wmsg'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();sendTyped()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+/* ---------- the bill of an order ---------- */
+/* B[id] = how far the bill of that order is on this device. The server lets one bill of an order out once, so asking again after a lost answer is safe */
+const B={},pause=n=>new Promise(r=>setTimeout(r,n)),billOn=()=>!!(G&&A()&&A().set().waBill),live=()=>!!(G&&A()&&!off&&(window.WA_DEMO||G.Store.sb));
+const cell=o=>{if(!o||o.walkin||o.noWa||o.ccf||o.status==='cancelled')return false;const r=String(o.phone||''),d=A().waNum(r);return/^947\d{8}$/.test(d)||/^\s*(\+|00)/.test(r)&&!d.startsWith('94')&&/^[1-9]\d{8,14}$/.test(d)};
+const billMay=o=>live()&&can()&&cell(o)&&(billOn()||me().role==='owner');
+const going=id=>!!B[id]&&B[id].st==='sending';
+function setB(id,x){B[id]=x;const o=(A().S.orders||[]).find(y=>y.id===id);if(o){const sent=['sent','delivered','read'].includes(x.st);if(sent&&!o.billSent)A().put('orders',id,{...o,billSent:G.nowISO(),billSentBy:x.by||(me()||{}).id||'',billWa:true});else if(x.st==='failed'&&o.billWa)A().put('orders',id,{...o,billSent:null,billWa:null})}
+  for(const e of document.querySelectorAll('[data-wabill]'))if(e.dataset.wabill===id)e.innerHTML=billIn(id,e.querySelector('.wabo').innerHTML)}
+async function billState(id){try{const d=await rpc('wa_bill',{p_order:id});if(d&&d.store){SB[id]=d.store;const o=(A().S.orders||[]).find(y=>y.id===id);for(const e of document.querySelectorAll('[data-wasl]'))if(e.dataset.wasl===id)e.innerHTML=storeLine(o)}if(d&&d.status&&(!going(id)||d.status!=='sending'))setB(id,{st:d.status,err:d.err||''});return d}catch(e){return null}}
+async function follow(id){for(const n of[2500,5000,12000,30000]){await pause(n);if(!me())return;const d=await billState(id);if(d&&['delivered','read','failed'].includes(d.status))return}}
+async function bill(id,again){if(going(id))return;setB(id,{st:'sending'});const by=me().id;
+  for(const n of[1500,3000,6000,12000,25000,0]){let r;try{r=await srv('bill',{id,again:!!again})}catch(e){r={status:0}}
+    if(!me()||me().id!==by){delete B[id];return}
+    if(r.status===200){setB(id,{st:'sent',by});return follow(id)}
+    if(r.status===409&&r.error==='again'){const d=await billState(id);if(going(id))setB(id,{st:d&&d.status==='sending'?'sending ':'unsure'});return follow(id)}
+    if(r.status===502){setB(id,{st:r.error==='unsure'?'unsure':'failed'});await billState(id);return}
+    if(r.status!==404&&r.status!==0)break;   /* 404: the order is still on its way to the server; 0: no internet */
+    if(n)await pause(n)}
+  setB(id,{st:'no'})}
+const auto=o=>{if(billOn()&&billMay(o))bill(o.id)};
+function billIn(id,old){const b=B[id],st=b&&b.st.trim(),x=/^No answer/.test((b&&b.err)||'')?'unsure':st,say={sending:'Sending the bill on WhatsApp',sent:'Bill sent on WhatsApp',delivered:'Bill reached the customer',read:'The customer has read the bill',unsure:'Not certain that the bill was sent. Ask the customer before sending again.',failed:'The bill was not sent. Send it with the buttons below.',no:'The bill was not sent. Send it with the buttons below.'}[x],bad=['unsure','failed','no'].includes(x);
+  const again=`<div class="row wabb"><button type="button" class="btn${say?'':' ok'}" data-wab="bill" data-v="${esc(id)}" data-again="${say?1:''}">${esc(t(say?'Send again':'Send from the GLO DIGITAL number'))}</button></div>`,good=say&&!bad;
+  return`${say?`<p class="wabs${bad?' bad':''}" role="status">${esc(t(say))}</p>`:''}${good?'':again}${bad?`<div class="wabo">${old}</div>`:`<details><summary>${esc(t('Other ways to send'))}</summary>${good&&x!=='sending'?again:''}<div class="wabo">${old}</div></details>`}`}
+/* old = the buttons that open the WhatsApp of this device; they stay as they were wherever the bill can't go out from our number */
+function billBox(o,old,look){if(look&&storeOn(o)){setTimeout(()=>billState(o.id),0);old=`<div data-wasl="${esc(o.id)}">${storeLine(o)}</div>`+old}if(!billMay(o)||look&&storeOn(o))return old;if(look&&!going(o.id))setTimeout(()=>billState(o.id),0);return`<div data-wabill="${esc(o.id)}">${billIn(o.id,old)}</div>`}
+/* online store: the server sends by itself; here is only how far it is, and the old button for when it did not work */
+const storeOn=o=>!!(o&&o.web&&o.web.kind==='order'&&live()&&can()&&A().set().waStore&&cell(o)),SB={};
+function storeIn(old,st){const bad=st==='failed',say=bad?'The message was not sent. Send it with the button below.':['sent','delivered','read'].includes(st)?'The message was sent from the GLO DIGITAL number.':'This message goes out by itself from the GLO DIGITAL number.';return`<p class="wabs${bad?' bad':''}" role="status">${esc(t(say))}</p>${bad?`<div class="wabo">${old}</div>`:`<details><summary>${esc(t('Other ways to send'))}</summary><div class="wabo">${old}</div></details>`}`}
+function storeBox(o,old){if(!storeOn(o))return old;const id=o.id;setTimeout(async()=>{for(const n of[1500,4000,9000]){await pause(n);const e=[...document.querySelectorAll('[data-wastore]')].find(x=>x.dataset.wastore===id);if(!e)return;const d=await rpc('wa_bill',{p_order:id}).catch(()=>null),st=d&&d.store&&d.store.ready;if(st&&st!==e.dataset.st&&e.isConnected){e.dataset.st=st;e.innerHTML=storeIn(old,st)}}},0);return`<div data-wastore="${esc(id)}">${storeIn(old,'')}</div>`}
+const storeLine=o=>storeOn(o)&&SB[o.id]?Object.entries(SB[o.id]).map(([k,s])=>`<p class="wabs${s==='failed'?' bad':''}">${esc(t(k==='order'?'Message after the online order':'Message that it is ready'))}: ${esc(t(STATE[s]||s))}</p>`).join(''):'';
+/* the shop's account that online customers get: not in the settings, only the owner can read or change it */
+/* typed but not saved yet: a redraw of the page must not lose it */
+let BD={};document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#wabank'))BD[e.target.id.slice(4)]=e.target.value});
+async function bankIn(){const e=$('#wabank');if(!e)return;try{const b=await rpc('wa_bank');if(b)for(const k of['bank','name','no']){const i=$('#wab_'+k);if(i&&BD[k]===undefined)i.value=b[k]||''}}catch(x){}}
+document.addEventListener('submit',async e=>{if(e.target.id!=='wabank')return;e.preventDefault();e.stopPropagation();const v=k=>$('#wab_'+k).value.trim(),b={bank:v('bank'),name:v('name'),no:v('no')};if(!b.bank||!b.name||!b.no){G.toast(t('Fill in all three boxes.'));return}
+  let r=null;try{r=await rpc('wa_bank',{p_bank:b})}catch(x){}if(r&&r.no===b.no)BD={};G.toast(t(r&&r.no===b.no?'Saved':'Could not save. Please try again.'))},true);
+const setting=()=>{if(!live()||!A().isOwner())return'';setTimeout(bankIn,0);return`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">WhatsApp</h3><label class="ck"><input type="checkbox" data-wabon="waBill" ${billOn()?'checked':''}> Send the bill by itself from the GLO DIGITAL number after every order</label><p class="sm mut" style="margin:4px 0 0">Only to mobile numbers. Customers who answer appear under Chat, Customers.</p>
+  <h3>Online store</h3><label class="ck"><input type="checkbox" data-wabon="waStore" ${A().set().waStore?'checked':''}> Send the bank details after an online order, and a message when it is ready</label><p class="sm mut" style="margin:4px 0 8px">While a price is still missing, the customer only reads that you will send it. The bank details below are needed.</p>
+  <form id="wabank"><div class="g2"><label>Bank and branch<input id="wab_bank" value="${esc(BD.bank||'')}" maxlength="90" autocomplete="off"></label><label>Account name<input id="wab_name" value="${esc(BD.name||'')}" maxlength="90" autocomplete="off"></label><label>Account number<input id="wab_no" value="${esc(BD.no||'')}" maxlength="40" inputmode="numeric" autocomplete="off"></label></div><div class="row end"><button class="btn pri">Save bank details</button></div></form></div>`};
+document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-wabon]')&&G&&A().isOwner()){A().saveSet({[e.target.dataset.wabon]:e.target.checked});G.toast(t('Saved'))}});
 function start(api){if(G)return;G=api;setTimeout(check,3000);timer=setInterval(()=>check(),15000)}
-return{start,on,unread,tab:()=>tab&&on(),view,sw,check,away:forget,staff:()=>{tab=false;cur='';rows=[]},READY};
+return{bill:auto,billBox,storeBox,going,setting,start,on,unread,tab:()=>tab&&on(),view,sw,check,away:forget,staff:()=>{tab=false;cur='';rows=[]},READY};
 })();
