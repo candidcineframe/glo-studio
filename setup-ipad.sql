@@ -38,14 +38,15 @@ language sql stable security definer set search_path = public as $$
     from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1, 2)
   select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q, 'note', nullif(l.nt, ''), 'plus', m.x->'plus'->'price')) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
 
--- passport and NIC: how the customer wants to give the details, and the details typed on the iPad. Only the fields of form.html, plain and short;
+-- passport and NIC: how the customer wants to give the details, and the details typed on the iPad, one set for each person of a family. Only the fields of form.html, plain and short;
 -- they go to the counter with the order, are never given back to an iPad, and leave the iPad order when it is billed or after 2 days
 create or replace function public._ipad_app(p jsonb, ln jsonb) returns jsonb
 language sql stable security definer set search_path = public as $$
   with k as (select distinct m->>'form' f from jsonb_array_elements(_ipad_menu()->'items') m join jsonb_array_elements(ln) l on l->>'iid' = m->>'id' where m ? 'form'),
-  a as (select f, p->f->>'via' via, (select jsonb_object_agg(e.key, left(trim(regexp_replace(e.value, '[[:cntrl:]<>]', ' ', 'g')), 300)) from jsonb_each_text(case when jsonb_typeof(p->f->'fields') = 'object' then p->f->'fields' else '{}' end) e
-      where e.key in ('appType', 'fullName', 'currentId', 'dob', 'gender', 'address', 'tel', 'nameInit', 'child', 'guardian', 'relation')) fl from k)
-  select jsonb_object_agg(f, jsonb_strip_nulls(jsonb_build_object('via', case when via = 'counter' and fl is not null then 'counter' else 'whatsapp' end, 'fields', case when via = 'counter' then fl end))) from a $$;
+  a as (select f, p->f->>'via' via, (select jsonb_agg(c order by n) from (select n, (select jsonb_object_agg(e.key, left(trim(regexp_replace(e.value, '[[:cntrl:]<>]', ' ', 'g')), 300)) from jsonb_each_text(case when jsonb_typeof(x) = 'object' then x else '{}' end) e
+        where e.key in ('appType', 'fullName', 'currentId', 'dob', 'gender', 'address', 'tel', 'nameInit', 'child', 'guardian', 'relation')) c
+      from jsonb_array_elements(case when jsonb_typeof(p->f->'people') = 'array' then p->f->'people' else '[]' end) with ordinality t(x, n) where n <= 8) q where c is not null) pl from k)
+  select jsonb_object_agg(f, jsonb_strip_nulls(jsonb_build_object('via', case when via = 'counter' and pl is not null then 'counter' else 'whatsapp' end, 'people', pl))) from a $$;
 
 create or replace function public.kiosk_ipad(p_key text, p_act text, p_arg jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -53,7 +54,7 @@ declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; rid 
   today text := to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD'); at text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
   p_arg := coalesce(p_arg, '{}');
-  if length(p_arg::text) > 12000 then return '{"error":"big"}'; end if;
+  if length(p_arg::text) > 20000 then return '{"error":"big"}'; end if;
   select data->'ipad' into st from docs where path = 'co/gd/cfg/settings';
   if p_act = 'join' then
     delete from ipad_try where ts < now() - interval '1 day';
