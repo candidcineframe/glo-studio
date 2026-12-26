@@ -8,7 +8,7 @@ async function srv(act,arg){
  if(S.noSignal)throw new Error('no signal');if(demo)return demo(S.tok,act,arg||{});
  const r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/claude_need',{method:'POST',signal:AbortSignal.timeout(12000),cache:'no-store',headers:{apikey:CFG.supabaseKey,'content-type':'application/json'},body:JSON.stringify({p_token:S.tok,p_act:act,p_arg:arg||{}})});
  if(r.status===404){off=true;return{ok:false}}if(!r.ok)throw new Error('server');return r.json()}
-const take=r=>{if(!r.ok)return false;const s=JSON.stringify(r.list);if(s!==JSON.stringify(list)){list=r.list;if(!list.some(x=>x.id===reading))hush();draw()}return true};
+const take=r=>{if(!r.ok||!Array.isArray(r.list))return false;const s=JSON.stringify(r.list);if(s!==JSON.stringify(list)){list=r.list;if(!list.some(x=>x.id===reading))hush();draw()}return true};
 async function check(){if(off||busy||!S.tok||!S.open||!V()||!own()||document.hidden)return;busy=true;try{take(await srv('list'))}catch(e){}finally{busy=false}}
 setInterval(check,20000);document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else check()});
 function hush(){if(reading){reading='';try{voice.cancel()}catch(e){}}}
