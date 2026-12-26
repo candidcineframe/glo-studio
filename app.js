@@ -2545,7 +2545,7 @@ function outItemModal(){
 function myPinModal(){pinChange(me.co==='ccf'?'ccf':'gd',me.id,null);}
 
 /* ================= shared with ccf.js ================= */
-const API={payReady,pinAgain,pinCheck,pinErr,pinChange,pinReset,Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
+const API={payReady,pinAgain,pinCheck,pinErr,pinChange,pinReset,phoneCode,Store,writeRaw,printDoc,shareText,gloStaff:()=>S.cfg.staff,schedule,render:()=>render(),me:()=>me,restrictedSid:()=>restrictedSid,modal,closeModal,setModalLive:v=>{modalLive=v},toast,esc,rs,num,pad,dkey,mkey,monL,todayK,nowISO,uid,fmtD,fmtDY,fmtDT,waLink,digits,sum};
 /* CCF → GLO DIGITAL: a CCF job orders prints / frames from the GLO Digital studio. Billed to GLO STUDIO (Pvt) Ltd, settled monthly between companies. */
 function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.max(1,num(l.qty)||1)})).filter(x=>x.it);if(!L.length)return null;
   const p=set().prefix,seq=nextSeq(),ts=nowISO(),id=uid();
