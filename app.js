@@ -641,7 +641,7 @@ function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(car
   /* passport and NIC details: typed on the iPad, or the form goes by WhatsApp after the bill */
   if(b.app){const E=Object.entries(b.app),forms=Object.fromEntries(E.filter(([,a])=>a.fields).map(([k,a])=>[k,a.fields])),ft=cart.lines.map(l=>itemById(l.iid)?.form).find(Boolean),all=E.every(([,a])=>a.fields);if(ft)cart.app={via:all?'counter':b.walkin?'later':'whatsapp',fields:forms[ft]||null,forms}}
   /* borders chosen on the iPad: the first one goes into the frame box, all of them into the details */
-  if(det.length){cart.details=det.join('\n');const n=b.lines.find(x=>x.note&&seen.has(x.id)).note,m=n.match(/Border (\S+?)(?:,|$)/);if(m)cart.frame.model=m[1];const o=n.match(/Portrait|Landscape/);if(o)cart.frame.orient=o[0]}
+  if(det.length){cart.details=det.join('\n');const n=(b.lines.find(x=>/Border|Portrait|Landscape/.test(x.note||'')&&seen.has(x.id))||{note:''}).note,m=n.match(/Border (\S+?)(?:,|$)/);if(m)cart.frame.model=m[1];const o=n.match(/Portrait|Landscape/);if(o)cart.frame.orient=o[0]}
   render();return miss}
 /* date of birth typed as DD/MM/YYYY (easier than the calendar on phones); saved as YYYY-MM-DD */
 const dobFmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(v||'')};
