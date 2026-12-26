@@ -1,0 +1,117 @@
+-- GLO Books · Customer iPad at the counter (26 Dec 2026). Run in the Supabase SQL editor (empty the box first). Safe to run twice.
+-- Needs setup-pin.sql and setup-staff-link.sql (for _pin_is_owner and _sl_hash). Changes no existing table, rule or record.
+-- The iPad has no sign-in. It holds one long key, given once for an 8-number code that only the owner can make, and it can only call kiosk_ipad().
+-- That function reads the price list and writes orders waiting for the counter (co/gd/ipad/<id>). It never gives back a customer, a bill or a name,
+-- not even whether a phone number is known. An order here is not a bill: the counter opens it, takes the money and bills it as always.
+-- Switched off until the owner ticks it in Settings, Staff & counter (co/gd/cfg/settings → ipad.on).
+-- Undo: drop function public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off(), public._ipad_lines(jsonb), public._ipad_menu();
+--   drop table public.ipad_device, public.ipad_code, public.ipad_try; delete from public.docs where coll = 'co/gd/ipad' or path in ('co/gd/live/ipad', 'co/gd/live/ipadnow');
+
+create table if not exists public.ipad_device(key_hash text primary key, made timestamptz not null default now(), seen timestamptz not null default now());
+create table if not exists public.ipad_code(code_hash text primary key, until timestamptz not null);
+create table if not exists public.ipad_try(ts timestamptz not null default now());
+alter table public.ipad_device enable row level security; alter table public.ipad_code enable row level security; alter table public.ipad_try enable row level security;
+revoke all on public.ipad_device, public.ipad_code, public.ipad_try from public, anon, authenticated;
+
+-- what a customer may see: name, price, group. Never cost, stock or who added it
+create or replace function public._ipad_menu() returns jsonb
+language sql stable security definer set search_path = public as $$
+  with st as (select data d from docs where path = 'co/gd/cfg/settings'),
+  it as (select x, n from docs, jsonb_array_elements(data->'list') with ordinality t(x, n) where path = 'co/gd/cfg/items'
+      and coalesce(x->>'hidden', '') <> 'true' and not coalesce((select d->'ipad'->'hide' from st), '[]') ? (x->>'id')
+      and (case when x->>'price' ~ '^\d+(\.\d+)?$' then (x->>'price')::numeric else 0 end > 0 or x->>'variable' = 'true')),
+  sold as (select l->>'iid' id, count(*) c from docs, jsonb_array_elements(case when jsonb_typeof(data->'lines') = 'array' then data->'lines' else '[]' end) l
+      where coll = 'co/gd/orders' and data->>'status' <> 'cancelled' and data->>'ts' > to_char(now() - interval '45 days', 'YYYY-MM-DD') group by 1)
+  select jsonb_build_object('studio', (select d->>'studio' from st), 'groups', coalesce((select d->'groups' from st), '[]'),
+    'items', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', x->>'id', 'name', x->>'name', 'tn', nullif(x->>'tn', ''), 'cat', x->>'cat', 'kind', x->>'kind', 'ord', x->'ord',
+      'price', case when x->>'variable' = 'true' then null else x->'price' end)) order by n) from it), '[]'),
+    'top', coalesce((select jsonb_agg(id order by c desc) from (select s.id, s.c from sold s join it on it.x->>'id' = s.id order by s.c desc limit 9) q), '[]')) $$;
+
+-- the customer's lines, with the name and price from the price list, never from the iPad
+create or replace function public._ipad_lines(p jsonb) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with m as (select x from jsonb_array_elements(public._ipad_menu()->'items') x),
+  l as (select e->>'id' id, least(500, sum((e->>'qty')::int)) q, min(n) n
+    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1)
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q)) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
+
+create or replace function public.kiosk_ipad(p_key text, p_act text, p_arg jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare st jsonb; k text; ln jsonb; ph text; ex jsonb; no int; tot numeric; rid text; step text; nowd jsonb; nxt jsonb; ctl jsonb;
+  today text := to_char(now() at time zone 'Asia/Colombo', 'YYYY-MM-DD'); at text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  p_arg := coalesce(p_arg, '{}');
+  if length(p_arg::text) > 8000 then return '{"error":"big"}'; end if;
+  select data->'ipad' into st from docs where path = 'co/gd/cfg/settings';
+  if p_act = 'join' then
+    delete from ipad_try where ts < now() - interval '1 day';
+    if (select count(*) from ipad_try where ts > now() - interval '15 minutes') >= 10 then return '{"error":"wait"}'; end if;
+    delete from ipad_code where code_hash = _sl_hash('ipad|' || coalesce(p_arg->>'code', '')) and until > now();
+    if not found then insert into ipad_try default values; return '{"error":"code"}'; end if;
+    k := encode(gen_random_bytes(24), 'hex'); insert into ipad_device(key_hash) values (_sl_hash(k));
+    return jsonb_build_object('key', k);
+  end if;
+  update ipad_device set seen = now() where key_hash = _sl_hash(coalesce(p_key, '')) and seen < now() - interval '1 minute';
+  if not found and not exists (select 1 from ipad_device where key_hash = _sl_hash(coalesce(p_key, ''))) then return '{"error":"key"}'; end if;
+  if coalesce(st->>'on', '') <> 'true' then return '{"error":"off"}'; end if;
+
+  if p_act = 'menu' then return _ipad_menu(); end if;
+
+  ph := left(regexp_replace(coalesce(p_arg->>'phone', ''), '[^0-9+]', '', 'g'), 16);
+  if p_act = 'state' then
+    -- what the iPad is doing, for the staff screen; written only when it changed, or every 2 minutes as a sign of life
+    step := case when p_arg->>'step' in ('sleep', 'start', 'phone', 'shop', 'check', 'done') then p_arg->>'step' else 'start' end;
+    ln := case when step in ('shop', 'check') then _ipad_lines(p_arg->'lines') else '[]' end;
+    if step not in ('shop', 'check') then ph := ''; end if;
+    select data into nowd from docs where path = 'co/gd/live/ipadnow';
+    nxt := jsonb_build_object('step', step, 'phone', ph, 'lines', ln, 'lang', case when p_arg->>'lang' = 'ta' then 'ta' else 'en' end, 'help', p_arg->>'help' = 'true');
+    if nowd is null or nowd - 'ts' <> nxt or (nowd->>'ts')::timestamptz < now() - interval '2 minutes' then
+      insert into docs(path, coll, data, ts, updated_at) values ('co/gd/live/ipadnow', 'co/gd/live', nxt || jsonb_build_object('ts', at), at, now())
+        on conflict (path) do update set data = excluded.data, ts = excluded.ts, updated_at = now();
+    end if;
+    select data into ctl from docs where path = 'co/gd/live/ipad';
+    return jsonb_build_object('st', coalesce(ctl->>'st', 'on'), 'hello', ctl->>'hello', 'take', ctl->>'take', 'helped', ctl->>'helped', 'msg', ctl->'msg',
+      'v', (select max(updated_at) from docs where path in ('co/gd/cfg/items', 'co/gd/cfg/settings')));
+  end if;
+
+  if p_act = 'order' then
+    rid := p_arg->>'rid';
+    if coalesce(rid, '') !~ '^[a-z0-9]{12,40}$' then return '{"error":"rid"}'; end if;
+    perform pg_advisory_xact_lock(hashtextextended('gd ipad order', 0));
+    select data into ex from docs where path = 'co/gd/ipad/' || rid;             -- sent twice because the answer got lost: the same order
+    if ex is not null then return jsonb_build_object('no', ex->'no', 'total', ex->'total'); end if;
+    if (select data->>'st' from docs where path = 'co/gd/live/ipad') = 'stop' then return '{"error":"stop"}'; end if;
+    if ph <> '' and length(regexp_replace(ph, '\D', '', 'g')) not between 9 and 15 then return '{"error":"phone"}'; end if;
+    ln := _ipad_lines(p_arg->'lines');
+    if jsonb_array_length(ln) = 0 then return '{"error":"empty"}'; end if;
+    if (select count(*) from docs where coll = 'co/gd/ipad' and updated_at > now() - interval '1 hour') >= 80 then return '{"error":"many"}'; end if;
+    select coalesce(max((data->>'no')::int), 0) + 1 into no from docs where coll = 'co/gd/ipad' and data->>'day' = today;
+    select sum((e->>'price')::numeric * (e->>'qty')::int) into tot from jsonb_array_elements(ln) e;
+    insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
+      'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' = 'ta' then 'ta' else 'en' end,
+      'lines', ln, 'total', coalesce(tot, 0)), at, now());
+    return jsonb_build_object('no', no, 'total', coalesce(tot, 0));
+  end if;
+  return '{"error":"act"}';
+end $$;
+
+-- the owner makes the code that connects an iPad (works once, 24 hours), and can disconnect every iPad at once
+create or replace function public.kiosk_ipad_code() returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare t text;
+begin
+  if not _pin_is_owner() then raise exception 'only the owner' using errcode = '42501'; end if;
+  t := lpad((('x' || encode(gen_random_bytes(6), 'hex'))::bit(48)::bigint % 100000000)::text, 8, '0');
+  delete from ipad_code where true; insert into ipad_code values (_sl_hash('ipad|' || t), now() + interval '24 hours'); return t;
+end $$;
+create or replace function public.kiosk_ipad_off() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not _pin_is_owner() then raise exception 'only the owner' using errcode = '42501'; end if;
+  delete from ipad_code where true; delete from ipad_device where true; get diagnostics n = row_count; return n;
+end $$;
+
+revoke all on function public._ipad_menu(), public._ipad_lines(jsonb), public.kiosk_ipad(text, text, jsonb), public.kiosk_ipad_code(), public.kiosk_ipad_off() from public, anon, authenticated;
+grant execute on function public.kiosk_ipad(text, text, jsonb) to anon, authenticated;
+grant execute on function public.kiosk_ipad_code(), public.kiosk_ipad_off() to authenticated;

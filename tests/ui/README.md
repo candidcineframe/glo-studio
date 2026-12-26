@@ -15,6 +15,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `staff-alert.js` | Alerts of the staff link with the real page and service worker (turning on, an alert, the tap on it), and the Phone code button |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
+| `ipad.js` (`PART=round`, `staff`, `away` or `sizes` = one part, `SHOT=folder/` = pictures) | Customer iPad against `fake-ipad.js`: off by default, code, a whole order to the bill, every staff button, customer walks away, no internet, own window, four sizes in English and Tamil. The database part: `sh tests/ipad.sh` |
 | `album.js` (`WIDTH=390` = phone) | GLO album gallery: switched off nothing shows; bill, Google Drive folder, photos, customer chooses (page like the CCF gallery, EN/TA), pages, changes, new price, accept, print |
 | `album-page.js` (`WIDTH=390` = phone) | `glo-album.html` by itself against a pretend server: the link alone opens it, hearts and sending are saved, wrong link, no internet |
 | `chat.js` (`1` to `9` = one part) | Staff chat: list, filters, search, sending, seen by, delete, voice, side panel, pop-ups, hidden page, counter alerts, phone, screen sizes, files and stories from the staff link, dark, Tamil, companies kept apart. `chat-data.js` = its made-up messages |

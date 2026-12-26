@@ -1,0 +1,93 @@
+-- Throwaway-database test for setup-ipad.sql (made-up people and PINs). Run: tests/ipad.sh
+\set ON_ERROR_STOP 1
+create role anon; create role authenticated; create role service_role;
+create schema auth; create schema extensions; create schema storage; create extension pgcrypto schema extensions;
+create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('t.jwt', true),'')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid $$;
+create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
+grant usage on schema auth, public, extensions, storage to anon, authenticated;
+create table docs(path text primary key, coll text not null, data jsonb not null, ts text, updated_at timestamptz default now(), base_ver timestamptz);
+grant select, insert, update, delete on docs to authenticated;
+create table storage.objects(bucket_id text, name text);
+create table activity_log(id bigserial, ts timestamptz default now(), co text, who text, device text, action text, detail text);
+create table restricted_users(email text, company text, staff_id text);
+create function my_staff() returns text language sql stable security definer as $$ select staff_id from public.restricted_users where email = lower(auth.jwt()->>'email') limit 1 $$;
+create function can_read(p text) returns boolean language sql stable as $$ select true $$;
+create function can_write(p text) returns boolean language sql stable as $$ select true $$;
+create function _counter_ok(k text) returns boolean language sql as $$ select false $$;
+-- the live clock trigger, shortened: same choice of time
+create function att_server_time() returns trigger language plpgsql security definer set search_path = public as $$
+declare dev timestamptz := (new.data->>'ts')::timestamptz; srv text := to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+  if coalesce(auth.role(),'') <> 'authenticated' then return new; end if;
+  if abs(extract(epoch from now() - dev)) <= 180 then new.data := new.data || jsonb_build_object('ts', srv, 'srvTs', srv);
+  else new.data := new.data || jsonb_build_object('srvTs', srv, 'clockOff', 1); end if;
+  return new;
+end $$;
+create trigger docs_att_server_time before insert on docs for each row when (new.path ~ '^co/[^/]+/att/') execute function att_server_time();
+insert into restricted_users values ('crew@x','ccf','c1');
+insert into docs(path, coll, data) values
+ ('co/gd/cfg/staff','co/gd/cfg','{"list":[{"id":"owner","name":"Boss","role":"owner","pin":"1111"},{"id":"a","name":"Anu","role":"counter","pin":"3333","phone":"077"},{"id":"b","name":"Bala","role":"studio","pin":"4444"},{"id":"k","name":"Kala","role":"studio","skills":["counter","photo"],"pin":"7777"},{"id":"m","name":"Mala","role":"accountant","pin":"6666"},{"id":"z","name":"Left","active":false,"pin":"9999"}]}'),
+ ('co/ccf/cfg/team','co/ccf/cfg','{"list":[{"id":"c1","name":"Crew One","role":"staff","pin":"5555"},{"id":"f","name":"Helper","role":"freelancer"}]}');
+\i setup-pin.sql
+\i setup-read-limits.sql
+\i setup-staff-apps.sql
+create function _sl_hash(t text) returns text language sql immutable set search_path to 'pg_catalog' as $$ select encode(sha256(convert_to(t, 'UTF8')), 'hex') $$;
+\i setup-ipad.sql
+\i setup-ipad.sql
+update staff_pins set must_change = false;
+create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
+create function ses(n text, e text default 'studio@x') returns void language sql as $$ select set_config('t.jwt', case when n = '' then '' else jsonb_build_object('sub','00000000-0000-0000-0000-000000000001','role','authenticated','email',e,'session_id',n)::text end, false) $$;
+create function fails(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return true; end $$;
+grant execute on function ck(text, boolean), ses(text, text), fails(text) to anon, authenticated;
+insert into docs(path, coll, data) values
+ ('co/gd/cfg/settings', 'co/gd/cfg', '{"studio":"GLO","phones":"secret-phone","groups":[{"id":"photos","name":"Photos"}],"ipad":{"on":false,"hide":["h"]}}'),
+ ('co/gd/cfg/items', 'co/gd/cfg', '{"list":[{"id":"a","name":"Passport photo","price":1000,"cost":77,"cat":"photos","kind":"photo","recipe":[{"m":"m1"}]},{"id":"b","name":"Print","price":200,"cat":"photos"},{"id":"q","name":"Restoration (quote)","price":0,"variable":true},{"id":"h","name":"Service charge","price":100},{"id":"x","name":"Old","price":5,"hidden":true},{"id":"z","name":"No price","price":0}]}'),
+ ('co/gd/orders/o1', 'co/gd/orders', jsonb_build_object('status','new','ts',to_char(now(),'YYYY-MM-DD'),'name','Kavya','phone','0770000001','lines','[{"iid":"b"},{"iid":"h"}]'::jsonb));
+create table t(k text primary key, v text); grant all on t to anon, authenticated;
+
+set role anon; select ses('');
+select ck('no key: nothing', kiosk_ipad('', 'menu')->>'error' = 'key' and kiosk_ipad(null, 'order', '{}')->>'error' = 'key' and kiosk_ipad('abc', 'state')->>'error' = 'key');
+select ck('nobody outside makes a code or reads the tables', fails('select kiosk_ipad_code()') and fails('select kiosk_ipad_off()') and fails('select * from ipad_device') and fails('select _ipad_menu()') and fails($$select _ipad_lines('[]')$$) and fails('select * from docs'));
+reset role; set role authenticated; select ses('s1');
+select ck('a studio device without the owner makes no code', fails('select kiosk_ipad_code()'));
+select ck('the PIN of the counter person is not enough', (pin_check('gd','a','3333',true)->>'ok')::boolean and fails('select kiosk_ipad_code()'));
+select ck('the owner signs in', (pin_check('gd','owner','1111',true)->>'ok')::boolean);
+insert into t values ('code', kiosk_ipad_code());
+select ck('the owner gets 8 numbers', (select v from t where k = 'code') ~ '^\d{8}$');
+reset role; set role anon; select ses('');
+select ck('a wrong code', kiosk_ipad('', 'join', '{"code":"1"}')->>'error' = 'code');
+insert into t select 'key', kiosk_ipad('', 'join', jsonb_build_object('code', (select v from t where k = 'code')))->>'key';
+select ck('the right code gives a key', length((select v from t where k = 'key')) = 48);
+select ck('the code works once', kiosk_ipad('', 'join', jsonb_build_object('code', (select v from t where k = 'code')))->>'error' = 'code');
+create temp view kk as select v from t where k = 'key';
+select ck('switched off: nothing', kiosk_ipad((select v from kk), 'menu')->>'error' = 'off');
+reset role; update docs set data = jsonb_set(data, '{ipad,on}', 'true') where path = 'co/gd/cfg/settings'; set role anon;
+select ck('the menu: only what customers may see', (select string_agg(x->>'id', ',') from jsonb_array_elements(kiosk_ipad((select v from kk), 'menu')->'items') x) = 'a,b,q');
+select ck('no cost, stock, phone or name in it', kiosk_ipad((select v from kk), 'menu')::text !~ '77|m1|secret|Kavya|0770');
+select ck('asked most: sold ones that are shown', kiosk_ipad((select v from kk), 'menu')->'top' = '["b"]');
+insert into t select 'r1', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","phone":"077 000 0001","name":"<b>Mala</b>","lang":"ta","lines":[{"id":"a","qty":2,"price":1},{"id":"b","qty":3},{"id":"h","qty":1},{"id":"x","qty":1},{"id":"q","qty":1}]}')::text;
+select ck('an order: number 1, prices from the price list', (select v::jsonb from t where k = 'r1') = '{"no":1,"total":2600}');
+select ck('the same order sent again stays one order', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa01","lines":[{"id":"a","qty":9}]}') = '{"no":1,"total":2600}');
+select ck('the answer is the same for a known and an unknown phone', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa02","phone":"0719999999","lines":[{"id":"a","qty":1}]}') = '{"no":2,"total":1000}');
+select ck('bad ones are refused', kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa03","phone":"12","lines":[{"id":"a","qty":1}]}')->>'error' = 'phone'
+  and kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa04","lines":[{"id":"h","qty":1}]}')->>'error' = 'empty' and kiosk_ipad((select v from kk), 'order', '{"rid":"../x","lines":[]}')->>'error' = 'rid'
+  and kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa05","lines":[{"id":"a","qty":-4},{"id":"a","qty":"x"}]}')->>'error' = 'empty' and kiosk_ipad((select v from kk), 'drop')->>'error' = 'act');
+reset role;
+select ck('what is saved', (select data->>'name' = 'bMala/b' and data->>'phone' = '0770000001' and data->>'st' = 'new' and data->>'lang' = 'ta' and jsonb_array_length(data->'lines') = 3 from docs where path = 'co/gd/ipad/aaaaaaaaaaaa01'));
+select ck('it is not a bill', (select count(*) from docs where coll = 'co/gd/orders') = 1);
+set role anon;
+select ck('state: ready', kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0770000001","lines":[{"id":"b","qty":2}],"help":true}')->>'st' = 'on');
+reset role; select ck('staff see it', (select data->>'step' = 'shop' and data->'lines'->0->>'name' = 'Print' and data->>'help' = 'true' and data->>'phone' = '0770000001' from docs where path = 'co/gd/live/ipadnow'));
+create temp table seen as select updated_at u from docs where path = 'co/gd/live/ipadnow'; select pg_sleep(0.02); grant select on seen to anon;
+set role anon; select kiosk_ipad((select v from kk), 'state', '{"step":"shop","phone":"0770000001","lines":[{"id":"b","qty":2}],"help":true}');
+reset role; select ck('nothing new: not written again', (select updated_at from docs where path = 'co/gd/live/ipadnow') = (select u from seen));
+set role anon; select kiosk_ipad((select v from kk), 'state', '{"step":"start","phone":"0770000001"}'); reset role;
+select ck('after the customer the phone number is gone from the screen', (select data->>'phone' = '' and data->'lines' = '[]' from docs where path = 'co/gd/live/ipadnow'));
+insert into docs(path, coll, data) values ('co/gd/live/ipad', 'co/gd/live', '{"st":"stop","msg":{"t":"hi","ts":"1"}}'); set role anon;
+select ck('stopped by staff: told, and no order', kiosk_ipad((select v from kk), 'state')->>'st' = 'stop' and kiosk_ipad((select v from kk), 'state')->'msg'->>'t' = 'hi' and kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa09","lines":[{"id":"a","qty":1}]}')->>'error' = 'stop');
+select kiosk_ipad('', 'join', '{"code":"x"}') from generate_series(1, 9);
+select ck('ten wrong codes: wait', kiosk_ipad('', 'join', '{"code":"x"}')->>'error' = 'wait');
+reset role; set role authenticated; select ses('s1');
+select ck('the owner disconnects every iPad', kiosk_ipad_off() = 1);
+reset role; set role anon; select ses(''); select ck('the old key is dead', kiosk_ipad((select v from kk), 'menu')->>'error' = 'key');

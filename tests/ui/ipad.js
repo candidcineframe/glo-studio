@@ -1,0 +1,65 @@
+// Customer iPad (ipad/, ipad-desk.js) with made-up data: off by default, a whole round from the iPad to the bill, every button of the staff, a customer who walks away, no internet, Tamil, both ways of holding it.
+// SHOT=folder/ also saves pictures. PART=round, staff, away or sizes runs one part.
+const {open,day,done,srv}=require('./lib.js');let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};const wait=ms=>new Promise(r=>setTimeout(r,ms)),SHOT=process.env.SHOT;
+const fs=require('fs'),FAKE=fs.readFileSync(__dirname+'/fake-ipad.js','utf8');
+(async()=>{const {b,p}=await open({me:'own|'+day(0),co:'gd'}),cx=p.context(),base='http://localhost:'+srv.address().port;
+const close=()=>p.evaluate(()=>GLOAPP.closeModal()),txt=(q,s)=>q.evaluate(s=>(document.querySelector(s)?.innerText||'').replace(/\u00a0/g,' '),s),shot=async(q,f)=>{if(SHOT)await q.screenshot({path:SHOT+f+'.png'})};
+const as=async(id,sect)=>{await p.evaluate(g=>localStorage.setItem('gloMe',g),id+'|'+day(0)+(sect?'|'+sect:''));await p.reload();await wait(1500);await p.addScriptTag({content:FAKE});await close();await wait(900)};
+await p.addScriptTag({content:FAKE});await close();await wait(900);
+ok(!await p.$('#ipbar'),'switched off: nothing on the staff screen');
+const k=await cx.newPage();k.errs=[];k.on('pageerror',e=>k.errs.push(e.message));await k.setViewportSize({width:1366,height:1024});await k.addInitScript(FAKE);
+await k.goto(base+'/ipad/');await wait(500);ok((await txt(k,'#app')).includes('Connect this iPad'),'a new iPad asks for a code');await shot(k,'join');
+const T=s=>k.click(`[data-a="${s}"]`),type=async t=>{for(const c of t)await k.click(`.pad [data-v="${c}"]`)},step=()=>k.evaluate(()=>IPAD.step);
+await type('11111111');await T('joinok');await wait(200);ok((await txt(k,'.warn')).includes('Wrong code'),'a wrong code is refused');
+await type('12345678');await T('joinok');await wait(500);ok((await txt(k,'#app')).includes('switched off'),'connected, but switched off in Settings: no orders');
+await p.evaluate(()=>GLOAPP.goTab('settings','staff'));await wait(400);await p.check('[data-ipon]');await wait(600);ok(await p.evaluate(()=>GLOAPP.set().ipad.on===true),'the owner switches it on');
+await p.click('[data-ip="code"]');await wait(300);ok(/1234 5678/.test(await txt(p,'#modal')),'the code and the steps');await shot(p,'code');await close();
+await wait(3200);ok(await step()==='start','the iPad opens by itself');await shot(k,'start');ok((await txt(p,'#ipbar')).includes('Ready for a customer'),'staff see: ready');
+let w2={errs:[]};const P=process.env.PART||'all',part=x=>P==='all'||P===x;
+if(part('round')){
+/* a whole order */
+await k.click('[data-a="begin"][data-v="en"]');await shot(k,'phone');await type('07712');await T('phoneok');ok((await txt(k,'.warn')).includes('check the number'),'a short number is refused');
+await type('34567');await T('phoneok');await wait(200);ok(await step()==='shop','the services');await shot(k,'shop');
+await k.click('[data-a="add"][data-id="h3"]');await k.click('[data-a="grp"][data-v="prints"]');await wait(100);ok(!await k.$('[data-id="p2"]'),'the 51+ price is not a second print');
+await k.click('[data-a="add"][data-id="p1"]');for(let i=0;i<50;i++)await k.click('.it [data-a="more"][data-id="p1"]');ok((await txt(k,'.sum .amt')).includes('8,650'),'51 prints: the lower price by itself');await shot(k,'prints');
+for(let i=0;i<49;i++)await k.click('.it [data-a="less"][data-id="p1"]');ok((await txt(k,'.sum .amt')).includes('1,400'),'2 prints and a photo: Rs 1,400');
+await wait(3000);await p.evaluate(()=>document.querySelector('[data-ip="watch"]').click());await wait(900);let w=await txt(p,'#ipwatch');ok(w.includes('Customer is choosing')&&w.includes('Passport photo')&&w.includes('0771234567')&&w.includes('1,400'),'the watch window shows what the customer chooses');await shot(p,'watch');
+await T('check');await k.fill('#nm','Mala <b>');await shot(k,'check');await T('send');await wait(500);ok(await step()==='done'&&(await txt(k,'.big'))==='1','order number 1');await shot(k,'done');
+await wait(900);w=await txt(p,'#ipwatch');ok(w.includes('Order sent')&&w.includes('Mala <b>'),'it waits in the watch window');await close();await wait(800);await shot(p,'bar');
+ok(!Object.keys(await p.evaluate(()=>JSON.parse(localStorage.gloLocal))).some(x=>x.startsWith('co/gd/customers/0771234567')),'nothing in bills or customers yet');
+await T('finish');ok(await step()==='start'&&await k.evaluate(()=>!document.body.innerText.includes('077')),'the next customer sees nothing of the last one');
+/* the counter person bills it */
+await as('ctr','counter');await p.click('[data-ip="bill"]');await wait(500);const bill=await txt(p,'#bill');ok(bill.includes('Passport photo')&&bill.includes('Print 4×6')&&/1,400/.test(bill),'Open the bill: the items are in the normal bill');await shot(p,'bill');
+ok(await p.evaluate(()=>[...document.querySelectorAll('#bill input')].some(i=>i.value==='0771234567')),'with the phone number');
+const n0=await p.evaluate(()=>GLOAPP.S.orders.length);await p.evaluate(()=>{const b=[...document.querySelectorAll('#bill button')].find(x=>/^full/i.test(x.innerText));if(b)b.click()});await wait(200);
+await p.evaluate(()=>{const b=document.querySelector('#bill [data-a="bill"]');b.click()});await wait(700);const af=await p.evaluate(()=>({n:GLOAPP.S.orders.length,x:Object.entries(JSON.parse(localStorage.gloLocal)).filter(([k])=>k.startsWith('co/gd/ipad/')).map(x=>x[1])[0],m:document.querySelector('#modal.on')?.innerText||'',t:document.querySelector('#toast')?.innerText||''}));
+ok(af.n===n0+1&&af.x.st==='billed'&&/^GD-/.test(af.x.bill||''),'billed: a normal bill, and the iPad order is closed '+(af.x.bill||af.m+af.t));
+}if(part('staff')){if(P!=='all')await as('ctr','counter');
+/* what staff press */
+const press=async(x,ms=3000)=>{await p.evaluate(x=>document.querySelector(`#ipwatch [data-ip="${x}"]`).click(),x);await wait(ms)};
+await p.evaluate(()=>GLOAPP.goTab('jobs'));await wait(60);ok(!!await p.$('#ipbar'),'the line is back at once when the page is drawn again');await p.click('[data-ip="watch"]');await wait(800);
+await press('rest');ok(await step()==='sleep','Nobody is here: the iPad sleeps');await shot(k,'sleep');await press('hello');ok(await step()==='start','A customer is here: it wakes');
+await press('rest');await T('wake');ok(await step()==='start','a touch wakes it too');await wait(2800);ok(await step()==='start','and it stays awake');
+await k.click('[data-a="begin"][data-v="ta"]');await T('nonum');await k.click('[data-a="add"][data-id="h3"]');await shot(k,'shop-ta');
+await T('help');await wait(2000);ok((await txt(p,'#ipwatch')).includes('asking for help'),'Call staff reaches the staff screen');await shot(p,'help');await press('helped');ok((await txt(k,'.note')).includes('வருகிறார்'),'I am coming: the customer reads it in Tamil');
+await press('stop');ok((await txt(k,'.over')).includes('ஒரு நிமிடம்'),'Stop: the customer waits');await press('go');ok(!await k.$('.over')&&(await txt(k,'aside')).includes('1,000'),'Continue: the order is still there');
+await p.fill('.ipsay input','We are coming in 2 minutes');await wait(1500);ok(await p.evaluate(()=>document.querySelector('.ipsay input').value.length>20),'typing is not wiped by the redraw');await p.press('.ipsay input','Enter');await wait(3000);ok((await txt(k,'.over')).includes('We are coming in 2 minutes'),'words on the iPad');await shot(k,'words');await T('shut');
+await press('take');ok((await txt(k,'.over')).length>5&&(await txt(p,'#bill')).includes('Passport photo'),'Take over: the bill opens with the items');await wait(8500);ok(await step()==='start','and the iPad is free again');
+await p.evaluate(()=>{const x=document.querySelector('#bill [data-a="clearbill"]');x&&x.click()});
+}if(part('away')){
+/* walks away */
+await k.click('[data-a="begin"][data-v="en"]');await type('0770000001');await T('phoneok');await k.click('[data-a="add"][data-id="h3"]');await k.evaluate(()=>IPAD.touched=Date.now()-76e3);await wait(700);ok((await txt(k,'.over')).includes('Are you still there'),'no touch: it asks');await shot(k,'there');await k.evaluate(()=>IPAD.touched=Date.now()-96e3);await wait(700);ok(await step()==='start'&&!(await txt(k,'#app')).includes('077'),'then clears everything');
+await k.evaluate(()=>IPAD.touched=Date.now()-91e3);await wait(700);ok(await step()==='sleep','then sleeps by itself');
+/* no internet */
+await T('wake');await k.click('[data-a="begin"][data-v="en"]');await T('nonum');await k.click('[data-a="add"][data-id="h3"]');await T('check');await k.evaluate(()=>IPADAPI.off=true);await T('send');await wait(400);ok((await txt(k,'.warn')).includes('No internet')&&await step()==='check','no internet: the order stays on the screen');await k.evaluate(()=>IPADAPI.off=false);await T('send');await wait(400);ok((await txt(k,'.big'))===(P==='all'?'2':'1'),'sent again: one order, not two');await T('finish');
+/* own window, two at once, accountant */
+w2=await cx.newPage();w2.errs=[];w2.on('pageerror',e=>w2.errs.push(e.message));await w2.setViewportSize({width:560,height:860});await w2.goto(base+'/#ipad');await wait(2000);await w2.addScriptTag({content:FAKE});await wait(1200);ok((await txt(w2,'#ipwatch')).includes('Orders waiting'),'a window of its own');await shot(w2,'window');
+await w2.fill('.ipsay input','abc');await w2.evaluate(()=>GLOAPP.render());await wait(900);ok(await w2.evaluate(()=>document.querySelector('.ipsay input')?.value==='abc'),'typing there stays');
+await as('acc');ok((await txt(p,'#ipbar')).includes('Customer iPad')&&!await p.$('[data-ip="bill"]'),'the accountant watches, but has no bill button');
+await as('ph');ok((await txt(p,'#ipbar')).includes('Customer iPad'),'the person at the photo computer sees it');await shot(p,'photo');
+}if(part('sizes')){
+/* upright, and nothing cut off */
+const wide=async(q,m)=>{const x=await q.evaluate(()=>{const W=innerWidth,H=innerHeight;return[...document.querySelectorAll('button,h1,.sum,aside,.big')].filter(e=>{const r=e.getBoundingClientRect(),s=e.closest('.items,.ls,nav');return r.width&&!s&&(r.right>W+1||r.left<-1||r.bottom>H+1||r.top<-1)}).map(e=>e.innerText.slice(0,30)+' '+e.className)});ok(!x.length,m+(x.length?' '+x.join(' | '):''))};
+for(const[W,H]of[[1366,1024],[1024,1366],[1180,820],[1366,960]])for(const L of['en','ta']){await k.setViewportSize({width:W,height:H});await k.evaluate(()=>IPAD.reset());const N=`${W}×${H} ${L}`;await wide(k,N+' start');await k.click(`[data-a="begin"][data-v="${L}"]`);await wide(k,N+' phone');if(H>W||W===1180)await shot(k,`phone-${W}-${L}`);await type('0770000001');await T('phoneok');for(const i of['h3','i2','p1'])await k.click(`[data-a="add"][data-id="${i}"]`);await wide(k,N+' services');if(H>W||W===1180)await shot(k,`shop-${W}-${L}`);await T('check');await wide(k,N+' check');if(H>W)await shot(k,`check-${W}-${L}`)}}
+ok(!k.errs.length&&!p.errs.length&&!w2.errs.length,'no errors '+[...k.errs,...p.errs,...w2.errs].join(' / '));
+console.log(`${n-bad} of ${n} passed`);await b.close();done();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
