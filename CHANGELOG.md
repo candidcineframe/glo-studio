@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-26 · Claude · LIVE: customer iPad at the counter (off until the owner ticks it; needs setup-ipad.sql, way back: branch backup-2026-12-26-before-customer-ipad) and the feedback discount that comes off a GLO bill by itself, which staff can remove. The customer iPad lines below that say NOT live are live with this · Vasanth pressed "iPad and discount live", 26 Dec 2026, 5:28 PM
 - 2026-12-26 · Claude · Customer iPad branch joined with the live version (gold colours, staff calls, owner's view of both companies); iPad, bill, counter, supplier order and album tests passed together. NOT live · Vasanth (voice, 26 Dec 2026): "iPad we can go now. Start working on the iPad"
 - 2026-12-26 · Claude · Customer iPad, visa boxes: two countries at a time in the box of a size, each its own button, the others by swiping; the price once above. Replaces one button for a size. NOT live · Vasanth (voice, 26 Dec 2026): "India and USA come in one category, they may get confused ... two country on that box will be fine, so they can swipe"
 - 2026-12-26 · Claude · Feedback discount by itself: the customer iPad shows it after the number is typed and takes it off the total (setup-ipad.sql changed); a bill with that number has it taken off already, staff can remove it. NOT live · Vasanth (voice, 26 Dec 2026): "the customer should not feel shy to ask ... it should come automatically"
