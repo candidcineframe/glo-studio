@@ -105,7 +105,7 @@ begin
     select sum((e->>'price')::numeric * (e->>'qty')::int + coalesce((e->>'plus')::numeric, 0)) into tot from jsonb_array_elements(ln) e;
     insert into docs(path, coll, data, ts, updated_at) values ('co/gd/ipad/' || rid, 'co/gd/ipad', jsonb_build_object('no', no, 'day', today, 'ts', at, 'st', 'new', 'phone', ph,
       'name', left(trim(regexp_replace(coalesce(p_arg->>'name', ''), '[[:cntrl:]<>]', '', 'g')), 60), 'lang', case when p_arg->>'lang' in ('ta', 'si') then p_arg->>'lang' else 'en' end,
-      'lines', ln, 'total', coalesce(tot, 0)) || jsonb_strip_nulls(jsonb_build_object('app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
+      'lines', ln, 'total', coalesce(tot, 0)) || jsonb_strip_nulls(jsonb_build_object('pay', case when p_arg->>'pay' in ('Cash', 'Card') then p_arg->>'pay' end, 'app', _ipad_app(coalesce(p_arg->'app', '{}'), ln))), at, now());
     return jsonb_build_object('no', no, 'total', coalesce(tot, 0));
   end if;
   return '{"error":"act"}';

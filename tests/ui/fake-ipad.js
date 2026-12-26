@@ -16,7 +16,7 @@ if(!window.GLOAPP)window.IPADAPI=async(act,arg={})=>{
   if(act==='state'){const d={step:arg.step,phone:arg.phone||'',lines:lines(arg.lines,I),lang:arg.lang,help:!!arg.help},o={...(a[g+'live/ipadnow']||{})},t=o.ts;delete o.ts;
     if(JSON.stringify(o)!==JSON.stringify(d)||Date.now()-Date.parse(t)>12e4)save(g+'live/ipadnow',{...d,ts:now()});return{v:'1',st:c.st||'on',hello:c.hello,take:c.take,helped:c.helped,msg:c.msg}}
   if(act==='order'){if(c.st==='stop')return{error:'stop'};const p=g+'ipad/'+arg.rid;if(a[p])return{no:a[p].no,total:a[p].total};const L=lines(arg.lines,I);if(!L.length)return{error:'empty'};
-    const no=1+Object.keys(a).filter(k=>k.startsWith(g+'ipad/')&&a[k].day===day()).length,total=L.reduce((x,l)=>x+l.price*l.qty+(l.plus||0),0);save(p,{no,day:day(),ts:now(),st:'new',phone:arg.phone||'',name:arg.name||'',lang:arg.lang,lines:L,total,...(arg.app&&Object.keys(arg.app).length?{app:arg.app}:{})});return{no,total}}
+    const no=1+Object.keys(a).filter(k=>k.startsWith(g+'ipad/')&&a[k].day===day()).length,total=L.reduce((x,l)=>x+l.price*l.qty+(l.plus||0),0);save(p,{no,day:day(),ts:now(),st:'new',phone:arg.phone||'',name:arg.name||'',lang:arg.lang,lines:L,total,...(/^(Cash|Card)$/.test(arg.pay)?{pay:arg.pay}:{}),...(arg.app&&Object.keys(arg.app).length?{app:arg.app}:{})});return{no,total}}
   return{error:'act'}};
 else{let was='';setInterval(()=>{const a=get(),rows=c=>Object.entries(a).filter(([p])=>p.startsWith(g+c+'/')).map(([p,d])=>({...d,id:p.split('/').pop()})),L={live:rows('live'),ipad:rows('ipad')},h=JSON.stringify(L);if(h===was)return;was=h;Object.assign(GLOAPP.S,L)},300);
   /* the code comes from the live database; here it is always the same */

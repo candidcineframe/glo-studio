@@ -90,6 +90,9 @@ select ck('typed details: only the fields of the form, for what was ordered', (s
 select ck('no details typed: the form by WhatsApp; no application: nothing', (select data->'app' = '{"nic":{"via":"whatsapp"}}' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22') and (select not data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa23'));
 update docs set updated_at = now() - interval '3 days' where path = 'co/gd/ipad/aaaaaaaaaaaa21'; select ck('an old one', (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21'));
 set role anon; select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa24","lines":[{"id":"a","qty":1}]}'); reset role;
+select kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa41","pay":"Card","lines":[{"id":"a","qty":1}]}'), kiosk_ipad((select v from kk), 'order', '{"rid":"aaaaaaaaaaaa42","pay":"<b>","lines":[{"id":"a","qty":1}]}');
+select ck('cash or card goes along, nothing else', (select data->>'pay' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa41') = 'Card' and (select not data ? 'pay' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa42'));
+delete from docs where path in ('co/gd/ipad/aaaaaaaaaaaa41', 'co/gd/ipad/aaaaaaaaaaaa42');
 select ck('details older than 2 days leave the iPad order', (select not data ? 'app' and data ? 'lines' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa21') and (select data ? 'app' from docs where path = 'co/gd/ipad/aaaaaaaaaaaa22'));
 select ck('it is not a bill', (select count(*) from docs where coll = 'co/gd/orders') = 1);
 set role anon;

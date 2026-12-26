@@ -635,7 +635,7 @@ function addItem(id){
   redrawBill();
 }
 /* a bill started on the customer iPad (ipad-desk.js): the same as tapping the items here. Gives back what is no longer in the price list */
-function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad});
+function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad,...(['Cash','Card'].includes(b.pay)?{method:b.pay}:{})});
   const seen=new Set(),det=[];
   for(const x of b.lines){
     /* a frame in a size that is not in the price list: the counter types the price */
