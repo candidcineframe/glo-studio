@@ -41,7 +41,7 @@ const A={stay(){ui.stay=true;draw()},instno(){M.note('instask',1);draw()},async 
  async aloff(){M.note('alertask',1);await off();draw()},alnot(){M.note('alertask',1);draw()}};
 /* a tap on an alert opens the right place, after the PIN if it is locked */
 let goal=null;const setGoal=g=>{if(g&&typeof g==='object'&&/^(gd|ccf)$/.test(g.co)&&typeof g.ch==='string'){goal=g;go()}};
-async function go(){const g=goal;if(!g||!S.open||!V())return;goal=null;if(V().co!==g.co){if(!own())return;await SL.setCo(g.co)}ui.sheet='';if(g.k==='chat'){if(ui.screen==='shoot')ui.back='shoot';ui.thread=g.ch;ui.screen='thread'}else{ui.tab='ask';ui.screen='app'}draw();SL.tick()}
+async function go(){const g=goal;if(!g||!S.open||!V())return;goal=null;if(V().co!==g.co){if(!own())return;if(!S.views[g.co])await SL.load();SL.use(g.co)}ui.sheet='';if(g.k==='chat'){if(ui.screen==='shoot')ui.back='shoot';ui.thread=g.ch;ui.from='';ui.screen='thread'}else{ui.tab='ask';ui.screen='app'}draw();SL.tick()}
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.go)setGoal(e.data.go)});
 if(location.hash.startsWith('#go=')){try{setGoal(JSON.parse(decodeURIComponent(location.hash.slice(4))))}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
 return{A,card,me,go,off,need,first,gone(){checked='';on=false}}};
