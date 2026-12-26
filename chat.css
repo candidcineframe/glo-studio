@@ -156,3 +156,11 @@ body:has(.cx.main) #gsb{display:none}
 @media(max-width:760px),(max-height:500px) and (pointer:coarse){.cov{padding:0}.covb{width:100%;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.cov.sto .covb,.cov.sug .covb{height:100%;border-radius:0}.cov.fil{align-items:flex-end}.cov.fil .covb{border-radius:16px 16px 0 0}}
 /* a photo that is still on its way */
 .cimg.cwait{width:180px;height:180px;background:var(--c-line)}
+
+/* ---------- customers on WhatsApp (wa.js, 26 Dec 2026): Staff / Customers, who answers, the state of a message in words, ready messages ---------- */
+.waw button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600}.waw [aria-pressed=true]{background:var(--c-gold);color:var(--c-on)}
+.wa .cft{display:flex;padding:4px 6px 0;font-size:12px;color:var(--c-mut)}.wa .cft.bad{color:var(--c-red)}.wa .mine .cft{justify-content:flex-end;text-align:right}
+.cx.wa.main .cmw:not(.mine){padding-left:0}.wai{min-width:120px;min-height:120px;background:var(--c-line);cursor:pointer}
+.wag{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--c-mut)}.wag select{margin:0;width:auto;max-width:150px;min-height:44px;font-size:14px;border-color:var(--c-line);background:var(--c-fld);color:var(--c-ink)}
+.wah{margin:6px 0 8px;font-size:14px}.war{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.war button{min-height:44px;padding:8px 12px;border:1px solid var(--c-line);border-radius:10px;background:var(--c-in);color:var(--c-ink);font-size:14px;line-height:1.35;text-align:left;cursor:pointer}
+@media(max-width:760px),(max-height:500px) and (pointer:coarse){.wag{flex-direction:column;align-items:flex-end;gap:0}.wag span{font-size:12px}.wag select{max-width:128px}.cx.wa .cin{padding:4px 12px calc(10px + env(safe-area-inset-bottom))}}

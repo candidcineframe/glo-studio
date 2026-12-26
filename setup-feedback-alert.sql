@@ -1,4 +1,4 @@
--- Customer feedback rings on Vasanth's phone. NOT on the live database until Vasanth runs it.
+-- Customer feedback rings on Vasanth's phone. Vasanth runs it once.
 -- First: deploy supabase/functions/staff-alert (it knows the words for feedback), then the newest setup-staff-link.sql (it shows feedback in Vasanth's app). Then this script.
 -- A new record in co/gd/feedback -> one line in link_alert -> staff-alert sends it. staff_alert('take') gives every kind it does not know only to the owner of that company, so no staff phone rings.
 -- The alert says only "New customer feedback" or "3 stars or less". Never the customer's name or number, and never what they wrote: that is in the app, behind the PIN.
