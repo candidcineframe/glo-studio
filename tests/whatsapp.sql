@@ -21,6 +21,8 @@ insert into docs(path, coll, data) values
 \i setup-cfg-lock.sql
 \i setup-pin.sql
 \i setup-office-google.sql
+create schema net; create table net.woke(url text, body jsonb); create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.woke values (url, body); select 1::bigint $$;
+create table link_keys(id int, url text, apikey text); insert into link_keys values (1, 'https://x.example/functions/v1/staff-alert', 'k');
 \i setup-whatsapp.sql
 \i setup-whatsapp.sql
 create function ck(n text, b boolean) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAILED: %', n; end if; raise notice 'ok: %', n; end $$;
@@ -63,3 +65,48 @@ select wa_server('status','{"wid":"o1","status":"read"}'); select wa_server('sta
 reset role; select ck('ticks never go backwards', (select status from wa_msg where wid = 'o1') = 'read');
 select ck('a customer''s message can''t be given a tick', (select wa_server('status','{"wid":"w1","status":"failed"}') is not null) and (select status from wa_msg where wid = 'w1') = '');
 set role anon; do $$ begin perform wa_list(); raise exception 'FAILED: anon may ask'; exception when insufficient_privilege then raise notice 'ok: not signed in: may not ask'; end $$;
+-- bills
+reset role;
+insert into docs(path, coll, data) values ('co/gd/orders/x1','co/gd/orders','{"no":"GD-0001","total":500}'),('co/gd/cfg/settings','co/gd/cfg','{"whatsapp":"077"}') on conflict (path) do update set data = excluded.data;
+reset role; select login('owner@x','s2'); select typed('s2','gd','a'); set role authenticated;
+select ck('staff may send a bill only when it is switched on', not (wa_bill('x1')->>'on')::boolean and not (wa_bill('x1')->>'owner')::boolean and wa_bill('x1')->>'status' is null);
+reset role; select set_config('t.jwt','',false); update docs set data = data || '{"waBill":true}' where path = 'co/gd/cfg/settings'; select login('owner@x','s2'); set role authenticated;
+select ck('switched on', (wa_bill('x1')->>'on')::boolean);
+reset role; select login('owner@x','s9'); set role authenticated; select ck('no PIN: no bill', wa_bill('x1') is null);
+reset role; select login('crew@x','s3'); set role authenticated; select ck('Candid Cine Frame: no bill', wa_bill('x1') is null);
+reset role; set role service_role;
+select ck('the order and the settings', wa_server('order','{"id":"x1"}')->'order'->>'no' = 'GD-0001' and wa_server('order','{"id":"x1"}')->'settings'->>'whatsapp' = '077' and wa_server('order','{"id":"nope"}') is null);
+create temp table b as select wa_server('new','{"phone":"94770000009","name":"Mala","body":"bill","sid":"a","ref":"bill:x1"}')->>'id' id;
+select ck('a bill to a customer who never wrote', (select id from b) is not null);
+select ck('the same bill is not sent twice', wa_server('new','{"phone":"94770000009","body":"bill","sid":"a","ref":"bill:x1"}')->>'id' is null and wa_server('new','{"phone":"94770000009","body":"bill","sid":"a","ref":"bill:x1","again":true}')->>'id' is null);
+select wa_server('failed', jsonb_build_object('id', (select id from b), 'err', 'No WhatsApp'));
+reset role; select login('owner@x','s2'); set role authenticated;
+select ck('staff see that it failed and why', wa_bill('x1')->>'status' = 'failed' and wa_bill('x1')->>'err' = 'No WhatsApp');
+reset role; set role service_role;
+select ck('after a failure it can go again', wa_server('new','{"phone":"94770000009","body":"bill","sid":"a","ref":"bill:x1","again":true}')->>'id' is not null);
+reset role; select login('owner@x','s1'); select typed('s1','gd','owner'); set role authenticated;
+select ck('a bill alone does not fill the owner''s list', not exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'phone' = '94770000009'));
+reset role; set role service_role; select wa_server('in','{"wid":"w9","phone":"94770000009","kind":"text","body":"thanks"}'); reset role; set role authenticated;
+select ck('when the customer answers, the chat is there with the bill in it', jsonb_array_length(wa_get('94770000009')->'rows') = 3 and exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'name' = 'Mala'));
+-- the online store
+reset role; select login('owner@x','s2'); select typed('s2','gd','a'); set role authenticated;
+select ck('the bank account is the owner''s only', wa_bank() is null and wa_bank('{"bank":"B","name":"N","no":"9"}') is null);
+reset role; select login('owner@x','s1'); select typed('s1','gd','owner'); set role authenticated;
+select ck('the owner saves and reads it', wa_bank('{"bank":" Example Bank ","name":"N","no":"9"}')->>'bank' = 'Example Bank' and wa_bank()->>'no' = '9');
+reset role; select set_config('t.jwt','',false);
+create function og(i text, x jsonb default '{}') returns void language sql as $$ insert into docs(path, coll, data) values ('co/gd/orders/' || i, 'co/gd/orders', jsonb_build_object('no', 'OG-1', 'series', 'OG-', 'by', 'web', 'status', 'new', 'ts', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'web', '{"kind":"order"}'::jsonb) || x) $$;
+select og('g0'); select ck('store switched off: nothing in the queue', not exists(select 1 from wa_due) and not exists(select 1 from net.woke));
+update docs set data = data || '{"waStore":true}' where path = 'co/gd/cfg/settings';
+select og('g1'); select og('g2', '{"ts":"2026-01-01T00:00:00.000Z"}');
+select ck('a new order wakes the function, an old one put back does not', (select array_agg(ref) from wa_due) = array['order:g1'] and (select array_agg(url) from net.woke) = array['https://x.example/functions/v1/whatsapp']);
+update docs set data = data || '{"details":"x"}' where path = 'co/gd/orders/g1'; update docs set data = data || '{"status":"ready"}' where path = 'co/gd/orders/g1'; update docs set data = data || '{"details":"y"}' where path = 'co/gd/orders/g1'; update docs set data = data || '{"status":"progress"}' where path = 'co/gd/orders/g1'; update docs set data = data || '{"status":"ready"}' where path = 'co/gd/orders/g1';
+select ck('ready is told once', (select count(*) from wa_due where ref = 'ready:g1') = 1 and (select count(*) from net.woke) = 2);
+update docs set data = data || '{"status":"ready"}' where path = 'co/gd/orders/x1'; select ck('counter orders do not come here', (select count(*) from wa_due) = 2);
+set role service_role; create temp table u as select wa_server('due') j; reset role;
+select ck('taken once, with order, account and address', jsonb_array_length((select j from u)) = 2 and (select j->0->'bank'->>'no' from u) = '9' and (select j->0->'order'->>'no' from u) = 'OG-1' and jsonb_array_length(wa_server('due')) = 0);
+select wa_server('failed', jsonb_build_object('id', wa_server('new','{"phone":"94770000010","name":"Devi","body":"bank","ref":"store:order:g1"}')->'id', 'err', 'No WhatsApp'));
+select login('owner@x','s1'); set role authenticated;
+select ck('a store message that failed comes up in the owner''s list', exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'name' = 'Devi' and (r->>'unread')::int = 1));
+select ck('and on the order', wa_bill('g1')->'store'->>'order' = 'failed');
+select ck('queue and account closed to the app', shut('wa_due') and shut('wa_set'));
+reset role; select set_config('t.jwt','',false); drop table link_keys; select og('g3'); select ck('trouble here never stops an order', exists(select 1 from docs where path = 'co/gd/orders/g3'));
