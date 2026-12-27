@@ -19,6 +19,7 @@ let times: number[] = [];
 const menus = new Map<string, { t: number; m: any }>();
 const deps = {
   now: () => Date.now(), ready: !!key, core: (globalThis as any).TALKCORE,
+  later: (p: Promise<unknown>) => (globalThis as any).EdgeRuntime.waitUntil(p),
   many: () => { const n = Date.now(); times = times.filter((t) => n - t < 60000); times.push(n); return times.length > MINMAX; },
   settings: () => data("co/gd/cfg/settings"),
   // checked again every minute, so a disconnected iPad stops soon

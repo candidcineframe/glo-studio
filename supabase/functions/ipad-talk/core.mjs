@@ -44,7 +44,7 @@ async function book(d, f) {
 }
 
 export async function handle(body, d) {
-  const act = body && body.act, s = await d.settings(), T = (s && s.ipad && s.ipad.talk) || {}, cap = Math.min(CAPMAX, Math.max(.5, +T.cap || CAP));
+  const act = body && body.act, [s, early] = await Promise.all([d.settings(), act === "say" && /^[0-9a-f]{48}$/.test(String(body.key || "")) ? d.menu(body.key).catch(() => null) : null]), T = (s && s.ipad && s.ipad.talk) || {}, cap = Math.min(CAPMAX, Math.max(.5, +T.cap || CAP));
   const on = !!(s && s.ipad && s.ipad.on && T.on === true);
   const room = async () => { const b = await d.book(); return !b || b.day !== day(d.now()) || (b.usd + HOLD <= cap && b.n < DAYMAX); };
   if (act === "on") return [200, { on: on && d.ready && await room() }];
@@ -56,7 +56,7 @@ export async function handle(body, d) {
     if (!on) return [200, { error: "off" }];
     if (!/^[0-9a-f]{48}$/.test(String(body.key || ""))) return [200, { error: "key" }];
   }
-  const real = test ? { items: [{ id: "t1", name: "Visa – Test 35 × 45 mm", price: 1000 }] } : await d.menu(body.key);
+  const real = test ? { items: [{ id: "t1", name: "Visa – Test 35 × 45 mm", price: 1000 }] } : early || await d.menu(body.key);
   if (!real || real.error || !real.items) return [200, { error: real && real.error === "key" ? "key" : "off" }];
   if (act === "gap") { const q = txt(body.gap, 160); if (!q) return [400, { error: "gap" }];
     const r = await book(d, (b) => { const G = list(b.gaps, 60); if (G.some((x) => x.q.toLowerCase() === q.toLowerCase())) return "known"; b.gaps = [...G, { q, day: day(d.now()) }].slice(-60); }); return [200, { ok: !r.error }]; }
@@ -73,7 +73,9 @@ export async function handle(body, d) {
   try { a = await d.ask(d.core.prompt(M, { langs: LANGS }), [...first, ...H]); } catch (e) { err = WHY(e); }
   /* what an answer without a bill cost is not known: then the money kept aside stays counted, except where Claude refused before it worked */
   const usd = a ? cost(a.usage || {}, a.model) : /^(credit|key|model|busy)$/.test(err) ? 0 : HOLD;
-  await book(d, (b) => { b.usd += usd - HOLD; if (err) b.err = { e: err, ts: new Date(d.now()).toISOString() }; else delete b.err; });
+  /* the customer does not wait for the bookkeeping; until it is done the money kept aside counts */
+  const done = book(d, (b) => { b.usd += usd - HOLD; if (err) b.err = { e: err, ts: new Date(d.now()).toISOString() }; else delete b.err; });
+  if (d.later && !test) d.later(done.catch(() => {})); else await done;
   if (err) return [200, { error: err === "key" || err === "credit" ? "setup" : "busy", why: test ? err : undefined }];
   if (a.stop !== "end_turn" || !a.text) return [200, { error: "no answer", why: test ? a.stop : undefined }];
   return [200, { text: a.text, ...(test ? { usd, ms: a.ms, model: a.model, usage: a.usage } : {}) }];
