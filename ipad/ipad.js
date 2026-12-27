@@ -60,7 +60,9 @@ const priceOf=(i,q)=>i.price==null?null:i.more&&q>=i.more.from?i.more.price:i.pr
 const lines=()=>[...cart].map(([k,x])=>{const i=M.by.get(x.id);return{k,i,q:x.q,note:x.note,own:x.price,p:x.price!=null?(+x.price>0?+x.price:null):i&&priceOf(i,x.q)}}).filter(x=>x.i).map((l,_,L)=>l.p==null&&l.own==null&&/^lamination\b/i.test(l.i.name)?{...l,p:lam(L)}:l);
 /* Lamination costs the same as the print it goes on (Vasanth, 27 Dec 2026, 11:49 AM); the rule is lamOf in app.js */
 function lam(L){if(L.some(l=>l.i.kind==='frame'))return null;const P=new Set(L.filter(l=>/^print \d/i.test(l.i.name)).map(l=>l.p));return P.size===1&&[...P][0]>0?[...P][0]:null}
-const sendLines=()=>lines().map(({i,q,note,own})=>({id:i.more&&q>=i.more.from?i.more.id:i.id,qty:q,...(note?{note}:{}),...(own!=null?{own:true,price:own}:{})}));
+/* the wish for the digital photo stands as a note at the first photo, so staff see it on the order and on the bill */
+const WISH='digital photo by WhatsApp',photoLine=l=>!!(l.i.visa||l.i.form||l.i.kind==='photo');
+const sendLines=()=>lines().map((l,n,L)=>digi&&n===L.findIndex(photoLine)?{...l,note:[l.note,WISH].filter(Boolean).join(', ')}:l).map(({i,q,note,own})=>({id:i.more&&q>=i.more.from?i.more.id:i.id,qty:q,...(note?{note}:{}),...(own!=null?{own:true,price:own}:{})}));
 /* something always sold with it (the envelope with a NIC acknowledgement): once, as the counter does it */
 const plus=i=>i.plus?+i.plus.price||0:0;
 /* the feedback discount of the typed number comes by itself, nobody has to ask for it (Vasanth, voice, 26 Dec 2026, 4:42 PM); not on government items, as on the bill */
@@ -280,7 +282,7 @@ const A={
  send:async v=>{if(busy||!cart.size)return;if(talk&&!open&&!phone&&!nop){padOpen();warn=t('first');return draw()}
   const need=lines().filter(l=>l.i.form&&FORM[l.i.form]),wa=need.length>0;if(open){if(!phoneOk(phone)){warn=phone?t('bad'):t('first');draw();return say('phone')}open=false;pad0=null}
   busy=true;warn='';rid=rid||newRid();draw();const pics=wantPics();
-  let r;try{r=await call('order',{...(digi?{wish:'WhatsApp'}:{}),rid,tok:myTok(),phone,name:'',lang,pay:v==='card'?'Card':'Cash',lines:sendLines(),app:Object.fromEntries(need.map(l=>[l.i.form,{via:'whatsapp'}]))})}catch(e){r={error:'net'}}busy=false;
+  let r;try{r=await call('order',{rid,tok:myTok(),phone,name:'',lang,pay:v==='card'?'Card':'Cash',lines:sendLines(),app:Object.fromEntries(need.map(l=>[l.i.form,{via:'whatsapp'}]))})}catch(e){r={error:'net'}}busy=false;
   if(step!=='start')return;
   if(CTR){warn=r.error?r.text||t('net'):'';rid='';return draw()}           /* the bill is open now; the order stays here until it is billed */
   if(r.error){warn=r.error==='net'?t('net'):r.error==='stop'?t('stop2'):t('many');return draw()}
