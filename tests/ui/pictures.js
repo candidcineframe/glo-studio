@@ -1,10 +1,10 @@
-// Pictures tab of the Counter (counter-pics.js) with made-up data: the normal counter unchanged, choosing by picture, prices typed over, the bill, countries, frames, taking off, remembered on the device, Tamil, four sizes.
+// Pictures tab of the Counter on a phone (counter-pics.js; wider screens show the iPad's page: counter-ipad.js) with made-up data: the normal counter unchanged, choosing by picture, prices typed over, the bill, countries, frames, taking off, remembered on the device, Tamil.
 // SHOT=folder/ also saves pictures. W=390x844 runs one size.
 const fs=require('fs');const lib=require('./lib.js'),{open,day,done}=lib,SHOT=process.env.SHOT;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)},wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* the bigger price list of the iPad's test copy */
 const demo=fs.readFileSync(__dirname+'/../ipad-demo/demo.js','utf8');const G='co/gd/',src=demo.slice(demo.indexOf("const L=A[G+'cfg/items'].list;"),demo.indexOf('/* this number has an open'));
 const more=A=>{new Function('A','G',src)(A,G);const L=A[G+'cfg/items'].list;L.find(i=>i.id==='h2').addWith='env';for(const[id,x]of[['i2','Visa – India 2×2 in (4 copies + image)'],['i3','Visa – UK 35×45 (4 copies + image)']])L.find(i=>i.id===id).name=x;L.push({id:'fx1',name:'5x7 Double side frame',price:3200,cat:'frames',kind:'service'},{id:'fx2',name:'Visa – other 35×45 (4 copies + image)',price:1000,cat:'photos',kind:'photo'},{id:'fx3',name:'Lamination',price:0,variable:true,cat:'copies',kind:'service'});return A};
-const SIZES=process.env.W?[process.env.W.split('x').map(Number)]:[[1360,900],[1180,820],[820,1180],[390,844]];
+const SIZES=process.env.W?[process.env.W.split('x').map(Number)]:[[390,844]];
 (async()=>{const D=more(lib.data());
 for(const [w,h] of SIZES){console.log('--- '+w+'x'+h);
  const {b,p}=await open({me:'ctr|'+day(0)+'|counter',co:'gd',w,h,touch:w<900});
