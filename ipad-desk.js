@@ -20,10 +20,10 @@ const tell=ch=>{const c={...ctl()};delete c.id;put('live','ipad',{st:'on',...c,.
 
 const DO={
  hello:()=>{tell({st:'on',hello:nowISO()})},rest:()=>{tell({st:'rest'})},stop:()=>{tell({st:'stop'})},go:()=>{tell({st:'on'})},helped:()=>{tell({helped:nowISO()})},
- take:()=>{const n=now(),L=n.lines||[];if(X.billOpen())return toast(T('Finish or clear the bill on the screen first'));tell({st:'on',take:nowISO()});fill({phone:n.phone,name:'',lines:L,lang:n.lang})},
- bill:id=>{const o=(S.ipad||[]).find(x=>x.id===id);if(!o||o.st!=='new')return;if(X.billOpen())return toast(T('Finish or clear the bill on the screen first'));fill(priced(o))},
+ take:()=>{const n=now(),L=n.lines||[];if(X.cartN())return toast(T('Finish or clear the bill on the screen first'));tell({st:'on',take:nowISO()});fill({phone:n.phone,name:'',lines:L,lang:n.lang})},
+ bill:id=>{const o=(S.ipad||[]).find(x=>x.id===id);if(!o||o.st!=='new')return;if(X.cartN())return toast(T('Finish or clear the bill on the screen first'));fill(priced(o))},
  /* one touch when the money is there: the bill with the amount of the iPad. If anything has to be decided or the amount differs, the bill opens as usual (Vasanth, voice, 26 Dec 2026, 7:23 PM) */
- paid:id=>{const o=(S.ipad||[]).find(x=>x.id===id);if(!o||o.st!=='new')return;if(X.billOpen())return toast(T('Finish or clear the bill on the screen first'));fill(priced(o),true)},
+ paid:id=>{const o=(S.ipad||[]).find(x=>x.id===id);if(!o||o.st!=='new')return;if(X.cartN())return toast(T('Finish or clear the bill on the screen first'));fill(priced(o),true)},
  drop:(id,b)=>{const o=(S.ipad||[]).find(x=>x.id===id);if(!o)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=T('Tap again to remove');drop=id;return}drop='';const {id:_,...d}=o;delete d.app;put('ipad',id,{...d,st:'gone',by:me().id,doneTs:nowISO()})},
  say:(_,b)=>{const i=b.closest('form,.ipsay').querySelector('input'),t=i.value.trim();if(!t)return i.focus();tell({st:ctl().st==='stop'?'stop':'on',msg:{t:t.slice(0,200),ts:nowISO()}});i.value='';toast(T('Shown on the iPad'))},
  win:()=>{const w=window.open(location.pathname+'#ipad','gloipad','width=560,height=860');if(!w)toast('The browser blocked the window. Allow pop-ups for this page.');else closeModal()},
