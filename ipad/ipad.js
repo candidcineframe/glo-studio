@@ -55,7 +55,9 @@ function words(n,i){
 const nm=i=>i.v[lang];
 const priceOf=(i,q)=>i.price==null?null:i.more&&q>=i.more.from?i.more.price:i.price;
 /* one line = one service, and for a frame also its border, way round and white space inside */
-const lines=()=>[...cart].map(([k,x])=>{const i=M.by.get(x.id);return{k,i,q:x.q,note:x.note,p:i&&priceOf(i,x.q)}}).filter(x=>x.i);
+const lines=()=>[...cart].map(([k,x])=>{const i=M.by.get(x.id);return{k,i,q:x.q,note:x.note,p:i&&priceOf(i,x.q)}}).filter(x=>x.i).map((l,_,L)=>l.p==null&&/^lamination\b/i.test(l.i.name)?{...l,p:lam(L)}:l);
+/* Lamination costs the same as the print it goes on (Vasanth, 27 Dec 2026, 11:49 AM); the rule is lamOf in app.js */
+function lam(L){if(L.some(l=>l.i.kind==='frame'))return null;const P=new Set(L.filter(l=>/^print \d/i.test(l.i.name)).map(l=>l.p));return P.size===1&&[...P][0]>0?[...P][0]:null}
 const sendLines=()=>lines().map(({i,q,note})=>({id:i.more&&q>=i.more.from?i.more.id:i.id,qty:q,...(note?{note}:{})}));
 /* something always sold with it (the envelope with a NIC acknowledgement): once, as the counter does it */
 const plus=i=>i.plus?+i.plus.price||0:0;
@@ -78,7 +80,7 @@ const tab=()=>{const n=lines().reduce((s,l)=>s+l.q,0);return`<button class="tab$
 const show=p=>p.startsWith('+')?p.replace(/^(\+\d{2})(\d{0,3})(\d{0,3})(\d*)/,(_,...g)=>g.slice(0,4).filter(Boolean).join(' ')):p.replace(/^(\d{3})(\d{0,3})(\d*)/,(_,a,b,c)=>[a,b,c].filter(Boolean).join(' '));
 const qty=(id,q)=>`<div class="q"><button data-a="less" data-id="${esc(id)}" aria-label="−1">−</button><b>${q}</b><button data-a="more" data-id="${esc(id)}" aria-label="+1">+</button></div>`;
 const line=({k,i,q,p,note})=>{const c=ofLine(i,note);return`<div class="ln"><div class="nm">${esc(c?c.name+' '+t('visa'):nm(i).full.replace(/\s*\((1–\d+)[^)]*\)\s*$/,''))}${c?`<small>${esc(c.i.visa.size)}</small>`:note?`<small>${esc(note)}</small>`:''}${plus(i)?`<small>+ ${esc(i.plus.name)} ${rs(plus(i))}</small>`:''}${i.form&&FORM[i.form]?`<small>${t('fok')}</small>`:''}</div>${qty(k,q)}<div class="amt">${p==null?t('ask'):rs(p*q+plus(i))}</div>${i.form&&FORM[i.form]&&q<MAXP?`<button class="ap" data-a="addp" data-id="${esc(i.id)}">+ ${t('addp')}</button>`:''}</div>`};
-const card=i=>{const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="it${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}"><span${/\S{13}/.test(w.big)?' class="long"':''}>${esc(w.big)}</span>${w.sub?`<small>${esc(w.sub)}</small>`:''}${i.more?`<small>${i.more.from} ${t('copies')}: ${rs(i.more.price)} ${t('each')}</small>`:''}<span class="pr">${i.price==null?t('ask'):rs(i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
+const card=i=>{const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="it${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}"><span${/\S{13}/.test(w.big)?' class="long"':''}>${esc(w.big)}</span>${w.sub?`<small>${esc(w.sub)}</small>`:''}${i.more?`<small>${i.more.from} ${t('copies')}: ${rs(i.more.price)} ${t('each')}</small>`:''}<span class="pr">${(p=>p==null?t('ask'):rs(p))(i.price==null&&/^lamination\b/i.test(i.name)?(lines().find(l=>/^lamination\b/i.test(l.i.name))||{p:lam(lines())}).p:i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
 /* ---------- frames, chosen like on www.glodigitalstudio.com: border at the side, the frame in the middle, size and kind beside it ---------- */
 const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>`../assets/borders/${encodeURIComponent(c)}-s.jpg`;
 const maxB=s=>[.5,.75,1,1.5,2,2.5,3].filter(x=>x<=Math.max(.75,s*.2)).pop();         /* the website's rule for a border that is too heavy */
@@ -216,7 +218,7 @@ const first=()=>open&&!pad0;
 const V={
  sleep:()=>`<button class="mid sleep" style="border:0;border-radius:0;transform:none" data-a="wake"><img src="../assets/glo-digital-white.svg" alt="GLO DIGITAL"><h1>Touch the screen to start</h1><p>தொடங்க திரையைத் தொடவும்<br>ආරම්භ කිරීමට තිරය ස්පර්ශ කරන්න</p></button>`,
  start:()=>`${bar?head():strip()}<div class="shop${first()?' first':''}${open?'':list?' ord'+(tall>0&&isHome()?' full':''):' wide'}${isHome()?' has5':''}${grp==='top'?' t0':''}">${isHome()?five():''}<section class="items">${groupView()}</section>${open||list?side():tab()}</div>`,
- done:()=>{const c=res.tok&&qr(pageUrl());return`<div class="mid done${c?' wq':''}"><div class="a"><h1>${t('yourno')}</h1><div class="big">${esc(res.no)}</div><h2>${t(res.pay==='card'?'payd':'payc')}</h2><p>${t('tell')} ${t('total')}: <b>${rs(res.total)}${res.ask?' +':''}</b></p>${res.off?`<p class="fs">${t('giftd')} − ${rs(res.off)}</p>`:''}<button class="go" data-a="finish" style="min-width:300px">${t('finish')}</button></div>${c?`<div class="b"><h2>${t('pics')}</h2>${c}<p>${t('pics2')}</p>${res.pics||res.wa?`<p><b>${[res.pics?t('adp'):'',res.wa?t('fsent'):''].filter(Boolean).join('<br>')}</b></p>`:''}<p>${t('pics3')}</p></div>`:''}</div>`},
+ done:()=>{const c=res.tok&&qr(pageUrl());return`<div class="mid done${c?' wq':''}"><div class="a"><h1>${t('yourno')}</h1><div class="big">${esc(res.no)}</div><h2>${t(res.pay==='card'?'payd':'payc')}</h2><p>${t('tell')} ${t('total')}: <b>${rs(res.total)}${res.ask?' +':''}</b></p>${res.ask?`<p class="fs">${esc(res.ask)}: ${t('ask')}</p>`:''}${res.off?`<p class="fs">${t('giftd')} − ${rs(res.off)}</p>`:''}<button class="go" data-a="finish" style="min-width:300px">${t('finish')}</button></div>${c?`<div class="b"><h2>${t('pics')}</h2>${c}<p>${t('pics2')}</p>${res.pics||res.wa?`<p><b>${[res.pics?t('adp'):'',res.wa?t('fsent'):''].filter(Boolean).join('<br>')}</b></p>`:''}<p>${t('pics3')}</p></div>`:''}</div>`},
  join:()=>`<div class="mid join"><img src="../assets/glo-digital.svg" alt="GLO DIGITAL" style="height:110px"><h1>Connect this iPad</h1><p>Vasanth makes the code in GLO Books: Settings, Staff &amp; counter, Customer iPad.</p><div class="num${phone?'':' none'}">${phone||'0000 0000'}</div><p class="warn">${warn}</p>${pad([1,2,3,4,5,6,7,8,9,'',0,'⌫'])}<div class="acts"><button class="go" data-a="joinok">Connect</button></div></div>`,
  wait:()=>`<div class="mid start"><img src="../assets/glo-digital.svg" alt="GLO DIGITAL"><h1>${W.en.stop}<br>${W.ta.stop}<br>${W.si.stop}</h1><p>${dead||W.en.stop2}</p></div>`};
 const OV={
@@ -272,7 +274,7 @@ const A={
   let r;try{r=await call('order',{rid,tok:myTok(),phone,name:'',lang,pay:v==='card'?'Card':'Cash',lines:sendLines(),app:Object.fromEntries(need.map(l=>[l.i.form,{via:'whatsapp'}]))})}catch(e){r={error:'net'}}busy=false;
   if(step!=='start')return;
   if(r.error){warn=r.error==='net'?t('net'):r.error==='stop'?t('stop2'):t('many');return draw()}
-  res={...r,pay:v,ask:asks(),pics,wa};go('done');chime()},
+  res={...r,pay:v,ask:asks()&&[...new Set(lines().filter(l=>l.p==null).map(l=>nm(l.i).full))].join(', '),pics,wa};go('done');chime()},
  joinok:async()=>{warn='';let r;try{r=await call('join',{code:phone})}catch(e){r={error:'net'}}
   if(!r.key){warn=r.error==='wait'?'Too many tries. Wait 15 minutes.':r.error==='net'?'No internet':'Wrong code, or it was used already';phone='';return draw()}key=r.key;kv.set('gloIpad',key);reset();load()}};
 document.addEventListener('click',e=>{touched=Date.now();const b=e.target.closest('[data-a]');if(step==='start'&&first()&&e.target.closest('.shop .five,.shop .items')){warn=t('first');draw();return awake()}if(b&&!b.disabled&&A[b.dataset.a])A[b.dataset.a](b.dataset.v,b.dataset.id,b);awake()});
