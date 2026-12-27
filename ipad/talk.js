@@ -5,9 +5,9 @@
 const X=window.IPADTALK,I=window.IPAD&&window.IPAD.talk,K=window.TALKCORE;
 if(X&&I&&K&&!window.IPADCTR){
 const W={
-en:{go:'Talk to me',hello:'Hello, welcome to GLO Digital. I am an automatic assistant. How can I help you?',ask:'What would you like today?',mic:'Touch and speak',hear:'I am listening…',think:'One moment…',talk:'Touch to interrupt',type:'Or type here',send:'Send',end:'Stop talking',fail:'I can\'t answer just now. Please touch what you need, or call our staff.',again:'Sorry, I did not get that. Could you say it again?',nomic:'I can\'t hear you on this screen. Please type, or use the microphone key of the keyboard.',nolang:'I can\'t hear this language here. Please type.',mute:'Voice off',loud:'Voice on',long:'Our staff will help you further. I have called them.'},
-ta:{go:'என்னோடு பேசுங்கள்',ask:'உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?',mic:'தொட்டுப் பேசுங்கள்',hear:'கேட்கிறேன்…',think:'ஒரு நிமிடம்…',talk:'நிறுத்தத் தொடுங்கள்',type:'அல்லது இங்கே எழுதுங்கள்',send:'அனுப்பு',end:'பேச்சை நிறுத்து',fail:'இப்போது பதில் சொல்ல முடியவில்லை. வேண்டியதைத் தொடுங்கள், அல்லது எங்கள் ஊழியரைக் கூப்பிடுங்கள்.',again:'மன்னிக்கவும், விளங்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா?',nomic:'இந்தத் திரையில் எனக்குக் கேட்கவில்லை. இங்கே எழுதுங்கள்.',nolang:'இங்கே தமிழ் பேச்சு எனக்குக் கேட்காது. இங்கே எழுதுங்கள்.',mute:'குரல் வேண்டாம்',loud:'குரல் வேண்டும்',long:'எங்கள் ஊழியர் உங்களுக்கு உதவுவார். கூப்பிட்டிருக்கிறேன்.'},
-si:{go:'මා සමඟ කතා කරන්න',ask:'ඔබට මොන වගේ සේවාවක්ද ඕනේ?',mic:'ස්පර්ශ කර කතා කරන්න',hear:'මම අහගෙන ඉන්නවා…',think:'පොඩ්ඩක් ඉන්න…',talk:'නවත්වන්න ස්පර්ශ කරන්න',type:'නැත්නම් මෙතැන ලියන්න',send:'යවන්න',end:'කතාව නවත්වන්න',fail:'දැන් උත්තර දෙන්න බැහැ. ඕන දේ ස්පර්ශ කරන්න, නැත්නම් අපේ සේවකයෙකුට කතා කරන්න.',again:'සමාවෙන්න, තේරුණේ නැහැ. ආයෙත් කියන්න පුළුවන්ද?',nomic:'මේ තිරයේ මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',nolang:'මෙතැන සිංහල කතාව මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',mute:'හඬ එපා',loud:'හඬ ඕනේ',long:'අපේ සේවකයෙක් ඔබට උදව් කරයි. මම කතා කළා.'}};
+en:{go:'Talk to me',hello:'Hello, welcome to GLO Digital. I am an automatic assistant. How can I help you?',ask:'What would you like today?',mic:'Touch and speak',hear:'I am listening…',think:'One moment…',talk:'Touch to interrupt',type:'Or type here',send:'Send',end:'Stop talking',fail:'I can\'t answer just now. Please touch what you need, or call our staff.',again:'Sorry, I did not get that. Could you say it again?',nomic:'I can\'t hear you on this screen. Please type, or use the microphone key of the keyboard.',nolang:'I can\'t hear this language here. Please type.',mute:'Voice off',loud:'Voice on',long:'Our staff will help you further. I have called them.',rep:'Say it again',still:'No sound? Turn the volume up and touch "Say it again".'},
+ta:{go:'என்னோடு பேசுங்கள்',ask:'உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?',mic:'தொட்டுப் பேசுங்கள்',hear:'கேட்கிறேன்…',think:'ஒரு நிமிடம்…',talk:'நிறுத்தத் தொடுங்கள்',type:'அல்லது இங்கே எழுதுங்கள்',send:'அனுப்பு',end:'பேச்சை நிறுத்து',fail:'இப்போது பதில் சொல்ல முடியவில்லை. வேண்டியதைத் தொடுங்கள், அல்லது எங்கள் ஊழியரைக் கூப்பிடுங்கள்.',again:'மன்னிக்கவும், விளங்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா?',nomic:'இந்தத் திரையில் எனக்குக் கேட்கவில்லை. இங்கே எழுதுங்கள்.',nolang:'இங்கே தமிழ் பேச்சு எனக்குக் கேட்காது. இங்கே எழுதுங்கள்.',mute:'குரல் வேண்டாம்',loud:'குரல் வேண்டும்',long:'எங்கள் ஊழியர் உங்களுக்கு உதவுவார். கூப்பிட்டிருக்கிறேன்.',rep:'மீண்டும் சொல்லுங்கள்'},
+si:{go:'මා සමඟ කතා කරන්න',ask:'ඔබට මොන වගේ සේවාවක්ද ඕනේ?',mic:'ස්පර්ශ කර කතා කරන්න',hear:'මම අහගෙන ඉන්නවා…',think:'පොඩ්ඩක් ඉන්න…',talk:'නවත්වන්න ස්පර්ශ කරන්න',type:'නැත්නම් මෙතැන ලියන්න',send:'යවන්න',end:'කතාව නවත්වන්න',fail:'දැන් උත්තර දෙන්න බැහැ. ඕන දේ ස්පර්ශ කරන්න, නැත්නම් අපේ සේවකයෙකුට කතා කරන්න.',again:'සමාවෙන්න, තේරුණේ නැහැ. ආයෙත් කියන්න පුළුවන්ද?',nomic:'මේ තිරයේ මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',nolang:'මෙතැන සිංහල කතාව මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',mute:'හඬ එපා',loud:'හඬ ඕනේ',long:'අපේ සේවකයෙක් ඔබට උදව් කරයි. මම කතා කළා.',rep:'ආයෙත් කියන්න'}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,HEAR={en:['en-IN'],ta:['ta-LK','ta-IN'],si:['si-LK']},MAX=40;       /* MAX answers in one talk, so nobody can run up the cost */
 const LS=X.langs||['en','ta','si'],may=()=>X.on!==false&&LS.includes(I.lang);
 let on=false,mode='',say='',heard='',hint='',mute=false,H=[],n=0,seen='',gen=0,rec=null,dead=!SR,deaf={},quiet=0,misses=0,menu=null,chose=false;
@@ -18,10 +18,10 @@ function draw(){const st=window.IPAD.step;const was=box.hidden;document.body.cla
   box.className=on?'on '+mode:'';
   if(!on){box.innerHTML=`<button class="tgo" data-t="go">${MIC}<span>${LANG.map(([k])=>`<b>${esc(W[k].go)}</b>`).join('')}</span></button>`;return}
   const lab=mode==='hear'?w('hear'):mode==='think'?w('think'):mode==='talk'?w('talk'):w('mic');
-  if(!box.querySelector('.tb'))box.innerHTML=`<button class="tm" data-t="mic">${MIC}<small></small></button><div class="tb"><p class="th"></p><p class="ts" aria-live="polite"></p><div class="tlg"></div><form><input enterkeyhint="send" autocomplete="off" maxlength="300"><button class="go"></button></form></div><div class="tx"><button data-t="mute"></button><button data-t="end"></button></div>`;
+  if(!box.querySelector('.tb'))box.innerHTML=`<button class="tm" data-t="mic">${MIC}<small></small></button><div class="tb"><p class="th"></p><p class="ts" aria-live="polite"></p><div class="tlg"></div><form><input enterkeyhint="send" autocomplete="off" maxlength="300"><button class="go"></button></form></div><div class="tx"><button data-t="rep"></button><button data-t="mute"></button><button data-t="end"></button></div>`;
   const q=s=>box.querySelector(s),set=(s,t)=>{const e=q(s);if(e.textContent!==t)e.textContent=t};
   q('.tm').disabled=mode==='think';q('.tm').classList.toggle('no',dead||!!deaf[I.lang]);set('.tm small',lab);set('.th',hint||(heard?'“'+heard+'”':''));q('.th').classList.toggle('hi',!!hint);set('.ts',mode==='think'?'…':say);
-  q('input').placeholder=w('type');q('input').setAttribute('aria-label',w('type'));set('form .go',w('send'));set('[data-t=mute]',w(mute?'loud':'mute'));set('[data-t=end]',w('end'));
+  q('input').placeholder=w('type');q('input').setAttribute('aria-label',w('type'));set('form .go',w('send'));set('[data-t=rep]',w('rep'));set('[data-t=mute]',w(mute?'loud':'mute'));set('[data-t=end]',w('end'));
   const l=chose||LANG.length<2?'':LANG.map(([k,t])=>`<button data-t="lang" data-v="${k}">${t}</button>`).join('');if(q('.tlg').innerHTML!==l)q('.tlg').innerHTML=l}
 /* the order screen above is made for the whole iPad: with the bar it is drawn a little smaller instead of being cut off */
 const fit=()=>{const a=document.querySelector('#app'),z=Math.max(innerWidth<700?1:.8,Math.min(1,(innerHeight-(box.hidden?0:box.offsetHeight)-a.offsetTop)/innerHeight)).toFixed(3);if(a.style.zoom!==z)a.style.zoom=z};new ResizeObserver(fit).observe(box);addEventListener('resize',fit);
@@ -33,17 +33,32 @@ const voice=l=>{try{const V=speechSynthesis.getVoices();return V.find(v=>v.lang.
 async function speak(t,l){if(mute||!t)return;t=K.aloud(t,l);
   /* for Tamil and Sinhala a voice of the device made for that language comes first: the other one reads them like a foreigner */
   if(X.speak&&(l==='en'||!voice(l)))try{if(await X.speak(t,l)!==false)return}catch(e){if(mode!=='talk')return}
-  const v=voice(l);if(!v)return;await new Promise(r=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.95;u.onend=u.onerror=r;setTimeout(r,2000+t.length*140);speechSynthesis.speak(u)})}
-async function tell(t,l){const g=++gen;stopHear();say=t;hint='';set('talk');await speak(t,l||I.lang);if(g!==gen||!on)return;set('');listen(true)}
+  const v=voice(l);if(!v&&l!=='en')return;                    /* the list of voices can still be empty on an iPad: English is spoken all the same, with the iPad's own choice */
+  const g=gen,left=micAt+400-Date.now();if(left>0){await hold(left);if(g!==gen)return}
+  sound('playback');return aloud(t,v,g)}
+/* The microphone puts the iPad into its call sound (a phone sign beside the volume), where the voice is silent or faint. So the page says each time which of the two it needs: 'playback' while speaking, 'auto' for listening. */
+const sound=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}};
+let micAt=0,cur=null;      /* micAt: when the microphone was let go; cur: kept, or Safari may forget the sentence half way */
+try{speechSynthesis.getVoices();speechSynthesis.addEventListener('voiceschanged',()=>speechSynthesis.getVoices())}catch(e){}
+/* says one sentence; false when the iPad never began to speak, after a second try */
+const aloud=(t,v,g)=>new Promise(done=>{let tries=0;const go=()=>{if(g!==gen)return done();let began=false;const u=cur=new SpeechSynthesisUtterance(t);if(v)u.voice=v;u.lang=v?v.lang:'en-IN';u.rate=.95;
+  u.onstart=()=>began=true;u.onend=()=>{if(cur===u)done()};u.onerror=()=>{if(cur===u)done(began||g!==gen?undefined:false)};
+  setTimeout(()=>{if(cur!==u||began)return;if(g!==gen)return done();if(tries++)return done(false);cur=null;speechSynthesis.cancel();setTimeout(go,150)},3000);
+  try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){done(false)}};go();setTimeout(done,8000+t.length*140)});
+async function tell(t,l){const g=++gen;stopHear();say=t;hint='';set('talk');const r=await speak(t,l||I.lang);if(g!==gen||!on)return;if(r===false)hint=w('still');quiet=no=0;set('');listen(true)}
 
 /* ---------- listening ---------- */
-function stopHear(){const r=rec;rec=null;if(r)try{r.onresult=r.onend=r.onerror=null;r.abort()}catch(e){}}
+function stopHear(){const r=rec;rec=null;if(r)micAt=Date.now();if(r)try{r.onresult=r.onend=r.onerror=null;r.abort()}catch(e){}}
 function listen(auto){if(!on||dead||deaf[I.lang]||mode==='think')return;if(window.IPAD.step==='done'&&auto)return;if(document.activeElement===box.querySelector('input')&&auto)return;
   stopHear();const r=rec=new SR(),l=I.lang,g=gen;let fin='',late='';r.lang=HEAR[l][0];r.maxAlternatives=3;r.interimResults=true;let alt=[];r.continuous=false;
-  r.onresult=e=>{let a='',b='';for(const x of e.results)x.isFinal?a+=x[0].transcript+' ':b+=x[0].transcript;alt=e.results.length===1&&e.results[0].isFinal?[...e.results[0]].slice(1,3).map(x=>x.transcript):[];fin=a.trim();late=(a+b).trim();heard=K.clean(late).text;hint='';window.IPAD.touched=Date.now();draw()};
-  r.onerror=e=>{if(r!==rec)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){if(!auto||e.error!=='not-allowed'||listen.no){dead=true;hint=w('nomic')}else{listen.no=true}}else if(e.error==='language-not-supported'){if(HEAR[l].length>1){HEAR[l].shift();r.onend=null;rec=null;return listen(auto)}deaf[l]=true;hint=w('nolang')}};
-  r.onend=()=>{if(r!==rec||g!==gen)return;rec=null;const t=fin||late;if(t){quiet=0;return hearIt(t,alt)}set('');if(!dead&&!deaf[l]&&auto&&!listen.no&&++quiet<3)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},300)};
-  try{r.start();if(!auto)heard='';set('hear')}catch(e){rec=null;set('')}}
+  /* newer iPads sometimes stop hearing without a word: then it goes on with what it has, instead of saying "listening" for ever */
+  let dog;const watch=ms=>{clearTimeout(dog);dog=setTimeout(()=>{if(r!==rec)return;const f=r.onend;r.onend=null;f();try{r.abort()}catch(e){}},ms)};
+  r.onresult=e=>{let a='',b='';for(const x of e.results)x.isFinal?a+=x[0].transcript+' ':b+=x[0].transcript;alt=e.results.length===1&&e.results[0].isFinal?[...e.results[0]].slice(1,3).map(x=>x.transcript):[];fin=a.trim();late=(a+b).trim();heard=K.clean(late).text;hint='';window.IPAD.touched=Date.now();draw();watch(4000)};
+  r.onerror=e=>{if(r!==rec)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){if(!auto){dead=true;hint=w('nomic')}else no++}else if(e.error==='language-not-supported'){if(HEAR[l].length>1){HEAR[l].shift();r.onend=null;rec=null;return listen(auto)}deaf[l]=true;hint=w('nolang')}};
+  r.onend=()=>{if(r!==rec||g!==gen)return;rec=null;micAt=Date.now();const t=fin||late;if(t){quiet=0;return hearIt(t,alt)}set('');if(!dead&&!deaf[l]&&auto)more()};
+  try{sound('auto');r.start();watch(20000);if(!auto)heard='';set('hear')}catch(e){clearTimeout(dog);rec=null;set('');no++;if(auto)more()}}
+/* listens again by itself: a few times while nobody speaks, and once more when the iPad refused the microphone right after the voice; then a touch is needed */
+let no=0;function more(){if(no<2&&++quiet<6)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},no?900:300)}
 
 /* ---------- one turn ---------- */
 const hold=t=>new Promise(r=>setTimeout(r,t));
@@ -72,12 +87,13 @@ async function run(r){if(r.gap&&X.gap)X.gap(r.gap);const bad=[];if(r.lang&&LS.in
 
 function start(){if(!may())return;on=true;I.on=true;H=[];n=0;seen='';misses=quiet=0;heard=hint='';chose=false;menu=I.menu();tell(W.en.hello,'en')}
 async function bye(){const t=w('fail'),g=++gen;say=t;heard=hint='';set('talk');await Promise.all([speak(t,I.lang),hold(6000)]);if(g===gen&&on)end()}
-function end(){on=false;gen++;stopHear();hush();I.on=false;mode='';say=heard=hint='';box.innerHTML='';draw()}
+function end(){on=false;gen++;stopHear();hush();sound('auto');I.on=false;mode='';say=heard=hint='';box.innerHTML='';draw()}
 box.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const a=b.dataset.t;window.IPAD.touched=Date.now();
   if(a==='go')start();else if(a==='end')end();
   else if(a==='mute'){mute=!mute;if(mute){hush();if(mode==='talk'){gen++;set('');listen(true)}}draw()}
+  else if(a==='rep'){if(mode==='think'||!say)return;mute=false;gen++;hush();tell(say)}
   else if(a==='lang'){chose=true;I.setLang(b.dataset.v);hush();heard=b.textContent;if(!H.length)tell(w('ask'))}
-  else if(a==='mic'){if(mode==='hear'){const r=rec;if(r)r.stop();return}gen++;hush();quiet=0;listen.no=false;set('');if(dead||deaf[I.lang]){hint=w(dead?'nomic':'nolang');draw();box.querySelector('input').focus();return}listen(false)}});
+  else if(a==='mic'){if(mode==='hear'){const r=rec;if(r)r.stop();return}gen++;hush();quiet=no=0;set('');if(dead||deaf[I.lang]){hint=w(dead?'nomic':'nolang');draw();box.querySelector('input').focus();return}listen(false)}});
 box.addEventListener('submit',e=>{e.preventDefault();const i=box.querySelector('input'),v=i.value.trim();if(!v||mode==='think')return;i.value='';i.blur();hearIt(v)});
 box.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'){stopHear();if(mode==='talk'){gen++;hush()}if(mode!=='think')set('')}});
 box.addEventListener('input',()=>window.IPAD.touched=Date.now());
