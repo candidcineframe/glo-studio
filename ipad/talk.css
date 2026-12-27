@@ -13,3 +13,9 @@ body.hastalk{display:flex;flex-direction:column}body.hastalk #app{flex:1;height:
 .dg{font-size:18px;color:var(--gold);font-weight:600;padding:8px 4px}
 @media(max-width:700px){#talk.on{grid-template-columns:92px minmax(0,1fr);gap:10px}#talk .tm{width:92px;height:112px}#talk .tm small{font-size:13px}#talk .ts{font-size:20px}#talk .tx{grid-column:1/3;grid-template-columns:1fr 1fr}#talk .tx button{max-width:none}}
 .hastalk .telok b{line-height:1.15}.hastalk .mid{overflow:auto;align-content:safe center;justify-content:safe center}
+/* on and off by colour (Vasanth, 27 Dec 2026), and one height for the whole talk, so the screen above never moves while they speak */
+@media(min-width:701px){#talk.on:not(.lg){height:206px;min-height:0}#talk .ts{max-height:98px}}
+#talk.on{background:#fbf5e6}#talk .tx button{display:flex;align-items:center;gap:10px;width:172px;max-width:none;text-align:left}#talk .tx svg{width:26px;height:26px;flex:none;display:block}#talk .tx i{flex:none}
+#talk [data-t=mute]{background:var(--shine);border-color:#b8892d;color:#111}#talk [data-t=mute] .soff{display:none}#talk [data-t=mute].off{background:var(--red);border-color:var(--red);color:#fff}#talk [data-t=mute].off .son{display:none}#talk [data-t=mute].off .soff{display:block}
+#talk:not(.hear):not(.think):not(.talk).on .tm{background:#fff;border-color:var(--dk);color:var(--dk)}#talk:not(.hear):not(.think):not(.talk).on .tm svg{color:var(--dk)}
+@media(max-width:700px){#talk .tx{grid-template-columns:1fr 1fr 1fr}#talk .tx button{width:auto;padding:4px 8px;gap:6px;font-size:14px}}
