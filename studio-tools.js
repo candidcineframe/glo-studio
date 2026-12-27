@@ -46,20 +46,25 @@ function cleanup(){if(!isOwner()||!sbOk()||off)return;const k='gloLogClean';if(l
 setTimeout(()=>{try{cleanup()}catch(e){}},20000);
 
 /* ---------- log screen (Settings → Activity log, owner only) ---------- */
-async function load(){if(!sbOk())return;ui.busy=true;await flush();
+async function load(){if(!sbOk())return;const k=ui.k=(ui.k||0)+1;ui.busy=true;await flush();
   let qy=Store.sb.from('activity_log').select('ts,co,who,device,action,detail').order('ts',{ascending:false}).limit(1000);
   if(ui.day){const d=new Date(ui.day+'T00:00:00');qy=Store.sb.from('activity_log').select('ts,co,who,device,action,detail').gte('ts',d.toISOString()).lt('ts',new Date(d.getTime()+864e5).toISOString()).order('ts',{ascending:false}).limit(2000)}
-  const {data,error}=await qy;ui.busy=false;if(error){missing=/activity_log|does not exist|schema cache/i.test(error.message);ui.rows=[];ui.err=error.message}else{ui.rows=data;ui.err=null}schedule()}
+  const {data,error}=await qy;if(k!==ui.k)return;ui.busy=false;if(error){missing=/activity_log|does not exist|schema cache/i.test(error.message);ui.rows=[];ui.err=error.message}else{ui.rows=data;ui.err=null}schedule()}
 function view(){
   if(!isOwner())return'<p class="mut">Only the owner can see the activity log.</p>';
   if(!sbOk())return'<p class="mut">The activity log works on your own hosting.</p>';
   if(ui.rows===null){if(!ui.busy)load();return'<p class="mut">Loading the log…</p>'}
   if(missing)return`<div class="empty"><h2>Turn on the activity log</h2><p>Open Supabase → SQL Editor, paste <b>setup-v4.sql</b> and press Run. Then reload.</p></div>`;
-  const s=ui.q.toLowerCase(),L=ui.rows.filter(r=>!s||[r.who,r.action,r.detail,r.device,r.co].join(' ').toLowerCase().includes(s));
+  if(ui.err)return`<div class="empty"><h2>The log did not open</h2><p>${esc(ui.err)}</p><button class="btn" data-lw="reload">Try again</button></div>`;
+  if(!ui.rows.length&&!ui.day)return`<div class="empty"><h2>The log did not open on this device</h2><p>Nothing is lost, the lines are still being saved. Press Switch user, type your own PIN and open it again.</p><button class="btn" data-lw="reload">Try again</button></div>`;
+  return`<div class="row" style="margin-bottom:10px"><input type="search" data-lwi="q" value="${esc(ui.q)}" placeholder="Search: name, bill number, error…" style="flex:1 1 240px" aria-label="Search the log"><input type="date" data-lwi="day" value="${esc(ui.day)}" style="max-width:170px" aria-label="Day"><button class="btn" data-lw="reload">Refresh</button><button class="btn" data-lw="csv">Download</button></div><div id="lwlist">${list()}</div>`;
+}
+// the lines alone, so typing in the search box can redraw them without touching the box
+function list(){
+  const s=ui.q.toLowerCase(),L=(ui.rows||[]).filter(r=>!s||[r.who,r.action,r.detail,r.device,r.co].join(' ').toLowerCase().includes(s));
   const CO_={gd:'GLO',ccf:'CCF',gallery:'Gallery'};
-  return`<div class="row" style="margin-bottom:10px"><input type="search" data-lwi="q" value="${esc(ui.q)}" placeholder="Search: name, bill number, error…" style="flex:1 1 240px" aria-label="Search the log"><input type="date" data-lwi="day" value="${esc(ui.day)}" style="max-width:170px" aria-label="Day"><button class="btn" data-lw="reload">Refresh</button><button class="btn" data-lw="csv">Download</button></div>
-  <p class="sm mut">Who did what, newest first. Kept for 30 days, then removed by itself. ${L.length} line${L.length===1?'':'s'}${ui.day?'':' (latest 1000)'}.</p>
-  ${L.length?`<table class="stack"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>${L.slice(0,600).map(r=>`<tr${r.action==='error'?' class="warn"':''}><td class="nw">${esc(new Date(r.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(r.who||'')}<div class="sm mut">${esc((CO_[r.co]||r.co||'')+(r.device?' · '+r.device:''))}</div></td><td>${esc(r.action)}</td><td>${esc(r.detail||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nothing recorded yet.</div>'}`;
+  return`<p class="sm mut">Who did what, newest first. Kept for 30 days, then removed by itself. ${L.length} line${L.length===1?'':'s'}${ui.day?'':' (latest 1000)'}.</p>
+  ${L.length?`<table class="stack"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>${L.slice(0,600).map(r=>`<tr${r.action==='error'?' class="warn"':''}><td class="nw">${esc(new Date(r.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(r.who||'')}<div class="sm mut">${esc((CO_[r.co]||r.co||'')+(r.device?' · '+r.device:''))}</div></td><td>${esc(r.action)}</td><td>${esc(r.detail||'')}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">${ui.rows.length?'Nothing matches your search.':'No lines for this day.'}</div>`}`;
 }
 function csv(){const rows=[['Time','Company','Who','Device','Action','Details'],...(ui.rows||[]).map(r=>[new Date(r.ts).toLocaleString('en-GB'),r.co,r.who,r.device,r.action,r.detail])];
   saveFile(`GLO-activity-log-${ui.day||todayK()}.csv`,'﻿'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv')}
@@ -157,8 +162,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lw]');if(!
   if(a==='arch')archive(($('#lwa')||{}).value);
   if(a==='clear'){if(!$('#lwok')||!$('#lwok').checked)return toast('First save the archive file in Google Drive and tick the box');if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}clearMonth()}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lwi==='day'){ui.day=t.value;ui.rows=null;schedule()}});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lwi==='q'){ui.q=t.value;clearTimeout(ui.t);ui.t=setTimeout(()=>{schedule();setTimeout(()=>{const n=document.querySelector('[data-lwi=q]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},30)},300)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lwi==='day'){ui.day=t.value;const n=$('#lwlist');if(n)n.innerHTML='<p class="mut">Loading the log…</p>';clearTimeout(ui.dt);ui.dt=setTimeout(async()=>{await load();const n=$('#lwlist');if(n)n.innerHTML=list()},400)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lwi==='q'){ui.q=t.value;clearTimeout(ui.t);ui.t=setTimeout(()=>{const n=$('#lwlist');if(n)n.innerHTML=list()},300)}});
 
 return{add,put:logPut,view,exportCards,flush};
 })();
