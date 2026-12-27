@@ -24,11 +24,8 @@ const deps = {
   // checked again every minute, so a disconnected iPad stops soon
   menu: async (k: string) => { const c = menus.get(k); if (c && Date.now() - c.t < 60000) return c.m; const { data: m, error } = await pub.rpc("kiosk_ipad", { p_key: k, p_act: "menu", p_arg: {} }); if (error) throw new Error("database"); if (m && m.items) { if (menus.size > 20) menus.clear(); menus.set(k, { t: Date.now(), m }); } return m; },
   book: () => data(BOOK),
-  keep: async (b: any, rev: number | null) => {
-    const row = { data: b, ts: b.ts, updated_at: b.ts };
-    if (rev === null) return !(await sb.from("docs").insert({ path: BOOK, coll: "co/gd/live", ...row })).error;
-    const { data: r, error } = await sb.from("docs").update(row).eq("path", BOOK).eq("data->>rev", String(rev)).select("path"); if (error) throw new Error("database"); return !!(r && r.length);
-  },
+  // the only record the server may write, and only through this function (setup-ipad-talk.sql)
+  keep: async (b: any, rev: number | null) => { const { data: r, error } = await sb.rpc("ipad_talk_keep", { p_data: b, p_rev: rev }); if (error) throw new Error("book: " + error.message); return r === true; },
   ask: async (system: string, messages: any[]) => {
     const client = new Anthropic({ apiKey: key, timeout: 30000, maxRetries: 0 }), t = Date.now(), last = messages[messages.length - 1];
     const params: any = {
