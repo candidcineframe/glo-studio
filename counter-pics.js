@@ -95,10 +95,12 @@ const view1=()=>`<div class="cprow">${tabs()}<span class="row">${X.ctrBtns()}</s
 function place(){const s=document.querySelector('#cpslot'),m=X.me();if(!s||!m){if(host)host.hidden=true;document.body.classList.remove('cpon','cpfull');return}
   if(!host){host=document.createElement('div');host.id='cphost';fr=document.createElement('iframe');fr.title='Pictures';fr.src='ipad/index.html?v='+(window.APP_BUILD||'')+'#counter';host.append(fr);document.body.append(host);host.addEventListener('scroll',()=>{host.scrollLeft=host.scrollTop=0});fr.addEventListener('load',()=>{if(document.activeElement===document.body)fr.focus()})}
   if(who!==m.id){if(who){if(pad())pad().reset();sent=back=false}who=m.id}
-  const r=s.getBoundingClientRect(),top=r.top+scrollY,was=host.hidden;let W=r.width,H=Math.max(560,innerHeight-top-10),B=big?innerWidth:W;if(big){W=B;H=innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nb'))||0)}
-  document.body.classList.add('cpon');document.body.classList.toggle('cpfull',big);s.style.height=(big?560:H)+'px';host.hidden=false;
+  /* an order from the customer iPad waits for payment (or a customer asks for help): its line with Cash received stays in sight, also in full screen and when the page is scrolled (Vasanth, voice, 27 Dec 2026, 2:40 PM) */
+  document.body.classList.add('cpon');document.body.classList.toggle('cpfull',big);const R=document.documentElement.style,h=document.querySelector('header'),ib=document.querySelector('#ipbar'),nb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nb'))||0,hb=h?(parseFloat(getComputedStyle(h).top)||0)+h.offsetHeight+'px':'0px';if(R.getPropertyValue('--hb')!==hb)R.setProperty('--hb',hb);
+  const ibh=big&&ib?ib.offsetHeight:0,r=s.getBoundingClientRect(),top=r.top+scrollY,was=host.hidden;let W=r.width,H=Math.max(560,innerHeight-top-10),B=big?innerWidth:W;if(big){W=B;H=innerHeight-nb-ibh}
+  s.style.height=(big?560:H)+'px';host.hidden=false;
   /* as wide as an iPad for this height, so that the whole number pad is seen */
-  W=Math.min(W,H*1.6);const z=Math.min(1,W>H*1.2?Math.min(H/870,W/1180):W/820),st={left:(big?0:r.left+scrollX)+(B-W)/2+'px',top:big?'':top+'px',width:W+'px',height:H+'px'},ft={width:W/z+'px',height:H/z+'px',transform:z<1?`scale(${z})`:'none'};
+  W=Math.min(W,H*1.6);const z=Math.min(1,W>H*1.2?Math.min(H/870,W/1180):W/820),st={left:(big?0:r.left+scrollX)+(B-W)/2+'px',top:big?nb+ibh+'px':top+'px',width:W+'px',height:H+'px'},ft={width:W/z+'px',height:H/z+'px',transform:z<1?`scale(${z})`:'none'};
   for(const[e,o]of[[host,st],[fr,ft]])for(const k in o)if(e.style[k]!==o[k])e.style[k]=o[k];
   if(was&&document.activeElement===document.body)fr.focus()}
 new MutationObserver(place).observe(document.querySelector('#app'),{childList:true,subtree:true});addEventListener('resize',()=>{if(document.querySelector('#bill,#cpslot')&&drawnF!==null){const a=drawnF;if(framed()!==a)X.render()}place()});setInterval(()=>{if(host&&!host.hidden||document.querySelector('#cpslot'))place()},1000);

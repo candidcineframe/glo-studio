@@ -27,7 +27,10 @@
 @container(max-width:520px){.cp5{grid-template-columns:repeat(3,minmax(0,1fr))}.cpf{grid-template-columns:minmax(0,1fr)}.cpf .wall{height:300px}.cpg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.cap b{font-size:14px}}
 /* the iPad's page on the counter's screen */
 .cprow{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:10px}.cprow .cptabs{margin:0;flex:1 1 300px}.cpnote{margin-bottom:8px}.cpback{min-height:48px;font-weight:700}
-#cphost{position:absolute;z-index:4;overflow:hidden;overflow:clip;border:1px solid var(--line);border-radius:14px;background:white}#cphost[hidden]{display:none}#cphost iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
-.cpfull:before{content:"";position:fixed;inset:0;z-index:14;background:var(--bg)}.cpfull #cphost{position:fixed;top:var(--nb,0px);z-index:15;border:0;border-radius:0}.cpfull{overflow:hidden}
+#cphost{position:absolute;z-index:3;overflow:hidden;overflow:clip;border:1px solid var(--line);border-radius:14px;background:white}#cphost[hidden]{display:none}#cphost iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.cpfull:before{content:"";position:fixed;inset:0;z-index:14;background:var(--bg)}.cpfull #cphost{position:fixed;z-index:15;border:0;border-radius:0}.cpfull{overflow:hidden}
 /* the chat button would lie on Cash and Card */
 .cpon #chatfab{right:auto;left:10px;bottom:10px;width:46px;height:46px;font-size:20px}
+/* waiting orders of the customer iPad stay above the pictures */
+.cpon #ipbar:has(.iporder,.iphelp){position:sticky;top:var(--hb,0px);z-index:4;background:var(--bg);max-height:42vh;overflow-y:auto}
+.cpfull #ipbar{display:none}.cpfull #ipbar:has(.iporder,.iphelp){display:block;position:fixed;top:var(--nb,0px);left:0;right:0;z-index:16;border-bottom:2px solid var(--goldf)}
