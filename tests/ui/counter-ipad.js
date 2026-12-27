@@ -1,0 +1,56 @@
+// Pictures tab of the Counter = the customer iPad's own page (ipad/index.html#counter), with made-up data: the same buttons as the iPad, prices typed over, Cash and Card open the bill, the bill, back, the normal counter unchanged.
+// SHOT=folder/ also saves pictures. W=1180x820 runs one size. The phone layout: pictures.js.
+const fs=require('fs');const lib=require('./lib.js'),{open,day,done}=lib,SHOT=process.env.SHOT;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)},wait=ms=>new Promise(r=>setTimeout(r,ms));
+const demo=fs.readFileSync(__dirname+'/../ipad-demo/demo.js','utf8');const G='co/gd/',src=demo.slice(demo.indexOf("const L=A[G+'cfg/items'].list;"),demo.indexOf('/* this number has an open'));
+const more=A=>{new Function('A','G',src)(A,G);const L=A[G+'cfg/items'].list,I=id=>L.find(i=>i.id===id);I('h2').addWith='env';I('h3').name='Passport photo 35×45 (4 copies + image)';for(const[id,x]of[['i2','Visa – India 2×2 in (4 copies + image)'],['i3','Visa – UK 35×45 (4 copies + image)']])I(id).name=x;A[G+'cfg/settings'].ipad={on:true,hide:['env']};
+ A[G+'customers/0771234567']={phone:'0771234567',name:'Kavya',count:1,voucher:{pct:10,cap:500,until:day(20),from:'GD-0001',used:false}};return A};
+const SIZES=process.env.W?[process.env.W.split('x').map(Number)]:[[1360,900],[1920,1000],[1180,820],[820,1180]];
+(async()=>{const D=more(lib.data());
+for(const [w,h] of SIZES){console.log('--- '+w+'x'+h);
+ const {b,p}=await open({me:'ctr|'+day(0)+'|counter',co:'gd',w,h});
+ const shot=async f=>{if(SHOT){await wait(150);await p.screenshot({path:SHOT+w+'-'+f+'.png'})}},norm=s=>(s||'').replace(/\u00a0/g,' ');
+ await p.evaluate(d=>{localStorage.setItem('gloLocal',JSON.stringify(d))},D);await p.addInitScript(()=>{if(window===top)setInterval(()=>{if(document.querySelector('#modal.on')&&window.GLOAPP&&!window.keepModal)GLOAPP.closeModal()},60)});await p.reload();await wait(1800);
+ const orders=()=>p.evaluate(()=>GLOAPP.S.orders.length),last=()=>p.evaluate(()=>[...GLOAPP.S.orders].sort((a,b)=>b.ts<a.ts?-1:1)[0]),bill=async()=>norm(await p.evaluate(()=>document.querySelector('#bill')?.innerText)),cp=(k,v)=>p.click(`[data-cp="${k}"]${v?`[data-v="${v}"]`:''}`),seen=()=>p.evaluate(()=>!!document.querySelector('#cpslot')&&!document.querySelector('#cphost').hidden);
+ ok(await p.$('.groups')&&!await p.$('#cphost'),'the normal counter opens as before, no iPad page loaded');
+ await p.click('[data-a="add"][data-id="h3"]');ok(!await p.$('[data-line]'),'normal counter: no price field');
+ await cp('mode','pics');await wait(1500);const f=p.frames().find(x=>x.url().includes('/ipad/index.html'));ok(f&&await seen(),'the iPad page is there');
+ const T=(a,x='')=>f.click(`[data-a="${a}"]${x}`),txt=async s=>norm(await f.evaluate(s=>document.querySelector(s)?.innerText,s)),sum=()=>txt('.sum .t .amt');
+ const fit=async t=>{const r=await f.evaluate(()=>[...document.querySelectorAll('.five button,.vz,.sc,.pps,.ln,.telok,.stripw,.tel button,.buy,.cc button,.pi')].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+3)).map(e=>e.className+':'+e.innerText.slice(0,30)));const x=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth);ok(!r.length&&!x&&await p.evaluate(()=>{const a=document.querySelector('#cphost'),i=a.firstChild.getBoundingClientRect(),r=a.getBoundingClientRect();return a.scrollLeft===0&&Math.abs(i.left-r.left)<3&&Math.abs(i.right-r.right)<4}),t+': nothing cut off '+r.slice(0,4).join(' | ')+(x?' PAGE TOO WIDE':''))};
+ ok(/Passport\s+NIC\s+Visa\s+Frames\s+Prints/.test(await txt('.five'))&&await f.evaluate(()=>document.querySelectorAll('.v3 .vz').length)===12,'the same five and twelve as on the iPad');
+ ok(await f.evaluate(()=>!document.querySelector('[data-a="help"]')&&!/සිං/.test(document.body.innerText)),'no Call staff, no Sinhala');ok(await f.evaluate(()=>[...document.querySelectorAll('.tel button')].every(e=>e.getBoundingClientRect().bottom<=innerHeight)),'the whole number pad is seen');await fit('first page');await shot('1-first');
+ /* a bill that is open under Items is never thrown away */
+ await T('nonum');await T('grp','[data-v="prints"]');await T('add','[data-id="p3"]');await T('list');await T('send','[data-v="cash"]');await wait(200);ok(/under Items first/.test(await txt('.sum'))&&await p.evaluate(()=>GLOAPP.cartN())===1,'a bill open under Items stays, the pictures say so');
+ await cp('mode','list');ok(/Passport photo/.test(await bill()),'and it is still there');await p.click('[data-a="clear"]');await cp('mode','pics');await wait(200);
+ /* start again, number on the keyboard */
+ await T('again');if(await f.$('[data-a="reset"]'))await T('reset');await wait(100);await f.evaluate(()=>window.focus());for(const c of '0771112223')await p.keyboard.press(c);await wait(150);ok((await txt('.tab,.telok')).length>0&&!await f.$('.tel'),'the number typed on the keyboard closes the pad');
+ await T('grp','[data-v="t-visa"]');await wait(150);ok(/Passport photo[\s\S]*35 × 45 mm[\s\S]*Rs 1,000/.test(await txt('.pps')),'normal passport size stands above the visa sizes');await fit('visa');await shot('2-visa');
+ await T('add','.pps button'.replace('.pps button',''));await wait(80);ok(/1/.test(await txt('.pps .q')),'one touch takes it');
+ await f.click('.sc [data-a="addv"][data-v="in"]');await wait(300);const pi=f.locator('.pi input');ok(await pi.count()===2,'every line has a price field');await fit('order');
+ await pi.nth(1).fill('800');ok((await sum())==='Rs 1,800','the total follows the typing: '+await sum());ok(/Price list Rs 1,000/.test(await txt('.ls')),'the list price stays beside it');await shot('3-price');
+ await f.click('.ln:nth-child(2) [data-a="more"]');ok((await sum())==='Rs 2,600'&&await pi.nth(1).inputValue()==='800','another one keeps the typed price');
+ /* another customer's change draws GLO Books again: the page stays */
+ await p.evaluate(()=>GLOAPP.render());await wait(200);ok((await sum())==='Rs 2,600'&&await seen(),'GLO Books draws again: nothing lost');ok(await p.evaluate(()=>GLOAPP.billOpen()),'no reload by itself while an order is open');
+ const o0=await orders();await T('send','[data-v="card"]');await wait(400);let t=await bill();ok(!await seen()&&/077 ?111 ?2223/.test(await p.$eval('#phone',e=>e.value))&&/Total Rs\. ?2,600|2,600/.test(t)&&await orders()===o0,'Card opens the bill, nothing is billed by itself');
+ ok(await p.$eval('[data-a="method"][data-v="Card"]',e=>e.classList.contains('on')),'Card is chosen');ok(await p.$('.groups'),'the normal items stand beside it');await shot('4-bill');
+ await cp('pics');await wait(200);ok(await seen()&&(await sum())==='Rs 2,600','back to the pictures: the order is still there');await f.click('.ln:nth-child(2) [data-a="less"]');await pi.nth(0).fill('');await T('send','[data-v="cash"]');await wait(300);
+ await p.click('[data-a="bill"]');ok(await orders()===o0,'an empty price is refused');await p.fill('[data-line="0"]','1000');await p.click('[data-a="bill"]');await wait(300);let o=await last();
+ ok(await orders()===o0+1&&o.total===1800&&o.pays[0].method==='Cash'&&o.lines.some(l=>l.price===800&&l.listPrice===1000),'the bill is made: '+o.total);ok(/price changed: Visa . India.*1,000.*800/.test(norm(o.log[0].note)),'the change is in the history');
+ ok(/Order number/i.test(await bill()),'the bill can be sent');await p.evaluate(()=>{window.prompt=()=>'test'});await p.click('[data-a="newbill"]');await wait(300);ok(await seen()&&!!await f.$('.tel')&&!(await f.evaluate(()=>IPAD.busy())),'New bill: the pictures are ready for the next customer');
+ /* NIC for two, discount, one visa at two prices, frames in own size */
+ for(const c of '0771234567')await p.keyboard.press(c);await wait(200);if(await f.$('.tel')){for(const c of '0771234567')await f.click(`.pad [data-v="${c}"]`)}await wait(2800);await T('grp','[data-v="t-nic"]');await wait(200);
+ ok(!await f.$('.qr')&&/How many people/.test(await txt('.ga'))&&/Fill at counter/.test(await txt('.ga')),'NIC: how many people, the form on the bill, no square code');await f.click('.ppl [data-a="more"]');await shot('5-nic');
+ await T('grp','[data-v="frames"]');await wait(150);ok(!await f.$('.snd'),'frames without Send your photo');await T('fr','[data-v="own"]');await T('addfr');await wait(100);await shot('6-frames');if(!await f.$('.pi'))await T('list');await wait(150);
+ const ci=f.locator('.pi input[data-i^="custom-"]');ok(await ci.inputValue()==='','own size: the price is empty');await ci.fill('5000');const fs1=await sum();ok(/−/.test(await txt('.gf b')),'the feedback discount is taken off');
+ await T('send','[data-v="cash"]');await wait(400);t=await bill();const tot=norm(await p.$eval('#bill .total b',e=>e.innerText));ok(tot.replace(/\D/g,'')===fs1.replace(/\D/g,''),'the bill has the same total: '+fs1+' = '+tot);
+ await p.click('[data-a="bill"]');await wait(300);o=await last();ok(o.app&&o.app.n===2&&o.app.via==='whatsapp'&&o.vch&&o.frame.model&&o.lines.some(l=>l.price===5000),'two people, discount, frame and border on the bill');await p.click('[data-a="newbill"]');await wait(300);
+ /* one item at two prices */
+ await T('nonum');await T('grp','[data-v="t-visa"]');for(const c of['at','be'])await f.evaluate(()=>0),await T('find'),await f.click(`.lv [data-a="visa"][data-v="${c}"]`),await T('addv'),await wait(60),await T('rback');if(!await f.$('.pi'))await T('list');await pi.nth(0).fill('700');await T('send','[data-v="cash"]');await wait(300);
+ ok(await p.evaluate(()=>[...document.querySelectorAll('#bill [data-line]')].map(e=>e.value).sort().join())==='1000,700','the same visa at two prices: two lines');
+ await p.click('[data-a="clear"]');await wait(300);ok(await seen()&&!await f.evaluate(()=>IPAD.busy()),'Clear: back to empty pictures');
+ /* the customer iPad order still opens as a bill */
+ await p.evaluate(()=>GLOAPP.fillBill({phone:'0770000001',name:'',lines:[{id:'h3',qty:1,name:'x'}]}));await wait(200);ok(!await seen()&&/Passport photo/.test(await bill()),'an order from the customer iPad opens over the pictures');await p.click('[data-a="clear"]');await wait(200);
+ await f.click('[data-a="full"]');await wait(200);ok(await p.evaluate(()=>{const r=document.querySelector('#cphost').getBoundingClientRect();return r.top<=(document.querySelector('#newbar')?.offsetHeight||0)+1&&Math.round(r.bottom)===innerHeight&&r.width>innerWidth*.6}),'full screen');await fit('full');await shot('7-full');await f.click('[data-a="full"]');await wait(150);
+ await p.reload();await wait(2600);ok(await seen(),'the tab is remembered on this device');await p.evaluate(()=>{location.hash='#jobs'});await wait(300);ok(!await seen(),'gone on the other pages');await p.evaluate(()=>{location.hash='#counter'});await wait(300);ok(await seen(),'and there again');
+ await p.evaluate(()=>localStorage.setItem('gloLang','ta'));await p.reload();await wait(2600);const f2=p.frames().find(x=>x.url().includes('/ipad/index.html'));ok(/நம்பர்/.test(await f2.evaluate(()=>document.body.innerText)),'Tamil');await shot('8-tamil');
+ await cp('mode','list');await wait(150);ok(await p.$('.groups')&&!await seen(),'back to the normal counter');ok(!p.errs.length,'no errors '+p.errs.slice(0,2).join(' '));await b.close()}
+console.log(`${n-bad} of ${n} passed`);done();process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});
