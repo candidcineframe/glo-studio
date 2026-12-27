@@ -571,13 +571,14 @@ async function pinStill(sid){if(Store.mode!=='supabase')return true;
 
 /* ================= counter ================= */
 function vCounter(){
-  return`<div class="pos ${set().layout.billSide==='left'?'left':''}" style="--ib:${{S:'130px',M:'150px',L:'190px'}[set().layout.size]||'150px'};--ibh:${{S:'64px',M:'78px',L:'100px'}[set().layout.size]||'78px'}"><section><div class="row" style="flex-wrap:nowrap"><input id="search" type="search" placeholder="${esc(T('Search items'))} — schengen, 8x12, duro…" value="${esc(ui.search)}" aria-label="Search items">${isOwner()?`<button class="btn sm ${ui.arr?'on':''}" data-a="arrange">${ui.arr?'Done':'Arrange'}</button>`:''}</div><div id="pick"></div></section><aside class="bill" id="bill">${billPanel()}</aside></div>`;
+  return`<div class="pos ${set().layout.billSide==='left'?'left':''}" style="--ib:${{S:'130px',M:'150px',L:'190px'}[set().layout.size]||'150px'};--ibh:${{S:'64px',M:'78px',L:'100px'}[set().layout.size]||'78px'}"><section>${window.CPICS?CPICS.tabs():''}<div class="row" style="flex-wrap:nowrap"><input id="search" type="search" placeholder="${esc(T('Search items'))} — schengen, 8x12, duro…" value="${esc(ui.search)}" aria-label="Search items">${isOwner()?`<button class="btn sm ${ui.arr?'on':''}" data-a="arrange">${ui.arr?'Done':'Arrange'}</button>`:''}</div><div id="pick"></div></section><aside class="bill" id="bill">${billPanel()}</aside></div>`;
 }
 const ibtn=i=>`<button class="ib" data-a="add" data-id="${esc(i.id)}">${lang==='ta'&&i.tn?`<span>${esc(i.tn)}<span class="en">${esc(i.name)}</span></span>`:esc(i.name)}<small>${i.variable?'Enter price':i.allowFree&&!num(i.price)?'Free':rs(i.price)}</small>${ui.arr?`<span class="arr"><button data-a="mvi" data-id="${esc(i.id)}" data-d="-1" aria-label="Move left">◀</button><button data-a="mvi" data-id="${esc(i.id)}" data-d="1" aria-label="Move right">▶</button><button data-a="pin" data-id="${esc(i.id)}" aria-label="Pin">${i.pin?'★':'☆'}</button></span>`:''}</button>`;
 function drawPick(){
   const p=$('#pick');if(!p)return;const q=ui.search.trim().toLowerCase(),st=set();
   const vis=items().filter(sellable);
   if(q){const L=vis.filter(i=>(i.name+' '+(i.tn||'')+' '+(i.cat||'')).toLowerCase().includes(q));p.innerHTML=`<div class="grid" style="margin-top:10px">${L.map(ibtn).join('')||'<p class="mut">No item matches.</p>'}</div>`;return}
+  if(window.CPICS&&CPICS.on()&&!ui.arr)return CPICS.draw();
   const G=groups();
   if(!ui.grp){
     const heroes=st.heroes.map(itemById).filter(Boolean);
@@ -627,7 +628,7 @@ function billPanel(){
   <div class="row" style="flex-wrap:nowrap"><input id="phone" data-c="phone" inputmode="tel" placeholder="${esc(T('Customer phone'))}" value="${esc(c.phone)}" ${c.walkin?'disabled':''} aria-label="Customer phone"><button class="btn sm ${c.walkin?'on':''}" data-a="walkin">${T('No number')}</button></div>
   <div class="hint" id="custhint">${custHint()}</div>
   <details ${c.name||c.email||c.noWa?'open':''}><summary>Name, email, no WhatsApp</summary><div class="g2" style="margin-top:6px"><input data-c="name" placeholder="${esc(T('Name (optional)'))}" value="${esc(c.name)}" aria-label="Name"><input data-c="email" type="email" placeholder="${esc(T('Email (optional)'))}" value="${esc(c.email)}" aria-label="Email"></div><label class="ck"><input type="checkbox" data-c="noWa" ${c.noWa?'checked':''}> Customer has no WhatsApp (send SMS instead)</label></details>
-  <div>${c.lines.map((l,k)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="sm mut">${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="Price" value="${esc(l.price||'')}" style="min-height:36px;width:120px" aria-label="Price">`:l.free?`<b>${T('Free')}</b>`:rs(l.price)+' each'}${l.allowFree?` <label class="ck" style="display:inline-flex;min-height:0"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div></div><div class="q"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`).join('')||`<p class="mut" style="text-align:center;padding:24px 0">${T('Tap items to start a bill.')}</p>`}</div>
+  <div>${c.lines.map((l,k)=>`<div class="ln"><div><b>${esc(l.name)}</b><div class="sm mut">${l.variable?`<input data-line="${k}" inputmode="decimal" placeholder="Price" value="${esc(l.price||'')}" style="min-height:36px;width:120px" aria-label="Price">`:l.free?`<b>${T('Free')}</b>`:window.CPICS&&CPICS.on()||l.typed?`<span class="lp"><input data-line="${k}" inputmode="decimal" value="${esc(l.price)}" aria-label="${esc(T('Price of')+' '+l.name)}">${num(l.price)!==num(itemById(l.iid)?.price)?`<span>${T('Price list')} ${rs(itemById(l.iid)?.price)}</span>`:'each'}</span>`:rs(l.price)+' each'}${l.allowFree?` <label class="ck" style="display:inline-flex;min-height:0"><input type="checkbox" data-free="${k}" ${l.free?'checked':''}> ${T('Free')}</label>`:''}</div></div><div class="q"><button data-a="qty" data-k="${k}" data-d="-1" aria-label="Less">−</button><span>${l.qty}</span><button data-a="qty" data-k="${k}" data-d="1" aria-label="More">+</button></div></div>`).join('')||`<p class="mut" style="text-align:center;padding:24px 0">${T('Tap items to start a bill.')}</p>`}</div>
   ${bs.ok?`<button class="btn sm" data-a="outitem" style="width:100%;margin:6px 0">+ ${T('Outsourced / special item')}</button>`:''}
   ${c.lines.length?`
   ${appType?`<div class="appbox"><b>${T('Application details')}</b> <span class="sm mut">${esc(APPF[appType].title)}</span><div class="row" style="margin-top:6px"><button class="btn sm ${c.app&&c.app.via==='counter'?'on':''}" data-a="appfill" data-v="${appType}">${T('Fill at counter')}${c.app&&c.app.fields?' ✓':''}</button>${Store.mode==='supabase'?`<button class="btn sm ${c.app&&c.app.via==='whatsapp'?'on':''}" data-a="appwa" data-v="${appType}">${T('Send form on WhatsApp')}</button>`:'<span class="sm mut">WhatsApp form works once on your own hosting.</span>'}<button class="btn sm ${c.app&&c.app.via==='later'?'on':''}" data-a="applater" data-v="${appType}">Later</button></div></div>`:''}
@@ -653,7 +654,7 @@ function donePanel(o){
   ${o.walkin?'<p class="hint" style="text-align:center">Walk-in: tell the customer their order number.</p>':billSend(o)}
   <button class="btn pri big" data-a="newbill">${T('New bill')}</button>`;
 }
-function redrawBill(){const b=$('#bill');if(b)b.innerHTML=billPanel()}
+function redrawBill(){const b=$('#bill');if(b)b.innerHTML=billPanel();if(window.CPICS)CPICS.mark()}
 function addItem(id){
   const it=itemById(id);if(!it)return;if(window.ALB&&!ALB.add(it,cart))return;ui.done=null;
   const ex=cart.lines.find(l=>l.iid===id&&!it.variable);
@@ -663,6 +664,14 @@ function addItem(id){
   if(!cart.dueManual)cart.due='';
   redrawBill();
 }
+/* one touch in the Pictures tab (counter-pics.js): the same as tapping the item here, with a country or a border for the details. The words go again when the line is taken off */
+function picAdd(x){
+  const n=()=>sum(cart.lines,l=>l.qty),was=n();let l;
+  if(x.custom){ui.done=null;l={iid:null,name:`${x.custom.k==='duro'?'Duro':'Glass'} frame ${x.custom.size} (custom size)`,price:'',qty:1,kind:'frame',variable:true,free:false};cart.lines.push(l);cart.frame.type=x.custom.k==='duro'?'Duro':'Glass'}
+  else{addItem(x.id);if(n()===was)return false;l=cart.lines.findLast(y=>y.iid===x.id)}
+  if(x.note){const t=`${l.name}: ${x.note}`;l.notes=[...(l.notes||[]),t];if(!cart.details.split('\n').includes(t))cart.details=[cart.details,t].filter(Boolean).join('\n')}
+  if(x.model&&!cart.frame.model)cart.frame.model=x.model;if(x.orient&&!cart.frame.orient)cart.frame.orient=x.orient;
+  redrawBill();return true}
 /* a bill started on the customer iPad (ipad-desk.js): the same as tapping the items here. Gives back what is no longer in the price list */
 function fillBill(b){const miss=[];cart=newCart();ui.done=null;Object.assign(cart,{phone:b.phone,name:b.name,walkin:b.walkin,ipad:b.ipad,...(['Cash','Card'].includes(b.pay)?{method:b.pay}:{})});
   const seen=new Set(),det=[];
@@ -688,7 +697,7 @@ function appModal(type,cb,init){
 function doBill(){
   const c=cart;if(!c.lines.length)return;const bs=billState();if(!bs.ok){toast(bs.why);return}
   if(!c.walkin&&digits(c.phone).length<9){toast('Enter the customer phone number, or tap "No number"');$('#phone')?.focus();return}
-  const bad=c.lines.find(l=>l.variable&&!(num(l.price)>0));if(bad){toast('Enter a price for '+bad.name);return}
+  const bad=c.lines.find(l=>(l.variable||l.typed)&&!l.free&&!(num(l.price)>0));if(bad){toast('Enter a price for '+bad.name);return}
   {const ab=window.ALB&&ALB.billBad(c);if(ab){toast(ab);$('[data-c="albSheets"]')?.focus();return}}
   const hasFrame=c.lines.some(l=>l.kind==='frame');
   const appType=c.lines.map(l=>itemById(l.iid)?.form).find(Boolean);
@@ -701,7 +710,7 @@ function doBill(){
     lines:c.lines.map(l=>{const it=itemById(l.iid);return{iid:l.iid,name:l.name,price:l.free?0:num(l.price),listPrice:num(it?.price),free:!!l.free,qty:l.qty,kind:l.kind,cost:l.cost!=null?num(l.cost):unitCost(it),use:recipeOf(it),...(l.sup?{sup:l.sup,outsourced:true}:{})}}),
     sub:cartSub(),disc:cartDisc()?{pct:num(c.disc),amt:cartDisc(),by:me.id,appr:c.apprId||null}:null,vch:cartVch()?{pct:cartV().pct,cap:cartV().cap||500,amt:cartVch(),from:cartV().from}:null,pts:cartPts()?{used:loy().need,amt:cartPts()}:null,
     total:t,pays:paid>0?[{ts,amt:paid,method:c.method,by:me.id}]:[],status:'new',due,due0:due,assignee:c.assignee||defaultAssignee(c.lines),details:c.details.trim(),
-    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id}],delays:[],...(c.ipad?{ipad:c.ipad}:{})};
+    frame:hasFrame?{...c.frame,supplier:c.frame.supplier==='stock'?'':c.frame.supplier,src:c.frame.supplier==='stock'?'stock':''}:null,by:me.id,log:[{ts,s:'new',by:me.id,...(()=>{const L=c.lines.filter(l=>l.typed&&!l.variable&&!l.free&&num(l.price)!==num(itemById(l.iid)?.price));return L.length?{note:'price changed: '+L.map(l=>`${l.name} ${rs(itemById(l.iid)?.price)} → ${rs(l.price)}`).join(', ')}:{}})()}],delays:[],...(c.ipad?{ipad:c.ipad}:{})};
   {const ext=[];for(const l of c.lines){if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,...frSup(l,c),ts});else if(l.sup)ext.push({id:uid(),kind:'out',what:l.name,qty:l.qty,sup:l.sup,st:'todo',ts})}if(ext.length)o.ext=ext;const fe=ext.find(x=>x.kind==='frame'&&x.sup&&x.sup!=='stock');if(fe&&!o.frame.supplier&&!o.frame.src)o.frame.supplier=fe.sup}
   if(appType){const kinds=c.lines.flatMap(l=>{const fm=itemById(l.iid)?.form;return fm?Array.from({length:Math.max(1,num(l.qty)||1)},()=>fm):[]});kinds.sort((x,y)=>(x===appType?0:1)-(y===appType?0:1));const n=Math.max(1,kinds.length);o.app={n,kinds,more:Array.from({length:n-1},()=>({fields:null,ref:'',result:'pending'})),type:appType,via:c.app.via,fields:c.app.fields||null,status:c.app.fields?'received':c.app.via==='later'?'later':'waiting',token:c.app.via==='whatsapp'?token():null,ref:'',result:'pending'};
     /* from the customer iPad: the details go to the people with that form, one after the other; who has none still waits */
@@ -2178,7 +2187,7 @@ document.addEventListener('click',e=>{
     mvi:()=>{e.stopPropagation();const it=itemById(id);const L=items().filter(i=>i.cat===it.cat).sort(byOrd);const k=L.findIndex(i=>i.id===id);const M=moveIn(L,k,+b.dataset.d);const ord={};M.forEach((x,i)=>ord[x.id]=i+1);saveItems(items().map(i=>ord[i.id]?{...i,ord:ord[i.id]}:i));setTimeout(drawPick,150)},
     pin:()=>{e.stopPropagation();saveItems(items().map(i=>i.id===id?{...i,pin:!i.pin}:i));setTimeout(drawPick,150)},
     add:()=>{if(ui.arr&&e.target.closest('.arr'))return;addItem(id)},
-    qty:()=>{const l=cart.lines[+b.dataset.k];l.qty+=+b.dataset.d;if(l.qty<=0)cart.lines.splice(+b.dataset.k,1);redrawBill()},
+    qty:()=>{const l=cart.lines[+b.dataset.k];l.qty+=+b.dataset.d;if(l.qty<=0){cart.lines.splice(+b.dataset.k,1);if(l.notes){cart.details=cart.details.split('\n').filter(t=>!l.notes.includes(t)).join('\n');if(!cart.lines.some(y=>y.kind==='frame'))cart.frame=newCart().frame}}redrawBill()},
     clear:()=>{cart=newCart();ui.done=null;redrawBill()},
     walkin:()=>{cart.walkin=!cart.walkin;if(cart.walkin)cart.phone='';redrawBill()},
     method:()=>{cart.method=v;redrawBill()},
@@ -2601,7 +2610,7 @@ function ccfOrder(q){const L=(q.lines||[]).map(l=>({it:itemById(l.iid),qty:Math.
     by:q.by||(me&&me.id)||'',log:[{ts,s:'new',by:q.by||(me&&me.id)||'',note:'Ordered by Candid Cine Frame – counter to set the ready date'}],delays:[],ccf:{job:q.job,label:q.label||'',by:q.by||(me&&me.id)||'',billTo:'GLO STUDIO (Pvt) Ltd'}};
   const ext=[];for(const l of lines)if(l.kind==='frame')ext.push({id:uid(),kind:'frame',what:l.name,qty:l.qty,sup:supSug(l.name),auto:true,st:'todo',ts});if(ext.length){o.ext=ext;o.frame.supplier=(ext.find(x=>x.sup)||{}).sup||''}
   put('orders',id,o);return o}
-window.GLOAPP={...API,T,fillBill,giftOf,lamOf,isLam,/* bills what fillBill put here, only when the total is the expected one */billNow:t=>{if(!cart.lines.length||cartTotal()!==t)return false;doBill();return!cart.lines.length},waLink,waNum,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
+window.GLOAPP={...API,T,fillBill,giftOf,lamOf,isLam,picAdd,billQty:(id,note)=>sum(cart.lines.filter(l=>l.iid===id),l=>note?(l.notes||[]).filter(t=>t.endsWith(': '+note)).length:l.qty),borders:()=>BORD.filter(b=>!bOut(b.code)).map(b=>({c:b.code,w:num(b.w),n:b.name})),/* bills what fillBill put here, only when the total is the expected one */billNow:t=>{if(!cart.lines.length||cartTotal()!==t)return false;doBill();return!cart.lines.length},waLink,waNum,addTA:o=>Object.assign(TA,o),counterPerson,counterOrder,dutyNow,working,openOrders,urgency,orderModal,editing,beepOnce,clock,billOpen:()=>cart.lines.length>0,openCounter:()=>{enterSect('counter');ui.tab='counter';history.replaceState(null,'','#counter');render();setTimeout(openCashAsk,300)},inCCF:()=>inCCF(),ccfOrder,gdItems:()=>items().filter(i=>i.active!==false),ccfOrders:job=>S.orders.filter(o=>o.ccf&&o.ccf.job===job),isCounterNow:()=>!!me&&(isMgr()||me.id===counterPerson()),tellOwner:t=>tellOwner(t),lang:()=>lang,openOrders,urgency,jobSect,staffSects,mainSect,drawerOf,sname,goTab:(t,g)=>{if(g)ui.sub[t]=g;ui.tab=t;history.replaceState(null,'','#'+t);render();scrollTo(0,0)},mySect:()=>mySect,SECTS,S,put,set,isOwner,askPin,dayHours,fmtT,CO,BASE,OPEN,oPaid,oBal,saveFile,devName,$,ui,staff,staffById,sname,onLeave,attState,daysIn,monthPick,matCost,matName,BKACC,loadScript,isMgr,saveSet,saveItems,sendBtns,del,render:()=>render(),upd,supName,supWa,supMsg,supSug,supOpts,isOutSup,extSupOpts,extAll,extOpen,extSave,extMark,extCollect,frameSpec,sizeKey,leadLbl,aiJSON,fileBtns,billForm,billPaste,rcvModal,plData,waits,stockOf};
 if(window.EMBED)EMBED.start({me:()=>me,tab:()=>ui.tab,unsaved:()=>Q.length,holds:()=>counterPerson()===me.id,counter:()=>TABS.find(t=>t[0]==='counter')[2](me.role),go:(t,no)=>{
   if(t==='counter'&&mySect!=='counter'&&(staffSects(me).includes('counter')||billState().ok))enterSect('counter');
   if(t==='hand'){ui.tab='counter';render();if(window.DUTY)DUTY.give();return}
