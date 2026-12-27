@@ -1,0 +1,9 @@
+/* Say or type the order (bill-ai.js), above the items of the Counter */
+.bai{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--card);display:grid;gap:8px}.bai>label{font-weight:700;font-size:15px;color:var(--ink)}
+.baiq{display:flex;gap:8px;flex-wrap:wrap}.baiq input{flex:1 1 240px;min-height:48px;font-size:16px;width:auto}.baiq .btn{min-height:48px}
+.bail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.bai .lang button{min-height:44px;padding:0 14px;font-size:13px}
+#baio:empty{display:none}.bain,.baic p{margin:0}.bair{display:flex;align-items:center;gap:12px}
+.baic{display:grid;gap:10px;background:var(--golds);border-radius:10px;padding:12px;overflow-wrap:anywhere}.baic>b:empty{display:none}.baic ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.baic li{display:flex;justify-content:space-between;gap:12px}.baic em{font-style:normal;font-weight:700;flex:none;font-variant-numeric:tabular-nums}.baic .no{color:var(--red)}
+.baia{display:grid;gap:6px}.baia .row{gap:8px}.baia .btn{white-space:normal;text-align:left;padding-block:6px}.baia small{font-weight:600;color:var(--mut);white-space:nowrap}
+@media(max-width:600px){.baiq input{flex-basis:100%}.baiq .btn{flex:1}}

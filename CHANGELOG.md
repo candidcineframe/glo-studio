@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2026-12-27 · Claude · NOT live, off until the owner ticks it in Settings, Staff & counter: Say or type the order at the counter, Claude fills in the bill, staff check it and press Bill (bill-ai.js, bill-words.js, bill-ai.css, function bill-help, aiFill in app.js; tests bill-help.mjs and ui/bill-ai.js) · Vasanth on a call: "start the Claude billing support"
 - 2026-12-27 · Claude · LIVE (way back: branch backup-2026-12-27-before-change-item): Change item on a bill that is already made (Details of the order); the old item, who and when stay in its History, the person with the order gets a line on top · the owner: a customer changed from India visa 2×2 to 35×45 after paying
 - 2026-12-27 · Claude · LIVE (way back: branch backup-2026-12-27-before-accept-bar): a new order stays in a line on top of that person's screen until Accept, also while typing or with a window open, one beep each · the owner: an order did not show for Sagithyan (the pop-up waits while someone types, and comes only once)
 - 2026-12-27 · Claude · LIVE (way back: branch backup-2026-12-27-before-form-phone): the phone number stands in the passport and NIC form by itself (form link sent on WhatsApp, and Fill at counter / Edit in GLO Books), and can be changed · the owner: customers were asked for a number the bill already has
