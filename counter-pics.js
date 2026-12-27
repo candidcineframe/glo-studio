@@ -1,11 +1,13 @@
-/* Pictures: a second tab in the Counter with the layout of the customer iPad (27 Dec 2026, Vasanth: "Can put on tap in counter same as iPad style layout").
+/* Pictures: a second tab in the Counter. Since 27 Dec 2026, afternoon, it is the customer iPad's own page (ipad/index.html#counter with ipad/counter.js) on the counter's screen, so both are the same;
+   Cash or Card there puts the order into the normal new bill, which opens in its place. The tab Items is the normal counter, unchanged. On a phone (under 700 wide) the older, own layout below is used.
+   Older words: a second tab in the Counter with the layout of the customer iPad (27 Dec 2026, Vasanth: "Can put on tap in counter same as iPad style layout").
    Only the choosing is here. Every touch goes into the same new bill as the normal counter (X.picAdd in app.js), so prices, discounts, who may bill and the payment stay as they are.
    In this tab the price of every line can be typed over; the price of the list stays beside it and a changed price is written in the order's history.
    The pictures, flags and borders are the iPad's own files (ipad/). The rules that read the price list (visas, frames, countries) are the same as in ipad/ipad.js: change both.
    Loaded after app.js. */
 window.CPICS=(()=>{
 const X=window.GLOAPP;const {esc,rs,num,S}=X;const T=s=>window.GLOT(s),ta=()=>X.lang()==='ta',KEY='gloCounterTab';
-X.addTA({'Items':'பட்டியல்','Pictures':'படங்கள்','Most sold':'அதிகம் விற்பவை','Visa photos':'விசா படங்கள்','Passport size, stamp size':'பாஸ்போர்ட் சைஸ், ஸ்டாம்ப் சைஸ்','Studio sitting':'ஸ்டுடியோ படப்பிடிப்பு','Other countries':'மற்ற நாடுகள்','Other country':'வேறு நாடு','Back to the first page':'முதல் பக்கத்துக்கு','Border':'பார்டர்','Size':'சைஸ்','Portrait':'நேராக','Landscape':'குறுக்காக','Glass frame':'கண்ணாடி பிரேம்','White space inside':'உள்ளே வெள்ளை இடம்','None':'இல்லை','Thin':'சிறிது','Wide':'அகலம்','Custom size':'வேறு அளவு','Width':'அகலம்','Height':'உயரம்','Add to the bill':'பில்லில் சேர்','Added to the bill':'பில்லில் சேர்க்கப்பட்டது','Other frames':'மற்ற பிரேம்கள்','Type the price in the bill':'விலையை பில்லில் எழுதவும்','Price list':'விலைப் பட்டியல்','Price of':'விலை:','Nothing here in the price list.':'விலைப் பட்டியலில் இங்கே எதுவும் இல்லை.','Frames':'ஃப்ரேம்','Prints':'பிரிண்ட்','Visa':'விசா','Passport':'பாஸ்போர்ட்','inch':'inch'});
+X.addTA({'Back to the pictures':'படங்களுக்குத் திரும்பு','Finish or clear the bill under Items first':'முதலில் பட்டியலில் உள்ள பில்லை முடிக்கவும் அல்லது அழிக்கவும்','Items':'பட்டியல்','Pictures':'படங்கள்','Most sold':'அதிகம் விற்பவை','Visa photos':'விசா படங்கள்','Passport size, stamp size':'பாஸ்போர்ட் சைஸ், ஸ்டாம்ப் சைஸ்','Studio sitting':'ஸ்டுடியோ படப்பிடிப்பு','Other countries':'மற்ற நாடுகள்','Other country':'வேறு நாடு','Back to the first page':'முதல் பக்கத்துக்கு','Border':'பார்டர்','Size':'சைஸ்','Portrait':'நேராக','Landscape':'குறுக்காக','Glass frame':'கண்ணாடி பிரேம்','White space inside':'உள்ளே வெள்ளை இடம்','None':'இல்லை','Thin':'சிறிது','Wide':'அகலம்','Custom size':'வேறு அளவு','Width':'அகலம்','Height':'உயரம்','Add to the bill':'பில்லில் சேர்','Added to the bill':'பில்லில் சேர்க்கப்பட்டது','Other frames':'மற்ற பிரேம்கள்','Type the price in the bill':'விலையை பில்லில் எழுதவும்','Price list':'விலைப் பட்டியல்','Price of':'விலை:','Nothing here in the price list.':'விலைப் பட்டியலில் இங்கே எதுவும் இல்லை.','Frames':'ஃப்ரேம்','Prints':'பிரிண்ட்','Visa':'விசா','Passport':'பாஸ்போர்ட்','inch':'inch'});
 let on=false,g='top',sub='',tab=0,F=null,M=null;try{on=localStorage.getItem(KEY)==='pics'}catch(e){}
 
 /* ---------- the price list, read as the iPad reads it ---------- */
@@ -83,14 +85,47 @@ function view(){M=read();const H=TOP();if(g!=='top'&&!H.some(x=>x[0]===g))g='top
 /* how many of it are on the bill, drawn again with every change of the bill */
 function mark(){for(const e of document.querySelectorAll('[data-cpn]')){const n=X.billQty(e.dataset.cpn,e.dataset.note);e.hidden=!n;e.textContent=n||''}}
 function draw(){const p=document.querySelector('#pick');if(!p)return;const b=p.querySelector('.bl'),z=p.querySelector('.sz'),at=b&&b.scrollTop,ax=b&&b.scrollLeft,az=z&&z.scrollTop;p.innerHTML=view();const c=p.querySelector('.bl'),y=p.querySelector('.sz');if(c&&b){c.scrollTop=at;c.scrollLeft=ax}if(y&&z)y.scrollTop=az;mark()}
-const tabs=()=>`<div class="cptabs" role="group">${[['list','Items'],['pics','Pictures']].map(([k,n])=>`<button class="tab${(k==='pics')===on?' on':''}" data-cp="mode" data-v="${k}" aria-pressed="${(k==='pics')===on}">${T(n)}</button>`).join('')}</div>`;
+/* ---------- the iPad's page on the counter's screen ---------- */
+const wide=()=>innerWidth>=700,old=()=>on&&!wide(),FULL='gloCounterFull';let host=null,fr=null,back=false,sent=false,drawnF=null,who='',big=false;try{big=localStorage.getItem(FULL)==='1'}catch(e){}
+const pad=()=>{try{return fr&&fr.contentWindow.IPAD||null}catch(e){return null}},busy=()=>!!(on&&pad()&&pad().busy());
+/* the pictures while no bill is open; the bill as soon as there is one */
+const framed=()=>drawnF=on&&wide()&&!X.ui.arr&&(back||(!X.cartN()&&!X.ui.done));
+const view1=()=>`<div class="cprow">${tabs()}<span class="row">${X.ctrBtns()}</span></div>${X.ctrNotes().map(t=>`<div class="lock cpnote">${esc(t)} <button class="btn sm" data-cp="mode" data-v="list">${T('Items')}</button></div>`).join('')}<div id="cpslot"></div>`;
+/* The page lies over its place and is never moved inside the document: GLO Books draws itself again after every change, and a frame that is moved starts from the beginning */
+function place(){const s=document.querySelector('#cpslot'),m=X.me();if(!s||!m){if(host)host.hidden=true;document.body.classList.remove('cpon','cpfull');return}
+  if(!host){host=document.createElement('div');host.id='cphost';fr=document.createElement('iframe');fr.title='Pictures';fr.src='ipad/index.html?v='+(window.APP_BUILD||'')+'#counter';host.append(fr);document.body.append(host);host.addEventListener('scroll',()=>{host.scrollLeft=host.scrollTop=0});fr.addEventListener('load',()=>{if(document.activeElement===document.body)fr.focus()})}
+  if(who!==m.id){if(who){if(pad())pad().reset();sent=back=false}who=m.id}
+  const r=s.getBoundingClientRect(),top=r.top+scrollY,was=host.hidden;let W=r.width,H=Math.max(560,innerHeight-top-10),B=big?innerWidth:W;if(big){W=B;H=innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nb'))||0)}
+  document.body.classList.add('cpon');document.body.classList.toggle('cpfull',big);s.style.height=(big?560:H)+'px';host.hidden=false;
+  /* as wide as an iPad for this height, so that the whole number pad is seen */
+  W=Math.min(W,H*1.6);const z=Math.min(1,W>H*1.2?Math.min(H/870,W/1180):W/820),st={left:(big?0:r.left+scrollX)+(B-W)/2+'px',top:big?'':top+'px',width:W+'px',height:H+'px'},ft={width:W/z+'px',height:H/z+'px',transform:z<1?`scale(${z})`:'none'};
+  for(const[e,o]of[[host,st],[fr,ft]])for(const k in o)if(e.style[k]!==o[k])e.style[k]=o[k];
+  if(was&&document.activeElement===document.body)fr.focus()}
+new MutationObserver(place).observe(document.querySelector('#app'),{childList:true,subtree:true});addEventListener('resize',()=>{if(document.querySelector('#bill,#cpslot')&&drawnF!==null){const a=drawnF;if(framed()!==a)X.render()}place()});setInterval(()=>{if(host&&!host.hidden||document.querySelector('#cpslot'))place()},1000);
+/* what the server gives the iPad (_ipad_menu in setup-ipad.sql), from the lists that are open here anyway: keep both the same */
+function menu(){const s=X.set(),A=X.gdItems(),h=(s.ipad||{}).hide||[],n={},from=Date.now()-45*864e5;for(const o of S.orders||[])if(o.status!=='cancelled'&&Date.parse(o.ts)>from)for(const l of o.lines||[])if(l.iid)n[l.iid]=(n[l.iid]||0)+1;
+  const items=A.filter(i=>!i.hidden&&!h.includes(i.id)&&(num(i.price)>0||i.variable)).map(i=>{const w=i.addWith&&A.find(x=>x.id===i.addWith);return{id:i.id,name:i.name,tn:i.tn||undefined,cat:i.cat,kind:i.kind,ord:i.ord,price:i.variable?null:num(i.price),form:/^(passport|nic)$/.test(i.form)?i.form:undefined,gov:i.gov?true:undefined,plus:w&&num(w.price)?{name:w.name,price:num(w.price),gov:w.gov?true:undefined}:undefined}});
+  return{groups:s.groups||[],out:s.borderOut||null,items,top:items.filter(i=>n[i.id]).sort((a,b)=>n[b.id]-n[a.id]).slice(0,40).map(i=>i.id)}}
+function api(act,a){
+  if(act==='menu')return menu();
+  if(act==='state'){const v=a.phone?X.vchOf(a.phone):null,m=menu();return{v:JSON.stringify([m.groups,m.out,m.items]),gift:v?{pct:num(v.pct),cap:num(v.cap)||500}:null}}
+  if(act==='order'){if(X.cartN()&&!sent){X.toast(T('Finish or clear the bill under Items first'));return{error:'open',text:T('Finish or clear the bill under Items first')}}
+    const miss=X.fillBill({typed:true,phone:a.phone||'',name:'',walkin:!a.phone,ipad:'',pay:a.pay,app:Object.keys(a.app||{}).length?a.app:undefined,lines:a.lines.map(l=>({...l,name:l.id}))});if(miss.length)X.toast('Not in the price list any more: '+miss.join(', '));scrollTo(0,0);return{ok:true}}
+  return{}}
+/* called with every change of the bill: billed or cleared, the pictures are ready for the next customer */
+function follow(){if(sent&&!X.cartN()){sent=back=false;if(pad())pad().reset()}if(on&&wide()&&document.querySelector('#bill,#cpslot')){const a=drawnF;if(framed()!==a)X.render()}}
+const bar=()=>on&&wide()&&!X.ui.arr&&!X.ui.done&&sent?`<button class="btn cpback" data-cp="pics">‹ ${T('Back to the pictures')}</button>`:'';
+const tabs=()=>`<div class="cptabs" role="group">${bar()}${[['list','Items'],['pics','Pictures']].map(([k,n])=>`<button class="tab${(k==='pics')===on?' on':''}" data-cp="mode" data-v="${k}" aria-pressed="${(k==='pics')===on}">${T(n)}</button>`).join('')}</div>`;
 const DO={
- mode:v=>{on=v==='pics';g='top';sub='';try{localStorage.setItem(KEY,on?'pics':'list')}catch(e){}X.ui.arr=false;X.ui.search='';X.render()},
+ pics:()=>{back=true;X.render()},
+ mode:v=>{on=v==='pics';back=on&&wide();g='top';sub='';try{localStorage.setItem(KEY,on?'pics':'list')}catch(e){}X.ui.arr=false;X.ui.search='';X.render()},
  grp:v=>{g=v===g?'top':v;sub='';tab=0;draw()},sub:v=>{sub=v;draw()},tab:v=>{tab=+v;draw()},
  add:(_,b)=>X.picAdd({id:b.dataset.id,note:b.dataset.note||''}),
  fr:(v,b)=>{const k=b.dataset.k;F[k]=k==='land'?v==='true':k==='m'?+v:v;draw()},
  addfr:()=>{const{f,b,own}=now(),gl=F.k==='glass';if(own&&!(F.cw>0&&F.ch>0))return X.toast(T('Size'));if(X.picAdd({...(own?{custom:{k:F.k,size:F.land?f.h+'×'+f.w:f.w+'×'+f.h}}:{id:f.i.id}),note:fnote(f,b,own),model:gl&&b?b.c:'',orient:F.land?'Landscape':'Portrait'}))X.toast(own?T('Type the price in the bill'):T('Added to the bill'))}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cp]');if(b&&DO[b.dataset.cp])DO[b.dataset.cp](b.dataset.v,b)});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.cpw;if(k){F[k]=Math.min(120,Math.max(1,parseInt(e.target.value,10)||F[k]));draw()}});
-return{tabs,on:()=>on,draw,mark}})();
+/* Say or type the order (bill-ai.js) above the pictures: what is already chosen there, and start again once it is on the bill */
+const begun=()=>framed()&&pad()?pad().begun():{items:0,phone:''},taken=()=>{if(pad())pad().reset()};
+return{begun,taken,tabs,on:()=>on,old,framed,view:view1,busy,api,toBill:t=>{back=false;sent=t},lang:()=>X.lang(),big:()=>big,full:()=>{big=!big;try{localStorage.setItem(FULL,big?'1':'0')}catch(e){}place()},draw,mark:()=>{mark();follow()}}})();
 if(document.querySelector('#pick'))window.GLOAPP.render();

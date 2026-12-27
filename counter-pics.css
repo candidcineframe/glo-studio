@@ -25,3 +25,9 @@
 .cpf .bd{grid-column:1/-1}.cpf .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:226px;overflow-y:auto;padding:2px}.cpf .bl .btn{display:grid;grid-template-columns:1fr auto;gap:2px 4px;align-items:center;padding:6px;min-height:64px;text-align:left;font-size:13px}.cpf .bl i{grid-column:1/-1;height:26px;border-radius:4px;background:center/auto 100% repeat-x}.cpf .bl small{font:500 11px Inter,sans-serif}
 .lp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lp input{min-height:44px;width:120px;font-weight:700}
 @container(max-width:520px){.cp5{grid-template-columns:repeat(3,minmax(0,1fr))}.cpf{grid-template-columns:minmax(0,1fr)}.cpf .wall{height:300px}.cpg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.cap b{font-size:14px}}
+/* the iPad's page on the counter's screen */
+.cprow{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:10px}.cprow .cptabs{margin:0;flex:1 1 300px}.cpnote{margin-bottom:8px}.cpback{min-height:48px;font-weight:700}
+#cphost{position:absolute;z-index:4;overflow:hidden;overflow:clip;border:1px solid var(--line);border-radius:14px;background:white}#cphost[hidden]{display:none}#cphost iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.cpfull:before{content:"";position:fixed;inset:0;z-index:14;background:var(--bg)}.cpfull #cphost{position:fixed;top:var(--nb,0px);z-index:15;border:0;border-radius:0}.cpfull{overflow:hidden}
+/* the chat button would lie on Cash and Card */
+.cpon #chatfab{right:auto;left:10px;bottom:10px;width:46px;height:46px;font-size:20px}

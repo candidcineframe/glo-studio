@@ -4,7 +4,7 @@
    Off until the owner ticks it in Settings, Staff & counter. Loaded after app.js and bill-words.js. */
 window.BILLAI=(()=>{
 const X=window.GLOAPP;const {esc,rs,toast}=X;const T=s=>window.GLOT(s),$=s=>document.querySelector(s),W=window.BILLWORDS;
-X.addTA({'Say or type the order':'ஆர்டரைச் சொல்லவும் அல்லது எழுதவும்','Fill the bill':'பில்லை நிரப்பு','Speak':'பேசவும்','Stop':'நிறுத்து','Listening. Say the order, then press Stop.':'கேட்கிறது. ஆர்டரைச் சொல்லி, பிறகு நிறுத்து அழுத்தவும்.','Reading the order':'ஆர்டரைப் படிக்கிறது','Claude filled in the bill. Check it, then press Bill.':'Claude பில்லை நிரப்பியது. சரிபார்த்து, பிறகு பில் அழுத்தவும்.','Filled in without Claude. Check it well, then press Bill.':'Claude இல்லாமல் நிரப்பப்பட்டது. நன்றாகச் சரிபார்த்து, பிறகு பில் அழுத்தவும்.','Which one?':'எது?','Not done, please do it in the bill:':'செய்யப்படவில்லை, பில்லில் நீங்கள் செய்யவும்:','Undo':'திரும்பப் பெறு','Close':'மூடு','taken off':'நீக்கப்பட்டது','type the price':'விலையை எழுதவும்','Phone number':'போன் நம்பர்','Name':'பெயர்','Discount':'தள்ளுபடி','Paying now':'இப்போது செலுத்துவது','each':'ஒன்று','The bill was changed after that. Please change it in the bill.':'அதன் பிறகு பில் மாற்றப்பட்டது. பில்லிலேயே மாற்றவும்.','Nothing was understood. Try other words, or tap the items.':'எதுவும் புரியவில்லை. வேறு வார்த்தைகளில் சொல்லவும், அல்லது பொருட்களைத் தொடவும்.','The microphone does not work here. Please type the order.':'இங்கே மைக்ரோஃபோன் வேலை செய்யவில்லை. ஆர்டரை எழுதவும்.','Language you speak':'பேசும் மொழி'});
+X.addTA({'Say or type the order':'ஆர்டரைச் சொல்லவும் அல்லது எழுதவும்','To speak, tap the box and press the microphone on the keyboard.':'பேச, பெட்டியைத் தொட்டு, கீபோர்டில் உள்ள மைக்கை அழுத்தவும்.','Fill the bill':'பில்லை நிரப்பு','An order is started in the pictures. Press Cash or Card there first, or Start again.':'படங்களில் ஒரு ஆர்டர் தொடங்கியுள்ளது. முதலில் அங்கே காசு அல்லது கார்டு அழுத்தவும், அல்லது முதலில் இருந்து.','Speak':'பேசவும்','Stop':'நிறுத்து','Listening. Say the order, then press Stop.':'கேட்கிறது. ஆர்டரைச் சொல்லி, பிறகு நிறுத்து அழுத்தவும்.','Reading the order':'ஆர்டரைப் படிக்கிறது','Claude filled in the bill. Check it, then press Bill.':'Claude பில்லை நிரப்பியது. சரிபார்த்து, பிறகு பில் அழுத்தவும்.','Filled in without Claude. Check it well, then press Bill.':'Claude இல்லாமல் நிரப்பப்பட்டது. நன்றாகச் சரிபார்த்து, பிறகு பில் அழுத்தவும்.','Which one?':'எது?','Not done, please do it in the bill:':'செய்யப்படவில்லை, பில்லில் நீங்கள் செய்யவும்:','Undo':'திரும்பப் பெறு','Close':'மூடு','taken off':'நீக்கப்பட்டது','type the price':'விலையை எழுதவும்','Phone number':'போன் நம்பர்','Name':'பெயர்','Discount':'தள்ளுபடி','Paying now':'இப்போது செலுத்துவது','each':'ஒன்று','The bill was changed after that. Please change it in the bill.':'அதன் பிறகு பில் மாற்றப்பட்டது. பில்லிலேயே மாற்றவும்.','Nothing was understood. Try other words, or tap the items.':'எதுவும் புரியவில்லை. வேறு வார்த்தைகளில் சொல்லவும், அல்லது பொருட்களைத் தொடவும்.','The microphone does not work here. Please type the order.':'இங்கே மைக்ரோஃபோன் வேலை செய்யவில்லை. ஆர்டரை எழுதவும்.','Language you speak':'பேசும் மொழி'});
 let txt='',busy=0,res=null,run=0,rec=null,heard='',say='';
 try{say=localStorage.getItem('gloSay')||''}catch(e){}
 const cfg=()=>X.set().billHelp||{},on=()=>!!cfg().on,items=()=>X.gdItems().filter(i=>!i.hidden&&(X.num(i.price)>0||i.variable||i.allowFree));
@@ -15,13 +15,16 @@ const sold=()=>{const n={},from=Date.now()-45*864e5;for(const o of X.S.orders||[
 async function claude(text,bill){if(window.BILLAI_ASK)return window.BILLAI_ASK(text,bill,items());
   const sb=X.Store.sb;if(!sb)throw new Error('no server');const{data,error}=await sb.functions.invoke('bill-help',{body:{text,bill}});if(error)throw error;if(!data||!data.ok)throw new Error((data&&data.error)||'no answer');return data.result}
 const late=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('late')),ms));
-async function go(){const raw=txt.trim().slice(0,500);if(!raw||busy)return;stopMic();const id=++run;busy=id;res=null;draw();
-  const p=W.privat(raw);let r={lines:[],ask:[],left:[]},by='claude';
+async function go(){const raw=txt.trim().slice(0,500);if(!raw||busy)return;const P=window.CPICS,at=P?P.begun():{};
+  if(at.items)return toast(T('An order is started in the pictures. Press Cash or Card there first, or Start again.'));stopMic();const id=++run;busy=id;res=null;draw();
+  const p=W.privat(raw);if(at.phone&&!p.phone&&!p.walkin)p.phone=at.phone;let r={lines:[],ask:[],left:[]},by='claude';
   if(p.text)try{r=await Promise.race([claude(p.text,X.billLines()),late(window.BILLAI_WAIT||15000)])}catch(e){console.warn('bill-help',e&&e.message);by='free';r=W.read(p.text,items(),sold())}
   if(id!==run)return;busy=0;
   /* few or many copies have their own item and price: another number can mean the other item */
   const lines=(r.lines||[]).flatMap(l=>{const id=l.op==='remove'?l.id:W.tier(l.id,l.qty,items());return id===l.id?[l]:l.op==='set'?[{...l,op:'remove'},{...l,id,op:'add'}]:[{...l,id}]}),any=lines.length||p.phone||p.name||p.walkin||r.pay||r.disc||r.paid;
+  if(any&&P&&P.framed())P.toBill(false);
   const f=any?X.aiFill({...r,lines,phone:p.phone,name:p.name,walkin:p.walkin}):{did:[],miss:[]};
+  if(any&&P&&at.phone)P.taken();
   res={by,any:!!any,did:f.did,ask:r.ask||[],left:[...(r.left||[]),...f.miss],x:{phone:p.phone,name:p.name,walkin:p.walkin&&!p.phone,pay:r.pay,disc:r.disc,paid:r.paid}};
   if(any||res.ask.length){txt='';const i=$('#baiq');if(i)i.value=''}draw()}
 function pick(k,id){const a=res&&res.ask[k];if(!a)return;const f=X.aiFill({lines:[{id:W.tier(id,a.qty,items()),op:'add',qty:a.qty,price:0,note:''}],more:res.any});res.ask.splice(k,1);res.did.push(...f.did);res.left.push(...f.miss);res.any=true;draw()}
@@ -53,7 +56,7 @@ function out(){
 function inner(){const ta=(say||(X.lang()==='ta'?'ta':'en'))==='ta';
   return`<label for="baiq">${T('Say or type the order')}</label><div class="baiq"><input id="baiq" autocomplete="off" maxlength="500" enterkeyhint="go" placeholder="2 India visa, print 8x12, card, 077 123 4567" value="${esc(txt)}">
   ${mic()?`<button class="btn${rec?' on':''}" data-ba="mic" aria-pressed="${!!rec}">🎤 ${T(rec?'Stop':'Speak')}</button>`:''}<button class="btn pri" data-ba="go"${busy?' disabled':''}>${T('Fill the bill')}</button></div>
-  ${mic()&&!window.BILLAI_MIC?`<div class="bail"><span>${T('Language you speak')}</span><div class="lang" role="group" aria-label="${T('Language you speak')}">${[['en','English'],['ta','தமிழ்']].map(([k,n])=>`<button data-ba="say" data-v="${k}" class="${(k==='ta')===ta?'on':''}" aria-pressed="${(k==='ta')===ta}">${n}</button>`).join('')}</div></div>`:''}<div id="baio">${out()}</div>`}
+  ${mic()&&!window.BILLAI_MIC?`<div class="bail"><span>${T('Language you speak')}</span><div class="lang" role="group" aria-label="${T('Language you speak')}">${[['en','English'],['ta','தமிழ்']].map(([k,n])=>`<button data-ba="say" data-v="${k}" class="${(k==='ta')===ta?'on':''}" aria-pressed="${(k==='ta')===ta}">${n}</button>`).join('')}</div></div>`:''}${!mic()&&navigator.maxTouchPoints>0?`<p class="bain">${T('To speak, tap the box and press the microphone on the keyboard.')}</p>`:''}<div id="baio">${out()}</div>`}
 const box=()=>on()?`<div class="bai" id="bai">${inner()}</div>`:'';
 function draw(){const b=$('#bai');if(!b)return;const f=document.activeElement&&document.activeElement.id==='baiq',c=f&&$('#baiq').selectionStart;b.innerHTML=inner();if(f){const i=$('#baiq');i.focus();i.setSelectionRange(c,c)}}
 
@@ -69,4 +72,4 @@ function setting(){if(!X.isOwner())return'';
   return`<h3>Say or type the order</h3><label class="ck"><input type="checkbox" data-baon ${on()?'checked':''}> Claude fills in the bill at the counter, staff check it and press Bill</label><p class="sm mut">Prices always come from your price list. Phone numbers, NIC numbers and names are not sent to Claude. When Claude is not connected or does not answer, the app reads the order by itself. Claude costs money for each order on your Claude developer account; without its key nothing is charged. When staff speak, the browser (Google or Apple) turns the voice into text.</p>`}
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('[data-baon]')&&X.isOwner()){X.saveSet({billHelp:{...cfg(),on:e.target.checked}});toast('Saved')}});
 return{box,setting,draw}})();
-if(document.querySelector('.pos'))window.GLOAPP.render();
+if(document.querySelector('.pos,#cpslot'))window.GLOAPP.render();

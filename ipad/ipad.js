@@ -15,8 +15,10 @@ num:'உங்கள் போன் நம்பர்',why:'உங்கள்
 si:{adp:'ඔබේ ඡායාරූපය එතැනට එක් කරන්න',later:'මුලින් ඇණවුම අවසන් කරන්න. අවසාන පිටුවේ හතරැස් කේතයක් ඇත. දුරකථන කැමරාව එයට යොමු කර ඔබේ ඡායාරූපය තෝරන්න.',allv:'සියලු වීසා',gift:'ඔබේ අදහසට ස්තූති වට්ටම, %p%',giftc:'%c දක්වා',gifth:'ඔබේ අදහසට ස්තූතියි! අද ඔබට %p% වට්ටමක්, %c දක්වා.',giftd:'ස්තූති වට්ටම අඩු කළා:',giftno:'ඔන්ලයින් අයදුම් ගාස්තුවට නැහැ',sendp:'ඡායාරූපය එවන්න',sendh:'ඔබේ ඡායාරූපය දුරකථනයෙන් එවන්න',find:'ඔබේ රට සොයන්න',pickc:'මොන රටද?',noc:'මගේ රට මෙතැන නැහැ',askc:'අපේ සේවකයෙකුගෙන් අහන්න. අපි ඔවුන්ට කතා කළා.',big:'රාමු',psize:'පාස්පෝට් සහ මුද්දර ප්‍රමාණය',sit:'ස්ටූඩියෝ ඡායාරූප',edit:'සංස්කරණ, පිටපත්, ස්කෑන්',more2:'වෙනත් රටවල්',how:'කරන්නේ කොහොමද',need:'අපට අවශ්‍ය විස්තර',h1:'මෙතැන ඇණවුම් කර කවුන්ටරයේදී ගෙවන්න.',h2:'පෝරමය ඔබේ දුරකථනයෙන් පුරවන්න.',need:'ඔබේ දුරකථනයේ පෝරමය මෙසේ පෙනේ',exw:'උදාහරණය',nophone:'ස්මාර්ට් දුරකථනයක් නැද්ද? විස්තර ඡායාරූප කවුන්ටරයේදී දෙන්න.',cust:'වෙනත් ප්‍රමාණයක්',wid:'පළල',hei:'උස',det:'විස්තර',addi:'තව දෙයක් එකතු කරන්න',addp:'තව කෙනෙක් එකතු කරන්න',h3:'අපි ඡායාරූපය ගෙන, අන්තර්ජාල කොටස කර, ලිපිය ඔබට දෙනවා.',fwa:'පෝරමය මගේ දුරකථනයෙන් පුරවනවා',fok:'පෝරමය ඔබේ දුරකථනයේ',payc:'කරුණාකර කවුන්ටරයේදී මුදලින් ගෙවන්න.',payd:'කරුණාකර කවුන්ටරයේදී කාඩ් එකෙන් ගෙවන්න.',cash:'මුදල්',card:'කාඩ්',more5:'තවත්',tall:'ලොකු කරන්න',close:'වසන්න',fsent:'පෝරමය තවම පිරෙව්වේ නැද්ද? එය එතැන ඇත.',many1:'කී දෙනෙක්ද?',scan1:'දුරකථන කැමරාව මේ කේතයට යොමු කරන්න. පෝරමය ඔබේ දුරකථනයේ විවෘත වේ.',scan2:'දැන් ගෙවීමට මෙතැන මුදල් හෝ කාඩ් ස්පර්ශ කරන්න. බලා සිටින අතර පෝරමය පුරවන්න. රිසිට්පතත් එතැනට එයි.',photos2:'ඡායාරූප',
 num:'ඔබේ දුරකථන අංකය',why:'ඔබේ බිලට සහ ඡායාරූප වලට පමණයි.',nonum:'මට අංකයක් නැහැ',okay:'හරි',bad:'අංකය නැවත බලන්න',chg:'වෙනස් කරන්න',help:'උදව් අවශ්‍යයි',called:'දැනුම් දුන්නා',coming:'කාර්ය මණ්ඩලයට දැනුම් දුන්නා. කෙනෙක් ඔබ ළඟට එයි.',now:'දැන් කෙනෙක් ඔබ ළඟට එනවා.',all:'සියලු සේවා',pp:'පාස්පෝට්',nic:'හැඳුනුම්පත',visa:'වීසා',yours:'ඔබේ ඇණවුම',empty:'අවශ්‍ය දේ ස්පර්ශ කරන්න. මෙතැනට එයි.',total:'එකතුව',conf:'කවුන්ටරයේදී ගෙවන්නේ කොහොමද?',sending:'යවමින්…',yourno:'ඔබේ අංකය',pay:'කරුණාකර කවුන්ටරයේදී ගෙවන්න, මුදල් හෝ කාඩ්.',tell:'මේ අංකය කියන්න.',finish:'ඉවරයි',ask:'මිල කවුන්ටරයෙන්',there:'ඔබ තවම මෙහිද?',yes:'ඔව්, ඉදිරියට',again:'මුල සිට',clear:'සියල්ල මකා මුල සිට පටන් ගන්නද?',no:'නැහැ',net:'දැන් අන්තර්ජාලය නැහැ. නැවත උත්සාහ කරන්න, නැත්නම් කාර්ය මණ්ඩලයට කියන්න.',net2:'අන්තර්ජාලය නැහැ. කාර්ය මණ්ඩලයට කියන්න.',many:'ඔබේ ඇණවුම කාර්ය මණ්ඩලයට කියන්න.',first:'මුලින් ඔබේ දුරකථන අංකය ඇතුළු කරන්න',stop:'මොහොතක් ඉන්න',stop2:'අපේ කාර්ය මණ්ඩලය කවුන්ටරයේදී උදව් කරයි.',take:'අපේ කාර්ය මණ්ඩලය ඔබේ ඇණවුම ඉදිරියට කරයි',take2:'කරුණාකර කවුන්ටරයට යන්න.',other:'වෙනත්',copies:'පිටපත් හෝ වැඩි',each:'එකක්',
  border:'බෝඩරය',size:'ප්‍රමාණය',up:'සිරස්',land:'තිරස්',glass:'වීදුරු රාමුව',duro:'ඩියුරෝ',duro2:'පුවරුවක සවි කළ ඡායාරූපය. බෝඩරයක් නැහැ.',mat:'ඇතුළත සුදු ඉඩ',m0:'එපා',m1:'තුනී',m2:'පළල්',add:'ඇණවුමට එකතු කරන්න',added:'එකතු කළා',more1:'වෙනත් රාමු',pics:'දැන් ඔබේ දුරකථන කැමරාව විවෘත කරන්න',pics2:'කැමරාව මේ කේතයට යොමු කරන්න. ඔබේ පිටුව විවෘත වේ.',pics3:'ගෙවූ පසු රිසිට්පත එතැනට ඉබේම එයි.',inch:'inch'}};
-let key=kv.get('gloIpad'),M=null,ver='',lang='en',step='start',grp='top',phone='',open=true,list=false,tall=0,pad0=null,bar=false,slid='',tabn=0,cart=new Map(),F=null,rule='',rfrom='',help=0,over=null,note='',warn='',res=null,rid='',busy=false,gift=null,touched=Date.now(),dead='',ctl=null,offline=0;
-const t=k=>W[lang][k]||W.en[k];
+const CTR=window.IPADCTR;                                  /* this page inside the Counter of GLO Books: counter.js */
+let key=CTR?'counter':kv.get('gloIpad'),M=null,ver='',lang='en',step='start',grp='top',phone='',open=true,list=false,tall=0,pad0=null,bar=false,slid='',tabn=0,cart=new Map(),F=null,rule='',rfrom='',help=0,over=null,note='',warn='',res=null,rid='',busy=false,gift=null,touched=Date.now(),dead='',ctl=null,offline=0;
+if(CTR)lang=CTR.lang();
+const t=k=>CTR&&(CTR.w[lang]||CTR.w.en)[k]||W[lang][k]||W.en[k];
 /* what staff see: nobody yet, typing the number, choosing, sent, asleep */
 const shown=()=>step!=='start'?step:cart.size||(!open&&phone)?'shop':phone?'phone':'start';
 async function call(act,arg){
@@ -55,10 +57,10 @@ function words(n,i){
 const nm=i=>i.v[lang];
 const priceOf=(i,q)=>i.price==null?null:i.more&&q>=i.more.from?i.more.price:i.price;
 /* one line = one service, and for a frame also its border, way round and white space inside */
-const lines=()=>[...cart].map(([k,x])=>{const i=M.by.get(x.id);return{k,i,q:x.q,note:x.note,p:i&&priceOf(i,x.q)}}).filter(x=>x.i).map((l,_,L)=>l.p==null&&/^lamination\b/i.test(l.i.name)?{...l,p:lam(L)}:l);
+const lines=()=>[...cart].map(([k,x])=>{const i=M.by.get(x.id);return{k,i,q:x.q,note:x.note,own:x.price,p:x.price!=null?(+x.price>0?+x.price:null):i&&priceOf(i,x.q)}}).filter(x=>x.i).map((l,_,L)=>l.p==null&&l.own==null&&/^lamination\b/i.test(l.i.name)?{...l,p:lam(L)}:l);
 /* Lamination costs the same as the print it goes on (Vasanth, 27 Dec 2026, 11:49 AM); the rule is lamOf in app.js */
 function lam(L){if(L.some(l=>l.i.kind==='frame'))return null;const P=new Set(L.filter(l=>/^print \d/i.test(l.i.name)).map(l=>l.p));return P.size===1&&[...P][0]>0?[...P][0]:null}
-const sendLines=()=>lines().map(({i,q,note})=>({id:i.more&&q>=i.more.from?i.more.id:i.id,qty:q,...(note?{note}:{})}));
+const sendLines=()=>lines().map(({i,q,note,own})=>({id:i.more&&q>=i.more.from?i.more.id:i.id,qty:q,...(note?{note}:{}),...(own!=null?{own:true,price:own}:{})}));
 /* something always sold with it (the envelope with a NIC acknowledgement): once, as the counter does it */
 const plus=i=>i.plus?+i.plus.price||0:0;
 /* the feedback discount of the typed number comes by itself, nobody has to ask for it (Vasanth, voice, 26 Dec 2026, 4:42 PM); not on government items, as on the bill */
@@ -72,14 +74,18 @@ const LANG=[['en','English'],['ta','தமிழ்'],['si','සිංහල']];
 /* green; red once it is touched, and it stays so until somebody comes, so nobody has to press it again and again (Vasanth, voice, 26 Dec 2026, 1:25 PM). The X takes the call back, here and on the staff side (1:36 PM: "because they will try things") */
 const callb=()=>`<div class="cb"><button class="hb${help?' red':''}" data-a="help" aria-disabled="${!!help}">${t(help?'called':'help')}</button>${help?`<button class="hx" data-a="nohelp" aria-label="${t('close')}">✕</button>`:''}</div>`;
 /* always two rounds: Tamil and Sinhala; the one in use turns into English in its place (Vasanth, voice, 26 Dec 2026, 1:32 PM) */
-const langb=()=>LANG.slice(1).map(x=>x[0]===lang?LANG[0]:x).map(([k,n])=>`<button class="rd1" data-a="lang" data-v="${k}" aria-label="${n}">${k==='en'?'EN':n}</button>`).join('');
+const langb=()=>LANG.slice(1,CTR?2:3).map(x=>x[0]===lang?LANG[0]:x).map(([k,n])=>`<button class="rd1" data-a="lang" data-v="${k}" aria-label="${n}">${k==='en'?'EN':n}</button>`).join('');
 const head=()=>`<header class="${slid==='bar'?'in':''}"><img src="../assets/glo-mark.svg" alt="GLO DIGITAL">${backb()}<div class="langs">${langb()}</div><span class="sp"></span>${callb()}<button class="ab" data-a="again">${t('again')}</button><button class="up" data-a="top" aria-label="${t('close')}">▴</button></header>${note?`<div class="note${gift&&note===gw('gifth')?' gn':''}" role="status">${esc(note)}</div>`:''}`;
 /* the top bar is slim from the start and everything works on it, a small arrow opens the bigger one (Vasanth, voice, 26 Dec 2026, 1:33 PM). The number is typed: the order slides away to the right, so the pictures get the room (Vasanth, voice, 26 Dec 2026). A touch on what stays at the edge brings each back */
-const strip=()=>`<div class="stripw"><div class="lf"><img src="../assets/glo-mark.svg" alt="GLO DIGITAL">${backb()}<button class="rd1 strip" data-a="top" aria-expanded="false" aria-label="${t('again')}">▾</button></div>${callb()}<div class="sl">${langb()}</div></div>${note?`<div class="note${gift&&note===gw('gifth')?' gn':''}" role="status">${esc(note)}</div>`:''}`;
+const strip=()=>CTR?`<div class="stripw"><div class="lf"><img src="../assets/glo-mark.svg" alt="GLO DIGITAL">${backb()}</div><button class="ag" data-a="again">${t('again')}</button><div class="sl">${langb()}<button class="fs1" data-a="full">${CTR.big()?'✕ '+t('small'):'⤢ '+t('full')}</button></div></div>${note?`<div class="note${gift&&note===gw('gifth')?' gn':''}" role="status">${esc(note)}</div>`:''}`:`<div class="stripw"><div class="lf"><img src="../assets/glo-mark.svg" alt="GLO DIGITAL">${backb()}<button class="rd1 strip" data-a="top" aria-expanded="false" aria-label="${t('again')}">▾</button></div>${callb()}<div class="sl">${langb()}</div></div>${note?`<div class="note${gift&&note===gw('gifth')?' gn':''}" role="status">${esc(note)}</div>`:''}`;
 const tab=()=>{const n=lines().reduce((s,l)=>s+l.q,0);return`<button class="tab${n?' go':''}" data-a="list" aria-expanded="false"><b class="ar">‹</b><span>${t('yours')}</span>${n?`<i>${n}</i><b>${rs(total())}${asks()?' +':''}</b>`:''}${gift?`<em>−${gift.pct}%</em>`:''}</button>`};
 const show=p=>p.startsWith('+')?p.replace(/^(\+\d{2})(\d{0,3})(\d{0,3})(\d*)/,(_,...g)=>g.slice(0,4).filter(Boolean).join(' ')):p.replace(/^(\d{3})(\d{0,3})(\d*)/,(_,a,b,c)=>[a,b,c].filter(Boolean).join(' '));
 const qty=(id,q)=>`<div class="q"><button data-a="less" data-id="${esc(id)}" aria-label="−1">−</button><b>${q}</b><button data-a="more" data-id="${esc(id)}" aria-label="+1">+</button></div>`;
-const line=({k,i,q,p,note})=>{const c=ofLine(i,note);return`<div class="ln"><div class="nm">${esc(c?c.name+' '+t('visa'):nm(i).full.replace(/\s*\((1–\d+)[^)]*\)\s*$/,''))}${c?`<small>${esc(c.i.visa.size)}</small>`:note?`<small>${esc(note)}</small>`:''}${plus(i)?`<small>+ ${esc(i.plus.name)} ${rs(plus(i))}</small>`:''}${i.form&&FORM[i.form]?`<small>${t('fok')}</small>`:''}</div>${qty(k,q)}<div class="amt">${p==null?t('ask'):rs(p*q+plus(i))}</div>${i.form&&FORM[i.form]&&q<MAXP?`<button class="ap" data-a="addp" data-id="${esc(i.id)}">+ ${t('addp')}</button>`:''}</div>`};
+/* in the Counter every price can be typed over; the price of the list stays beside it */
+const list1=(i,q)=>priceOf(i,q)??(/^lamination\b/i.test(i.name)?lam(lines()):null);
+const plist=(i,q,own)=>{const l=list1(i,q);return own!=null&&l!=null&&+own!==l?`${t('pl')} ${rs(l)}`:t('one')};
+const pin=({k,i,q,p,own})=>`<label class="pi">Rs <input data-f="price" data-i="${esc(k)}" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(own??p??'')}" placeholder="${t('ask')}" aria-label="${esc(t('pr')+' '+nm(i).full)}"><small>${plist(i,q,own)}</small></label>`;
+const line=({k,i,q,p,note,own})=>{const c=ofLine(i,note);return`<div class="ln"><div class="nm">${esc(c?c.name+' '+t('visa'):nm(i).full.replace(/\s*\((1–\d+)[^)]*\)\s*$/,''))}${c?`<small>${esc(c.i.visa.size)}</small>`:note?`<small>${esc(note)}</small>`:''}${plus(i)?`<small>+ ${esc(i.plus.name)} ${rs(plus(i))}</small>`:''}${i.form&&FORM[i.form]?`<small>${t('fok')}</small>`:''}</div>${CTR?pin({k,i,q,p,own}):''}${qty(k,q)}<div class="amt">${p==null?t('ask'):rs(p*q+plus(i))}</div>${i.form&&FORM[i.form]&&q<MAXP?`<button class="ap" data-a="addp" data-id="${esc(i.id)}">+ ${t('addp')}</button>`:''}</div>`};
 const card=i=>{const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="it${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}"><span${/\S{13}/.test(w.big)?' class="long"':''}>${esc(w.big)}</span>${w.sub?`<small>${esc(w.sub)}</small>`:''}${i.more?`<small>${i.more.from} ${t('copies')}: ${rs(i.more.price)} ${t('each')}</small>`:''}<span class="pr">${(p=>p==null?t('ask'):rs(p))(i.price==null&&/^lamination\b/i.test(i.name)?(lines().find(l=>/^lamination\b/i.test(l.i.name))||{p:lam(lines())}).p:i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
 /* ---------- frames, chosen like on www.glodigitalstudio.com: border at the side, the frame in the middle, size and kind beside it ---------- */
 const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>`../assets/borders/${encodeURIComponent(c)}-s.jpg`;
@@ -100,7 +106,7 @@ function frameView(){const{i,L,B,b}=frameNow(),g=F.k==='glass',[w,h]=F.land?[i.f
   <div class="op"><div class="g1"><div class="gx">${seg('land',[['false',t('up')],['true',t('land')]])}</div>${frames('duro').length&&frames('glass').length?`<div class="gx">${seg('k',[['glass',t('glass')],['duro',t('duro')]])}</div>`:''}</div>
   <div class="g2"><h3>${t('size')}</h3>${F.s==='own'?`<div class="own">${stp('cw',t('wid'))}<b>×</b>${stp('ch',t('hei'))}</div>`:''}<div class="sz">${L.map(x=>{const v=x.fr.w+'×'+x.fr.h;return`<button data-a="fr" data-id="s" data-v="${v}" class="${v===F.s?'on':''}" aria-pressed="${v===F.s}">${v}</button>`}).join('')}<button class="cz${F.s==='own'?' on':''}" data-a="fr" data-id="s" data-v="own" aria-pressed="${F.s==='own'}">${t('cust')}</button></div></div>
   ${g?`<div class="g3"><h3>${t('mat')}</h3>${seg('m',[[0,t('m0')],[1,t('m1')],[2,t('m2')]])}</div>`:''}
-  <div class="buy"><span class="amt${i.price==null?' ask':''}">${i.price==null?t('ask'):rs(i.price)}</span><button class="go" data-a="addfr">${t('add')}</button></div><button class="snd" data-a="pics">${t('sendp')}</button></div></div>${rest.length?`<h3>${t('more1')}</h3><div class="grid">${rest.map(card).join('')}</div>`:''}`}
+  <div class="buy"><span class="amt${i.price==null?' ask':''}">${i.price==null?t('ask'):rs(i.price)}</span><button class="go" data-a="addfr">${t('add')}</button></div>${CTR?'':`<button class="snd" data-a="pics">${t('sendp')}</button>`}</div></div>${rest.length?`<h3>${t('more1')}</h3><div class="grid">${rest.map(card).join('')}</div>`:''}`}
 /* the countries of a visa in the price list, for its flags and for "Find your country". Schengen stands for all its members (29 since 2025) */
 const EU=['at','be','bg','hr','cz','dk','ee','fi','fr','de','gr','hu','is','it','lv','li','lt','lu','mt','nl','no','pl','pt','ro','sk','si','es','se','ch'];
 const FLAG=[[/india/i,['in']],[/\buk\b|britain|england/i,['gb']],[/malaysia/i,['my']],[/schengen/i,['eu']],[/germany/i,['de']],[/romania/i,['ro']],[/france/i,['fr']],[/italy/i,['it']],[/switzerland|swiss/i,['ch']],[/canada/i,['ca']],[/japan/i,['jp']],[/usa|america/i,['us']],[/china/i,['cn']],[/egypt/i,['eg','vn','id']]];
@@ -177,7 +183,7 @@ const EX={nameInit:'S. KUMAR',fullName:'KUMARAN SELVAM',dob:'29/03/1985',tel:'07
 const sample=k=>`<div class="ex"><h4>${t('need')} <b>${t('exw')}</b></h4><div>${FORM[k].filter(x=>EX[x[0]]).map(([n,l,o])=>`<p><small>${L3(l)}</small><span>${Array.isArray(o)?L3(o.find(x=>x[0]===EX[n])[1]):EX[n]}</span></p>`).join('')}</div></div>`;
 const govView=g=>{const A=g.L.filter(i=>i.form&&FORM[i.form]),rest=g.L.filter(i=>!i.form&&!idc(i));
  return`<div class="gov${rest.length?'':' one'}">${rest.length?`<div class="gp">${rest.map(card).join('')}</div>`:''}${A.map(i=>{const q=inC(i);return`<div class="ga"><div class="gt"><h3>${esc(nm(i).big)}</h3><span class="amt">${rs(i.price+plus(i))}</span></div>${plus(i)?`<small>${rs(i.price)} + ${esc(i.plus.name)} ${rs(plus(i))}</small>`:''}
- ${q&&!open?`<div class="ppl"><b>${t('many1')}</b>${qty(i.id,q)}</div><div class="scan">${qr(pageUrl(i.form))}<div><h4>${t('fwa')}</h4><p>${t('scan1')}</p><p><b>${t('scan2')}</b></p><p class="nop">${t('nophone')}</p></div></div>${sample(i.form)}`:`<div class="act"><button class="${q?'sel':'go'}" data-a="fwa" data-id="${esc(i.id)}">${q?'✓ ':''}${PHI}${t('fwa')}</button></div><p class="nop">${t('nophone')}</p>`}
+ ${q&&!open?`<div class="ppl"><b>${t('many1')}</b>${qty(i.id,q)}</div>${CTR?`<p class="nop">${t('nophone')}</p>`:`<div class="scan">${qr(pageUrl(i.form))}<div><h4>${t('fwa')}</h4><p>${t('scan1')}</p><p><b>${t('scan2')}</b></p><p class="nop">${t('nophone')}</p></div></div>`}${sample(i.form)}`:`<div class="act"><button class="${q?'sel':'go'}" data-a="fwa" data-id="${esc(i.id)}">${q?'✓ ':''}${PHI}${t('fwa')}</button></div><p class="nop">${t('nophone')}</p>`}
  ${q&&!open?'':`<ol><li>${t('h1')}</li><li>${t('h2')}</li><li>${t('h3')}</li></ol>`}</div>`}).join('')}</div>`};
 const TOP=[['passport','pp',/passport/i,'gov-emblem'],['nic','nic',/\bNIC\b/i,'gov-drp'],['visa','visa',/\bvisa\b|canada pr/i,'']],ROW={print:'prints',camera:'sittings',design:'design',id:'photos',frame:'frames',copy:'copies'},ORD=['frame','print','design','camera','copy'],rank=g=>ORD.indexOf(g.icon)+1||99;
 const top3=()=>TOP.map(([id,w,re,gov])=>({id:'t-'+id,name:t(w),pic:'h-'+id,gov,L:M.show.filter(i=>re.test(i.name))})).filter(x=>x.L.length);
@@ -188,6 +194,8 @@ const low=()=>{const B=M.g.filter(g=>g.icon!=='id'&&!(g.icon==='camera'&&sits().
   return B.filter(g=>!two||!E.includes(g)||g===E[0]).sort((a,b)=>rank(a)-rank(b)).map(g=>({id:g.id,L:g.L,pic:ROW[g.icon]||'prints',name:g.icon==='frame'?t('big'):gname(g),...(two&&g===E[0]?{sub:t('edit'),parts:E.map(x=>[gname(x),x.L])}:{})}))};
 /* passport size, stamp size and other photos, and what has no country of its own: inside Visa */
 const small=()=>{const L=M.g.filter(g=>g.icon==='id').flatMap(g=>g.L).filter(i=>!visas().includes(i));for(const i of M.show)if(/\bvisa\b/i.test(i.name)&&!visas().includes(i)&&!L.includes(i))L.push(i);return L};
+/* the normal passport size, not for a visa: people ask for it here, so it stands above the visa sizes too, not only behind its button (Vasanth, voice, 27 Dec 2026, 1:51 PM) */
+const pps=()=>{const i=small().find(i=>/^passport (photo|size)\b.*\b35\s*[×x]\s*45\b/i.test(i.name));if(!i)return'';const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="pps${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}"><img src="pics/rule-face.webp" alt=""><b>${esc(w.big)}</b><small>${esc(w.sub)}</small><span class="pr">${i.price==null?t('ask'):rs(i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
 /* the way back stands in the top bar, so the page has the whole height (Vasanth, voice, 26 Dec 2026, 12:10 PM) */
 /* one step back from wherever they are, nothing typed is lost: the number they wanted to change, the open order, a country, a page inside Visa, a page (Vasanth, voice, 26 Dec 2026, 4:21 PM: "wherever they click, they should be able to go back") */
 const backb=()=>step!=='start'||(grp==='top'&&!rule&&!pad0&&!(list&&!open))?'':`<button class="rd1 bb" data-a="back" aria-label="${t('all')}">‹</button>`;
@@ -196,11 +204,11 @@ const backb=()=>step!=='start'||(grp==='top'&&!rule&&!pad0&&!(list&&!open))?'':`
 const isHome=()=>grp==='top'||grp.startsWith('t-');
 const five=()=>{const on=['t-photos','t-sit'].includes(grp)?'t-visa':grp,H=[...top3(),...low()];return`<nav class="five${on==='top'?'':' sel'}"><div class="fx"><div class="h1" style="--n:${H.length}">${H.map(x=>`<button data-a="grp" data-v="${esc(x.id)}" class="${x.id===on?'on':''}" aria-pressed="${x.id===on}"><img src="pics/${x.pic}.jpg" alt=""><span>${x.gov?`<img src="pics/${x.gov}.png" alt="">`:''}<b>${esc(x.name)}</b></span></button>`).join('')}</div></div></nav>${list&&!open&&tall>0?`<button class="rd1 m5" data-a="five" aria-label="${t('more5')}">›</button>`:''}`};
 function homeView(){const rc=rule&&countries().find(c=>c.k===rule);if(rc)return`<div class="home sel"><div class="h2">${ruleView(rc)}</div></div>`;const T=top3(),sub=['t-photos','t-sit'].includes(grp)?grp:'',on=sub?'t-visa':grp,g=T.find(x=>x.id===on),P=small(),Z=sits(),sb=(id,L,w)=>L.length?`<button class="${sub===id?'sel':''}" data-a="grp" data-v="${id}" aria-pressed="${sub===id}">${t(w)}</button>`:'';
-  const mid=!g?`<div class="v3">${(([V,L])=>V.map(fcard).join('')+L.map(qtile).join(''))(quick())}</div>`:g.id!=='t-visa'?govView(g):`<div class="vt">${sub?`<button data-a="grp" data-v="t-visa">‹ ${t('visa')}</button>`:`<button class="go" data-a="find">${t('find')}</button>`}${sb('t-photos',P,'psize')}${sb('t-sit',Z,'sit')}</div>${sub?`<div class="grid">${(sub==='t-sit'?Z:P).map(card).join('')}</div>`:`${vprice()}<div class="vl">${sizes().map(scard).join('')}</div>${row3()}`}`;
+  const mid=!g?`<div class="v3">${(([V,L])=>V.map(fcard).join('')+L.map(qtile).join(''))(quick())}</div>`:g.id!=='t-visa'?govView(g):`<div class="vt">${sub?`<button data-a="grp" data-v="t-visa">‹ ${t('visa')}</button>`:`<button class="go" data-a="find">${t('find')}</button>`}${sb('t-photos',P,'psize')}${sb('t-sit',Z,'sit')}</div>${sub?`<div class="grid">${(sub==='t-sit'?Z:P).map(card).join('')}</div>`:`${vprice()}${pps()}<div class="vl">${sizes().map(scard).join('')}</div>${row3()}`}`;
   return`<div class="home${g?' sel':''}"><div class="h2">${mid}</div></div>`}
 function groupView(){
   if(isHome())return homeView();
-  const g=low().find(x=>x.id===grp);if(!g){grp='top';return groupView()}if(g.L.some(i=>i.fr))return frameView();const by=new Map(),part=g.parts&&(g.parts[tabn]||g.parts[0]),sp=/^(prints|design)$/.test(g.pic)?`<button class="go" data-a="pics">${t('sendp')}</button>`:'',top=part||sp?`<div class="vt">${(part?g.parts:[]).map(([n],k)=>`<button data-a="part" data-v="${k}" class="${g.parts[k]===part?'sel':''}" aria-pressed="${g.parts[k]===part}">${esc(n)}</button>`).join('')}${sp}</div>`:'';
+  const g=low().find(x=>x.id===grp);if(!g){grp='top';return groupView()}if(g.L.some(i=>i.fr))return frameView();const by=new Map(),part=g.parts&&(g.parts[tabn]||g.parts[0]),sp=!CTR&&/^(prints|design)$/.test(g.pic)?`<button class="go" data-a="pics">${t('sendp')}</button>`:'',top=part||sp?`<div class="vt">${(part?g.parts:[]).map(([n],k)=>`<button data-a="part" data-v="${k}" class="${g.parts[k]===part?'sel':''}" aria-pressed="${g.parts[k]===part}">${esc(n)}</button>`).join('')}${sp}</div>`:'';
   for(const i of part?part[1]:g.L){const k=/^(frame|print|sitting)$/.test(i.kind)&&/^\d/.test(nm(i).big)?nm(i).sub:'';by.set(k,[...(by.get(k)||[]),i])}
   const S=[...by].map(([k,L])=>[k&&L.length<3?'':k,L]).reduce((m,[k,L])=>m.set(k,[...(m.get(k)||[]),...L]),new Map()),many=S.size>1;
   return top+`${[...S].sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)).map(([k,L])=>`${many?`<h3>${esc(k||t('other'))}</h3>`:''}<div class="grid">${L.map(card).join('')}</div>`).join('')}`}
@@ -241,18 +249,18 @@ function draw(){
   if(!tall&&list&&!open&&s==='start'&&isHome()){const e=$('aside .ls');if(e&&e.scrollHeight>e.clientHeight+4){tall=2;draw.n=n;return draw()}}
   turned();draw.n=n;drawn=s+'|'+grp+rule;window.IPAD.step=!key||dead||!M?s:shown()}
 const go=s=>{if(s!==step&&s==='done')say('done');step=s;warn='';over=null;touched=Date.now();draw();beat()};
-function reset(s){phone='';open=true;pad0=null;list=bar=false;tall=0;cart.clear();F=null;ptok='';rule='';grp='top';tabn=0;help=0;note='';warn='';res=null;rid='';busy=false;gift=null;lang='en';go(s||'start')}
+function reset(s){phone='';open=true;pad0=null;list=bar=false;tall=0;cart.clear();F=null;ptok='';rule='';grp='top';tabn=0;help=0;note='';warn='';res=null;rid='';busy=false;gift=null;lang=CTR?CTR.lang():'en';go(s||'start')}
 const newRid=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
 /* a Sri Lankan number has 10 numbers from 0; a visitor's number starts with + */
 const phoneOk=p=>p[0]==='+'?/^\+\d{9,15}$/.test(p):/^0\d{9}$/.test(p);
-const put=(k,id,q,note)=>{q>0?cart.set(k,{id,q:Math.min(500,q),note}):cart.delete(k);warn='';draw()};
+const put=(k,id,q,note)=>{q>0?cart.set(k,{...cart.get(k),id,q:Math.min(500,q),note}):cart.delete(k);warn='';draw()};
 
 /* details saved, or the form wanted by WhatsApp: the order opens by itself in the place of the number pad, never over Frames and Prints (while the number is still typed: right after it), with Cash and Card in it (Vasanth, voice, 26 Dec 2026, 2:45 to 2:48 PM) */
 /* the number pad comes back later: remember what was there */
 const padOpen=()=>{if(!open)pad0={phone,list};open=true};
 const A={
  visa:(k)=>{const c=countries().find(x=>x.k===k);if(!c)return;over=null;if(!rule)rfrom=grp;rule=k;grp='t-visa';draw();$('.items').scrollTop=0},addv:k=>{const c=k==='eu'?visas().filter(i=>i.visa.f[0]==='eu').map(schengen)[0]:countries().find(x=>x.k===k);if(c)addv(c)},flip:(_,__,b)=>{const e=b.parentNode.querySelector('.ll');e.scrollTo({left:b.textContent==='‹'?0:e.scrollLeft+e.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},rback:()=>{rule='';grp=rfrom||'t-visa';draw()},pics:()=>{over={k:'pics'};draw()},find:()=>{over={k:'land'};draw()},det:k=>{const g=sizes().find(x=>x.k===k),L=g?countries().filter(c=>g.L.includes(c.i)):[];if(L.length===1)return A.visa(L[0].k);over={k:'land',size:k};draw()},
- turn:(v,_,b)=>{const e=b.parentNode.querySelector('.ll');e.scrollBy({left:v*(e.clientWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},noc:()=>{over=null;help=Date.now();note=t('askc');draw();say('help');beat()},
+ turn:(v,_,b)=>{const e=b.parentNode.querySelector('.ll');e.scrollBy({left:v*(e.clientWidth+12),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},noc:()=>{if(CTR){over=null;return A.grp('t-photos')}over=null;help=Date.now();note=t('askc');draw();say('help');beat()},
  fwa:(_,id)=>{if(!list){tall=0;if(!open)slid='list'}list=true;warn=open&&!phoneOk(phone)?t('first'):'';put(id,id,Math.max(1,inC(M.by.get(id))));slid=''},
  addp:(_,id)=>{const q=inC(M.by.get(id));if(q<MAXP)put(id,id,q+1)},
  addi:()=>A.grp('top'),tall:()=>{tall=tall>0?-1:1;draw()},five:()=>{const e=$('.five');e.scrollTo({left:e.scrollLeft>20?0:e.scrollWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
@@ -266,6 +274,7 @@ const A={
   else if(k==='s'&&v==='own'){if(F.s!=='own'){const[w,h]=F.s.split('×').map(Number);F.cw=F.land?h:w;F.ch=F.land?w:h}F.s=v}
   else{F[k]=k==='land'?v==='true':k==='m'?+v:v;if(k==='land'&&F.s==='own'){const a=Math.min(F.cw,F.ch),b=Math.max(F.cw,F.ch);F.cw=F.land?b:a;F.ch=F.land?a:b}}draw()},
  qfr:(_,id)=>{const i=M.by.get(id);F=null;grp=(low().find(g=>g.L.includes(i))||{id:grp}).id;frameNow();F.k=i.fr.k;F.s=i.fr.w+'×'+i.fr.h;rule='';draw();$('.items').scrollTop=0},addfr:()=>{const{i,b}=frameNow(),n=frameNote(i,b),k=i.id+'|'+n;put(k,i.id,((cart.get(k)||{}).q||0)+1,n)},
+ full:()=>{if(CTR){CTR.full();draw()}},
  help:()=>{if(help)return;bar=false;help=Date.now();note='';draw();say('help');beat()},nohelp:()=>{help=0;note='';draw();beat()},again:()=>{if(!cart.size&&!phone)return reset();over={k:'clear'};draw()},
  shut:()=>{over=null;draw()},reset:()=>reset(),finish:()=>reset(),
  send:async v=>{if(busy||!cart.size)return;
@@ -273,6 +282,7 @@ const A={
   busy=true;warn='';rid=rid||newRid();draw();const pics=wantPics();
   let r;try{r=await call('order',{rid,tok:myTok(),phone,name:'',lang,pay:v==='card'?'Card':'Cash',lines:sendLines(),app:Object.fromEntries(need.map(l=>[l.i.form,{via:'whatsapp'}]))})}catch(e){r={error:'net'}}busy=false;
   if(step!=='start')return;
+  if(CTR){warn=r.error?r.text||t('net'):'';rid='';return draw()}           /* the bill is open now; the order stays here until it is billed */
   if(r.error){warn=r.error==='net'?t('net'):r.error==='stop'?t('stop2'):t('many');return draw()}
   res={...r,pay:v,ask:asks()&&[...new Set(lines().filter(l=>l.p==null).map(l=>nm(l.i).full))].join(', '),pics,wa};go('done');chime()},
  joinok:async()=>{warn='';let r;try{r=await call('join',{code:phone})}catch(e){r={error:'net'}}
@@ -292,7 +302,7 @@ let wl=null;async function awake(){try{if(!wl&&navigator.wakeLock&&document.visi
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){awake();beat()}});
 
 /* ---------- nobody touches it: ask, clear, sleep ---------- */
-setInterval(()=>{const s=(Date.now()-touched)/1000;if(!key||dead)return;
+setInterval(()=>{const s=(Date.now()-touched)/1000;if(!key||dead||CTR)return;
   if(shown()==='start'&&s>SLEEP&&!help)return reset('sleep');
   if(step==='done'&&s>(res.tok?PICS:BACK))return reset();
   if(shown()==='start'&&s>(grp==='top'&&!over?LEFT:LOOK)&&(lang!=='en'||grp!=='top'||!open))return reset();                 /* only looked around: back to English for the next one */
@@ -322,6 +332,14 @@ function follow(r){const was=ctl;ctl=r;const fresh=k=>was&&r[k]&&r[k]!==was[k];
   if(fresh('helped')&&help){note=t('now');help=0;draw();setTimeout(()=>{if(Object.values(W).some(w=>w.now===note)){note='';draw()}},15000)}
   if(r.msg&&was&&(!was.msg||was.msg.ts!==r.msg.ts)){if(step==='sleep')step='start';over={k:'msg',text:String(r.msg.t).slice(0,200)};touched=Date.now();draw();chime()}}
 async function load(){load.on=true;try{const m=await call('menu');if(!m.error){M=prepare(m);for(const[k,x]of[...cart])if(!M.by.has(x.id))cart.delete(k);draw()}}finally{load.on=false}}
-window.IPAD={step,reset,set touched(v){touched=v},get touched(){return touched}};
+if(CTR){
+  /* the sums follow the typing; nothing is drawn again, so the finger stays in the field and the next touch counts */
+  document.addEventListener('input',e=>{const i=e.target,x=i.dataset&&i.dataset.f==='price'&&cart.get(i.dataset.i);if(!x)return;const v=i.value.replace(/[^\d.]/g,'');if(v!==i.value)i.value=v;x.price=v;warn='';
+    for(const l of lines())for(const b of document.querySelectorAll('.ln'))if((b.querySelector('.pi input')||{dataset:{}}).dataset.i===l.k){b.querySelector('.amt').textContent=l.p==null?t('ask'):rs(l.p*l.q+plus(l.i));b.querySelector('.pi small').textContent=plist(l.i,l.q,l.own);const y=b.querySelector('.pi input');if(y!==i&&l.own==null)y.value=l.p??''}
+    const s=$('.sum .t .amt'),g=$('.gf b');if(s)s.textContent=rs(total())+(asks()?' +':'');if(g&&off())g.textContent='− '+rs(off())});
+  /* the number can be typed on the keyboard too */
+  document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(e.target.tagName==='INPUT'){if(e.key==='Enter')e.target.blur();return}if(over){if(e.key==='Escape')A.shut();return}if(!open||step!=='start')return;
+    if(/^[\d+]$/.test(e.key)){e.preventDefault();A.key(e.key==='+'?'+':+e.key)}else if(e.key==='Backspace'){e.preventDefault();A.key('⌫')}else if(e.key==='Enter'&&phone){e.preventDefault();A.phoneok()}})}
+window.IPAD={step,reset,busy:()=>cart.size>0||!!phone,begun:()=>({items:cart.size,phone}),set touched(v){touched=v},get touched(){return touched}};
 draw();beat();setInterval(beat,2500);
 }

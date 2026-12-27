@@ -6,11 +6,13 @@ let h=rd('index.html').replace(/<title>[^<]*<\/title>/,'<title>Claude billing he
  .replace(/\?v=[0-9a-z]+"/g,'"').replace('<script src="config.js">',S('demo.js')+'\n<script src="config.js">').replace('</body>',S('bill-core.js')+S('ask.js')+'\n</body>')
  .replace('<div id="app">','<div style="padding:8px max(2vw,12px);background:var(--dk);color:var(--ondk);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px"><b>Test copy.</b> Made-up customers and prices. Nothing here reaches the shop.</span><button class="btn sm" id="again">Start again</button></div>\n<div id="app">');
 if(/serviceWorker|version\.json|manifest\.json/.test(h))throw new Error('live parts are still in the page');
-/* the Pictures tab is left out here (it needs about a hundred picture files); everything else is the real app */
-h=must(must(h,S('counter-pics.js'),''),'<link rel="stylesheet" href="counter-pics.css">','');
 wr('config.js','/* test copy: no server */\nwindow.GLO_CONFIG={supabaseUrl:"",supabaseKey:"",ownerEmail:""};\n');
 const OWN=['demo.js','config.js','bill-core.js','ask.js'];
 for(const f of ['assets/glo-digital.svg','assets/glo-digital-white.svg','assets/glo-mark.svg','assets/glo-mark-white.svg','assets/icon-192.png'])cp(f);
+/* the iPad's page for the tab Pictures, one page with its scripts inside; the pictures stay files */
+const inl=(t,dir,own={})=>t.replace(/<link rel="stylesheet" href="([\w./-]+\.css)">/g,(_,f)=>`<style>${rd(path.join(dir,f))}</style>`).replace(/<script src="([\w./-]+\.js)"><\/script>/g,(_,f)=>`<script>/* ${f} */\n${(own[f]??rd(path.join(dir,f))).replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--')}\n</script>`);
+wr('ipad/index.html',inl(rd('ipad/index.html').replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/g,'').replace(/\?v=[0-9a-z]+"/g,'"'),'ipad',{'../config.js':'/* test copy: no server */\nwindow.GLO_CONFIG={supabaseUrl:"",supabaseKey:""};'}));
+for(const f of [...['pics','flags'].flatMap(d=>fs.readdirSync(path.join(R,'ipad',d)).map(f=>'ipad/'+d+'/'+f)).filter(f=>!/LICENSE/.test(f)),...fs.readdirSync(path.join(R,'assets/borders')).filter(f=>/-s\.jpg$/.test(f)).map(f=>'assets/borders/'+f)])cp(f);
 /* the made-up shop of the iPad's test copy, with the counter person signed in */
 const lib=rd('tests/ui/lib.js'),data=lib.slice(lib.indexOf('const day='),lib.indexOf('async function open('));let d=rd('tests/ipad-demo/demo.js');
 d=must(d,'/*DATA*/',data);d=must(d,"s.ipad={on:true,hide:['env']}","s.billHelp={on:true}");d=must(d,"if(!/desk\\.html/.test(location.pathname))return;","");d=d.replace(/const KEY='[^']*'/,"const KEY='bill-1'").replace(/who=location\.hash==='#ipad'\?.*?'ph\|'\+day\(0\)\+'\|photo'/,"who='ph|'+day(0)+'|counter'");
