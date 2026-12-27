@@ -5,7 +5,7 @@
    Loaded after app.js. */
 window.CPICS=(()=>{
 const X=window.GLOAPP;const {esc,rs,num,S}=X;const T=s=>window.GLOT(s),ta=()=>X.lang()==='ta',KEY='gloCounterTab';
-X.addTA({'Items':'பட்டியல்','Pictures':'படங்கள்','Most sold':'அதிகம் விற்பவை','Visa photos':'விசா படங்கள்','Passport size, stamp size':'பாஸ்போர்ட் சைஸ், ஸ்டாம்ப் சைஸ்','Studio sitting':'ஸ்டுடியோ படப்பிடிப்பு','Other countries':'மற்ற நாடுகள்','Back to the first page':'முதல் பக்கத்துக்கு','Border':'பார்டர்','Size':'சைஸ்','Portrait':'நேராக','Landscape':'குறுக்காக','Glass frame':'கண்ணாடி பிரேம்','White space inside':'உள்ளே வெள்ளை இடம்','None':'இல்லை','Thin':'சிறிது','Wide':'அகலம்','Custom size':'வேறு அளவு','Width':'அகலம்','Height':'உயரம்','Add to the bill':'பில்லில் சேர்','Added to the bill':'பில்லில் சேர்க்கப்பட்டது','Other frames':'மற்ற பிரேம்கள்','Type the price in the bill':'விலையை பில்லில் எழுதவும்','Price list':'விலைப் பட்டியல்','Price of':'விலை:','Nothing here in the price list.':'விலைப் பட்டியலில் இங்கே எதுவும் இல்லை.','Frames':'ஃப்ரேம்','Prints':'பிரிண்ட்','Visa':'விசா','Passport':'பாஸ்போர்ட்','inch':'inch'});
+X.addTA({'Items':'பட்டியல்','Pictures':'படங்கள்','Most sold':'அதிகம் விற்பவை','Visa photos':'விசா படங்கள்','Passport size, stamp size':'பாஸ்போர்ட் சைஸ், ஸ்டாம்ப் சைஸ்','Studio sitting':'ஸ்டுடியோ படப்பிடிப்பு','Other countries':'மற்ற நாடுகள்','Other country':'வேறு நாடு','Back to the first page':'முதல் பக்கத்துக்கு','Border':'பார்டர்','Size':'சைஸ்','Portrait':'நேராக','Landscape':'குறுக்காக','Glass frame':'கண்ணாடி பிரேம்','White space inside':'உள்ளே வெள்ளை இடம்','None':'இல்லை','Thin':'சிறிது','Wide':'அகலம்','Custom size':'வேறு அளவு','Width':'அகலம்','Height':'உயரம்','Add to the bill':'பில்லில் சேர்','Added to the bill':'பில்லில் சேர்க்கப்பட்டது','Other frames':'மற்ற பிரேம்கள்','Type the price in the bill':'விலையை பில்லில் எழுதவும்','Price list':'விலைப் பட்டியல்','Price of':'விலை:','Nothing here in the price list.':'விலைப் பட்டியலில் இங்கே எதுவும் இல்லை.','Frames':'ஃப்ரேம்','Prints':'பிரிண்ட்','Visa':'விசா','Passport':'பாஸ்போர்ட்','inch':'inch'});
 let on=false,g='top',sub='',tab=0,F=null,M=null;try{on=localStorage.getItem(KEY)==='pics'}catch(e){}
 
 /* ---------- the price list, read as the iPad reads it ---------- */
@@ -20,9 +20,11 @@ function read(){
   for(const i of L){
     const f=i.kind==='frame'&&/^(glass|duro) frame (\d+)\s*[×x]\s*(\d+)$/i.exec(i.name.trim());if(f&&num(i.price)>0)fr.set(i.id,{i,k:f[1].toLowerCase(),w:+f[2],h:+f[3]});
     const v=/^visa\s*[–-]\s*(.+?)\s*(\d+\s*[×x]\s*\d+)(\s*in\b)?/i.exec(i.name)||/^(.+?) visa\s+(\d+\s*[×x]\s*\d+)(\s*in\b)?/i.exec(i.name)||/^(canada pr)\s+(\d+\s*[×x]\s*\d+)()/i.exec(i.name);
-    if(v){const C=(FLAG.find(x=>x[0].test(v[1]))||[])[1]||[];if(C.length||!/^other/i.test(v[1]))vi.set(i.id,{i,c:v[1],size:v[2].replace(/\s*[×x]\s*/,' × ')+(v[3]?' in':' mm'),C})}}
+    if(v){const C=(FLAG.find(x=>x[0].test(v[1]))||[])[1]||[];vi.set(i.id,{i,c:/^other/i.test(v[1])?T('Other country'):v[1],size:v[2].replace(/\s*[×x]\s*/,' × ')+(v[3]?' in':' mm'),C})}}
   const G=(X.set().groups||[]).map(x=>({...x,L:L.filter(i=>i.cat===x.id).sort(/^(print|camera)$/.test(x.icon)?(a,b)=>area(a)-area(b):ord)})).filter(x=>x.L.length);
   return{L,n,sold,fr,vi,G}}
+/* some frames of the price list have another kind but stand in the frames group */
+const isFr=i=>i.kind==='frame'||M.G.some(x=>x.icon==='frame'&&x.L.includes(i));
 const idg=i=>M.G.some(x=>x.icon==='id'&&x.L.includes(i));
 const gov=re=>M.L.filter(i=>re.test(i.name)&&!idg(i)&&!M.vi.has(i.id)&&!/\bvisa\b/i.test(i.name));
 /* one tile for a country. A visa for several countries takes the country along into the details, so the photographer sees it */
@@ -46,12 +48,12 @@ const img=p=>`<img src="ipad/pics/${p}" alt="">`,flag=c=>`<img src="ipad/flags/$
 const badge=(id,note)=>`<i class="cpn" data-cpn="${esc(id)}" data-note="${esc(note||'')}" hidden></i>`;
 /* one calm picture for each small button, prints and frames in their true proportion (as on the iPad) */
 const pic=i=>{const z=/(\d+)\s*[×x]\s*(\d+)/.exec(i.name),a=z?+z[1]:8,b=z?+z[2]:12,s=Math.min(a,b),l=Math.max(a,b),h=Math.round(64+22*Math.min(1,Math.max(0,(l-6)/12))),ob=(c,w,hh,H,x)=>`<span class="ob ${c}" style="--a:${(w/hh).toFixed(3)};--h:${H}">${x}</span>`,face=img('rule-face.webp');
-  return`<span class="qp">${i.kind==='photo'?ob('pt fc',35,45,80,face):i.kind==='sitting'?ob('pt',1,1,82,img('q-sit.jpg')):i.kind==='print'?ob('pt',l,s,h-6,img('q-print.jpg')):i.kind==='frame'?ob('fm'+(/silver/i.test(i.name)?' sv':/duro/i.test(i.name)?' du':''),s,l,h+4,img('q-frame.jpg')):i.kind==='design'?ob('pt fc ba',4,5,82,face+face):ob('pp4',21,29.7,82,'')}</span>`};
+  return`<span class="qp">${isFr(i)?ob('fm'+(/silver/i.test(i.name)?' sv':/duro/i.test(i.name)?' du':''),s,l,h+4,img('q-frame.jpg')):i.kind==='photo'?ob('pt fc',35,45,80,face):i.kind==='sitting'?ob('pt',1,1,82,img('q-sit.jpg')):i.kind==='print'?ob('pt',l,s,h-6,img('q-print.jpg')):i.kind==='design'?ob('pt fc ba',4,5,82,face+face):ob('pp4',21,29.7,82,'')}</span>`};
 const tile=(i,p)=>{const[b,s]=words(i);return`<button class="cpt" data-cp="add" data-id="${esc(i.id)}">${p||pic(i)}<span class="cap"><b>${esc(b)}</b>${s?`<small>${esc(s)}</small>`:''}<em>${price(i)}</em></span>${badge(i.id)}</button>`};
 const ctile=c=>`<button class="cpt" data-cp="add" data-id="${esc(c.v.i.id)}" data-note="${esc(c.note)}"><span class="qp"><span class="ob fg" style="--a:1.333;--h:70">${flag(c.c)}</span></span><span class="cap"><b>${esc(c.name)}</b><small>${esc(c.v.size)}</small><em>${price(c.v.i)}</em></span>${badge(c.v.i.id,c.note)}</button>`;
 const grid=L=>L.length?`<div class="cpg">${L.join('')}</div>`:`<p class="mut">${T('Nothing here in the price list.')}</p>`;
 const row=(L,at,act)=>`<div class="tabs">${L.map(([k,n])=>`<button class="tab${String(k)===String(at)?' on':''}" data-cp="${act}" data-v="${esc(k)}" aria-pressed="${String(k)===String(at)}">${esc(n)}</button>`).join('')}</div>`;
-const TOP=()=>[['passport','Passport','h-passport.jpg','gov-emblem.png',gov(/passport/i).length],['nic','NIC','h-nic.jpg','gov-drp.png',gov(/\bNIC\b/i).length],['visa','Visa','h-visa.jpg','',M.vi.size||small().length],['frames','Frames','frames.jpg','',M.L.some(i=>i.kind==='frame')],['prints','Prints','prints.jpg','',parts().length]].filter(x=>x[4]);
+const TOP=()=>[['passport','Passport','h-passport.jpg','gov-emblem.png',gov(/passport/i).length],['nic','NIC','h-nic.jpg','gov-drp.png',gov(/\bNIC\b/i).length],['visa','Visa','h-visa.jpg','',M.vi.size||small().length],['frames','Frames','frames.jpg','',M.L.some(isFr)],['prints','Prints','prints.jpg','',parts().length]].filter(x=>x[4]);
 function first(){const[own]=countries(),V=own.slice(0,3),no=i=>i.form||M.vi.has(i.id)||/\bvisa\b/i.test(i.name)||M.L.some(x=>x.addWith===i.id),K=['photo','sitting','print','frame','design'],rk=i=>K.indexOf(i.kind)+1||9;
   const L=M.L.filter(i=>!no(i)).sort(M.sold).slice(0,12-V.length).sort((a,b)=>rk(a)-rk(b)||M.sold(a,b));return`<h3>${T('Most sold')}</h3>`+grid([...V.map(ctile),...L.map(i=>tile(i))])}
 function visa(){const P=small(),Z=sits(),R=[['',T('Visa photos')],...(P.length?[['small',T('Passport size, stamp size')]]:[]),...(Z.length?[['sit',T('Studio sitting')]]:[])],[own,more]=countries();
@@ -64,7 +66,7 @@ const sizes=k=>[...M.fr.values()].filter(f=>f.k===k).sort((a,b)=>a.w*a.h-b.w*b.h
 function now(){const K=['glass','duro'].filter(k=>sizes(k).length);if(!F)F={k:K[0],s:'8×12',b:'',land:false,m:1,cw:8,ch:12};if(!K.includes(F.k))F.k=K[0];const L=sizes(F.k),own=F.s==='own',f=own?{w:Math.min(F.cw,F.ch),h:Math.max(F.cw,F.ch)}:L.find(x=>x.w+'×'+x.h===F.s)||L.find(x=>x.w===8)||L[0];if(!own)F.s=f.w+'×'+f.h;
   const lim=maxB(Math.min(f.w,f.h)),B=X.borders().filter(b=>b.w<=lim),b=B.find(x=>x.c===F.b)||B[0];F.b=b?b.c:'';return{f,L,B,b,K,own}}
 const fnote=(f,b,own)=>[own?`Custom ${F.land?f.h+' x '+f.w:f.w+' x '+f.h} in`:'',F.k==='glass'&&b?'Border '+b.c:'',F.land?'Landscape':'Portrait',F.k==='glass'&&F.m?(F.m===1?'thin':'wide')+' white space':''].filter(Boolean).join(', ');
-function frames(){const rest=M.L.filter(i=>i.kind==='frame'&&!M.fr.has(i.id)).sort((a,b)=>area(a)-area(b)),other=rest.length?(M.fr.size?`<h3>${T('Other frames')}</h3>`:'')+grid(rest.map(i=>tile(i))):'';if(!M.fr.size)return other;
+function frames(){const rest=M.L.filter(i=>isFr(i)&&!M.fr.has(i.id)).sort((a,b)=>area(a)-area(b)),other=rest.length?(M.fr.size?`<h3>${T('Other frames')}</h3>`:'')+grid(rest.map(i=>tile(i))):'';if(!M.fr.size)return other;
   const{f,L,B,b,K,own}=now(),gl=F.k==='glass',[w,h]=F.land?[f.h,f.w]:[f.w,f.h],bw=gl&&b?b.w:0,ma=gl?MAT[F.m]:0,W=w+2*(bw+ma),H=h+2*(bw+ma),r=x=>(x*100/W).toFixed(2)+'cqw';
   const rail=(x,tf,z)=>`<i style="width:${x};transform:${tf};height:${r(bw)};background-image:url(${bimg(b.c)});clip-path:polygon(0 0,100% 0,calc(100% - ${r(bw)}) 100%,${r(bw)} 100%);filter:brightness(${z})"></i>`;
   const seg=(k,O)=>`<div class="cps">${O.map(([v,n])=>`<button class="btn${String(F[k])===String(v)?' on':''}" data-cp="fr" data-k="${k}" data-v="${v}" aria-pressed="${String(F[k])===String(v)}">${n}</button>`).join('')}</div>`;

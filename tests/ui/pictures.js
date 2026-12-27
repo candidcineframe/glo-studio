@@ -3,7 +3,7 @@
 const fs=require('fs');const lib=require('./lib.js'),{open,day,done}=lib,SHOT=process.env.SHOT;let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)},wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* the bigger price list of the iPad's test copy */
 const demo=fs.readFileSync(__dirname+'/../ipad-demo/demo.js','utf8');const G='co/gd/',src=demo.slice(demo.indexOf("const L=A[G+'cfg/items'].list;"),demo.indexOf('/* this number has an open'));
-const more=A=>{new Function('A','G',src)(A,G);const L=A[G+'cfg/items'].list;L.find(i=>i.id==='h2').addWith='env';for(const[id,x]of[['i2','Visa – India 2×2 in (4 copies + image)'],['i3','Visa – UK 35×45 (4 copies + image)']])L.find(i=>i.id===id).name=x;return A};
+const more=A=>{new Function('A','G',src)(A,G);const L=A[G+'cfg/items'].list;L.find(i=>i.id==='h2').addWith='env';for(const[id,x]of[['i2','Visa – India 2×2 in (4 copies + image)'],['i3','Visa – UK 35×45 (4 copies + image)']])L.find(i=>i.id===id).name=x;L.push({id:'fx1',name:'5x7 Double side frame',price:3200,cat:'frames',kind:'service'},{id:'fx2',name:'Visa – other 35×45 (4 copies + image)',price:1000,cat:'photos',kind:'photo'},{id:'fx3',name:'Lamination',price:0,variable:true,cat:'copies',kind:'service'});return A};
 const SIZES=process.env.W?[process.env.W.split('x').map(Number)]:[[1360,900],[1180,820],[820,1180],[390,844]];
 (async()=>{const D=more(lib.data());
 for(const [w,h] of SIZES){console.log('--- '+w+'x'+h);
@@ -22,6 +22,9 @@ for(const [w,h] of SIZES){console.log('--- '+w+'x'+h);
  await p.click('.cpt[data-note="Country Austria"]');let d=await p.$eval('[data-c="details"]',e=>e.value);ok(/Schengen.*Country Austria/.test(d),'the country goes into the details');
  ok((await txt('.cpt[data-note="Country Austria"] .cpn'))==='1'&&!(await txt('.cpt[data-note="Country Belgium"] .cpn')),'only that country is marked');
  await p.click('#bill [data-a="qty"][data-d="-1"]');await p.click('.cpt[data-id="i2"]');ok(await p.$eval('[data-c="details"]',e=>e.value)==='','taken off: its words go too');
+ /* nothing in the price list is lost */
+ {const seen=new Set(),add=async()=>(await p.$$eval('.cpt',L=>L.map(e=>e.dataset.id))).forEach(x=>seen.add(x));for(const k of ['passport','nic','visa','frames','prints']){await cp('grp',k);await add();const m=await p.$$eval('#pick .tabs .tab',L=>L.length);for(let i=0;i<m;i++){await p.click(`#pick .tabs .tab >> nth=${i}`);await add()}}
+  const lost=await p.evaluate(s=>GLOAPP.gdItems().filter(i=>!i.hidden&&(+i.price>0||i.variable||i.allowFree)&&!s.includes(i.id)&&!/^(glass|duro) frame \d+×\d+$/i.test(i.name)).map(i=>i.name),[...seen]);ok(!lost.length,'every item of the price list can be reached '+lost.join(', '))}
  /* a price typed over */
  await p.fill('[data-line="0"]','800');ok((await txt('.total b')).includes('800'),'typed price counts at once');
  await p.fill('#phone','0771112223');await p.fill('[data-line="0"]','');const o0=await orders();await p.click('[data-a="bill"]');ok(await orders()===o0,'an empty price is refused');
