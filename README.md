@@ -132,7 +132,7 @@ Clients pick photos, check album pages and review the film on one private link. 
 
 ## Version 4 (1 Dec 2026)
 Upload: `index.html`, `app.js`, `ccf.js`, `studio-tools.js`, `gallery.html`, `gallery-admin.js`. Then run **setup-v4.sql** once in Supabase.
-- **Activity log** (owner only): Settings → Activity log. Who did what, errors included. Kept 30 days, then removed by itself.
+- **Activity log** (owner only): Settings → Activity log. Who did what, errors included. Kept 30 days, then removed by itself. Opens on any computer while the owner's own PIN is in use (setup-log-owner.sql).
 - **Monthly summary**: Money → Reports & export → Print monthly summary (day by day, order numbers, money received, totals).
 - **Monthly archive & clean-up** (owner): same page. Step 1 downloads the month to a file for Google Drive; step 2 removes only finished work from that month. Bring it back with Restore from file.
 - **Gallery**: film can be a Google Drive link (share it as "Anyone with the link"); clients type the time with each note. Album pages no longer reload after each note.
