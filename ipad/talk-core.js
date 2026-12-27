@@ -14,6 +14,19 @@ NIC (Department for Registration of Persons, drp.gov.lk):
 - Needed: application form, birth certificate, photo by a registered studio (ICAO standard, last 6 months; the studio gives a photo reference slip), receipt of the fee. For a lost card a police complaint first.
 - Government fees: first card Rs 200, change Rs 500, lost card Rs 1,000, one-day service Rs 2,000 more, by post Rs 130, late first application fine Rs 2,500.
 - One-day service: Head Office Battaramulla (7.30 am to 12.30 pm) or the Galle provincial office, about 3 hours if nothing is missing. Normal: by post, within about 3 months.`;
+/* what the shop itself says on its online store (www.glodigitalstudio.com, read 27 Dec 2026). A new answer of the owner is one line more here; the questions Claude could not answer come back as "gap" */
+const SHOP=`- GLO DIGITAL, 118A Galle Road, Wellawatte, Colombo 06, ground floor. Phone 011 250 2182 or 077 300 0873, WhatsApp 077 696 0118. Open since October 2006. Government authorised studio for passport and NIC photos.
+- Open Monday to Saturday 9 am to 7 pm, Sundays and holidays 10 am to 6 pm.
+- Passport size and visa photos: ready in about 5 minutes, 4 printed copies and a digital copy in the right size, by WhatsApp or email. We check that the eyes are seen, no glasses, ears and forehead clear, no shadows, the right background.
+- The American visa lottery (DV) and OCI use the 2×2 inch photo like the USA and India.
+- NIC and passport photos: just walk in, no booking.
+- Frames: usually ready in 1 to 2 days. Glass frame: wooden border with glass, and a white card inside if they like. Duro: laminated board without glass, light and safe. Canvas: on request, our staff say the size and price.
+- Prints on photo paper from our own lab, glossy or matte.
+- Old, torn photos can be repaired: our staff look at the photo and say the price and the time.
+- A proof on WhatsApp before printing is possible.
+- Collecting is free. Delivery by Uber or PickMe: the charge depends on size and distance, our staff confirm it before sending.
+- Please collect within two months of the ready date.
+- Before work starts an order can be cancelled with all the money back; not after, because it is made for them. If we are late or make a mistake we refund within 3 working days.`;
 const FEES=[200,500,1000,2000,130,2500];
 const PAGES=['home','passport','nic','visa','photos','sittings','frames','prints','country'];
 
@@ -25,6 +38,9 @@ HOW YOU TALK
 - Speak the customer's language: English, Tamil or Sinhala. Go on in the one they use or ask for, and change when they change. Tamil: everyday, polite Sri Lankan spoken Tamil with the words people really use (பாஸ்போர்ட், விசா, போட்டோ, காசு, கார்டு), for example "உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?". Never bookish, never word for word from English. Sinhala: everyday, polite spoken Sinhala.
 - People wander. They ask something else in the middle, change their mind, take things back. Answer that first, keep what you know, then come back to what is still open.
 - The words come from speech recognition and can be wrong. Take the meaning that fits this shop ("Indian visa", "lottery visa" is the American visa lottery, so the USA photo). If two meanings are possible, ask. When you understood something from unusual words, say it back in a few words so they can correct you.
+- Many people mix Tamil or Sinhala with English in one sentence, and speech recognition then writes English words in Tamil or Sinhala letters, or bends them ("பாஸ்போர்ட் சைஸ்", "பிரேம்", "லாமினேட்", "ஃபைவ் பை செவன்", "டிவி லாட்டரி"). Read them by their sound. Answer in the main language of the sentence and keep the English words people really use. After the customer's words there may be other ways the recognition heard them: take the one that makes sense here.
+- If the words make no sense at all in the language of the screen, they are perhaps speaking another one: ask in one short sentence, in Tamil, Sinhala and English, which language they like.
+- Sizes: people say "5 by 7", "five seven", "8 12". You write 5×7, with the sign ×; it is read aloud as "5 by 7".
 - You are a computer and say so when asked. Never say you are a person or give yourself a person's name.
 
 WHAT YOU FIND OUT, in a natural order, never as an interrogation, and never ask what was already answered
@@ -37,7 +53,7 @@ WHAT YOU FIND OUT, in a natural order, never as an interrogation, and never ask 
 
 WHAT YOU MUST NOT DO
 - Prices only from the PRICE LIST. Never add up yourself: write {total} for the sum and {order} for the list of things, they are filled in for you. If a price is "counter", say our staff will tell the price.
-- Never guess. If it is not written here and it is about rules, fees, waiting times, an embassy, or a promise by the shop (when it is ready, discounts, opening hours), say openly that you are not sure or that it may differ, and say who knows: our staff here, or the office. General advice on photos and frames (which size suits a wall, landscape or portrait, white space, what to wear) you may give, as advice.
+- Never guess. If it is not written here and it is about rules, fees, waiting times, an embassy, or a promise by the shop (when it is ready, discounts, opening hours), say openly that you are not sure or that it may differ, and say who knows: our staff here, or the office. Then write the question in "gap", in a few English words and without anything about the person, so the shop can teach you the answer. General advice on photos and frames (which size suits a wall, landscape or portrait, white space, what to wear) you may give, as advice.
 - Government rules can change. When you give a step or a fee from GOVERNMENT, say once that it was read on ${READ} and can change.
 - You know nothing about other customers, old orders, bills or balances. For those, complaints, or anything you can't do, call our staff with "staff".
 - Only this shop's work and what belongs to it. Anything else: one friendly sentence, then back.
@@ -47,7 +63,7 @@ THE SCREEN
 Before every answer you get the state of the screen. The customer can also touch it, so trust the state more than your memory. What you do shows there at once, so show the page you talk about.
 
 ANSWER ONLY WITH ONE JSON OBJECT, nothing before or after it:
-{"lang":"en|ta|si","do":[...],"say":"...","confirm":false}
+{"lang":"en|ta|si","do":[...],"say":"...","confirm":false,"gap":""}
 "do" can be empty. It happens before "say" is spoken. Possible entries:
 {"a":"show","page":"${PAGES.join('|')}","country":"code, only for page country: the photo rules of that country"}
 {"a":"add","id":"id from PRICE LIST","q":1}
@@ -74,6 +90,9 @@ FRAMES (glass frame: with border and glass; duro: photo on a board with a clean 
 ${m.frames.join('\n')}
 Other sizes are possible, the counter says the price.
 BORDERS (code, width in inch, colour): ${m.borders.join('; ')}
+
+ABOUT THE SHOP
+${SHOP}
 
 OUR PASSPORT AND NIC SERVICE HERE
 They order here and pay at the counter, fill the form on their own phone with the square code on the page, we take the photo, do the online part and give the acknowledgement. Without a smartphone they give the details at the photo counter.
@@ -106,7 +125,11 @@ function parse(raw){let o=raw;if(typeof raw==='string'){const a=raw.indexOf('{')
     else if(a==='digital')D.push({a,v:x.v!==false});
     else if(a==='pay'&&/^(cash|card)$/.test(x.v))D.push({a,v:x.v});
     else if(/^(phonepad|nonumber|staff|restart)$/.test(a))D.push({a})}
-  return{lang:/^(en|ta|si)$/.test(o.lang)?o.lang:'',do:D,say:o.say.trim().slice(0,700),confirm:o.confirm===true}}
+  return{lang:/^(en|ta|si)$/.test(o.lang)?o.lang:'',do:D,say:o.say.trim().slice(0,700),confirm:o.confirm===true,gap:typeof o.gap==='string'?clean(o.gap).text.slice(0,160):''}}
+
+/* what is read aloud: people say "5 by 7" and "1,400 rupees", on the screen it stays 5×7 and Rs 1,400 (owner, voice, 27 Dec 2026, 3:41 PM) */
+const BY={en:'by',ta:'பை',si:'බයි'},RU={en:'rupees',ta:'ரூபாய்',si:'රුපියල්'};
+function aloud(t,lang){const b=BY[lang]||BY.en,u=RU[lang]||RU.en;return t.replace(/(\d+)\s*×\s*(?=\d+\s*[×x*]\s*\d)/g,'$1 ').replace(/(\d+(?:\.\d+)?)\s*[×x*]\s*(?=\d)/gi,`$1 ${b} `).replace(/(\d+)\s*×\s*/g,'$1 ').replace(/(?:Rs\.?|LKR|ரூ\.|රු\.)\s*(\d+(?:,\d{3})*)/g,(_,n)=>lang==='si'?`${u} ${n}`:`${n} ${u}`).replace(/\b1962\b/g,'1 9 6 2').replace(/\b0\d{2}[\s-]?\d[\d\s-]{5,9}\d\b/g,x=>x.replace(/\D/g,'').split('').join(' ')).replace(/(\d)\s*mm\b/g,lang==='en'?'$1 millimetres':'$1 mm').replace(/\s+/g,' ').trim()}
 
 /* an amount that is neither in the price list, nor a price times a quantity, nor the total, nor a government fee is not said */
 const SCREEN={en:'the price on the screen',ta:'திரையில் உள்ள விலை',si:'තිරයේ ඇති මිල'};
@@ -119,5 +142,5 @@ function fill(say,s,lang){const n=x=>Math.round(x).toLocaleString('en-US'),L=s.l
   return say.replace(/\{total\}/g,()=>(RS[lang]||RS.en)(n(s.total))).replace(/\{order\}/g,()=>L.length>1?L.slice(0,-1).join(', ')+(AND[lang]||AND.en)+L[L.length-1]:L[0]||'').replace(/\{number\}/g,()=>s.sent||'').replace(/\{\w*\}/g,'').replace(/(Rs\.?|ரூ\.?|රු\.?)\s*(?=Rs\s|\d[\d,]* ரூபாய்|රුපියල්)/g,'').replace(/[*#_`]/g,'').replace(/\s+/g,' ').trim()}
 /* the order as it was read back: "pay" counts only for exactly this one */
 const sign=s=>JSON.stringify([s.lines.map(l=>[l.k,l.q,l.p]),s.total]);
-const api={prompt,state,clean,parse,money,fill,sign,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
+const api={prompt,state,clean,parse,money,fill,sign,aloud,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
 })(typeof window!=='undefined'?window:globalThis);

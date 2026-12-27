@@ -8,7 +8,7 @@ const W={
 en:{go:'Talk to me',hello:'Hello, welcome to GLO Digital. I am an automatic assistant. How can I help you?',ask:'What would you like today?',mic:'Touch and speak',hear:'I am listening…',think:'One moment…',talk:'Touch to interrupt',type:'Or type here',send:'Send',end:'Stop talking',fail:'I can\'t answer just now. Please touch what you need, or call our staff.',again:'Sorry, I did not get that. Could you say it again?',nomic:'I can\'t hear you on this screen. Please type, or use the microphone key of the keyboard.',nolang:'I can\'t hear this language here. Please type.',mute:'Voice off',loud:'Voice on',long:'Our staff will help you further. I have called them.'},
 ta:{go:'என்னோடு பேசுங்கள்',ask:'உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?',mic:'தொட்டுப் பேசுங்கள்',hear:'கேட்கிறேன்…',think:'ஒரு நிமிடம்…',talk:'நிறுத்தத் தொடுங்கள்',type:'அல்லது இங்கே எழுதுங்கள்',send:'அனுப்பு',end:'பேச்சை நிறுத்து',fail:'இப்போது பதில் சொல்ல முடியவில்லை. வேண்டியதைத் தொடுங்கள், அல்லது எங்கள் ஊழியரைக் கூப்பிடுங்கள்.',again:'மன்னிக்கவும், விளங்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா?',nomic:'இந்தத் திரையில் எனக்குக் கேட்கவில்லை. இங்கே எழுதுங்கள்.',nolang:'இங்கே தமிழ் பேச்சு எனக்குக் கேட்காது. இங்கே எழுதுங்கள்.',mute:'குரல் வேண்டாம்',loud:'குரல் வேண்டும்',long:'எங்கள் ஊழியர் உங்களுக்கு உதவுவார். கூப்பிட்டிருக்கிறேன்.'},
 si:{go:'මා සමඟ කතා කරන්න',ask:'ඔබට මොන වගේ සේවාවක්ද ඕනේ?',mic:'ස්පර්ශ කර කතා කරන්න',hear:'මම අහගෙන ඉන්නවා…',think:'පොඩ්ඩක් ඉන්න…',talk:'නවත්වන්න ස්පර්ශ කරන්න',type:'නැත්නම් මෙතැන ලියන්න',send:'යවන්න',end:'කතාව නවත්වන්න',fail:'දැන් උත්තර දෙන්න බැහැ. ඕන දේ ස්පර්ශ කරන්න, නැත්නම් අපේ සේවකයෙකුට කතා කරන්න.',again:'සමාවෙන්න, තේරුණේ නැහැ. ආයෙත් කියන්න පුළුවන්ද?',nomic:'මේ තිරයේ මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',nolang:'මෙතැන සිංහල කතාව මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',mute:'හඬ එපා',loud:'හඬ ඕනේ',long:'අපේ සේවකයෙක් ඔබට උදව් කරයි. මම කතා කළා.'}};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,HEAR={en:'en-IN',ta:'ta-IN',si:'si-LK'},MAX=40;       /* MAX answers in one talk, so nobody can run up the cost */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,HEAR={en:['en-IN'],ta:['ta-LK','ta-IN'],si:['si-LK']},MAX=40;       /* MAX answers in one talk, so nobody can run up the cost */
 let on=false,mode='',say='',heard='',hint='',mute=false,H=[],n=0,seen='',gen=0,rec=null,dead=!SR,deaf={},quiet=0,misses=0,menu=null,chose=false;
 const w=k=>W[I.lang][k]||W.en[k],esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const box=document.createElement('div');box.id='talk';document.body.append(box);document.body.classList.add('hastalk');
@@ -29,30 +29,31 @@ const set=m=>{mode=m;window.IPAD.touched=Date.now();draw()};
 /* ---------- speaking: the page's own way first (test copy: a Claude voice), then a voice of the iPad for this language; without one the words stay on the screen ---------- */
 function hush(){try{X.hush&&X.hush()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
 const voice=l=>{try{const V=speechSynthesis.getVoices();return V.find(v=>v.lang.replace('_','-').startsWith(l==='en'?'en-IN':l))||V.find(v=>v.lang.startsWith(l))}catch(e){return null}};
-async function speak(t,l){if(mute||!t)return;
-  if(X.speak)try{if(await X.speak(t,l)!==false)return}catch(e){if(mode!=='talk')return}
+async function speak(t,l){if(mute||!t)return;t=K.aloud(t,l);
+  /* for Tamil and Sinhala a voice of the device made for that language comes first: the other one reads them like a foreigner */
+  if(X.speak&&(l==='en'||!voice(l)))try{if(await X.speak(t,l)!==false)return}catch(e){if(mode!=='talk')return}
   const v=voice(l);if(!v)return;await new Promise(r=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.95;u.onend=u.onerror=r;setTimeout(r,2000+t.length*140);speechSynthesis.speak(u)})}
 async function tell(t,l){const g=++gen;stopHear();say=t;hint='';set('talk');await speak(t,l||I.lang);if(g!==gen||!on)return;set('');listen(true)}
 
 /* ---------- listening ---------- */
 function stopHear(){const r=rec;rec=null;if(r)try{r.onresult=r.onend=r.onerror=null;r.abort()}catch(e){}}
 function listen(auto){if(!on||dead||deaf[I.lang]||mode==='think')return;if(window.IPAD.step==='done'&&auto)return;if(document.activeElement===box.querySelector('input')&&auto)return;
-  stopHear();const r=rec=new SR(),l=I.lang,g=gen;let fin='',late='';r.lang=HEAR[l];r.interimResults=true;r.continuous=false;
-  r.onresult=e=>{let a='',b='';for(const x of e.results)x.isFinal?a+=x[0].transcript+' ':b+=x[0].transcript;fin=a.trim();late=(a+b).trim();heard=K.clean(late).text;hint='';window.IPAD.touched=Date.now();draw()};
-  r.onerror=e=>{if(r!==rec)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){if(!auto||e.error!=='not-allowed'||listen.no){dead=true;hint=w('nomic')}else{listen.no=true}}else if(e.error==='language-not-supported'){deaf[l]=true;hint=w('nolang')}};
-  r.onend=()=>{if(r!==rec||g!==gen)return;rec=null;const t=fin||late;if(t){quiet=0;return hearIt(t)}set('');if(!dead&&!deaf[l]&&auto&&!listen.no&&++quiet<3)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},300)};
+  stopHear();const r=rec=new SR(),l=I.lang,g=gen;let fin='',late='';r.lang=HEAR[l][0];r.maxAlternatives=3;r.interimResults=true;let alt=[];r.continuous=false;
+  r.onresult=e=>{let a='',b='';for(const x of e.results)x.isFinal?a+=x[0].transcript+' ':b+=x[0].transcript;alt=e.results.length===1&&e.results[0].isFinal?[...e.results[0]].slice(1,3).map(x=>x.transcript):[];fin=a.trim();late=(a+b).trim();heard=K.clean(late).text;hint='';window.IPAD.touched=Date.now();draw()};
+  r.onerror=e=>{if(r!==rec)return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){if(!auto||e.error!=='not-allowed'||listen.no){dead=true;hint=w('nomic')}else{listen.no=true}}else if(e.error==='language-not-supported'){if(HEAR[l].length>1){HEAR[l].shift();r.onend=null;rec=null;return listen(auto)}deaf[l]=true;hint=w('nolang')}};
+  r.onend=()=>{if(r!==rec||g!==gen)return;rec=null;const t=fin||late;if(t){quiet=0;return hearIt(t,alt)}set('');if(!dead&&!deaf[l]&&auto&&!listen.no&&++quiet<3)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},300)};
   try{r.start();if(!auto)heard='';set('hear')}catch(e){rec=null;set('')}}
 
 /* ---------- one turn ---------- */
 const hold=t=>new Promise(r=>setTimeout(r,t));
 async function ask(){const A=X.ask(H);return K.parse(await Promise.race([A,hold(45000).then(()=>{throw new Error('slow')})]))}
-async function hearIt(raw){const c=K.clean(raw);if(!c.text)return;
+async function hearIt(raw,alt=[]){const c=K.clean(raw);if(!c.text)return;
   const g=++gen;hush();stopHear();heard=c.text;hint='';chose=true;menu=menu||I.menu();
   if(++n>MAX){I.do({a:'staff'});return tell(w('long'))}
   let extra='';if(c.phone)extra=I.phone(c.phone)?'The phone number they said is typed in now.':'They said a number that is no phone number. Ask them to type it.';
   if(!H.length)H.push({role:'user',content:K.prompt(menu)+'\n\nThe customer has just come to the iPad.'},{role:'assistant',content:JSON.stringify({lang:'en',do:[],say:W.en.hello,confirm:false})});
   const turn=(t,x)=>H.push({role:'user',content:K.state(I.state())+(x?'\n[NOTE] '+x:'')+(t?'\n[CUSTOMER] '+t:'')});
-  const back=H.length;turn(c.text,extra);set('think');
+  const back=H.length;turn(c.text+(o=>o.length?` (perhaps: ${o.join(' / ')})`:'')(alt.map(x=>K.clean(x).text).filter(x=>x&&x!==c.text)),extra);set('think');
   let r=null;try{r=await ask()}catch(e){if(g===gen&&on)console.warn('talk',e&&(e.code||e.message))}
   if(g!==gen||!on){H.length=Math.min(H.length,back);return}
   if(!r){H.length=back;misses++;heard=c.text;return tell(w(misses>1?'fail':'again'))}
@@ -62,7 +63,7 @@ async function hearIt(raw){const c=K.clean(raw);if(!c.text)return;
   const s=I.state(),l=I.lang,f=K.fill(K.money(r.say,menu,s,l).say,s,l);seen=r.confirm?K.sign(s):r.do.some(x=>x.a==='pay')?'':seen;
   H.push({role:'assistant',content:JSON.stringify({...r,say:f})});if(H.length>42)H.splice(2,H.length-42+(H.length%2));
   tell(f,l)}
-async function run(r){const bad=[];if(r.lang)I.setLang(r.lang);
+async function run(r){if(r.gap&&X.gap)X.gap(r.gap);const bad=[];if(r.lang)I.setLang(r.lang);
   for(const x of r.do){if(x.a==='restart'){window.IPAD.reset();return bad}
     if(x.a==='pay'&&seen!==K.sign(I.state())){bad.push('pay: read back the order as it is now first, with confirm true, and wait for their yes');continue}
     const e=await I.do(x);if(e)bad.push(x.a+': '+e)}return bad}
