@@ -78,7 +78,7 @@ export function billValues(o, st = {}) {
   const a = o.app, note = [];
   if (a && a.via === "whatsapp" && a.token) {
     const N = Math.max(1, num(a.n) || 1), ks = Array.from({ length: N }, (_, i) => (a.kinds || [])[i] || a.type || "nic"), many = new Set(ks).size > 1;   // the same address as formLink in app.js
-    note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}`);
+    note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}${o.phone ? "#" + String(o.phone).replace(/\D/g, "") : ""}`);
   }
   if (o.album?.g) note.push((ta ? "உங்கள் ஆல்பத்துக்கான படங்களை இந்த link-இல் தேர்வு செய்யலாம். படங்கள் தயாரானதும் தெரிவிப்போம்: " : "You choose the photos for your album on this link. We will tell you when they are ready: ") + `${PAGE}glo-album.html?g=${o.album.g}&l=${ta ? "ta" : "en"}`);
   const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp || st.phones);

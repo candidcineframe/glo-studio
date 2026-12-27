@@ -70,6 +70,8 @@ const C=window.GLO_CONFIG||{};
 if(!tok||!C.supabaseUrl){document.getElementById('msg').textContent='This link is not complete. Please ask the studio to send it again.';document.getElementById('go').disabled=true}
 const ppl=Math.max(1,Math.min(20,parseInt(P.get('p')||'1')||1));let sent=0;
 const pTag=()=>{if(ppl>1)document.getElementById('ono').textContent=(P.get('n')?'Bill '+P.get('n')+' · ':'')+(new Set(KS).size>1?`Form ${sent+1} of ${ppl}: ${F.title}`:`${ppl} people — fill this form once for each person · Person ${sent+1} of ${ppl}`)};pTag();
+/* the number from the bill, behind the #: filled in for the first person and can be changed; the others type their own */
+{const i=f.querySelector('[name=tel]'),n=location.hash.slice(1).replace(/\D/g,'').slice(0,15);if(i&&n)i.value=n}
 document.getElementById('again').onclick=()=>{if(KS[sent]&&KS[sent]!==kind){kind=KS[sent];build();f.classList.add('hide')}else{f.reset();const ch=f.querySelector('[name=child]');if(ch)ch.onchange()}const b=document.getElementById('go');b.disabled=false;b.textContent='Send to studio';document.getElementById('msg').textContent='';f.classList.remove('hide');document.getElementById('done').classList.add('hide');pTag();scrollTo(0,0)};
 f.onsubmit=async e=>{
   e.preventDefault();const b=document.getElementById('go');b.disabled=true;b.textContent='Sending…';
