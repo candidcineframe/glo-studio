@@ -32,6 +32,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
 | `google.js` (`m` = phone) | Email page, Google Drive, Letters and sheets with only the PIN, against `fake-google.js`: a made-up Google with the server's real rules (`core.js`) in front; owner, Prakash, Anusha, counter and a crew member each see only theirs; a request to the real Google fails the test |
+| `album-desk.js <built test copy>` (`m` = phone) | Album making orders, customer page and GLO Books together, on the copy made by `tests/album-demo/build.js` |
 | `photo-up.js` (`m` = phone, `ta` = Tamil, `PART=look SHOT=folder/` = pictures only) | Photo uploads on a job against `fake-google.js` and `fake-gallery.js`: off by default, rights, choose, cut line, broken photo, another person signs in, check, Confirm, nothing to the customer before, take back, settings, Home |
 | `log.js` (`m` = phone) | Activity log: details, search, a day, and why a list is empty. The database part: `sh tests/log-owner.sh` |
 | `gallery-fill.js` | The real `GAL.fill` and `GAL.takeOut` against a made-up store: sizes, order, no doubles, bad line, a chosen or closed gallery is left alone |
