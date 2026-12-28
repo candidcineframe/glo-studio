@@ -80,7 +80,7 @@ async function hearIt(raw,alt=[]){const c=K.clean(raw);if(!c.text)return;
   const g=++gen;hush();stopHear();heard=c.text;hint='';chose=true;menu=menu||I.menu();
   if(++n>MAX){I.do({a:'staff'});return tell(w('long'))}
   let extra='';if(c.phone)extra=I.phone(c.phone)?'The phone number they said is typed in now.':'They said a number that is no phone number. Ask them to type it.';
-  if(!H.length)H.push({role:'user',content:K.prompt(menu)+'\n\nThe customer has just come to the iPad.'},{role:'assistant',content:JSON.stringify({lang:'en',do:[],say:hi,confirm:false})});
+  if(!H.length)H.push({role:'user',content:K.prompt(menu,{langs:X.langs,rules:X.rules&&X.rules()})+'\n\nThe customer has just come to the iPad.'},{role:'assistant',content:JSON.stringify({lang:'en',do:[],say:hi,confirm:false})});
   const turn=(t,x)=>H.push({role:'user',content:K.state(I.state())+(x?'\n[NOTE] '+x:'')+(t?'\n[CUSTOMER] '+t:'')});
   const back=H.length;turn(c.text+(o=>o.length?` (perhaps: ${o.join(' / ')})`:'')(alt.map(x=>K.clean(x).text).filter(x=>x&&x!==c.text)),extra);set('think');
   let r=null,shut=false;try{r=await ask()}catch(e){shut=!!(e&&e.shut);if(g===gen&&on)console.warn('talk',e&&(e.code||e.message))}

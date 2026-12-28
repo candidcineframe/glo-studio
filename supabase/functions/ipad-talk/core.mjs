@@ -69,7 +69,8 @@ export async function handle(body, d) {
   const room = async () => { const b = await d.book(); return !b || b.day !== day(d.now()) || (b.usd + HOLD <= cap && b.n < DAYMAX); };
   /* Microsoft Speech only hears and speaks, Claude answers. Without its key, or with the month's free amount used up, the iPad takes its own ears and voice */
   const month = day(d.now()).slice(0, 7), used = (b) => b && b.ms && b.ms.m === month ? b.ms : { m: month, sec: 0, chr: 0 };
-  if (act === "on") { const b = on && d.ready ? await d.book() : null, u = used(b); return [200, { on: on && d.ready && await room(), voice: !!(on && d.speech && u.sec + HEARMAX <= SECMAX && u.chr + SAYMAX <= CHRMAX) }]; }
+  /* test: the small "we are testing" note on the iPad, there until the owner takes the tick off */
+  if (act === "on") { const b = on && d.ready ? await d.book() : null, u = used(b); return [200, { on: on && d.ready && await room(), voice: !!(on && d.speech && u.sec + HEARMAX <= SECMAX && u.chr + SAYMAX <= CHRMAX), test: !!(s && s.ipad && s.ipad.on && s.ipad.testing !== false) }]; }
   if (act === "voicetest") {      // says one fixed sentence and listens to itself: shows that the key works. Shares the three tests a day
     if (!d.speech) return [200, { error: "setup" }];
     const t = "Two photos for the UK visa, five by seven, please.", r = await book(d, (b) => { if ((b.tests || 0) >= TESTS) return "tests"; const u = { ...used(b) }; if (u.sec + 5 > SECMAX || u.chr + t.length > CHRMAX) return "limit"; b.tests = (b.tests || 0) + 1; u.sec += 5; u.chr += t.length; b.ms = u; });
@@ -108,7 +109,7 @@ export async function handle(body, d) {
 
   const first = [{ role: "user", content: "The customer has just come to the iPad." }, { role: "assistant", content: JSON.stringify({ lang: "en", do: [], say: d.core.hello(d.now()), confirm: false }) }];
   let a = null, err = "";
-  try { a = await d.ask(d.core.prompt(M, { langs: LANGS }), [...first, ...H]); } catch (e) { err = WHY(e); }
+  try { a = await d.ask(d.core.prompt(M, { langs: LANGS, rules: T.rules }), [...first, ...H]); } catch (e) { err = WHY(e); }
   /* what an answer without a bill cost is not known: then the money kept aside stays counted, except where Claude refused before it worked */
   const usd = a ? cost(a.usage || {}, a.model) : /^(credit|key|model|busy)$/.test(err) ? 0 : HOLD;
   /* the customer does not wait for the bookkeeping; until it is done the money kept aside counts */
