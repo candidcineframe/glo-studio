@@ -4,7 +4,7 @@ const cp=(a,b)=>{fs.mkdirSync(path.dirname(path.join(O,b)),{recursive:true});fs.
 const strip=s=>s.replace(/((?:src|href)="[\w./-]+\.(?:js|css|png|svg))\?[^"]*"/g,'$1"').replace(/(assets\/[\w-]+\.(?:png|svg))\?r=\d+/g,'$1');
 /* what stands after the ? comes from the click before (server.js); pictures come from pics/ */
 const fix=s=>strip(s).split('location.search').join("(window.DEMO_Q||'')").replace(/(?:CFG\.supabaseUrl\.replace\([^)]*\)|String\(CFG\.supabaseUrl\|\|''\)\.replace\([^)]*\)|C\.supabaseUrl)\+'\/storage\/v1\/object\/public\/(?:gallery|glo-album)\/'/g,"'pics/'");
-const Q=k=>`<script>try{window.DEMO_Q=sessionStorage.getItem('demo-q-${k}')||''}catch(e){}window.DEMO_Q=window.DEMO_Q||'${{couple:'?c=after',gallery:'?g=samplegallery0000000000000',vendor:'?v=samplevendor00000000','glo-album':'?g=sampleglo000000000000000'}[k]}'</script>`;
+const Q=k=>`<script>try{window.DEMO_Q=sessionStorage.getItem('demo-q-${k}')||''}catch(e){}window.DEMO_Q=window.DEMO_Q||(window.name.startsWith('demo-${k}?')?window.name.slice(${k.length+5}):'')||'${{couple:'?c=after',gallery:'?g=samplegallery0000000000000',vendor:'?v=samplevendor00000000','glo-album':'?g=sampleglo000000000000000'}[k]}'</script>`;
 for(const k of ['couple','gallery','vendor','glo-album']){let h=fix(fs.readFileSync(path.join(R,k+'.html'),'utf8'));
   h=h.replace(/<link rel="(?:manifest|apple-touch-icon|icon)"[^>]*>\n?/g,'').replace(/<meta name="robots"[^>]*>/,'');
   h=h.replace('<script src="config.js"></script>',()=>`<script src="config.js"></script>${Q(k)}<script src="server.js"></script>`);

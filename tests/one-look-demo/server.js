@@ -61,6 +61,6 @@ const over=()=>{const f=window.CCF_DEMO,day=n=>new Date(Date.now()+n*864e5).toLo
 mock();if(q.get('c')==='after')over();
 }
 /* links between the pages: what stands after the ? is handed over inside the browser */
-document.addEventListener('click',e=>{const l=e.target.closest('a[href]');if(!l)return;const m=/^(couple|gallery|vendor|glo-album|index)\.html(\?.*)?$/.exec(l.getAttribute('href'));if(!m)return;e.preventDefault();try{sessionStorage.setItem('demo-q-'+m[1],m[2]||'')}catch(x){}location.href=m[1]+'.html'},true);
+document.addEventListener('click',e=>{const l=e.target.closest('a[href]');if(!l)return;const m=/^(couple|gallery|vendor|glo-album|index)\.html(\?.*)?$/.exec(l.getAttribute('href'));if(!m)return;e.preventDefault();try{sessionStorage.setItem('demo-q-'+m[1],m[2]||'')}catch(x){}window.name='demo-'+m[1]+(m[2]||'');location.href=m[1]+'.html'},true);
 document.addEventListener('DOMContentLoaded',()=>{if(!document.getElementById('menu'))document.body.insertAdjacentHTML('afterbegin','<p style="margin:0;padding:4px 12px;background:#fff;color:#444;font:14px/1.4 system-ui,sans-serif">Test copy, made-up customers. <a href="index.html" style="color:#333;display:inline-block;padding:8px 4px">All pages</a></p>')});
 })();
