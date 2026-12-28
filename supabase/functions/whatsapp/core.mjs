@@ -32,6 +32,7 @@ export const ext = (mime) => ({ "image/jpeg": "jpg", "image/png": "png", "image/
    once in English and once in Tamil. The same texts stand in wa.js. */
 export const READY = {
   order_ready: { en: "Your order is ready. You can collect it at the shop. GLO DIGITAL", ta: "உங்கள் ஆர்டர் தயார். கடைக்கு வந்து பெற்றுக்கொள்ளலாம். GLO DIGITAL" },
+  photo_received: { en: "Thank you for sending us your photo. Please reply here, so that we can help you with your print or frame. GLO DIGITAL", ta: "உங்கள் படத்தை அனுப்பியதற்கு நன்றி. பிரிண்ட் அல்லது பிரேம் பற்றி உங்களுக்கு உதவ, இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
   order_question: { en: "We have a question about your order. Please reply here. GLO DIGITAL", ta: "உங்கள் ஆர்டர் பற்றி ஒரு கேள்வி உள்ளது. இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
 };
 
@@ -123,6 +124,15 @@ export function make(d) {
       const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
       if (!p.open) return { status: 409, error: "closed" };   // more than 24 hours since the customer wrote: Meta allows only approved wording
       return out(phone, p.sid, body, { type: "text", text: { body, preview_url: false } });
+    },
+    /* pictures of our frame borders, from the public page; each one is a message of its own */
+    borders: async (auth, a) => {
+      const phone = String(a.phone || ""), L = Array.isArray(a.list) ? a.list.slice(0, 10) : []; if (!L.length || L.some((x) => !/^SP\d{1,3}[A-Z]{0,2}$/.test(String(x?.id)))) return { status: 400, error: "text" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      let done = 0, r = { status: 200 };
+      for (const x of L) { const body = cut(one(x.text || x.id), 120); r = await out(phone, p.sid, body, { type: "image", image: { link: `${PAGE}assets/borders/${x.id}-c.jpg`, caption: body } }, { kind: "image", fname: "border:" + x.id }); if (r.status !== 200) break; done++; }
+      return { ...r, done };
     },
     ready: async (auth, a) => {
       const phone = String(a.phone || ""), W = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!W) return { status: 400, error: "text" };

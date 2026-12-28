@@ -110,3 +110,20 @@ select ck('a store message that failed comes up in the owner''s list', exists(se
 select ck('and on the order', wa_bill('g1')->'store'->>'order' = 'failed');
 select ck('queue and account closed to the app', shut('wa_due') and shut('wa_set'));
 reset role; select set_config('t.jwt','',false); drop table link_keys; select og('g3'); select ck('trouble here never stops an order', exists(select 1 from docs where path = 'co/gd/orders/g3'));
+-- staff who see all customers, and a chat with somebody who wrote to another phone
+select login('owner@x','s2'); select typed('s2','gd','a'); set role authenticated;
+select ck('staff can''t tick themselves', wa_team('["a"]') is null and wa_team() is null and (wa_list()->>'all')::boolean = false);
+select ck('no chat from photos of a customer they don''t see', not wa_start('94770000077','X', array[1,2]::bigint[]));
+reset role; select login('owner@x','s1'); set role authenticated;
+select ck('the owner ticks a person; unknown ones are left out', wa_team('["a","nobody","a"]') = '["a"]' and wa_team() = '["a"]');
+reset role; select login('owner@x','s2'); set role authenticated;
+select ck('that person sees all, but can''t give away and is not the owner', (wa_list()->>'all')::boolean and not (wa_list()->>'owner')::boolean and jsonb_array_length(wa_list()->'rows') >= 3 and wa_may('94770000001') is not null and not wa_give('94770000001','a') and wa_bank() is null);
+reset role; create temp table ph as select id from wa_msg where wid = 'w2'; grant select on ph to authenticated; set role authenticated;
+select ck('a chat with a new number, the photo goes along', wa_start('94770000077','Rani', array(select id from ph)));
+select ck('it is in the list, closed, with the photo as a note', exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'phone' = '94770000077' and r->>'name' = 'Rani' and (r->>'unread')::int = 0) and not coalesce((wa_get('94770000077')->>'open')::boolean, false)
+  and wa_get('94770000077')->'rows'->0->>'status' = 'note' and wa_get('94770000077')->'rows'->0->>'kind' = 'image');
+select ck('nonsense numbers are refused', not wa_start('077','', '{}') and not wa_start('94770000077x','', '{}'));
+reset role; select wa_server('new','{"phone":"94770000077","body":"SP19","kind":"image","fname":"border:SP19","sid":"a"}');
+select ck('a border goes down as a picture', exists(select 1 from wa_msg where phone = '94770000077' and kind = 'image' and fname = 'border:SP19' and status = 'sending'));
+select login('owner@x','s1'); set role authenticated; select wa_team('[]'); reset role; select login('owner@x','s2'); set role authenticated;
+select ck('tick taken away: closed at once', not exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'phone' = '94770000002')); reset role;
