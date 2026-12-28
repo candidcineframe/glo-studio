@@ -95,7 +95,7 @@ begin
   select x.* into a from public.album_sessions z join public.album_accounts x on x.id = z.acc where z.tok = encode(digest(coalesce(p->>'t', ''), 'sha256'), 'hex') and z.till > now() and not x.off;
   if a.id is null then return '{"error":"signin"}'; end if;
 
-  if p_act = 'out' then delete from public.album_sessions where tok = encode(digest(p->>'t', 'sha256'), 'hex'); return '{"ok":true}';
+  if p_act = 'out' then delete from public.album_sessions where public.album_sessions.tok = encode(digest(p->>'t', 'sha256'), 'hex'); return '{"ok":true}';
   elsif p_act = 'list' then
     update public.album_accounts set seen = now() where id = a.id;
     return jsonb_build_object('me', public._album_me(a), 'orders', coalesce((select jsonb_agg(w order by w->>'ts' desc) from public.album_orders z, lateral public._album_view(z.job) w where z.acc = a.id and w is not null), '[]'));
