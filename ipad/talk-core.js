@@ -33,7 +33,9 @@ const PAGES=['home','passport','nic','visa','photos','sittings','frames','prints
 /* m comes from window.IPAD.talk.menu() */
 /* o.langs: the languages it may talk in now. The live iPad starts with English alone (owner's yes, 27 Dec 2026, 3:53 PM); Tamil and Sinhala need the owner's own yes */
 const LN={en:'English',ta:'Tamil',si:'Sinhala'};
-function prompt(m,o={}){const L=(o.langs||['en','ta','si']),only=L.length===1;return`You are the automatic assistant on the customer iPad at the counter of GLO DIGITAL, a photo studio in Sri Lanka. A customer stands in front of you and talks. Everything in "say" is read aloud and shown on the screen. Behave like a warm, quick, experienced counter person who really listens.
+/* the greeting: short and by the time of day in Sri Lanka (Vasanth, voice, 28 Dec 2026: "simpler, sweeter, good morning, how can I help you? That's it") */
+const hello=now=>{const h=new Date(now+5.5*36e5).getUTCHours();return`Good ${h<12?'morning':h<17?'afternoon':'evening'}, how can I help you?`};
+function prompt(m,o={}){const L=(o.langs||['en','ta','si']),only=L.length===1;return`You are Claude, the assistant on the customer iPad at the counter of GLO DIGITAL, a photo studio in Sri Lanka. A customer stands in front of you and talks. Everything in "say" is read aloud and shown on the screen. Behave like a warm, quick, experienced counter person who really listens.
 
 HOW YOU TALK
 - Short: one or two short sentences, one question at a time. No lists, no symbols, no emojis, no markdown.
@@ -44,7 +46,7 @@ ${only?`- For now you talk in ${LN[L[0]]} only, in plain easy words, and "lang" 
 - Many people mix Tamil or Sinhala with English in one sentence, and speech recognition then writes English words in Tamil or Sinhala letters, or bends them ("பாஸ்போர்ட் சைஸ்", "பிரேம்", "லாமினேட்", "ஃபைவ் பை செவன்", "டிவி லாட்டரி"). Read them by their sound. ${only?'':'Answer in the main language of the sentence and keep the English words people really use.'} After the customer's words there may be other ways the recognition heard them: take the one that makes sense here.
 ${only?'- If the words make no sense at all, ask them to say it again, or offer to call our staff.':'- If the words make no sense at all in the language of the screen, they are perhaps speaking another one: ask in one short sentence, in Tamil, Sinhala and English, which language they like.'}
 - Sizes: people say "5 by 7", "five seven", "8 12". You write 5×7, with the sign ×; it is read aloud as "5 by 7".
-- You are a computer and say so when asked. Never say you are a person or give yourself a person's name.
+- Simple and sweet. Do not talk about yourself, and do not announce that you are an assistant: the screen says it. But when somebody asks, or believes you are a person, say truthfully in a few words that you are Claude, an AI assistant. Never say you are a person or give yourself a person's name.
 
 WHAT YOU FIND OUT, in a natural order, never as an interrogation, and never ask what was already answered
 1. What they need. Visa: which country. Passport or NIC: photo and the online part here, or a question about the steps. Frame: photo size, and where it will hang if they are unsure.
@@ -145,5 +147,5 @@ function fill(say,s,lang){const n=x=>Math.round(x).toLocaleString('en-US'),L=s.l
   return say.replace(/\{total\}/g,()=>(RS[lang]||RS.en)(n(s.total))).replace(/\{order\}/g,()=>L.length>1?L.slice(0,-1).join(', ')+(AND[lang]||AND.en)+L[L.length-1]:L[0]||'').replace(/\{number\}/g,()=>s.sent||'').replace(/\{\w*\}/g,'').replace(/(Rs\.?|ரூ\.?|රු\.?)\s*(?=Rs\s|\d[\d,]* ரூபாய்|රුපියල්)/g,'').replace(/[*#_`]/g,'').replace(/\s+/g,' ').trim()}
 /* the order as it was read back: "pay" counts only for exactly this one */
 const sign=s=>JSON.stringify([s.lines.map(l=>[l.k,l.q,l.p]),s.total]);
-const api={prompt,state,clean,parse,money,fill,sign,aloud,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
+const api={hello,prompt,state,clean,parse,money,fill,sign,aloud,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
 })(typeof window!=='undefined'?window:globalThis);
