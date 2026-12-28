@@ -213,6 +213,8 @@ def gallery_for(jid, j):
     data = {'sheets': j.get('albumSheets') or None, 'perSheet': int(sett.get('galPerSheet') or 8),
             'sheetPrice': sett.get('extraSheet') or 0, 'msg': "Welcome! Tap ♥ on the photos you'd like in your album.",
             'watermark': True, 'open': {'photos': True, 'album': True, 'video': True}, 'counts': {}}
+    if j.get('noName'):   # work for another photographer: same as gallery-admin.js create()
+        data.update(plain=True, watermark=False, sheetPrice=0, msg='Please look at every page. Tap a page to mark anything you would like changed.', **({'brand': j['brand']} if j.get('brand') else {}))
     row = {'id': rid(24), 'job_id': jid, 'title': title, 'client': j.get('client') or '', 'data': data, 'state': {}}
     if not DRY:
         rest('POST', 'gallery', json=row, headers={'Prefer': 'return=minimal'})
