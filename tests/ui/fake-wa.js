@@ -21,9 +21,11 @@ window.WA_DEMO=async(fn,a={})=>{S.calls.push([fn,a]);await wait(60);if(S.fail===
  if(fn==='wa_bill')return w&&{...w,on:!!GLOAPP.set().waBill,...(S.bills[a.p_order]||{}),store:S.store[a.p_order]||null};
  if(fn==='bill'){if(!w||S.nopin)return{status:403,error:'rights'};if(!GLOAPP.set().waBill&&!w.owner)return{status:409,error:'off'};if(S.late>0){S.late--;return{status:404,error:'wait'}}const b=S.bills[a.id];if(b&&!(a.again&&b.status==='failed'))return{status:409,error:'again'};S.sentBills.push(a.id);await wait(S.slow||300);
   if(S.fail==='meta'){S.bills[a.id]={status:'failed',err:'No card'};return{status:502,error:'failed'}}const x=S.bills[a.id]={status:'sent',err:null};setTimeout(()=>{if(S.fail==='nowa'){x.status='failed';x.err='Not on WhatsApp'}else x.status='delivered'},900);return{status:200}}
- if(fn==='file')return{status:200,url:pic};
+ if(fn==='file')return{status:200,url:pic};if(fn==='put'){if(S.fail==='put')throw new Error('put');S.puts=[...(S.puts||[]),a];return}
  if(!may(a.phone))return{status:403,error:'rights'};if(fn==='send'&&!open(a.phone))return{status:409,error:'closed'};
  if(fn==='borders'){if(!open(a.phone))return{status:409,error:'closed'};for(const x of a.list){add(a.phone,true,x.text,{kind:'image',fname:'border:'+x.id,sid:w.sid,status:'sent'})}return{status:200,done:a.list.length}}
+ if(fn==='upload')return open(a.phone)?{status:200,path:a.phone+'/out-madeup'+(++id)+'.jpg',token:'t'}:{status:409,error:'closed'};
+ if(fn==='photo'){add(a.phone,true,'',{kind:a.as,fname:a.name,file:true,sid:w.sid,status:'sent'});return{status:200,id}}
  const body=fn==='ready'?WA.READY.find(r=>r[0]===a.key&&r[1]===a.lang)[2]:a.body;await wait(S.slow||300);const r=add(a.phone,true,body,{sid:w.sid,status:S.fail==='meta'?'failed':'sent',err:S.fail==='meta'?'No card':null});
  if(S.fail==='meta')return{status:502,error:'failed'};setTimeout(()=>{r.status='delivered'},900);setTimeout(()=>{r.status='read'},2500);return{status:200,id:r.id}};
 return{S,write:(p,t,n)=>{if(!S.chats.some(c=>c.phone===p))S.chats.push({phone:p,name:n||'',sid:null,read:0});add(p,false,t)}}})();

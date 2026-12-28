@@ -20,7 +20,9 @@ const core = make({
   who: (auth: string, phone: string) => ask(auth, "wa_may", { p_phone: phone }),
   bill: (auth: string, id: string) => ask(auth, "wa_bill", { p_order: id }),
   put: async (path: string, b: Blob, mime: string) => { const { error } = await admin.storage.from("whatsapp").upload(path, b, { contentType: mime, upsert: true }); if (error) throw error; },
-  link: async (path: string, name?: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, 300, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
+  id: () => crypto.randomUUID(),
+  door: async (path: string) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUploadUrl(path); if (error) throw error; return data.token; },
+  link: async (path: string, name?: string, seconds = 300) => { const { data, error } = await admin.storage.from("whatsapp").createSignedUrl(path, seconds, name ? { download: name } : {}); if (error) throw error; return data.signedUrl; },
 });
 // @ts-ignore: EdgeRuntime is Supabase's own
 if (E("WA_TOKEN")) EdgeRuntime.waitUntil((async () => { const meta = { fetch, token: E("WA_TOKEN"), version: E("WA_VERSION") || "v26.0", account: E("WA_ACCOUNT"), log: (t: string) => console.log("whatsapp", t) };
@@ -45,7 +47,7 @@ Deno.serve(async (req) => {
       return out(r.status, {});
     }
     const { op, args } = await req.json(), a = req.headers.get("Authorization") || "";
-    const r: any = op === "send" ? await core.send(a, args || {}) : op === "borders" ? await core.borders(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "store" ? await core.store() : op === "bill" ? await core.bill(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
+    const r: any = op === "send" ? await core.send(a, args || {}) : op === "borders" ? await core.borders(a, args || {}) : op === "upload" ? await core.upload(a, args || {}) : op === "photo" ? await core.photo(a, args || {}) : op === "ready" ? await core.ready(a, args || {}) : op === "store" ? await core.store() : op === "bill" ? await core.bill(a, args || {}) : op === "file" ? await core.file(a, args || {}) : { status: 400, error: "bad" };
     return out(r.status, r);
   } catch (e) { console.error("whatsapp", String(e)); return out(500, { error: "failed" }); }   // Meta tries again later
 });
