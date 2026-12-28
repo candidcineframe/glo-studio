@@ -84,7 +84,8 @@ export async function handle(body, d) {
     if (!on) return [200, { error: "off" }];
     if (!/^[0-9a-f]{48}$/.test(String(body.key || ""))) return [200, { error: "key" }];
   }
-  const real = test ? { items: [{ id: "t1", name: "Visa – Test 35 × 45 mm", price: 1000 }] } : early || await d.menu(body.key);
+  const nic = test && body.case === "nic";      // the owner's first correction: a NIC photo is the acknowledgement alone (28 Dec 2026)
+  const real = nic ? { items: [{ id: "p1", name: "Passport photo 35×45 (4 copies + image)", price: 1000 }, { id: "n1", name: "NIC online acknowledgement", price: 400, plus: { name: "Envelope", price: 100 } }] } : test ? { items: [{ id: "t1", name: "Visa – Test 35 × 45 mm", price: 1000 }] } : early || await d.menu(body.key);
   if (!real || real.error || !real.items) return [200, { error: real && real.error === "key" ? "key" : "off" }];
   if (act === "gap") { const q = txt(body.gap, 160); if (!q) return [400, { error: "gap" }];
     const r = await book(d, (b) => { const G = list(b.gaps, 60); if (G.some((x) => x.q.toLowerCase() === q.toLowerCase())) return "known"; b.gaps = [...G, { q, day: day(d.now()) }].slice(-60); }); return [200, { ok: !r.error }]; }
@@ -99,7 +100,7 @@ export async function handle(body, d) {
   }
   if (!d.ready) return [200, { error: "setup" }];
 
-  const M = menu(test ? { items: real.items } : body.menu, real), H = test ? [{ role: "user", content: d.core.state({ page: "home", lang: "en", phone: "not typed yet", digital: false, help: false, lines: [], total: 0 }) + "\n[CUSTOMER] hello, two photos for the test visa please, how much" }] : talk(body.talk);
+  const M = menu(test ? { items: real.items } : body.menu, real), H = test ? [{ role: "user", content: d.core.state({ page: "home", lang: "en", phone: "not typed yet", digital: false, help: false, lines: [], total: 0 }) + "\n[CUSTOMER] " + (nic ? "I want to take a NIC photo, only for me, how much is it" : "hello, two photos for the test visa please, how much") }] : talk(body.talk);
   if (!H || !M.items.length) return [400, { error: "talk" }];
   if (!test && d.many()) return [200, { error: "busy" }];
   const r = await book(d, (b) => { if (test && (b.tests || 0) >= TESTS) return "tests"; if (b.usd + HOLD > cap || b.n >= DAYMAX) return "limit"; b.usd += HOLD; b.n++; if (test) b.tests = (b.tests || 0) + 1; });
