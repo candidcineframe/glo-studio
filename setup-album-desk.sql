@@ -35,7 +35,7 @@ create or replace function public._album_me(a public.album_accounts) returns jso
 create or replace function public._album_view(p_job text) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', o.job, 'no', j->>'no', 'title', j->>'title', 'ts', j->>'ts', 'want', coalesce(j->'ord'->'want', '[]'), 'show', j->'ord'->>'show', 'price', coalesce(j->'ord'->>'price', ''),
     'n', o.n, 'bytes', o.bytes, 'links', coalesce(j->'ord'->'links', '[]'), 'got', coalesce(j->'ord'->>'files', ''), 'src', coalesce(j->>'src', ''),
-    'st', case when j->>'status' = 'cancelled' then 'off' when j->>'status' = 'done' or s ? 'albumDone' or s ? 'vdelivered' then 'done'
+    'st', case when j->>'status' = 'cancelled' then 'off' when j->>'status' = 'done' or ((coalesce(j->>'album', '') = 'true' or coalesce(j->>'video', '') = 'true') and (coalesce(j->>'album', '') <> 'true' or s ? 'albumDone') and (coalesce(j->>'video', '') <> 'true' or s ? 'vdelivered')) then 'done'
                when coalesce(j->'ord'->>'ok', '') <> '' then 'ok'
                when jsonb_array_length(coalesce(j->'ord'->'back', '[]')) > 0 or s ? 'preview' or s ? 'vpreview' or s ? 'pdeliver' or j->'ups'->'finished'->>'st' = 'ok' then 'look'
                when coalesce(t->>'album', '') || coalesce(t->>'photo', '') || coalesce(t->>'video', '') <> '' then 'work' else 'new' end,

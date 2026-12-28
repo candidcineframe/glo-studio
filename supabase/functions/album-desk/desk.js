@@ -23,7 +23,7 @@ export function make({ sql, google, now = () => Date.now() }) {
     if (op === 'open') {
       const w = await ask('where', a, ip); let folder = w.folder;
       if (!folder) {
-        const f = await google('jobs.folder', { job: w.name.replace(/[\\/:*?"<>|]+/g, ' '), kind: 'received', at: w.at });
+        const f = await google('jobs.folder', { job: w.name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/ +/g, ' '), kind: 'received', at: w.at });
         /* the designer opens it with the link, like the other job folders. Only GLO Books shows that link */
         await google('jobs.share', { folder: f.id, on: true });
         await ask('folder', { t: a.t, job: a.job, folder: f.id, link: f.link, at: f.job }, ip); folder = f.id;
