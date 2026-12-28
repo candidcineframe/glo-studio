@@ -2,11 +2,12 @@
 // Called by ipad/talk-live.js. The iPad has no sign-in: its own key is checked by kiosk_ipad(), which also gives the price list. Deploy with Verify JWT off.
 // Off until the owner switches it on in GLO Books (co/gd/cfg/settings, ipad.talk.on). The day's money and the questions Claude could not answer stand in co/gd/live/ipadtalk. What customers say is kept nowhere.
 // Needs the secret ANTHROPIC_API_KEY (Supabase, Edge Functions, Secrets), the same one as doc-read.
+// Better ears and voice (Microsoft Speech, free plan F0): the secret AZURE_SPEECH_KEY; AZURE_SPEECH_REGION only if it is not southeastasia. Without them the iPad uses its own.
 // Deployed as one line, pinned to a commit of this repository: import "https://raw.githubusercontent.com/candidcineframe/glo-studio/<commit>/supabase/functions/ipad-talk/index.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import "../../../ipad/talk-core.js";
-import { handle, MINMAX } from "./core.mjs";
+import { handle, MINMAX, speech } from "./core.mjs";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -15,12 +16,12 @@ const sb = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, opt), p
 const key = Deno.env.get("ANTHROPIC_API_KEY") || "", BOOK = "co/gd/live/ipadtalk";
 
 const data = async (path: string) => { const { data: r, error } = await sb.from("docs").select("data").eq("path", path).maybeSingle(); if (error) throw new Error("database"); return r ? r.data : null; };
-let times: number[] = [];
+const times: Record<string, number[]> = {};
 const menus = new Map<string, { t: number; m: any }>();
 const deps = {
-  now: () => Date.now(), ready: !!key, core: (globalThis as any).TALKCORE,
+  now: () => Date.now(), ready: !!key, speech: speech(Deno.env.get("AZURE_SPEECH_KEY") || "", Deno.env.get("AZURE_SPEECH_REGION") || "southeastasia", fetch), core: (globalThis as any).TALKCORE,
   later: (p: Promise<unknown>) => (globalThis as any).EdgeRuntime.waitUntil(p),
-  many: () => { const n = Date.now(); times = times.filter((t) => n - t < 60000); times.push(n); return times.length > MINMAX; },
+  many: (k = "say") => { const n = Date.now(), L = times[k] = (times[k] || []).filter((t) => n - t < 60000); L.push(n); return L.length > MINMAX * (k === "say" ? 1 : 3); },
   settings: () => data("co/gd/cfg/settings"),
   // checked again every minute, so a disconnected iPad stops soon
   menu: async (k: string) => { const c = menus.get(k); if (c && Date.now() - c.t < 60000) return c.m; const { data: m, error } = await pub.rpc("kiosk_ipad", { p_key: k, p_act: "menu", p_arg: {} }); if (error) throw new Error("database"); if (m && m.items) { if (menus.size > 20) menus.clear(); menus.set(k, { t: Date.now(), m }); } return m; },
@@ -46,6 +47,6 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return out(405, { error: "POST only" });
   let body: any;
-  try { const t = await req.text(); if (t.length > 200000) return out(413, { error: "big" }); body = JSON.parse(t); } catch { return out(400, { error: "bad json" }); }
+  try { const t = await req.text(); if (t.length > 700000) return out(413, { error: "big" }); body = JSON.parse(t); if (t.length > 200000 && body?.act !== "hear") return out(413, { error: "big" }); } catch { return out(400, { error: "bad json" }); }
   try { const [s, b] = await handle(body, deps); return out(s, b); } catch (e) { console.error("ipad-talk", String((e as any)?.message || e).slice(0, 200)); return out(502, { error: "no answer" }); }
 });
