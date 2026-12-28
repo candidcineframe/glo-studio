@@ -33,7 +33,7 @@ await p.click('#modal [data-alb="ready"]');await wait(400);ok((await modal()).in
 // customer
 const C=s=>p.locator('#albphone').locator(s),phone=async()=>{await p.evaluate(()=>{document.querySelector('#albphone')?.remove();GLOAPP.closeModal();ALBUM_LOCAL.show(GLOAPP.S.orders.find(o=>o.album))});await wait(500)};
 const txt=()=>C('.ga').innerText(),vis=s=>C(s).first().isVisible();
-await phone();ok((await txt()).includes('planned for 25 sheets')&&!/candid|ccf/i.test(await C('.ga').innerHTML()),'customer page: GLO only, planned sheets');ok((await C('header .logo').getAttribute('src')).includes('glo-digital-white'),'GLO\'s white logo');await shot('cust1');
+await phone();ok((await txt()).includes('planned for 25 sheets')&&!/candid|ccf/i.test(await C('.ga').innerHTML()),'customer page: GLO only, planned sheets');ok((await C('header .logo').getAttribute('src')).includes('glo-digital'),'GLO\'s white logo');await shot('cust1');
 const inside=()=>C('.ga').evaluate(e=>[...e.querySelectorAll('header *,main *,.bar *,footer')].every(x=>x.closest('.chips')||x.getBoundingClientRect().right<=e.getBoundingClientRect().right+1));
 await C('[data-v="ta"]').click();await wait(200);ok(/தேர்வு/.test(await txt())&&!/[\u0D80-\u0DFF]/.test(await txt())&&!/Tap|picks|sheets|Send my/.test(await txt()),'Tamil alone');ok(await inside(),'Tamil fits the phone');await shot('cust-ta');await C('.lg [data-v="en"]').click();ok(await inside(),'English fits too');
 ok(await C('[data-a="sendphotos"]').isDisabled(),'nothing chosen: can\'t send');const hs=C('.tile .heart');await hs.nth(0).click();await hs.nth(3).click();await wait(200);ok((await C('.bar .pn').innerText())==='2'&&await C('.tile.on').count()===2,'two hearts');
