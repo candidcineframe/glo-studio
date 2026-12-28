@@ -1,19 +1,12 @@
 /* neutral look: white page, greys and black only */
-:root{--bg:#fff;--bg2:#f6f6f5;--bg3:#ececea;--ink:#1c1c1b;--mut:#63625f;--line:#dcdbd8;--gold:#2b2b2a;--gold2:#2b2b2a;--gold3:#2b2b2a;--mar:#5c5b58;color-scheme:light}
-header{padding-top:34px}
-.shr{margin:12px 0 4px}
-.btn.pri{background:#1c1c1b;color:#fff}
-nav.tabs{background:rgb(255 255 255/.94)}.tab.on b{color:#fff}
-.bar{background:rgb(255 255 255/.97)}
-.info b[style]{color:var(--ink)!important}
-.sent{background:#ececea}.sent svg{stroke:#1c1c1b}
-.page{border:1px solid var(--line)}
-.pin,.nl li .k{color:#fff}.pin{box-shadow:0 0 0 3px #fff,0 2px 8px rgb(0 0 0/.4)}
-.pin.old{background:#8a8985;color:#fff}.pin.new{color:#1c1c1b;box-shadow:0 0 0 2px #1c1c1b}
-.nl li.old .k{background:#dcdbd8;color:#1c1c1b}.nl li .k.tc{color:var(--ink)}
-#lb .top,#lb .hint{color:#ccc}#lb .heart.on path{fill:#fff;stroke:#fff}
-.tile .heart path{fill:rgb(0 0 0/.25)}.tile.on>.heart path{fill:#fff;stroke:#1c1c1b}
-#dlg{background:rgb(0 0 0/.45)}#dlg .box{background:#fff}
-@keyframes pulse{50%{box-shadow:0 0 0 8px rgb(0 0 0/.2)}}
-header img.own{height:auto;max-height:96px;max-width:min(260px,80%)}.ownn{font:600 15px Montserrat,sans-serif;letter-spacing:.06em;margin:0}
+:root{--bg:#fff;--cell:#fff;--ink:#1c1c1b;--sec:#63625f;--sep:#dcdbd8;--fill:#ececea;--sand:#d2d1ce;--blue:#2b2b2a;--tint:#2b2b2a;--deep:#1c1c1b;--pale:#f6f6f5;--gold:#5c5b58;--green:#2b2b2a;--red:#5c5b58;--warn:#ececea}
+.tabs{background:rgb(255 255 255/.94)}.bar{background:rgb(255 255 255/.97)}
+.cover{text-align:center;padding-top:calc(28px + env(safe-area-inset-top))}.cover h1,.cover p{max-width:none}
+.shr{margin:14px 0 0!important}
+.heart svg{filter:drop-shadow(0 1px 2px rgb(0 0 0/.6))}.heart path{fill:rgb(0 0 0/.25)}
+.pin{box-shadow:0 0 0 3px #fff,0 2px 8px rgb(0 0 0/.4)}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgb(0 0 0/.2)}}
+#dlg{background:rgb(0 0 0/.45)}
+.cover img.own{height:auto;max-height:96px;max-width:min(260px,80%);margin:0 auto}.ownn{font:600 17px var(--f);margin:0}
+.cover .own+h1,.cover .ownn+h1{margin-top:16px}
 footer{line-height:1.8}footer a{color:inherit}

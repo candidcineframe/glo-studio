@@ -1,0 +1,38 @@
+/* The one look of every Candid Cine Frame page a customer opens: "Dusty blue and linen" (owner's choice, 20 Dec 2026). No black, no dark mode.
+   Used by gallery.html and vendor.html, and meant for every new customer page (the film page too).
+   The colours are the same as in planner.css, which the couple's page uses: tests/ui/one-look.js fails when they differ. Never on a GLO DIGITAL page. */
+:root{color-scheme:light;--bg:#F6F1EA;--cell:#FFFDFA;--ink:#33414E;--sec:#66707A;--sep:#E3DBCE;--fill:#EDE6DB;--sand:#DCCDB6;
+  --blue:#5F7A8F;--tint:#4F687C;--deep:#46596A;--pale:#E7EDF2;--gold:#7D6741;--green:#2E7D5B;--red:#A8433A;--warn:#F3E5CF;
+  --d:"Playfair Display",Georgia,serif;--f:Karla,-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--f);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--tint)}
+h1,h2,h3{font-family:var(--d);font-weight:500;margin:0;line-height:1.15}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mut{color:var(--sec)}.sm{font-size:15px}
+/* way back to the couple's page: shown only on a phone or computer that has opened that page */
+.nav{position:relative;z-index:1;background:var(--pale);padding:calc(6px + env(safe-area-inset-top)) 16px 0}
+.nbtn{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;color:var(--tint);font-weight:600;text-decoration:none}
+.nbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* top */
+.cover{position:relative;overflow:hidden;background:var(--pale);padding:calc(20px + env(safe-area-inset-top)) 22px 24px;border-radius:0 0 26px 26px}
+.nav+.cover{padding-top:8px}
+.cover .in{position:relative;z-index:1;max-width:1456px;margin:0 auto}
+.cover img{height:84px;width:auto;max-width:100%;object-fit:contain;display:block}
+.cover h1{font-size:clamp(31px,9vw,42px);margin:22px 0 6px;max-width:15em;overflow-wrap:anywhere}.cover p{margin:0;color:var(--sec);max-width:min(36em,100% - 84px)}
+.cover svg.sprig{position:absolute;right:-6px;top:0;width:150px;height:210px;color:#9DB0C0}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:15px;border:1px solid var(--sep);background:var(--cell);color:var(--tint);font-weight:700;text-align:center;text-decoration:none}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.sm{min-height:44px;padding:0 14px;font-size:15px}.btn:disabled{opacity:.5;cursor:not-allowed}
+/* words in a box, and "sent" */
+.info{margin:4px 0 14px;padding:12px 14px;border-radius:14px;background:var(--cell);border:1px solid var(--sep);color:var(--sec);font-size:16px}.info b{color:var(--ink)}
+.sent{display:flex;gap:12px;align-items:center;margin:4px 0 14px;padding:14px 16px;border-radius:14px;background:var(--deep);color:#fff}.sent svg{flex:none;width:28px;height:28px}
+.empty{padding:60px 20px;text-align:center;color:var(--sec)}
+footer{padding:24px 16px 0;text-align:center;color:var(--sec);font-size:15px}
+.spin{width:34px;height:34px;margin:80px auto;border:3px solid var(--sep);border-top-color:var(--blue);border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
+/* big photo */
+#lb{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column}#lb.on{display:flex}
+#lb .top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;color:var(--sec);font-size:15px}#lb .sp{flex:1}
+#lb .x,#lb .nv{flex:none;width:46px;height:46px;border:1px solid var(--sep);border-radius:50%;background:var(--cell);color:var(--tint);font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
+#lb .nv{position:absolute;top:50%;margin-top:-23px;z-index:2}#lb .prev{left:10px}#lb .next{right:10px}@media(hover:none){#lb .nv{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

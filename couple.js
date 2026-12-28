@@ -20,7 +20,7 @@ const PATH={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',day:'<circle cx="12"
  doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',share:'<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12H5v8h14v-8h-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M15 5l-7 7 7 7"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>',clip:'<path d="M19 11l-7.500 7.500a4.500 4.500 0 01-6.400-6.400l8-8a3 3 0 014.300 4.300l-7.700 7.700a1.500 1.500 0 01-2.200-2.200l6.500-6.500"/>',send:'<path d="M4 12l16-8-5 16-3.500-6.500z"/>',photo:'<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M4 16l5-5 4 4 2.500-2.500L20 17"/>',film:'<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M10 9.500l5 2.500-5 2.500z"/>',phone:'<path d="M6 3h3l1.500 5-2 1.500a12 12 0 006 6l1.500-2 5 1.500v3c0 1.500-1 2-2 2C11 20 4 13 4 5c0-1 .5-2 2-2z"/>',megaphone:'<path d="M4 10v4h4l8 4.500v-13L8 10zM19 10v4"/>'};
 const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATH[n]}</svg>`;
 const CHEV='<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22-${s>0?'':'-'}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
+const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 
 /* ---------- talking to the studio ---------- */
 async function rpc(fn,args,wait){
@@ -142,7 +142,7 @@ async function open(){
     if(!old){const c=kept();if(!c){D=null;pinView(fail);return}[D,X]=c;old=true;render()}
     again();return}
   if(r.error){LS.del('ccf-pin-'+code);LS.del('ccf-last-'+code);D=null;old=false;pinView(ERR[r.error]||'Please try again.');return}
-  const first=!D,c=kept();old=false;D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);
+  const first=!D,c=kept();old=false;D=r;D.data=D.data||{};LS.set('ccf-pin-'+code,pin);(D.galleries||[]).forEach(g=>LS.set('ccf-home-'+g.id,code)); /* gallery.html shows the way back here with this */
   if(m&&!m.error){X=m;rn=0}else{if(first&&c)X=c[1]||{};again()} /* the second half did not come: ask again soon */
   if(W.lang!=='en'&&!langs().some(l=>l[0]===W.lang))W.set('en');
   LS.set('ccf-last-'+code,JSON.stringify([D,X]));render(first?0:1);
@@ -234,13 +234,18 @@ const pubUrl=p=>p?String(CFG.supabaseUrl||'').replace(/\/$/,'')+'/storage/v1/obj
 const galUrl=(id,sec)=>'gallery.html?g='+encodeURIComponent(id)+(sec?'&sec='+encodeURIComponent(sec):'');
 const secName=n=>String(n||'').replace(/^\s*\d+[\s._-]+/,'')||'More photos';
 const LINKS=[['notified','Your photos','Open in Google Drive and send us your favourites','photo'],['pdeliver','Edited photos','Open in Google Drive','photo'],['preview','Album design','Have a look and tell us any changes','book'],['vpreview','Film preview','Have a look and tell us any changes','film'],['vdelivered','Your film','Open in Google Drive','film']];
-const aRow=(href,ic,t,sub)=>`<a class="row" href="${esc(href)}" target="_blank" rel="noopener">${ic}<span class="m"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${CHEV}</a>`;
+/* our own gallery opens in the same window and has a way back here; everything else opens beside it */
+const own=h=>h.startsWith('gallery.html?')?'':' target="_blank" rel="noopener"';
+/* a link the studio saved that is really this couple's own gallery: open it on the right tab, and don't call it Google Drive */
+const ownGal=u=>{const m=/\/gallery\.html\?(?:.*&)?g=([\w-]+)/.exec(String(u||''));return m&&(D.galleries||[]).some(g=>g.id===m[1])?m[1]:''};
+const TAB={preview:'album',vpreview:'video',vdelivered:'video'};
+const aRow=(href,ic,t,sub)=>`<a class="row" href="${esc(href)}"${own(href)}>${ic}<span class="m"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${CHEV}</a>`;
 const galleries=()=>(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x.count));
 /* after the wedding the photos open from the top of the page, without scrolling */
-function opener(){const G=galleries(),K=(D.job||{}).links||{},u=[K.pdeliver,K.notified].find(isUrl),b=(h,t)=>`<a class="btn open" href="${esc(h)}" target="_blank" rel="noopener">${I('photo')}<span>${esc(t)}</span></a>`;
+function opener(){const G=galleries(),K=(D.job||{}).links||{},u=[K.pdeliver,K.notified].find(isUrl),b=(h,t)=>`<a class="btn open" href="${esc(h)}"${own(h)}>${I('photo')}<span>${esc(t)}</span></a>`;
   return G.length?G.map(g=>b(galUrl(g.id),G.length>1&&g.title||'Open the gallery')).join(''):u?b(u,'Open your photos'):''}
 function photos(){ /* same rule as before: a gallery with no photos is hidden (job 734, 20 Dec 2026) */
-  const K=(D.job||{}).links||{},lk=LINKS.filter(x=>isUrl(K[x[0]])).map(([k,t,s,i])=>aRow(K[k],`<span class="ico">${I(i)}</span>`,t,s)).join('');
+  const K=(D.job||{}).links||{},lk=LINKS.filter(x=>isUrl(K[x[0]])&&(TAB[x[0]]||!ownGal(K[x[0]])||!galleries().length)).map(([k,t,s,i])=>{const g=ownGal(K[k]);return aRow(g?galUrl(g)+(TAB[k]?'&tab='+TAB[k]:''):K[k],`<span class="ico">${I(i)}</span>`,t,g?s.replace('Open in Google Drive','Open in your gallery'):s)}).join('');
   const G=galleries();
   if(!G.length)return`<h2 class="gh">Photos and film</h2><div class="grp">${lk||`<div class="row"><span class="ico">${I('photo')}</span><span class="m"><b>Your photos will appear here</b><small>${isOver()?'We are getting them ready':'One gallery for each event, after the wedding'}</small></span></div>`}</div>`;
   return G.map(g=>{const S=g.sections.filter(x=>x.count),tot=S.reduce((a,x)=>a+x.count,0),th=x=>x.thumb?`<img class="thumb" src="${esc(pubUrl(x.thumb))}" alt="" loading="lazy">`:`<span class="ico">${I('photo')}</span>`;
