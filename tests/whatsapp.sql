@@ -85,7 +85,7 @@ select ck('staff see that it failed and why', wa_bill('x1')->>'status' = 'failed
 reset role; set role service_role;
 select ck('after a failure it can go again', wa_server('new','{"phone":"94770000009","body":"bill","sid":"a","ref":"bill:x1","again":true}')->>'id' is not null);
 reset role; select login('owner@x','s1'); select typed('s1','gd','owner'); set role authenticated;
-select ck('a bill alone does not fill the owner''s list', not exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'phone' = '94770000009'));
+select ck('a customer who only got a bill is in the list, nothing unread', exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'phone' = '94770000009'));
 reset role; set role service_role; select wa_server('in','{"wid":"w9","phone":"94770000009","kind":"text","body":"thanks"}'); reset role; set role authenticated;
 select ck('when the customer answers, the chat is there with the bill in it', jsonb_array_length(wa_get('94770000009')->'rows') = 3 and exists(select 1 from jsonb_array_elements(wa_list()->'rows') r where r->>'name' = 'Mala'));
 -- the online store

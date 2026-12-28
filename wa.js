@@ -5,7 +5,7 @@
    in Settings, Studio & policies (settings.waBill); the words are made on the server from the order, here is only the sending, how far it is, and the old buttons. Look: the classes of chat.css. */
 window.WA=(()=>{
 'use strict';
-let G=null,data=null,off=false,busy=false,first=true,known={},tab=false,cur='',rows=[],isOpen=true,more=false,temp=null,q='',fail='',timer=0,loading=false,seq=0;
+let G=null,data=null,need=false,off=false,busy=false,first=true,known={},tab=false,cur='',rows=[],isOpen=true,more=false,temp=null,q='',fail='',timer=0,loading=false,seq=0;
 const draft={},urls={},$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* the wording Meta has to approve first; the same texts stand in supabase/functions/whatsapp/core.mjs (tests/whatsapp.mjs compares them) */
 const READY=[['order_ready','en','Your order is ready. You can collect it at the shop. GLO DIGITAL'],['order_ready','ta','உங்கள் ஆர்டர் தயார். கடைக்கு வந்து பெற்றுக்கொள்ளலாம். GLO DIGITAL'],
@@ -22,14 +22,16 @@ const TA={'Staff':'பணியாளர்கள்','Customers':'வாடி�
  'This customer has not written to this number yet. Send a ready message. Once they answer, you can type and send borders.':'இந்த வாடிக்கையாளர் இந்த எண்ணுக்கு இன்னும் எழுதவில்லை. ஒரு தயார் செய்தியை அனுப்பவும். அவர் பதில் அளித்ததும் நீங்கள் எழுதலாம், பிரேம் படங்களை அனுப்பலாம்.',
  'New message':'புதிய செய்தி','Customer’s mobile number':'வாடிக்கையாளரின் மொபைல் எண்','Please type a mobile number.':'ஒரு மொபைல் எண்ணை உள்ளிடவும்.',
  'Send borders':'பிரேம் வகைகளை அனுப்பு','Touch up to 10 borders. Each one goes as a picture with its name.':'10 வகைகள் வரை தொடவும். ஒவ்வொன்றும் பெயருடன் படமாக அனுப்பப்படும்.','Send {}':'{} அனுப்பு','Somebody else already answers this customer.':'இந்த வாடிக்கையாளருக்கு வேறொருவர் பதிலளிக்கிறார்.',
- 'WhatsApp has not approved this text yet. Try again later.':'இந்த உரையை WhatsApp இன்னும் அங்கீகரிக்கவில்லை. பிறகு மீண்டும் முயலவும்.','Send photos':'படங்களை அனுப்பு','Send to {}':'{} க்கு அனுப்பு','Full quality, as a file':'முழுத் தரம், கோப்பாக','Best for visa photos and prints.':'விசா படங்களுக்கும் பிரிண்டுக்கும் சிறந்தது.','As a normal picture':'சாதாரணப் படமாக','Quick to look at, WhatsApp makes it smaller.':'உடனே பார்க்கலாம், WhatsApp அளவைக் குறைக்கும்.','Only JPG, PNG or PDF, up to 45 MB each.':'JPG, PNG அல்லது PDF மட்டும், ஒவ்வொன்றும் 45 MB வரை.','To send a photo, ask the customer to write “Hi” in this chat first.':'படம் அனுப்ப, முதலில் இந்த அரட்டையில் “Hi” என்று எழுதும்படி வாடிக்கையாளரிடம் கேட்கவும்.','Open customer’s chat':'வாடிக்கையாளர் அரட்டையைத் திற',
+ 'WhatsApp has not approved this text yet. Try again later.':'இந்த உரையை WhatsApp இன்னும் அங்கீகரிக்கவில்லை. பிறகு மீண்டும் முயலவும்.','Your PIN was typed more than 18 hours ago on this device. Type it again to see the customers.':'இந்தச் சாதனத்தில் உங்கள் PIN அடித்து 18 மணி நேரத்துக்கு மேல் ஆகிவிட்டது. வாடிக்கையாளர்களைப் பார்க்க மீண்டும் அடிக்கவும்.','All':'அனைத்தும்','Replied':'பதில் வந்தவை','Pending orders':'தொடங்காத ஆர்டர்கள்','Running orders':'நடக்கும் ஆர்டர்கள்','Type PIN':'PIN அடிக்கவும்','Send photos':'படங்களை அனுப்பு','Send to {}':'{} க்கு அனுப்பு','Full quality, as a file':'முழுத் தரம், கோப்பாக','Best for visa photos and prints.':'விசா படங்களுக்கும் பிரிண்டுக்கும் சிறந்தது.','As a normal picture':'சாதாரணப் படமாக','Quick to look at, WhatsApp makes it smaller.':'உடனே பார்க்கலாம், WhatsApp அளவைக் குறைக்கும்.','Only JPG, PNG or PDF, up to 45 MB each.':'JPG, PNG அல்லது PDF மட்டும், ஒவ்வொன்றும் 45 MB வரை.','To send a photo, ask the customer to write “Hi” in this chat first.':'படம் அனுப்ப, முதலில் இந்த அரட்டையில் “Hi” என்று எழுதும்படி வாடிக்கையாளரிடம் கேட்கவும்.','Open customer’s chat':'வாடிக்கையாளர் அரட்டையைத் திற',
  'Could not save. Please try again.':'சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.'};
 const A=()=>window.GLOAPP,t=(s,x)=>((A()&&A().lang()==='ta'&&TA[s])||s).replace('{}',()=>x);
 const I={search:'<path d="m21 21-4.3-4.3M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0"/>',back:'<path d="m15 18-6-6 6-6"/>',send:'<path d="m5 12 7-7 7 7M12 19V5"/>',file:'<path d="M14 3v5h5M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM9 13h6M9 17h4"/>',clip:'<path d="m21 11.5-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>',frame:'<path d="M3 3h18v18H3zM7 7h10v10H7zM3 3l4 4M21 3l-4 4M3 21l4-4M21 21l-4-4"/>'};
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const me=()=>G&&G.me(),can=()=>{const m=me();return!!m&&!off&&!G.restrictedSid()&&m.co!=='ccf'&&m.role!=='ccf'};
 const list=()=>(data&&data.rows)||[],of=p=>list().find(c=>c.phone===p),owner=()=>!!(data&&data.owner),all=()=>owner()||!!(data&&data.all);
-const on=()=>can()&&!!data&&(all()||list().length>0)&&!A().inCCF(),unread=()=>can()?list().reduce((a,c)=>a+(+c.unread||0),0):0;
+const on=()=>can()&&(need||!!data&&(all()||list().length>0))&&!A().inCCF(),
+ /* the owner has the switch on the Candid Cine Frame side too (28 Dec 2026: the customers seemed to be gone); it leads to the GLO DIGITAL side */
+ door=()=>can()&&me().role==='owner'&&A().inCCF()&&(need||!!data),shown=()=>on()||door(),unread=()=>can()?list().reduce((a,c)=>a+(+c.unread||0),0):0;
 const tel=p=>/^94\d{9}$/.test(p)?'0'+p.slice(2,4)+' '+p.slice(4,7)+' '+p.slice(7):'+'+p,nameOf=c=>c.name||tel(c.phone);
 const boss=()=>((G.gloStaff()||[]).find(s=>s.role==='owner')||{}).name||'Vasanth',who=sid=>((G.gloStaff()||[]).find(s=>s.id===sid)||{}).name||boss();
 const when=ts=>{if(!ts)return'';return G.dkey(ts)===G.todayK()?A().fmtT(ts):G.fmtD(ts)};
@@ -43,27 +45,36 @@ async function srv(op,args){if(window.WA_DEMO)return window.WA_DEMO(op,args);con
 /* ---------- what is new ---------- */
 async function check(){
   if(busy||!G)return;if(!can()){if(!off)forget();return}busy=true;const id=me().id;
-  try{const d=await rpc('wa_list');if(!can()||me().id!==id)return;const was=JSON.stringify(data),n=unread(),had=on();data=d;fail='';
+  try{const d=await rpc('wa_list');if(!can()||me().id!==id)return;const was=JSON.stringify(data),n=unread(),had=shown(),nd=need;data=d;fail='';
+    /* no answer = the PIN is older than 18 hours on this device: say so to those who have customers here, instead of hiding them */
+    try{if(d&&(d.all||d.rows.length))localStorage.setItem('gloWa',id);need=!d&&(me().role==='owner'||localStorage.getItem('gloWa')===id)}catch(e){need=!d&&me().role==='owner'}
+    if(nd!==need){cur='';rows=[];if(tab)G.render();else G.schedule()}
     const fresh=list().filter(c=>+c.unread>0&&!first&&known[c.phone]!==c.unread+c.at&&!(seeing()&&cur===c.phone));known=Object.fromEntries(list().map(c=>[c.phone,c.unread+c.at]));first=false;
     if(fresh.length)alertNew(fresh[0]);if(cur&&!of(cur)){cur='';rows=[];redraw()}
-    if(had!==on()||n!==unread())G.schedule();if(was!==JSON.stringify(d))drawList();
+    if(had!==shown()||n!==unread())G.schedule();if(was!==JSON.stringify(d))drawList();
     if(cur&&seeing())await load()}
   catch(e){if(e&&e.gone){off=true;data=null;return}fail='x';drawList()}finally{busy=false}}
 const seeing=()=>tab&&!document.hidden&&!!$('#wbox');
 /* the notice of the phone or computer names the customer only, never the message */
 function alertNew(c){const s=t('New WhatsApp message from {}',nameOf(c));try{const X=window.CCF&&CCF.x;if(X&&X.beep)X.beep()}catch(e){}
-  if(document.hidden){try{if('Notification'in window&&Notification.permission==='granted')new Notification('GLO DIGITAL',{body:s,icon:'assets/app/management-app/icon-192.png',tag:'wa-'+c.phone})}catch(e){}}else if(!A().inCCF())G.toast(s,()=>show(c.phone))}
-function forget(){data=null;known={};first=true;tab=false;cur='';rows=[];temp=null;FL=[];q='';fail='';BD={};BK=TM=null;for(const k in TK)delete TK[k];seq++;for(const o of[draft,urls,B,SB])for(const k in o)delete o[k]}
+  if(document.hidden){try{if('Notification'in window&&Notification.permission==='granted')new Notification('GLO DIGITAL',{body:s,icon:'assets/app/management-app/icon-192.png',tag:'wa-'+c.phone})}catch(e){}}else if(shown())G.toast(s,()=>show(c.phone))}
+function forget(){flt='all';data=null;need=false;known={};first=true;tab=false;cur='';rows=[];temp=null;FL=[];q='';fail='';BD={};BK=TM=null;for(const k in TK)delete TK[k];seq++;for(const o of[draft,urls,B,SB])for(const k in o)delete o[k]}
 async function load(before){const p=cur,s=seq;if(!p)return;let d;try{d=await rpc('wa_get',before?{p_phone:p,p_before:before}:{p_phone:p})}catch(e){if(p===cur&&s===seq&&loading){loading=false;fail='x';drawBox()}return}
   if(p!==cur||s!==seq)return;const w=loading;loading=false;fail='';if(!d){cur='';rows=[];redraw();G.toast(t('This customer is no longer given to you.'));return}
   const M=new Map(rows.map(r=>[r.id,r]));for(const r of d.rows)M.set(r.id,r);if(before||!rows.length)more=d.rows.length>=60;const was=JSON.stringify(rows),o=isOpen;rows=[...M.values()].sort((a,b)=>a.id-b.id);isOpen=!!d.open;
   const c=of(p);if(c&&+c.unread&&!before){c.unread=0;known[p]='0'+c.at;drawList();G.schedule()}
   if(w||o!==isOpen)redraw();else if(was!==JSON.stringify(rows)||!was||rows.length<1)drawBox(!!before)}
 /* ---------- the page ---------- */
-const sw=v=>on()?`<div class="cco waw" role="group">${[[0,'Staff',staffN()],[1,'Customers',unread()]].map(([k,l,n])=>`<button type="button" data-wab="tab" data-v="${k}" aria-pressed="${!!k===v}">${esc(t(l))}${n&&!!k!==v?` <span class="cbd" aria-label="${esc(t('{} unread',n))}">${n}</span>`:''}</button>`).join('')}</div>`:'';
+const sw=v=>shown()?`<div class="cco waw" role="group">${[[0,'Staff',staffN()],[1,'Customers',unread()]].map(([k,l,n])=>`<button type="button" data-wab="tab" data-v="${k}" aria-pressed="${!!k===v}">${esc(t(l))}${n&&!!k!==v?` <span class="cbd" aria-label="${esc(t('{} unread',n))}">${n}</span>`:''}</button>`).join('')}</div>`:'';
 const staffN=()=>window.CCF&&CCF.unread?+CCF.unread()||0:0;
-function rowsHtml(){const s=q.trim().toLowerCase(),d=s.replace(/\D/g,''),L=list().filter(c=>!s||nameOf(c).toLowerCase().includes(s)||d.length>2&&(c.phone+' '+tel(c.phone).replace(/\D/g,'')).includes(d));
-  return(fail&&data?`<p class="cnone" role="status">${esc(t('No connection. This list may be old.'))}</p>`:'')+(L.map(c=>{const n=+c.unread||0;return`<button type="button" class="chi${c.phone===cur?' on':''}${n?' new':''}" data-wab="open" data-v="${esc(c.phone)}"${c.phone===cur?' aria-current="true"':''}><i class="cdot"></i>${face(c)}<span class="cm"><span class="cr cr1"><b>${esc(nameOf(c))}</b>${c.sid&&all()?`<span class="ctag">${esc(who(c.sid))}</span>`:''}<time>${esc(when(c.at))}</time></span><span class="cr cl2"><span class="cp" data-typed>${esc(KIND[c.text]?t(KIND[c.text]):c.text||'')}</span>${n?`<span class="cbd" aria-label="${esc(t('{} unread',n))}">${n}</span>`:''}</span></span></button>`}).join('')||`<p class="cnone">${esc(t(s?'Nothing found.':all()?'No customer has written yet.':'No customers were given to you.'))}</p>`)}
+/* the filters of the list (owner, 28 Dec 2026). Pending = the order is not started yet, Running = started and not yet handed over, Today = a message or a new order today */
+let flt='all';const FL_=[['all','All'],['replied','Replied'],['pending','Pending orders'],['running','Running orders'],['today','Today']],SL={new:'New',progress:'In progress',approval:'Waiting approval',selection:'Waiting selection',supplier:'At supplier',ready:'Ready'};
+function ordersBy(){const M=new Map();for(const o of A().S.orders||[]){if(!o.phone||o.walkin||o.status==='cancelled')continue;const p=A().waNum(o.phone);M.has(p)?M.get(p).push(o):M.set(p,[o])}return M}
+const fits=(c,O,f)=>f==='all'||(f==='replied'?!!c.lastIn:f==='pending'?O.some(o=>o.status==='new'):f==='running'?O.some(o=>o.status!=='new'&&SL[o.status]):G.dkey(c.at)===G.todayK()||O.some(o=>G.dkey(o.ts)===G.todayK()));
+const openOf=O=>O.filter(o=>SL[o.status]).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+const filters=()=>{const M=ordersBy();return`<div class="cfl" role="group" id="wfl">${FL_.map(([k,l])=>`<button type="button" data-wab="flt" data-v="${k}" aria-pressed="${flt===k}">${esc(t(l))}${k==='all'?'':` ${list().filter(c=>fits(c,M.get(c.phone)||[],k)).length}`}</button>`).join('')}</div>`};
+function rowsHtml(){if(need)return'';const M=ordersBy();const s=q.trim().toLowerCase(),d=s.replace(/\D/g,''),L=list().filter(c=>fits(c,M.get(c.phone)||[],flt)&&(!s||nameOf(c).toLowerCase().includes(s)||d.length>2&&(c.phone+' '+tel(c.phone).replace(/\D/g,'')).includes(d))).sort((a,b)=>(+b.unread>0)-(+a.unread>0));   /* who waits for an answer stands on top of the many bills */
+  return(fail&&data?`<p class="cnone" role="status">${esc(t('No connection. This list may be old.'))}</p>`:'')+(L.map(c=>{const n=+c.unread||0,o=openOf(M.get(c.phone)||[]);return`<button type="button" class="chi${c.phone===cur?' on':''}${n?' new':''}" data-wab="open" data-v="${esc(c.phone)}"${c.phone===cur?' aria-current="true"':''}><i class="cdot"></i>${face(c)}<span class="cm"><span class="cr cr1"><b>${esc(nameOf(c))}</b>${c.sid&&all()?`<span class="ctag">${esc(who(c.sid))}</span>`:''}<time>${esc(when(c.at))}</time></span><span class="cr cl2">${o?`<span class="ctag">${esc(A().T(SL[o.status]))}</span>`:''}<span class="cp" data-typed>${esc(KIND[c.text]?t(KIND[c.text]):c.text||'')}</span>${n?`<span class="cbd" aria-label="${esc(t('{} unread',n))}">${n}</span>`:''}</span></span></button>`}).join('')||`<p class="cnone">${esc(t(s||flt!=='all'?'Nothing found.':all()?'No customer has written yet.':'No customers were given to you.'))}</p>`)}
 const face=c=>{const w=nameOf(c).trim(),x=/^[\d+]/.test(w)?'#':[...w][0].toUpperCase();return`<span class="cav p${+c.phone.slice(-1)%4}" aria-hidden="true">${esc(x)}</span>`};
 const link=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const BC=id=>`assets/borders/${encodeURIComponent(id)}-c.jpg`;
@@ -85,9 +96,10 @@ function conv(){const c=of(cur);if(!c)return`<p class="cnone">${esc(t('Choose a 
   <div class="cin">${loading?'':isOpen?`<div class="cinr"><textarea id="wmsg" rows="1" maxlength="4000" placeholder="${esc(t('Write to the customer'))}" aria-label="${esc(t('Write to the customer'))}">${esc(draft[cur]||'')}</textarea><label class="cib" title="${esc(t('Send photos'))}">${ic('clip')}<input type="file" id="wfile" multiple accept="image/jpeg,image/png,application/pdf" aria-label="${esc(t('Send photos'))}"></label>${data&&data.all!==undefined?`<button type="button" class="cib" data-wab="bords" aria-label="${esc(t('Send borders'))}" title="${esc(t('Send borders'))}">${ic('frame')}</button>`:''}<button type="button" class="csnd" data-wab="send" aria-label="${esc(t('Send'))}" title="${esc(t('Send'))}">${ic('send')}</button></div>`
    :`<p class="wah">${esc(t(c.lastIn?'More than 24 hours since this customer wrote. WhatsApp allows only a ready message now.':'This customer has not written to this number yet. Send a ready message. Once they answer, you can type and send borders.'))}</p><p class="wah">${esc(t('To send a photo, ask the customer to write “Hi” in this chat first.'))}</p><div class="war">${READY.map((r,i)=>[r,i]).sort((x,y)=>c.lastIn?0:(y[0][0]==='first_contact')-(x[0][0]==='first_contact')).map(([r,i])=>`<button type="button" data-wab="ready" data-v="${i}" lang="${r[1]}">${esc(r[2].replace(/ GLO DIGITAL$/,''))}</button>`).join('')}</div>`}</div>`}
 function view(){setTimeout(()=>{const b=$('#wbox');if(b)b.scrollTop=b.scrollHeight;grow();pics()},0);
-  return`<div class="cx main wa${cur?' conv':''}"><aside aria-label="${esc(t('Customers'))}"><div class="clh"><h1>${esc(t('Chats'))}</h1></div><div class="clt">${sw(true)}${data&&data.all?`<button type="button" class="btn wanm" data-wab="type">${esc(t('New message'))}</button>`:''}<label class="cq">${ic('search',16)}<input id="wq" type="search" autocomplete="off" placeholder="${esc(t('Search a name or number'))}" aria-label="${esc(t('Search a name or number'))}" value="${esc(q)}"></label></div><div class="clist" id="wlist">${rowsHtml()}</div></aside><section>${conv()}</section></div>`}
+  if(need)return`<div class="cx main wa"><aside aria-label="${esc(t('Customers'))}"><div class="clh"><h1>${esc(t('Chats'))}</h1></div><div class="clt">${sw(true)}<p class="wah">${esc(t('Your PIN was typed more than 18 hours ago on this device. Type it again to see the customers.'))}</p><button type="button" class="btn pri wanm" data-wab="pinlist">${esc(t('Type PIN'))}</button></div></aside><section><p class="cnone">${esc(t('Choose a customer'))}</p></section></div>`;
+  return`<div class="cx main wa${cur?' conv':''}"><aside aria-label="${esc(t('Customers'))}"><div class="clh"><h1>${esc(t('Chats'))}</h1></div><div class="clt">${sw(true)}${data&&data.all?`<button type="button" class="btn wanm" data-wab="type">${esc(t('New message'))}</button>`:''}<label class="cq">${ic('search',16)}<input id="wq" type="search" autocomplete="off" placeholder="${esc(t('Search a name or number'))}" aria-label="${esc(t('Search a name or number'))}" value="${esc(q)}"></label>${filters()}</div><div class="clist" id="wlist">${rowsHtml()}</div></aside><section>${conv()}</section></div>`}
 /* only the part that changed is drawn again, so what is being typed stays */
-function drawList(){const l=$('#wlist');if(l){const y=l.scrollTop;l.innerHTML=rowsHtml();l.scrollTop=y}const w=$('.waw');if(w&&on())w.outerHTML=sw(tab)}
+function drawList(){const l=$('#wlist');if(l){const y=l.scrollTop;l.innerHTML=rowsHtml();l.scrollTop=y}const fl=$('#wfl');if(fl){const y=fl.scrollLeft;fl.outerHTML=filters();$('#wfl').scrollLeft=y}const w=$('.waw');if(w&&shown())w.outerHTML=sw(tab&&on())}
 function drawBox(older){const b=$('#wbox');if(!b)return;const down=b.scrollHeight-b.scrollTop-b.clientHeight<80,h=b.scrollHeight,y=b.scrollTop;b.innerHTML=boxHtml();b.scrollTop=older?b.scrollHeight-h+y:down?b.scrollHeight:y;pics()}
 function redraw(){const x=$('.cx.main.wa');if(!x)return;x.classList.toggle('conv',!!cur);x.querySelector('section').innerHTML=conv();drawList();const b=$('#wbox');if(b)b.scrollTop=b.scrollHeight;grow();pics()}
 const grow=()=>{const e=$('#wmsg');if(e&&e.value){e.style.height='auto';e.style.height=Math.min(e.scrollHeight+2,140)+'px'}};
@@ -98,7 +110,8 @@ async function pic(id){if(urls[id]||asked.has(id))return;asked.add(id);const u=a
   for(const e of document.querySelectorAll('.wai'))if(e.dataset.fid===id){const b=$('#wbox'),down=b&&b.scrollHeight-b.scrollTop-b.clientHeight<80;e.onload=()=>{if(down&&b.isConnected)b.scrollTop=b.scrollHeight};e.src=u}}
 function pics(){for(const e of document.querySelectorAll('.wai:not([src])'))io?io.observe(e):pic(e.dataset.fid)}
 /* ---------- doing ---------- */
-function show(p){tab=true;pick(p);if(A().goTab)A().goTab('chat')}
+const page=()=>{if(A().inCCF())A().side('gd');A().goTab('chat')};
+function show(p){tab=true;pick(p);page()}
 function pick(p){cur=p;rows=[];temp=null;more=false;loading=!!p;fail='';const c=of(p);isOpen=!!(c&&c.lastIn&&Date.now()-Date.parse(c.lastIn)<864e5);seq++;redraw();load()}
 let sending=false,PK=new Set;
 const said=r=>G.toast(t(r.status===403?'This customer is no longer given to you.':r.status===409?'More than 24 hours since this customer wrote. WhatsApp allows only a ready message now.':r.status&&r.error!=='unsure'?'The message was not sent.':'Not certain that it was sent. Look at the chat before sending again.'));
@@ -127,10 +140,12 @@ async function sendFiles(p,as){const L=FL;FL=[];if(sending||!L.length)return;sen
 document.addEventListener('change',e=>{if(e.target.id!=='wfile')return;const L=[...e.target.files];e.target.value='';if(G&&can())choose(L)});
 function sendTyped(){const e=$('#wmsg'),v=e?e.value.trim():'';if(v)send('send',{body:v},v)}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-wab]');if(!b||!G||!can())return;e.preventDefault();const a=b.dataset.wab,v=b.dataset.v;
-  if(a==='tab'){tab=v==='1';if(!tab){cur='';rows=[]}G.render();if(tab)check()}
+  if(a==='tab'){tab=v==='1';if(!tab){cur='';rows=[]}if(tab)page();else G.render();if(tab)check()}
   if(a==='open')pick(v);if(a==='back'){cur='';rows=[];redraw()}if(a==='send')sendTyped();
   if(a==='bill')bill(v,!!b.dataset.again);
   if(a==='pin'){const win=!!b.closest('#modal');G.pinAgain(()=>{if(win)A().orderModal(v);bill(v)})}
+  if(a==='flt'){flt=v;drawList();const l=$('#wlist');if(l)l.scrollTop=0}
+  if(a==='pinlist')G.pinAgain(()=>check());
   if(a==='older'&&rows.length)load(rows[0].id);
   if(a==='ready'){const r=READY[+v],p=cur;G.modal(`<h2>${esc(t('Send this message?'))}</h2><p lang="${r[1]}">${esc(r[2])}</p><p class="mut">${esc(nameOf(of(p)||{phone:p}))}</p><div class="row end"><button class="btn" type="button" data-wab="no">${esc(t('Cancel'))}</button><button class="btn pri" type="button" data-wab="readygo" data-v="${v}">${esc(t('Send'))}</button></div>`)}
   if(a==='new'){const m=rows.find(r=>r.id===+v),p=m&&numIn(m),L=m?along(m):[];if(!p)return;const c=of(p);if(c)return pick(p);
