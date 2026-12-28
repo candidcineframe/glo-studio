@@ -1,0 +1,22 @@
+// The rules of the album making door (supabase/functions/album-desk/desk.js) with the real rules of office-google/core.js and a made-up Google.  node tests/album-desk.mjs
+globalThis.window = globalThis;
+await import(new URL('./ui/fake-google.js', import.meta.url));
+const { make, okFile, ONE } = await import(new URL('../supabase/functions/album-desk/desk.js', import.meta.url));
+const F = globalThis.FAKEG; F.slow = 0; const SITE = 'https://www.candidcineframe.com', S = await F.core(new URL('../supabase/functions/office-google/core.js', import.meta.url).href, SITE); F.link();
+let n = 0, bad = 0; const ok = (c, t, x) => { n++; if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + t + (c || x === undefined ? '' : ' ' + JSON.stringify(x))); };
+const job = { folder: null, at: '' }, sent = []; let shut = false;
+const sql = async (act, a) => { if (a.t !== 'good') return { error: 'signin' }; if (act === 'where') return shut ? { error: 'shut' } : { name: '801 Kala / Ravi', at: job.at, folder: job.folder }; if (act === 'folder') { job.folder = a.folder; job.at = a.at; job.link = a.link; return { ok: true }; } if (act === 'sent') { sent.push(a); return { ok: true }; } return { act }; };
+const ops = [], who = { co: 'ccf', sid: 'customer', name: 'Customer', owner: false, ok: true }; let tight = false;
+F.db.who = [{ co: 'ccf', sid: 'customer', mail: '', send: false, files: '', folders: [], uploads: true }];
+const google = async (op, a, origin) => { ops.push(op); if (op === 'jobs.room' && tight) return { limit: 100e9, used: 80e9 }; return S.run(who, op, a, { origin }); };
+const mk = () => make({ sql, google }), D = mk(), run = (op, a, d = D) => d.run(op, { t: 'good', job: 'x', ...a }, { origin: SITE }), no = async (op, a, d) => { try { await run(op, a, d); return 'done'; } catch (e) { return e.code || String(e); } };
+ok(await no('open', { t: 'bad' }) === 'signin' && !ops.length, 'without a sign-in Google is not asked'); ok(await no('drive.list') === 'bad' && await no('where') === 'bad' && await no('folder', { folder: 'x' }) === 'bad' && await no('__proto__') === 'bad', 'inner questions can not be asked from outside');
+ok(await no('file', { name: 'a.jpg', size: 5 }) === 'bad', 'no file before the folder');
+let r = await run('open'); const f = F.files.find(x => x.id === job.folder); ok(!r.have.length && f && f.name === 'From the customer' && f.perms.some(p => p.type === 'anyone' && p.role === 'reader'), 'a folder for the order, open with the link', f); ok(F.files.find(x => x.id === f.parents[0]).name.includes('801 Kala Ravi'), 'in the job\'s folder', F.files.find(x => x.id === f.parents[0]).name);
+const cnt = F.files.length; await run('open'); ok(F.files.length === cnt, 'asked again: no second folder');
+for (const x of ['a.exe', 'page.html', 'run.js', 'noname', 'x.jpg.scr']) ok(await no('file', { name: x, size: 5 }) === 'kind', 'not taken: ' + x); ok(okFile('A 1.CR3') && okFile('film.MOV'), 'photos and videos are taken');
+ok(await no('file', { name: 'a.jpg', size: 0 }) === 'size' && await no('file', { name: 'a.mov', size: ONE + 1 }) === 'size' && await no('file', { name: 'a.mov', size: 'x' }) === 'size', 'empty and too big files');
+r = await run('file', { name: 'IMG_1.jpg', size: 5, type: 'image/jpeg' }); ok(/^https:/.test(r.url) && Object.keys(r).length === 1, 'only a one-time address goes out');
+F.add('IMG_1.jpg', 'image/jpeg', { parents: [job.folder], body: new Uint8Array(5) }); r = await run('open'); ok(r.have.length === 1 && r.have[0].size === 5 && !('id' in r.have[0]), 'what is there already, without Google\'s numbers', r); await run('sent', { n: 999, bytes: 1 }); ok(sent[0].n === 1 && sent[0].bytes === 5, 'the count comes from Google, not from the browser');
+tight = true; ok(await no('file', { name: 'b.jpg', size: 5 }, mk()) === 'room', 'a full Drive takes nothing more'); shut = true; ok(await no('open') === 'shut' && await no('file', { name: 'b.jpg', size: 5 }) === 'shut', 'a finished order takes no files');
+ok(ops.every(o => o.startsWith('jobs.')), 'only the job folders of Google are used'); console.log(`${n} checks, ${bad} failed`); process.exit(bad ? 1 : 0);
