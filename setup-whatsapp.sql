@@ -1,11 +1,12 @@
 -- WhatsApp of GLO DIGITAL inside GLO Books. On the live database since 26 Dec 2026. Goes with supabase/functions/whatsapp.
 -- Run after setup-pin.sql and setup-office-google.sql (office_who). Safe to run twice.
--- Who sees what: the owner everything; a member of GLO staff only the customers the owner gave to them; Candid Cine Frame nobody.
+-- Who sees what: the owner everything, and the members of GLO staff the owner has ticked (wa_set.team, wa_team); other GLO staff only the customers the owner gave to them; Candid Cine Frame nobody.
+-- A customer who wrote to another phone: wa_start opens a chat with their own number and takes the forwarded photos along. Until they answer, Meta allows only a ready message.
 -- No browser reads or writes the tables: reading goes through wa_list and wa_get, writing only through the server function.
 -- Bills: every member of GLO staff who has typed a PIN may send the bill of an order (wa_bill), once the owner has ticked it in Settings (settings.waBill); before that only the owner, to try it.
 -- Online store: once the owner has ticked it (settings.waStore), a new OG- order and an OG- order that becomes ready are put in wa_due by a trigger and the function is woken (pg_net).
 --   Whatever goes wrong there can never stop the order from being saved. The bank account for customers stands in wa_set: only the owner with a PIN reads or changes it.
--- Undo: drop trigger "whatsapp store" on docs; drop function _wa_store(), wa_bank(jsonb), wa_bill(text), wa_list(), wa_get(text,bigint), wa_give(text,text), wa_may(text), wa_server(text,jsonb), _wa_who(); drop table wa_msg, wa_chat, wa_due, wa_set;
+-- Undo: drop trigger "whatsapp store" on docs; drop function _wa_store(), wa_bank(jsonb), wa_bill(text), wa_list(), wa_get(text,bigint), wa_give(text,text), wa_team(jsonb), wa_start(text,text,bigint[]), wa_may(text), wa_server(text,jsonb), _wa_who(); drop table wa_msg, wa_chat, wa_due, wa_set;
 create table if not exists public.wa_chat (
   phone text primary key check (phone ~ '^[0-9]{6,20}$'), name text not null default '', sid text,   -- sid = who answers; null = only the owner
   last_in timestamptz, last_at timestamptz not null default now(), read_id bigint not null default 0);
@@ -19,6 +20,8 @@ create index if not exists wa_msg_phone on public.wa_msg(phone, id desc);
 create index if not exists wa_msg_media on public.wa_msg(id) where media is not null and path is null;
 create table if not exists public.wa_due (ref text primary key, oid text not null, kind text not null, at timestamptz not null default now(), sent timestamptz);
 create table if not exists public.wa_set (id int primary key check (id = 1), bank jsonb not null default '{}', by text, at timestamptz not null default now());
+alter table public.wa_set add column if not exists team jsonb not null default '[]';   -- the staff who see all customers
+alter table public.wa_chat add column if not exists started timestamptz;   -- opened by us with wa_start, so it is in the list before the customer has written
 do $$ declare t text; begin foreach t in array array['wa_chat','wa_msg','wa_due','wa_set'] loop
   execute format('alter table public.%I enable row level security', t);
   execute format('revoke all on public.%I from public, anon, authenticated', t);
@@ -26,17 +29,17 @@ end loop; end $$;
 insert into storage.buckets(id, name, public) values ('whatsapp', 'whatsapp', false) on conflict (id) do nothing;   -- private: no policy, so only the server function opens it
 
 create or replace function public._wa_who() returns jsonb language sql stable security definer set search_path = public as $$
-  select w from (select public.office_who() w) x where w->>'co' = 'gd' $$;
+  select w || jsonb_build_object('all', (w->>'owner')::boolean or coalesce((select team ? (w->>'sid') from public.wa_set where id = 1), false)) from (select public.office_who() w) x where w->>'co' = 'gd' $$;
 create or replace function public.wa_may(p_phone text) returns jsonb language sql stable security definer set search_path = public as $$
   select w || jsonb_build_object('open', c.last_in > now() - interval '24 hours') from public._wa_who() w join public.wa_chat c on c.phone = p_phone
-  where (w->>'owner')::boolean or c.sid = w->>'sid' $$;
+  where (w->>'all')::boolean or c.sid = w->>'sid' $$;
 create or replace function public.wa_list() returns jsonb language sql stable security definer set search_path = public as $$
-  select case when w is null then null else jsonb_build_object('owner', (w->>'owner')::boolean, 'rows', coalesce((select jsonb_agg(jsonb_build_object(
+  select case when w is null then null else jsonb_build_object('owner', (w->>'owner')::boolean, 'all', (w->>'all')::boolean, 'rows', coalesce((select jsonb_agg(jsonb_build_object(
     'phone', c.phone, 'name', c.name, 'sid', c.sid, 'at', c.last_at, 'lastIn', c.last_in,
     'text', (select case when m.body <> '' then left(m.body, 80) else m.kind end from public.wa_msg m where m.phone = c.phone order by m.id desc limit 1),
     'unread', (select count(*) from public.wa_msg m where m.phone = c.phone and m.id > c.read_id and (not m.out or m.status = 'failed' and m.ref like 'store:%'))) order by c.last_at desc)
-    from (select * from public.wa_chat where (last_in is not null or exists (select 1 from public.wa_msg f where f.phone = wa_chat.phone and f.status = 'failed' and f.ref like 'store:%'))
-      and ((w->>'owner')::boolean or sid = w->>'sid') order by last_at desc limit 300) c), '[]')) end from (select public._wa_who() w) x $$;
+    from (select * from public.wa_chat where (last_in is not null or started is not null or exists (select 1 from public.wa_msg f where f.phone = wa_chat.phone and f.status = 'failed' and f.ref like 'store:%'))
+      and ((w->>'all')::boolean or sid = w->>'sid') order by last_at desc limit 300) c), '[]')) end from (select public._wa_who() w) x $$;
 -- may this person send the bill of an order, and how far is it
 create or replace function public.wa_bill(p_order text) returns jsonb language sql stable security definer set search_path = public as $$
   select w || jsonb_build_object('on', coalesce((select data->'waBill' = 'true'::jsonb from public.docs where path = 'co/gd/cfg/settings'), false))
@@ -83,6 +86,31 @@ begin
   if p_sid is not null and public._pin_person('gd', p_sid) is null then return false; end if;
   update public.wa_chat set sid = p_sid where phone = p_phone; return found;
 end $$;
+-- who sees all customers: only the owner reads or changes it. null = only read
+create or replace function public.wa_team(p_team jsonb default null) returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not coalesce((public._wa_who()->>'owner')::boolean, false) then return null; end if;
+  if p_team is not null then
+    insert into public.wa_set(id, team) values (1, (select coalesce(jsonb_agg(distinct x), '[]') from jsonb_array_elements_text(p_team) x where public._pin_person('gd', x) is not null))
+      on conflict (id) do update set team = excluded.team; end if;
+  return coalesce((select team from public.wa_set where id = 1), '[]');
+end $$;
+-- a chat with the number of a customer who wrote somewhere else; p_ids = messages (photos) of a chat this person sees, copied as a note for staff, not sent to anybody
+create or replace function public.wa_start(p_phone text, p_name text, p_ids bigint[] default '{}') returns boolean language plpgsql security definer set search_path = public as $$
+declare w jsonb := public._wa_who(); had boolean; begin
+  if w is null or p_phone !~ '^[1-9][0-9]{8,14}$' or coalesce(array_length(p_ids, 1), 0) > 10 then return false; end if;
+  if exists(select 1 from unnest(p_ids) i left join public.wa_msg m on m.id = i where m.id is null or public.wa_may(m.phone) is null) then return false; end if;
+  select true into had from public.wa_chat where phone = p_phone;
+  if had and public.wa_may(p_phone) is null and exists(select 1 from public.wa_chat where phone = p_phone and (last_in is not null or started is not null)) then return false; end if;   -- somebody else's customer
+  insert into public.wa_chat(phone, name, sid, started) values (p_phone, left(trim(coalesce(p_name, '')), 80), case when (w->>'all')::boolean then null else w->>'sid' end, now())
+    on conflict (phone) do update set started = now(), last_at = now(), name = case when wa_chat.name = '' then excluded.name else wa_chat.name end, sid = coalesce(wa_chat.sid, excluded.sid);
+  insert into public.wa_msg(phone, out, kind, body, media, mime, fname, path, sid, status)
+    select p_phone, true, m.kind, m.body, case when m.path is null then m.media end, m.mime, m.fname, m.path, w->>'sid', 'note' from public.wa_msg m where m.id = any(p_ids) and m.phone <> p_phone
+      and not exists(select 1 from public.wa_msg o where o.phone = p_phone and o.status = 'note' and o.path = m.path) order by m.id;
+  return true;
+end $$;
+revoke all on function public.wa_team(jsonb), public.wa_start(text,text,bigint[]) from public, anon;
+grant execute on function public.wa_team(jsonb), public.wa_start(text,text,bigint[]) to authenticated;
 revoke all on function public._wa_who(), public.wa_may(text), public.wa_bill(text), public.wa_list(), public.wa_get(text,bigint), public.wa_give(text,text) from public, anon;
 revoke all on function public._wa_who() from authenticated;
 grant execute on function public.wa_may(text), public.wa_bill(text), public.wa_list(), public.wa_get(text,bigint), public.wa_give(text,text) to authenticated;
@@ -107,7 +135,7 @@ begin
       -- again: a bill that failed, or the same one once more on purpose, but never within a minute of the last
       if (p_arg->>'again')::boolean then update public.wa_msg set ref = null where ref = p_arg->>'ref' and (status = 'failed' or at < now() - interval '1 minute'); end if;
     end if;
-    insert into public.wa_msg(phone, out, kind, body, sid, status, ref) values (p_arg->>'phone', true, 'text', p_arg->>'body', p_arg->>'sid', 'sending', p_arg->>'ref') on conflict (ref) do nothing returning id into n;
+    insert into public.wa_msg(phone, out, kind, body, fname, sid, status, ref) values (p_arg->>'phone', true, coalesce(p_arg->>'kind', 'text'), p_arg->>'body', p_arg->>'fname', p_arg->>'sid', 'sending', p_arg->>'ref') on conflict (ref) do nothing returning id into n;
     if p_arg->>'ref' is null then update public.wa_chat set last_at = now() where phone = p_arg->>'phone'; end if; return jsonb_build_object('id', n);
   elsif p_act = 'due' then   -- taken once, even when two calls come together; what a lost call left behind goes with the next
     with q as (update public.wa_due set sent = now() where sent is null and at > now() - interval '6 hours' returning oid, kind)
