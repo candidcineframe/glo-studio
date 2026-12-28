@@ -43,7 +43,10 @@ async function loadOne(id){
   const g=list.find(x=>x.id===id);if(g){const {data}=await sb().from('gallery').select('data,state,title,client').eq('id',id).maybeSingle();if(data)Object.assign(g,data)}
 }
 const forJob=jid=>list.find(g=>g.job_id===jid);
-const link=g=>{const b=(X.set().galleryBase||'').trim()||location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'gallery.html';return b+(b.includes('?')?'&':'?')+'g='+g.id};
+/* data.plain: work for another photographer. Their clients open the link, so it goes to the page without any studio name (tools/plain-gallery), on its own web address; '' until the owner has set that address. Never fall back to gallery.html: that one shows our name. */
+const plain=g=>!!(g.data||{}).plain;
+const NOADDR='The web address without our name is not set yet (Gallery settings). Nothing was copied or sent.';
+const link=g=>{if(plain(g)){const p=(X.set().plainBase||'').trim();return p?p+(p.includes('?')?'&':'?')+'g='+g.id:''}const b=(X.set().galleryBase||'').trim()||location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'gallery.html';return b+(b.includes('?')?'&':'?')+'g='+g.id};
 async function saveG(id,ch){const g=list.find(x=>x.id===id);const n={...g,...ch,updated_at:new Date().toISOString()};const {error}=await sb().from('gallery').update({title:n.title,client:n.client,data:n.data,state:n.state,updated_at:n.updated_at}).eq('id',id);if(error){G.toast('Not saved: '+error.message);return false}Object.assign(g,n);return true}
 
 /* ---------------- job block (inside the CCF job window) ---------------- */
@@ -66,6 +69,7 @@ async function create(jid,quiet){
   const j=X.job(jid);if(!j)return;if(forJob(jid))return quiet?forJob(jid):openG(forJob(jid).id);
   const s=X.set(),id=rid(24),title=String(j.title||j.client||('Job '+j.no)).replace(/^\s*\d+\s*[–-]\s*/,'');
   const data={sheets:+j.albumSheets||null,perSheet:+s.galPerSheet||8,sheetPrice:+s.extraSheet||0,msg:`Welcome! Tap ♥ on the photos you'd like in your album.`,watermark:true,open:{photos:true,album:true,video:true},counts:{}};
+  if(j.noName)Object.assign(data,{plain:true,watermark:false,sheetPrice:0,msg:'Please look at every page. Tap a page to mark anything you would like changed.',...(j.brand?{brand:j.brand}:{})}); // job.noName: work for another photographer (also set by the order page); job.brand: the photographer's own {name,line,phone,email,web,logo}
   const row={id,job_id:jid,title,client:j.client||'',data,state:{}};
   const {error}=await sb().from('gallery').insert(row);if(error){if(quiet)throw error;return G.toast('Could not create: '+error.message)}
   list.unshift({...row,created_at:new Date().toISOString()});window.LOGW&&LOGW.add('created gallery',title,'ccf');cache[id]={items:[],picks:new Set(),notes:[],loaded:Date.now()};if(quiet)return list[0];openG(id);
@@ -81,7 +85,7 @@ function draw(){
   const bytes=c.items.reduce((a,i)=>a+(+i.bytes||0),0),r=+((s.album||{}).round||1),vr=+((s.video||{}).round||1);
   const mgr=X.mgr();
   el.innerHTML=`<div class="row"><h2 style="margin:0">${esc(g.title||'Gallery')}</h2>${j?`<span class="pill">${esc(X.label(j))}</span>`:''}<span class="sp"></span><span class="sm mut">${mb(bytes)} stored</span></div>
-  <div class="card" style="padding:12px"><div class="row"><input readonly value="${esc(link(g))}" style="flex:1 1 260px;font-size:13px" aria-label="Client link" onclick="this.select()"><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy</button><a class="btn sm" href="${esc(link(g))}" target="_blank" rel="noopener">View as client</a></div>
+  <div class="card" style="padding:12px"><div class="row"><input readonly value="${esc(link(g))}" style="flex:1 1 260px;font-size:13px" aria-label="Client link" onclick="this.select()"><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy</button>${link(g)?`<a class="btn sm" href="${esc(link(g))}" target="_blank" rel="noopener">View as client</a>`:''}</div>${plain(g)?`<div class="sm mut" style="margin-top:6px"><b>No studio name on this gallery.</b> ${link(g)?'It can be passed on to the photographer\'s own clients.':'Its web address is not set yet, so there is no link to send.'}</div>`:''}
     <div class="row" style="margin-top:8px">${j&&j.phone?`<button class="btn sm ok" data-ga="send" data-v="notified">Send photo link</button>${A.length?'<button class="btn sm ok" data-ga="send" data-v="preview">Send album preview</button>':''}${V.length?'<button class="btn sm ok" data-ga="send" data-v="vpreview">Send film preview</button>':''}`:'<span class="sm mut">Add the client\'s phone number to the job to send the link on WhatsApp.</span>'}</div></div>
   ${up.busy?`<div class="card" style="border:1px solid var(--gold)"><b>${esc(up.label)}</b> ${up.done} / ${up.total}${up.fail?` · <span style="color:var(--red)">${up.fail} failed</span>`:''}<div style="height:8px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${up.total?Math.round(up.done/up.total*100):0}%;background:var(--gold)"></div></div><p class="sm mut" style="margin:6px 0 0">Keep this window open until it finishes. You can keep working in another tab.</p></div>`:''}
 
@@ -114,11 +118,15 @@ function draw(){
     <label>Photos per sheet (estimate)<input data-gs="perSheet" inputmode="numeric" value="${esc(d.perSheet||'')}"></label>
     <label>Extra sheet price (Rs.)<input data-gs="sheetPrice" inputmode="decimal" value="${esc(d.sheetPrice||'')}"></label>
     <label class="ck"><input type="checkbox" data-gs="watermark" ${d.watermark!==false?'checked':''}> CCF logo on previews</label>
+    <label class="ck"><input type="checkbox" data-gs="plain" ${d.plain?'checked':''}> No studio name (for another photographer's clients)</label>
+    ${d.plain?`<div class="sm" style="grid-column:1/-1;margin-top:6px"><b>The photographer's own name on the page</b> <span class="mut">(leave empty for no name at all)</span></div>
+    ${[['name','Name or company'],['line','Short line or address'],['phone','Phone'],['email','Email'],['web','Website']].map(([k,l])=>`<label>${l}<input data-gs="brand.${k}" value="${esc((d.brand||{})[k]||'')}"></label>`).join('')}
+    <div style="grid-column:1/-1" class="row">${(d.brand||{}).logo?`<img src="${esc(pub(d.brand.logo))}" alt="Their logo" style="max-height:48px;max-width:160px"><button class="btn sm" data-ga="nologo">Remove logo</button>`:''}<label class="btn sm" style="cursor:pointer">${(d.brand||{}).logo?'Change logo':'Add their logo'}<input type="file" accept="image/png,image/jpeg,image/webp" data-gf="brandlogo" hidden></label></div>`:''}
     <label class="ck"><input type="checkbox" data-gs="open.photos" ${(d.open||{}).photos!==false?'checked':''}> Show Photos</label>
     <label class="ck"><input type="checkbox" data-gs="open.album" ${(d.open||{}).album!==false?'checked':''}> Show Album</label>
     <label class="ck"><input type="checkbox" data-gs="open.video" ${(d.open||{}).video!==false?'checked':''}> Show Film</label>
     <label class="ck"><input type="checkbox" data-gs="closed" ${d.closed?'checked':''}> Close the link</label>
-    ${mgr?`<label style="grid-column:1/-1">Gallery web address (all galleries)<input data-gs="base" value="${esc(X.set().galleryBase||'')}" placeholder="${esc(location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'gallery.html')}"></label>`:''}
+    ${mgr?`<label style="grid-column:1/-1">Gallery web address (all galleries)<input data-gs="base" value="${esc(X.set().galleryBase||'')}" placeholder="${esc(location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'gallery.html')}"></label><label style="grid-column:1/-1">Web address without our name (galleries with "No studio name")<input data-gs="pbase" value="${esc(X.set().plainBase||'')}" placeholder="https://"></label>`:''}
   </div><div class="row end"><button class="btn sm pri" data-ga="saveset">Save settings</button></div>
   ${mgr?`<div class="row" style="margin-top:10px"><button class="btn sm dang" data-ga="delete">Delete this gallery</button><span class="sm mut">Removes every preview and note. Originals on your drives are not touched.</span></div>`:''}</details>
   <div class="row end"><button class="btn sm" data-ga="reload">Refresh</button><button class="btn" data-a="close">Close</button></div>`;
@@ -207,7 +215,13 @@ async function addVideo(file){
   }catch(e){G.toast('Film not uploaded: '+e.message)}
   up.busy=false;await counts();draw();
 }
+/* the other photographer's logo, kept as PNG so a clear background stays clear */
+async function brandLogo(f){const g=list.find(x=>x.id===open);if(!g||!f)return;
+  try{const s=await decode(f),k=Math.min(1,600/Math.max(s.width,s.height)),c=document.createElement('canvas');c.width=Math.round(s.width*k);c.height=Math.round(s.height*k);c.getContext('2d').drawImage(s,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,'image/png')),p=`${g.id}/brand/${rid(8)}.png`;await xhrPut(p,blob,'image/png');
+    if(await saveG(g.id,{data:{...(g.data||{}),brand:{...((g.data||{}).brand||{}),logo:p}}})){G.toast('Logo added');draw()}}catch(e){G.toast('Logo not added: '+e.message)}}
 async function addVideoLink(u){
+  if(plain(list.find(x=>x.id===open)||{}))return G.toast('Please upload the film file here. A Google Drive or YouTube link would show our name.');
   u=(u||'').trim();if(!/^https?:\/\//.test(u))return G.toast('Paste a full link starting with https://');const c=cache[open];
   const row={gallery_id:open,kind:'video',name:/youtu/.test(u)?'Film':'Film',url:u,bytes:0,sort:c.items.filter(i=>i.kind==='video').length+1};
   const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)return G.toast(error.message);c.items.push({...row,id:data.id});await counts();draw();
@@ -301,8 +315,8 @@ document.addEventListener('click',async e=>{
   const twice=t=>{if(b.dataset.c)return true;b.dataset.c=1;b.textContent=t||'Tap again to confirm';return false};
   const A={
     create:()=>create(id),open:()=>openG(id),back:()=>openG(open),reload:async()=>{await loadOne(open);draw()},
-    copy:()=>copy(link(list.find(x=>x.id===(id||open)))),
-    send:()=>{const g=list.find(x=>x.id===open);X.tick(g.job_id,v,{link:link(g)})},
+    copy:()=>{const l=link(list.find(x=>x.id===(id||open)));l?copy(l):G.toast(NOADDR)},
+    send:()=>{const g=list.find(x=>x.id===open);if(!link(g))return G.toast(NOADDR);X.tick(g.job_id,v,{link:link(g)})},
     picklist:pickList,
     pickcopy:()=>copy(v==='lr'?picked().map(p=>p.name.replace(/\.\w+$/,'')).join(' '):picked().map(p=>p.name).join('\n')),
     reopen:async()=>{if(!twice())return;const g=list.find(x=>x.id===open);const s={...(g.state||{})};delete s.photos;if(await saveG(open,{state:s}))draw()},
@@ -311,19 +325,22 @@ document.addEventListener('click',async e=>{
     delete:async()=>{if(!twice('Tap again to delete everything'))return;await del()},
     vsort:()=>sortAI(),vrev:()=>{rev=v||'';draw();const m=$q('#gal');m&&m.scrollIntoView&&m.scrollIntoView()},vback:()=>{rev=null;draw()},
     vadd:vAdd,vsend:()=>vSend(+v,id==='copy'),vdel:async()=>{if(!twice('Tap again to remove'))return;await vDel(+v)},
+    nologo:async()=>{const g=list.find(x=>x.id===open),b={...((g.data||{}).brand||{})};delete b.logo;if(await saveG(open,{data:{...g.data,brand:b}}))draw()},
     vlink:()=>addVideoLink(($q('#gyt')||{}).value),vtxt:filmTxt,
     saveset:async()=>{const g=list.find(x=>x.id===open),d=JSON.parse(JSON.stringify(g.data||{}));d.open=d.open||{};let title=g.title;
       document.querySelectorAll('[data-gs]').forEach(i=>{const k=i.dataset.gs,val=i.type==='checkbox'?i.checked:i.value.trim();
-        if(k==='title')title=val;else if(k==='base'){if(val!==(X.set().galleryBase||''))X.saveSet({galleryBase:val})}else if(k.startsWith('open.'))d.open[k.slice(5)]=val;else if(['sheets','perSheet','sheetPrice'].includes(k))d[k]=val===''?null:+val;else d[k]=val});
+        if(k==='title')title=val;else if(k==='base'){if(val!==(X.set().galleryBase||''))X.saveSet({galleryBase:val})}else if(k==='pbase'){if(val!==(X.set().plainBase||''))X.saveSet({plainBase:val})}else if(k.startsWith('brand.')){d.brand={...(d.brand||{}),[k.slice(6)]:val}}else if(k.startsWith('open.'))d.open[k.slice(5)]=val;else if(['sheets','perSheet','sheetPrice'].includes(k))d[k]=val===''?null:+val;else d[k]=val});
       if(d.perSheet&&+d.perSheet!==+X.set().galPerSheet&&X.mgr())X.saveSet({galPerSheet:+d.perSheet});
-      if(await saveG(open,{title,data:d})){G.toast('Saved');draw()}}
+      /* no name: no logo on new previews and no price of ours. Pictures that are there already keep the logo they were made with */
+      const now=d.plain&&!(g.data||{}).plain,had=(g.data||{}).watermark!==false&&(cache[open]||{items:[]}).items.some(i=>i.path&&i.kind!=='video');if(d.plain){d.watermark=false;d.sheetPrice=0}
+      if(await saveG(open,{title,data:d})){G.toast(now&&had?'Saved. The pictures already here still have our logo: remove them and upload them again':'Saved');draw()}}
   };
   if(A[a]){e.preventDefault();A[a]()}
 });
 document.addEventListener('change',async e=>{
   const t=e.target;if(!G)return;
   if(t.dataset&&t.dataset.gf){const k=t.dataset.gf,F=[...t.files];t.value='';
-    if(k==='video')return addVideo(F[0]);if(k==='fcpxml')return toFCP(F[0]);
+    if(k==='brandlogo')return brandLogo(F[0]);if(k==='video')return addVideo(F[0]);if(k==='fcpxml')return toFCP(F[0]);
     return addImages(k,withSection(F.map(f=>({file:f,rel:f.webkitRelativePath||''}))))}
   if(t.dataset&&t.dataset.vtag)return vTag(t.dataset.vtag,t.value);
   if(t.id==='vty'){const o=$q('#vother');if(o)o.hidden=t.value!=='other';return}
