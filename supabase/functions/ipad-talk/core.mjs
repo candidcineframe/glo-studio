@@ -2,7 +2,6 @@
 export const LANGS = ["en"];                       // the languages it talks in; the same list stands in ipad/talk-live.js. Tamil and Sinhala only on the owner's yes
 export const CAP = 3, CAPMAX = 10, HOLD = 0.25;    // US dollars a day: without a choice in Settings, the most Settings can choose, kept aside for an answer that is on its way
 export const DAYMAX = 800, MINMAX = 20, TESTS = 3; // answers a day, answers a minute, test talks a day
-const HELLO = "Hello, welcome to GLO Digital. I am an automatic assistant. How can I help you?";
 
 const txt = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 const price = (v) => v === null || v === undefined || v === "" || !Number.isFinite(+v) ? null : +v;
@@ -68,7 +67,7 @@ export async function handle(body, d) {
   const r = await book(d, (b) => { if (test && (b.tests || 0) >= TESTS) return "tests"; if (b.usd + HOLD > cap || b.n >= DAYMAX) return "limit"; b.usd += HOLD; b.n++; if (test) b.tests = (b.tests || 0) + 1; });
   if (r.error) return [200, { error: r.error }];
 
-  const first = [{ role: "user", content: "The customer has just come to the iPad." }, { role: "assistant", content: JSON.stringify({ lang: "en", do: [], say: HELLO, confirm: false }) }];
+  const first = [{ role: "user", content: "The customer has just come to the iPad." }, { role: "assistant", content: JSON.stringify({ lang: "en", do: [], say: d.core.hello(d.now()), confirm: false }) }];
   let a = null, err = "";
   try { a = await d.ask(d.core.prompt(M, { langs: LANGS }), [...first, ...H]); } catch (e) { err = WHY(e); }
   /* what an answer without a bill cost is not known: then the money kept aside stays counted, except where Claude refused before it worked */

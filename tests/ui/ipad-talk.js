@@ -11,7 +11,7 @@ await p.goto('http://localhost:'+sv.address().port+'/');await wait(900);
 const txt=s=>p.evaluate(s=>(document.querySelector(s)?.innerText||'').replace(/\u00a0/g,' '),s),shot=async f=>{if(SHOT)await p.screenshot({path:SHOT+f+'.png'})},st=()=>p.evaluate(()=>IPAD.talk.state());
 const say=async(t,...R)=>{await p.evaluate(R=>window.next.push(...R),R);await p.evaluate(async t=>{const r=window.mic;const x=[{transcript:t}];x.isFinal=true;r.onresult({results:[x]});r.onend()},t);await wait(330+R.length*120)};
 ok(/Talk to me/.test(await txt('#talk'))&&/பேசுங்கள்/.test(await txt('#talk')),'the button to talk, in three languages');await shot('t0');
-await p.click('[data-t=go]');await wait(250);ok(/How can I help you/.test(await txt('.ts'))&&(await p.evaluate(()=>spoken[0]))[0]==='en','greets in English, aloud and in writing');ok(await p.evaluate(()=>document.querySelector('#talk').className.includes('hear')&&mic.lang==='en-IN'),'then it listens by itself');
+await p.click('[data-t=go]');await wait(250);ok(/how can I help you/.test(await txt('.ts'))&&(await p.evaluate(()=>spoken[0]))[0]==='en','greets in English, aloud and in writing');ok(await p.evaluate(()=>document.querySelector('#talk').className.includes('hear')&&mic.lang==='en-IN'),'then it listens by itself');
 ok(!await p.$('.shop.first')&&!await p.$('aside .tel'),'nothing is faded, no number pad in the way');await shot('t1');
 await p.click('[data-t=lang][data-v=ta]');await wait(250);ok(/எந்த மாதிரியான சேவை/.test(await txt('.ts'))&&await p.evaluate(()=>mic.lang==='ta-LK'&&sent.length===0),'Tamil chosen: asks in Tamil, listens in Tamil');
 await say('இந்தியா விசா போட்டோ வேணும்',{lang:'ta',do:[{a:'visa',country:'in',q:1}],say:'சரி, இந்தியா விசா போட்டோ. உங்களுக்கு மட்டுமா?',confirm:false});

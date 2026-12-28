@@ -19,3 +19,5 @@ body.hastalk{display:flex;flex-direction:column}body.hastalk #app{flex:1;height:
 #talk [data-t=mute]{background:var(--shine);border-color:#b8892d;color:#111}#talk [data-t=mute] .soff{display:none}#talk [data-t=mute].off{background:var(--red);border-color:var(--red);color:#fff}#talk [data-t=mute].off .son{display:none}#talk [data-t=mute].off .soff{display:block}
 #talk:not(.hear):not(.think):not(.talk).on .tm{background:#fff;border-color:var(--dk);color:var(--dk)}#talk:not(.hear):not(.think):not(.talk).on .tm svg{color:var(--dk)}
 @media(max-width:700px){#talk .tx{grid-template-columns:1fr 1fr 1fr}#talk .tx button{width:auto;padding:4px 8px;gap:6px;font-size:14px}}
+/* who is talking stands on the screen, small; the greeting does not say it any more (28 Dec 2026) */
+#talk .tb{position:relative}#talk .who{position:absolute;top:1px;right:2px;font-size:14px;line-height:20px;color:var(--mut)}#talk .th{padding-right:170px}#talk .th.hi{padding-right:160px}
