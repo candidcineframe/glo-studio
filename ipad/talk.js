@@ -5,9 +5,9 @@
 const X=window.IPADTALK,I=window.IPAD&&window.IPAD.talk,K=window.TALKCORE;
 if(X&&I&&K&&!window.IPADCTR){
 const W={
-en:{go:'Talk to me',ask:'What would you like today?',mic:'Touch and speak',hear:'I am listening…',think:'One moment…',talk:'Touch to interrupt',type:'Or type here',send:'Send',end:'Close',fail:'Sorry, please touch what you need, or call our staff.',again:'Sorry, could you say it again?',nomic:'I can\'t hear you on this screen. Please type, or use the microphone key of the keyboard.',nolang:'I can\'t hear this language here. Please type.',mute:'Voice is on',loud:'Voice is off',long:'I have called our staff. They will help you.',rep:'Say it again',there:'Yes, I am listening.',yes:'Yes, please.',deaf:'I can\'t hear you now. Touch the microphone, or type here.',still:'No sound? Turn the volume up and touch "Say it again".'},
-ta:{go:'என்னோடு பேசுங்கள்',ask:'உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?',mic:'தொட்டுப் பேசுங்கள்',hear:'கேட்கிறேன்…',think:'ஒரு நிமிடம்…',talk:'நிறுத்தத் தொடுங்கள்',type:'அல்லது இங்கே எழுதுங்கள்',send:'அனுப்பு',end:'மூடு',fail:'இப்போது பதில் சொல்ல முடியவில்லை. வேண்டியதைத் தொடுங்கள், அல்லது எங்கள் ஊழியரைக் கூப்பிடுங்கள்.',again:'மன்னிக்கவும், விளங்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா?',nomic:'இந்தத் திரையில் எனக்குக் கேட்கவில்லை. இங்கே எழுதுங்கள்.',nolang:'இங்கே தமிழ் பேச்சு எனக்குக் கேட்காது. இங்கே எழுதுங்கள்.',mute:'குரல் இருக்கிறது',loud:'குரல் இல்லை',long:'எங்கள் ஊழியர் உங்களுக்கு உதவுவார். கூப்பிட்டிருக்கிறேன்.',rep:'மீண்டும் சொல்லுங்கள்',there:'சொல்லுங்கள், கேட்கிறேன்.',yes:'சொல்லுங்கள்.',deaf:'எனக்குக் கேட்கவில்லை. மைக்கைத் தொடுங்கள், அல்லது இங்கே எழுதுங்கள்.'},
-si:{go:'මා සමඟ කතා කරන්න',ask:'ඔබට මොන වගේ සේවාවක්ද ඕනේ?',mic:'ස්පර්ශ කර කතා කරන්න',hear:'මම අහගෙන ඉන්නවා…',think:'පොඩ්ඩක් ඉන්න…',talk:'නවත්වන්න ස්පර්ශ කරන්න',type:'නැත්නම් මෙතැන ලියන්න',send:'යවන්න',end:'වහන්න',fail:'දැන් උත්තර දෙන්න බැහැ. ඕන දේ ස්පර්ශ කරන්න, නැත්නම් අපේ සේවකයෙකුට කතා කරන්න.',again:'සමාවෙන්න, තේරුණේ නැහැ. ආයෙත් කියන්න පුළුවන්ද?',nomic:'මේ තිරයේ මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',nolang:'මෙතැන සිංහල කතාව මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',mute:'හඬ තියෙනවා',loud:'හඬ නැහැ',long:'අපේ සේවකයෙක් ඔබට උදව් කරයි. මම කතා කළා.',rep:'ආයෙත් කියන්න',there:'කියන්න, මම අහගෙන ඉන්නවා.',yes:'කියන්න.',deaf:'මට ඇහෙන්නේ නැහැ. මයික් එක ස්පර්ශ කරන්න, නැත්නම් මෙතැන ලියන්න.'}};
+en:{go:'Talk to me',ask:'What would you like today?',mic:'Touch and speak',hear:'I am listening…',think:'One moment…',talk:'Touch to interrupt',type:'Or type here',send:'Send',end:'Close',fail:'Sorry, please touch what you need, or call our staff.',again:'Sorry, could you say it again?',nomic:'I can\'t hear you on this screen. Please type, or use the microphone key of the keyboard.',nolang:'I can\'t hear this language here. Please type.',mute:'Voice is on',loud:'Voice is off',long:'I have called our staff. They will help you.',rep:'Say it again',there:'Yes, I am listening.',else:'Anything else?',pay:'Your amount is displayed here. Cash or card?',yes:'Yes, please.',deaf:'I can\'t hear you now. Touch the microphone, or type here.',still:'No sound? Turn the volume up and touch "Say it again".'},
+ta:{go:'என்னோடு பேசுங்கள்',ask:'உங்களுக்கு எந்த மாதிரியான சேவை வேண்டும்?',mic:'தொட்டுப் பேசுங்கள்',hear:'கேட்கிறேன்…',think:'ஒரு நிமிடம்…',talk:'நிறுத்தத் தொடுங்கள்',type:'அல்லது இங்கே எழுதுங்கள்',send:'அனுப்பு',end:'மூடு',fail:'இப்போது பதில் சொல்ல முடியவில்லை. வேண்டியதைத் தொடுங்கள், அல்லது எங்கள் ஊழியரைக் கூப்பிடுங்கள்.',again:'மன்னிக்கவும், விளங்கவில்லை. இன்னொரு முறை சொல்ல முடியுமா?',nomic:'இந்தத் திரையில் எனக்குக் கேட்கவில்லை. இங்கே எழுதுங்கள்.',nolang:'இங்கே தமிழ் பேச்சு எனக்குக் கேட்காது. இங்கே எழுதுங்கள்.',mute:'குரல் இருக்கிறது',loud:'குரல் இல்லை',long:'எங்கள் ஊழியர் உங்களுக்கு உதவுவார். கூப்பிட்டிருக்கிறேன்.',rep:'மீண்டும் சொல்லுங்கள்',there:'சொல்லுங்கள், கேட்கிறேன்.',else:'வேறு ஏதாவது வேண்டுமா?',pay:'உங்கள் தொகை இங்கே காட்டப்படுகிறது. காசா, கார்டா?',yes:'சொல்லுங்கள்.',deaf:'எனக்குக் கேட்கவில்லை. மைக்கைத் தொடுங்கள், அல்லது இங்கே எழுதுங்கள்.'},
+si:{go:'මා සමඟ කතා කරන්න',ask:'ඔබට මොන වගේ සේවාවක්ද ඕනේ?',mic:'ස්පර්ශ කර කතා කරන්න',hear:'මම අහගෙන ඉන්නවා…',think:'පොඩ්ඩක් ඉන්න…',talk:'නවත්වන්න ස්පර්ශ කරන්න',type:'නැත්නම් මෙතැන ලියන්න',send:'යවන්න',end:'වහන්න',fail:'දැන් උත්තර දෙන්න බැහැ. ඕන දේ ස්පර්ශ කරන්න, නැත්නම් අපේ සේවකයෙකුට කතා කරන්න.',again:'සමාවෙන්න, තේරුණේ නැහැ. ආයෙත් කියන්න පුළුවන්ද?',nomic:'මේ තිරයේ මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',nolang:'මෙතැන සිංහල කතාව මට ඇහෙන්නේ නැහැ. මෙතැන ලියන්න.',mute:'හඬ තියෙනවා',loud:'හඬ නැහැ',long:'අපේ සේවකයෙක් ඔබට උදව් කරයි. මම කතා කළා.',rep:'ආයෙත් කියන්න',there:'කියන්න, මම අහගෙන ඉන්නවා.',else:'තව මොනවා හරි ඕනෑද?',pay:'ඔබේ මුදල මෙහි පෙන්වා ඇත. මුදල්ද, කාඩ්ද?',yes:'කියන්න.',deaf:'මට ඇහෙන්නේ නැහැ. මයික් එක ස්පර්ශ කරන්න, නැත්නම් මෙතැන ලියන්න.'}};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,HEAR={en:['en-IN'],ta:['ta-LK','ta-IN'],si:['si-LK']},MAX=40;       /* MAX answers in one talk, so nobody can run up the cost */
 const LS=X.langs||['en','ta','si'],may=()=>X.on!==false&&LS.includes(I.lang);
 let on=false,mode='',say='',heard='',hint='',mute=false,H=[],n=0,seen='',gen=0,rec=null,dead=!SR&&!X.SR,deaf={},quiet=0,misses=0,menu=null,chose=false,hi='';      /* hi: the greeting this customer heard */
@@ -58,7 +58,7 @@ async function tell(t,l){const g=++gen;stopHear();say=t;hint='';set('talk');cons
 /* ---------- listening ---------- */
 function stopHear(){const r=rec;rec=null;if(r)micAt=Date.now();if(r)try{r.onresult=r.onend=r.onerror=null;r.abort()}catch(e){}}
 function listen(auto){const R=X.voice&&X.SR||SR;if(!on||dead||deaf[I.lang]||mode==='think')return;if(!R){hint=w('nomic');return set('')}if(window.IPAD.step==='done'&&auto)return;if(document.activeElement===box.querySelector('input')&&auto)return;
-  stopHear();const r=rec=new R(),l=I.lang,g=gen;let fin='',late='';r.lang=HEAR[l][0];r.maxAlternatives=3;r.interimResults=true;let alt=[];r.continuous=false;
+  stopHear();const r=rec=new R(),l=I.lang,g=gen;let fin='',late='';r.lang=HEAR[l][0];r.maxAlternatives=3;r.interimResults=true;let alt=[];r.continuous=false;if(els)r.wait=5000;
   /* newer iPads sometimes stop hearing without a word: then it goes on with what it has, instead of saying "listening" for ever */
   let dog;const watch=ms=>{clearTimeout(dog);dog=setTimeout(()=>{if(r!==rec)return;log('D');if(!late){stopHear();return nudge()}const f=r.onend;r.onend=null;f();try{r.abort()}catch(e){}},ms)};
   r.watch=watch;r.onresult=e=>{if(!late&&!r.own)log('h');r.got=true;let a='',b='';for(const x of e.results)x.isFinal?a+=x[0].transcript+' ':b+=x[0].transcript;alt=e.results.length===1&&e.results[0].isFinal?[...e.results[0]].slice(1,3).map(x=>x.transcript):[];fin=a.trim();late=(a+b).trim();heard=K.clean(late).text;hint='';window.IPAD.touched=Date.now();draw();watch(4000)};
@@ -68,18 +68,22 @@ function listen(auto){const R=X.voice&&X.SR||SR;if(!on||dead||deaf[I.lang]||mode
   r.onend=()=>{if(r!==rec||g!==gen)return;rec=null;micAt=Date.now();const t=fin||late;log(t?'t':'o');if(t){quiet=0;return hearIt(t,alt)}set('');if(!dead&&!deaf[l]&&auto)more()};
   try{sound('auto');r.start();log(auto?'M':'T');watch(r.own?13000:9000);if(!auto)heard='';set(r.own?'open':'hear')}catch(e){clearTimeout(dog);rec=null;set('');no++;if(auto)more()}}
 /* listens again by itself: a few times while nobody speaks, and once more when the iPad refused the microphone right after the voice */
-let no=0,nudged=0;function more(){if(no>1){hint=w('deaf');return set('')}if(++quiet<3)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},no?900:300);else nudge()}
+/* els: "Anything else?" was asked at check-out. No answer in five seconds means no: on to cash or card (Vasanth, 28 Dec 2026, 1:12 PM) */
+let els=false;const lastly=()=>els&&(els=false,settle('pay'),true);
+let no=0,nudged=0;function more(){if(lastly())return;if(no>1){hint=w('deaf');return set('')}if(++quiet<3)setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},no?900:300);else nudge()}
 /* iPadOS 27 (WebKit bug 321436): after the first sentence the microphone is often deaf without a word, while the page believes it listens. What helps there: a short spoken sentence and a new recognizer right after it. So it speaks up once; still nothing: it says so and waits for a touch, it never just stands there */
 async function wake(k){const g=++gen;stopHear();hint='';heard='';set('talk');await speak(w(k),I.lang);if(g!==gen||!on)return;set('');listen(true)}
-function nudge(){if(!on)return;if(nudged++){hint=w('deaf');return set('')}wake('there')}
+function nudge(){if(!on||lastly())return;if(I.pad){quiet=0;set('');return setTimeout(()=>{if(on&&!rec&&mode==='')listen(true)},300)}      /* they are typing the number: no "are you there" */
+  if(nudged++){hint=w('deaf');return set('')}wake('there')}
 
 /* ---------- one turn ---------- */
 const hold=t=>new Promise(r=>setTimeout(r,t));
 async function ask(){const A=X.ask(H,menu);return K.parse(await Promise.race([A,hold(45000).then(()=>{throw new Error('slow')})]))}
 async function hearIt(raw,alt=[]){const c=K.clean(raw);if(!c.text)return;
-  const g=++gen;hush();stopHear();heard=c.text;hint='';chose=true;menu=menu||I.menu();
+  if(els&&NO.test(c.text.replace(/[.!,\s]+$/,'')))return void lastly();      /* "No": straight to cash or card, without asking Claude */
+  const g=++gen;hush();stopHear();els=false;heard=c.text;hint='';chose=true;menu=menu||I.menu();
   if(++n>MAX){I.do({a:'staff'});return tell(w('long'))}
-  let extra='';if(c.phone)extra=I.phone(c.phone)?'The phone number they said is typed in now.':'They said a number that is no phone number. Ask them to type it.';
+  let extra='';if(c.phone){own=true;const good=I.phone(c.phone);own=false;if(good&&ONLYNO.test(c.text)&&H.length&&I.state().lines.length){mode='';return typed()}extra=good?'The phone number they said is typed in now.':'They said a number that is no phone number. Ask them to type it.'}
   if(!H.length)H.push({role:'user',content:K.prompt(menu,{langs:X.langs,rules:X.rules&&X.rules()})+'\n\nThe customer has just come to the iPad.'},{role:'assistant',content:JSON.stringify({lang:'en',do:[],say:hi,confirm:false})});
   const turn=(t,x)=>H.push({role:'user',content:K.state(I.state())+(x?'\n[NOTE] '+x:'')+(t?'\n[CUSTOMER] '+t:'')});
   const back=H.length;turn(c.text+(o=>o.length?` (perhaps: ${o.join(' / ')})`:'')(alt.map(x=>K.clean(x).text).filter(x=>x&&x!==c.text)),extra);set('think');
@@ -92,13 +96,19 @@ async function hearIt(raw,alt=[]){const c=K.clean(raw);if(!c.text)return;
   if(bad.length){H.push({role:'assistant',content:JSON.stringify(r)});turn('','Not done: '+bad.join('; ')+'. Your last sentence was NOT said to the customer. Answer again, in line with the screen.');const r2=await ask().catch(()=>null);if(g!==gen||!on)return;if(!r2){H.length=back;return tell(w('fail'))}r=r2;bad=await run(r2);if(g!==gen||!on)return;if(bad.length){H.length=back;return tell(w('fail'))}}
   const s=I.state(),l=I.lang,f=K.fill(K.money(r.say,menu,s,l).say,s,l);seen=r.confirm?K.sign(s):r.do.some(x=>x.a==='pay')?'':seen;
   H.push({role:'assistant',content:JSON.stringify({...r,say:f})});if(H.length>42)H.splice(2,H.length-42+(H.length%2));
-  tell(f,l)}
+  els=ELSE.test(f)&&s.lines.length>0&&/^(typed|they have none)$/.test(s.phone);if(els){asked=true;seen=K.sign(s)}tell(f,l)}
+/* the number is typed (or they have none) and something is in the order: straight on, without waiting for a word (Vasanth, 28 Dec 2026, 1:11 PM: "straight to getting the person's phone and proceed"). First once "Anything else?", then cash or card */
+let asked=false;const ELSE=/(anything else|வேறு ஏதாவது|வேறு எதுவும்|තව මොනවා)[^?]{0,20}\?\s*$/i;
+function settle(k){if(!on||mode==='think'||!H.length)return;const s=I.state();if(!s.lines.length||s.sent)return;gen++;hush();stopHear();heard=hint='';quiet=nudged=0;const t=w(k);if(k==='else')els=asked=true;seen=K.sign(s);
+  H.push({role:'user',content:K.state(s)+'\n[NOTE] '+(k==='pay'&&asked?'They want nothing else.':s.phone==='typed'?'The phone number is typed now.':'They have no phone number.')},{role:'assistant',content:JSON.stringify({lang:I.lang,do:[],say:t,confirm:k==='pay'})});tell(t,I.lang)}
+let own=false;const typed=()=>{if(!own)settle(asked?'pay':'else')};     /* own: Claude or the talk itself did it, not a touch */
+const NO=/^(no|nope|nah|nothing|no,? thanks?|no,? thank you|nothing else|no,? (that'?s|that is) (all|it)|that'?s (all|it)|that is (all|it)|only that|illa|illai|இல்லை|வேண்டாம்|නෑ|නැහැ|එපා)$/i,ONLYNO=/^[\s,.!]*((my|the|phone|number|is|it'?s|yes|ok|okay|and|sure|typed)[\s,.!]*|\(number typed\)[\s,.!]*)+$/i;
 async function run(r){if(r.gap&&X.gap)X.gap(r.gap);const bad=[];if(r.lang&&LS.includes(r.lang))I.setLang(r.lang);
   for(const x of r.do){if(x.a==='restart'){window.IPAD.reset();return bad}
     if(x.a==='pay'&&seen!==K.sign(I.state())){bad.push('pay: the order changed or was not confirmed yet. Say "Your amount is displayed here. Cash or card?" with confirm true, and wait for their answer');continue}
-    const e=await I.do(x);if(e)bad.push(x.a+': '+e)}return bad}
+    own=true;const e=await I.do(x).finally(()=>own=false);if(e)bad.push(x.a+': '+e)}return bad}
 
-function start(){if(!may())return;on=true;I.on=true;H=[];n=0;seen='';misses=quiet=0;heard=hint='';chose=false;menu=I.menu();hi=K.hello(Date.now());tell(hi,'en')}
+function start(){if(!may())return;on=true;I.on=true;H=[];n=0;els=asked=false;seen='';misses=quiet=0;heard=hint='';chose=false;menu=I.menu();hi=K.hello(Date.now());tell(hi,'en')}
 async function bye(){const t=w('fail'),g=++gen;say=t;heard=hint='';set('talk');await Promise.all([speak(t,I.lang),hold(6000)]);if(g===gen&&on)end()}
 function end(){on=false;gen++;stopHear();hush();sound('auto');I.on=false;mode='';say=heard=hint='';box.innerHTML='';draw()}
 box.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const a=b.dataset.t;window.IPAD.touched=Date.now();if(X.unlock)X.unlock();
@@ -111,7 +121,7 @@ box.addEventListener('submit',e=>{e.preventDefault();const i=box.querySelector('
 box.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT'){stopHear();if(mode==='talk'){gen++;hush()}if(mode!=='think')set('')}});
 box.addEventListener('input',()=>window.IPAD.touched=Date.now());
 /* the next customer starts from nothing */
-addEventListener('ipadreset',()=>{if(on)end()});addEventListener('ipaddraw',()=>{if(on&&!LS.includes(I.lang))end();else draw()});
+addEventListener('ipadphone',typed);addEventListener('ipadmore',()=>{els=false;seen='';quiet=0});addEventListener('ipadreset',()=>{if(on)end()});addEventListener('ipaddraw',()=>{if(on&&!LS.includes(I.lang))end();else draw()});
 /* the owner switched it on or off */
 addEventListener('ipadtalk',()=>{if(on&&X.on===false)end();else draw()});
 /* while Claude thinks or speaks nobody has to touch the screen */

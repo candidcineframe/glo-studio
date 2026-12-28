@@ -93,7 +93,8 @@ export function billValues(o, st = {}) {
   return [...v, note.join(" ")];
 }
 
-/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), feed(phone secret, feedback), fetch, put(path, blob, mime), link(path, name) } */
+const TYPES = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };   // what staff may send; full quality goes as a file, which WhatsApp leaves as it is
+/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), feed(phone secret, feedback), fetch, put(path, blob, mime), link(path, name, seconds), door(path), id() } */
 export function make(d) {
   const G = "https://graph.facebook.com/" + d.env.version, H = { authorization: "Bearer " + d.env.token };
   async function pull(list) {   // photos and papers are copied into our own private store, because Meta keeps them only a few days
@@ -139,6 +140,21 @@ export function make(d) {
       let done = 0, r = { status: 200 };
       for (const x of L) { const body = cut(one(x.text || x.id), 120); r = await out(phone, p.sid, body, { type: "image", image: { link: `${PAGE}assets/borders/${x.id}-c.jpg`, caption: body } }, { kind: "image", fname: "border:" + x.id }); if (r.status !== 200) break; done++; }
       return { ...r, done };
+    },
+    /* a photo or paper for the customer, in two steps: a door into our private store for this one file (it never passes through this function), then the message with a link that Meta fetches at once */
+    upload: async (auth, a) => {
+      const phone = String(a.phone || ""), e = Object.hasOwn(TYPES, a.mime) ? TYPES[a.mime] : ""; if (!e || !(a.size > 0 && a.size <= 45 * 1048576)) return { status: 400, error: "file" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      const path = `${phone}/out-${d.id()}.${e}`; return { status: 200, path, token: await d.door(path) };
+    },
+    photo: async (auth, a) => {
+      const phone = String(a.phone || ""), path = String(a.path || ""), m = /^(\d{6,20})\/out-[\w-]{8,60}\.(jpg|png|pdf)$/.exec(path); if (!m || m[1] !== phone) return { status: 400, error: "file" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      const pic = a.as === "image" && m[2] !== "pdf", name = cut(one(String(a.name ?? "").replace(/[\\/:*?"<>|]/g, " ")).replace(/\.\w{2,4}$/, "").trim() || "GLO DIGITAL", 80) + "." + m[2], link = await d.link(path, name, 3600);
+      const r = await out(phone, p.sid, "", pic ? { type: "image", image: { link } } : { type: "document", document: { link, filename: name } }, { kind: pic ? "image" : "document", fname: name });
+      if (r.id) await d.db("file", { id: r.id, path }); return r;
     },
     ready: async (auth, a) => {
       const phone = String(a.phone || ""), W = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!W) return { status: 400, error: "text" };
