@@ -32,7 +32,7 @@ export const ext = (mime) => ({ "image/jpeg": "jpg", "image/png": "png", "image/
    once in English and once in Tamil. The same texts stand in wa.js. */
 export const READY = {
   order_ready: { en: "Your order is ready. You can collect it at the shop. GLO DIGITAL", ta: "உங்கள் ஆர்டர் தயார். கடைக்கு வந்து பெற்றுக்கொள்ளலாம். GLO DIGITAL" },
-  photo_received: { en: "Thank you for sending us your photo. Please reply here, so that we can help you with your print or frame. GLO DIGITAL", ta: "உங்கள் படத்தை அனுப்பியதற்கு நன்றி. பிரிண்ட் அல்லது பிரேம் பற்றி உங்களுக்கு உதவ, இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
+  first_contact: { en: "Thank you for contacting us. Please reply here, so that we can help you with your photo, print or frame. GLO DIGITAL", ta: "எங்களைத் தொடர்பு கொண்டதற்கு நன்றி. உங்கள் புகைப்படம், பிரிண்ட் அல்லது பிரேம் பற்றி உதவ, இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
   order_question: { en: "We have a question about your order. Please reply here. GLO DIGITAL", ta: "உங்கள் ஆர்டர் பற்றி ஒரு கேள்வி உள்ளது. இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
 };
 
