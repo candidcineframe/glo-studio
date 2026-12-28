@@ -122,6 +122,8 @@ const STEPS={
   vfinal:{l:'Corrections done & exported',t:'video'},
   vdelivered:{l:'Video delivered',t:'video'}};
 function tracks(j){
+  /* an order from the album making page: only the tracks it needs */
+  if(j.kind==='out'&&j.src==='album'){const w=(j.ord||{}).want||[],T=[];if(j.album)T.push(['Album',['received','selected','design','preview','confirmed','printing','qc','albumDone']]);else if(w.includes('photo'))T.push(['Photos',['received','edited','pdeliver']]);if(j.video)T.push(['Video',['vedit','vpreview','vfinal','vdelivered']]);if(T.length)return T}
   if(j.kind==='out')return[['Album',['received','selected','design','preview','confirmed','printing','qc','albumDone']]];
   const T=[['Event',['shot','backup','backup2']]];
   if(j.photo!==false)T.push(['Photos',j.album?['notified','selected','edited','design','preview','confirmed','printing','qc','albumDone']:['notified','selected','edited','pdeliver']]);
@@ -153,6 +155,7 @@ function flags(j){
   const n=(j.steps||{}).notified;if(n&&!done(j,'selected')&&(Date.now()-new Date(n.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting selection '+Math.floor((Date.now()-new Date(n.ts))/864e5)+' days']);
   const pr=(j.steps||{}).preview;if(pr&&!done(j,'confirmed')&&(Date.now()-new Date(pr.ts))/864e5>set().selectionRemind)f.push(['wait','Waiting confirmation']);
   if(j.hold)f.push(['wait','Messages on hold']);
+  if(j.src==='album'&&j.status==='active'&&window.ADESK&&ADESK.fresh().includes(j))f.push(['late','New order: choose the person']);
   return f;
 }
 function stage(j){
@@ -284,6 +287,7 @@ function jobModal(id){
   ${!restricted()&&jobOld(j)&&!isOff(jobOld(j),j)?`<h3>Old order book</h3><p class="sm">${esc(jobOld(j).text)}${unBtn(j,'oldorders',jobOld(j).id)}</p>`:''}
   ${!restricted()&&jobMails(j).length?`<h3>Old emails (glostoryalbum)</h3>${mailList(jobMails(j),j)}`:''}
   ${restricted()?'':offList(j)}
+  ${window.ADESK?ADESK.jobBlock(j):''}
   ${window.PHUP?PHUP.jobBlock(j):''}
   ${window.GAL?GAL.jobBlock(j):''}
   ${coupleBox(j)}
@@ -413,7 +417,7 @@ function jobForm(id,kind,fromQuote,pre){
   <label class="ck"><input type="checkbox" id="ja" ${j.album?'checked':''}> Album</label><label>Album sheets included<input id="js" inputmode="numeric" value="${esc(j.albumSheets||'')}"></label>
   ${j.kind!=='out'?`<label>Frames<input id="jf" inputmode="numeric" value="${esc(j.frames||'')}"></label>`:''}
   ${bk()&&!id?`<label>Job number<input id="jn" inputmode="numeric" value="${nextJobNo()}"></label>`:''}</div>
-  <h3>Who does what</h3><div class="g3"><label>Photo editing / selection<select id="wp">${teamOpts((j.team||{}).photo,true)}</select></label><label>Album design<select id="wa">${teamOpts((j.team||{}).album,true)}</select></label>${j.kind!=='out'?`<label>Video editing<select id="wv">${teamOpts((j.team||{}).video,true)}</select></label>`:''}</div>
+  <h3>Who does what</h3><div class="g3"><label>Photo editing / selection<select id="wp">${teamOpts((j.team||{}).photo,true)}</select></label><label>Album design<select id="wa">${teamOpts((j.team||{}).album,true)}</select></label>${j.kind!=='out'||j.video?`<label>Video editing<select id="wv">${teamOpts((j.team||{}).video,true)}</select></label>`:''}</div>
   ${j.kind!=='out'?`<h3>Events</h3><div id="evs"></div><button class="btn sm" data-ca="addev">+ Add event</button>`:''}
   <label>Notes<textarea id="jx">${esc(j.notes||'')}</textarea></label>
   ${bk()&&!id?`<h3>Price &amp; advance</h3>${ctr()?'<p class="sm mut" style="margin:0">Price comes from the package. For a special price, ask the owner.</p>':''}<div class="g3"><label>Price (Rs.)<input id="jm" inputmode="decimal" value="${esc(fromQuote?fromQuote.total:'')}"${ctr()&&!canInv()?' readonly':''}></label><label>Advance paid now<input id="jaa" inputmode="decimal" value="${esc(fromQuote?advanceOf(fromQuote):'')}"></label><label>Method<select id="jam"><option>Bank transfer</option><option>Cash</option><option>Card</option></select></label><label style="grid-column:1/-1">Advance proof (slip photo or transfer PDF)<input type="file" id="jap" accept="image/*,application/pdf"></label></div>`:''}
@@ -818,7 +822,7 @@ function ausModal(type,jid){const j=jid&&C.jobs.find(x=>x.id===jid),p=j&&j.steps
 function vSet(){const s=set();
   const permPeople=[...(G.gloStaff()||[]).filter(x=>x.active!==false&&x.role!=='owner').map(x=>({id:x.id,name:x.name,co:'GLO DIGITAL'})),...team().filter(t=>t.role!=='owner'&&t.role!=='freelancer').map(t=>({id:t.id,name:t.name,co:'Candid Cine Frame'}))];
   const permCard=G.me()&&G.me().role==='owner'?`<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">✎ Who can change prices &amp; invoices</h3><p class="sm mut">You always can. Tick someone to allow them too, for example on Anusha's day off. Untick to stop.</p><div class="row" style="flex-wrap:wrap;gap:14px">${permPeople.map(x=>`<label class="ck"><input type="checkbox" data-ca="invperm" data-v="${esc(x.id)}" ${(s.invEditors||[]).includes(x.id)?'checked':''}> ${esc(x.name)} <span class="sm mut">${esc(x.co)}</span></label>`).join('')}</div><label style="max-width:260px;margin-top:10px">Extra hour price (Rs.)<input id="xhr" inputmode="decimal" value="${esc(s.extraHour||'')}"></label><h3>✓ Who can check and correct job steps</h3><p class="sm mut">You and Accounts always can.</p><div class="row" style="flex-wrap:wrap;gap:14px">${permPeople.filter(x=>x.co==='Candid Cine Frame').map(x=>`<label class="ck"><input type="checkbox" data-ca="chkperm" data-v="${esc(x.id)}" ${(s.stepCheckers||['prakash','harishanth']).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`:'';
-  return`<h1>Candid Cine Frame settings</h1>${permCard}${window.PHUP?PHUP.setting():''}
+  return`<h1>Candid Cine Frame settings</h1>${permCard}${window.ADESK?ADESK.setting():''}${window.PHUP?PHUP.setting():''}
   <form id="ccfset" class="card"><div class="g2"><label>Business name<input name="name" value="${esc(s.name)}"></label><label>Company<input name="legal" value="${esc(s.legal)}"></label><label style="grid-column:1/-1">Address<input name="address" value="${esc(s.address)}"></label><label>Phone<input name="phone" value="${esc(s.phone)}"></label><label>Booking WhatsApp number<input name="whatsapp" value="${esc(s.whatsapp)}"></label>
   <label>Last job number used<input name="jobFloor" inputmode="numeric" value="${esc(s.jobFloor)}"></label><label>Default advance (Rs.)<input name="advAmt" inputmode="decimal" value="${esc(s.advance.amt)}"></label><label>…or percentage when chosen<input name="advPct" inputmode="decimal" value="${esc(s.advance.pct)}"></label><label>Extra album sheet price (Rs.)<input name="extraSheet" inputmode="decimal" value="${esc(s.extraSheet)}"></label>
   <label>Balance due (days before event)<input name="balanceDays" inputmode="numeric" value="${esc(s.balanceDays)}"></label><label>Video due (days after event)<input name="videoDays" inputmode="numeric" value="${esc(s.videoDays)}"></label><label>Album due (days after selection)<input name="albumDays" inputmode="numeric" value="${esc(s.albumDays)}"></label><label>Remind customer after (days)<input name="selectionRemind" inputmode="numeric" value="${esc(s.selectionRemind)}"></label></div>
@@ -889,9 +893,9 @@ const wxFor=d=>{const w=C.wx&&C.wx[d];return w?`<span class="wx" title="Colombo 
 function tasksFor(sid){
   const T=[];for(const j of C.jobs){if(j.status!=='active'||j.imported&&!j.team)continue;const tm=j.team||{};
     const add=(trk,keys,due)=>{if(tm[trk]!==sid)return;const k=keys.find(x=>!done(j,x));if(!k)return;
-      const prev=keys.indexOf(k)?keys[keys.indexOf(k)-1]:null;const ready=trk==='video'?(!!done(j,'backup')&&bkWhat(j)!=='photo'):trk==='photo'?((!!done(j,'backup')&&bkWhat(j)!=='video')||j.kind==='out'):(done(j,'selected')||k!=='design');
+      const prev=keys.indexOf(k)?keys[keys.indexOf(k)-1]:null;const ready=trk==='video'?j.src==='album'||(!!done(j,'backup')&&bkWhat(j)!=='photo'):trk==='photo'?((!!done(j,'backup')&&bkWhat(j)!=='video')||j.kind==='out'):(done(j,'selected')||k!=='design');
       T.push({j,k,due:due||'9999',ready})};
-    add('photo',j.kind==='out'?['received','selected']:['notified','selected','edited','pdeliver'].filter(x=>j.album?x!=='pdeliver':true),albumDue(j));
+    add('photo',j.src==='album'&&!j.album?['received','edited','pdeliver']:j.kind==='out'?['received','selected']:['notified','selected','edited','pdeliver'].filter(x=>j.album?x!=='pdeliver':true),albumDue(j));
     if(j.album)add('album',['design','preview','confirmed','printing','qc','albumDone'],albumDue(j));
     if(j.video)add('video',['vedit','vpreview','vfinal','vdelivered'],videoDue(j));}
   return T.sort((a,b)=>(b.ready-a.ready)||String(a.due).localeCompare(String(b.due)));
@@ -951,6 +955,7 @@ function vHome(){
   ${hPlan(c)}
   <div class="hgrid">
   ${window.SHARE?SHARE.leadsCard():''}
+  ${window.ADESK?ADESK.card():''}
   ${window.PHUP?PHUP.card():''}
   <div class="card"><h3>Next 2 weeks</h3>${hEvents(c)}</div>
   <div class="card"><h3>Team board</h3>${hTeam(c)}</div>
@@ -963,6 +968,7 @@ function vHome(){
 /* Owner widgets for Candid Cine Frame (kept apart from GLO DIGITAL's). */
 function needItems(){const it=[],J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
   if(J.length)it.push({icon:'☑️',title:`${J.length} job${J.length>1?'s':''} with steps or payments to confirm`,detail:'Tap a job to open it:',links:J.map(j=>[jobLabel(j)+' · '+toChk(j)+' to confirm',`data-ca="job" data-id="${esc(j.id)}"`]),btn:'<button class="btn sm pri" data-ca="jf" data-v="tochk">Open</button>'});
+  if(window.ADESK)it.push(...ADESK.needs());
   const U=window.PHUP?PHUP.waiting().filter(x=>x.j.ups[x.k].st==='check'):[];if(U.length)it.push({icon:'📷',title:`${U.length} photo upload${U.length>1?'s':''} to look at`,detail:'Open the link, look, then Confirm:',links:U.map(x=>[jobLabel(x.j)+' · '+x.j.ups[x.k].n+(x.k==='choose'?' photos to choose from':' finished photos'),`data-ph="look" data-id="${esc(x.j.id)}" data-k="${x.k}"`])});
   return it}
 const ccfNeeds=()=>DASH.needsHtml('ccf',needItems());
@@ -979,6 +985,7 @@ const foldSum={
   focus:()=>{const n=C.jobs.filter(j=>flags(j).some(f=>f[0]==='late')).length;return n?{t:n+' late',bad:1}:'Nothing late'},
   bal:c=>c.bal.length?rs(c.bal.reduce((s,x)=>s+x.b,0)):'Nothing to collect',
   todo:()=>nOf(C.todo.filter(x=>!x.done).length,'to do','to do','Nothing to do'),
+  albums:()=>window.ADESK?ADESK.sum():'',
   leads:()=>window.SHARE&&SHARE.leadCount?nOf(SHARE.leadCount(),'open','open','None open'):''};
 const withSums=(D,c)=>{for(const k in foldSum)if(D[k])D[k].sum=()=>foldSum[k](c);return D};
 function dashDefs(c){return{
@@ -987,6 +994,7 @@ function dashDefs(c){return{
   msgs:{t:'Messages',icon:'💬',desc:'Latest Candid Cine Frame chats, new ones first',w:2,html:hMsgs},
   needs:{t:'Needs you',icon:'🔔',desc:'Steps and payments to confirm, staff who were blocked, app errors and requests for you',w:4,html:ccfNeeds},
   notices:{t:'Notices for the team',icon:'📢',desc:'Notices the CCF team sees on their Home',w:4,bare:1,html:hNotices},
+  ...(window.ADESK&&ADESK.show()?{albums:{t:'Album making orders',icon:'📥',desc:'Orders from customers abroad: choose the person, answer, follow until finished',w:4,html:()=>ADESK.board()}}:{}),
   ...(window.PHUP&&PHUP.on()?{ups:{t:'Photo uploads',icon:'📷',desc:'Photos in Google Drive that wait for Confirm, and who confirmed the last ones',w:2,html:()=>PHUP.board()}}:{}),
   promise:{t:'Promised deliveries',icon:'⏰',desc:'Dates you promised clients for videos and albums',w:2,html:promiseRows},
   events:{t:'Next 2 weeks',icon:'📅',desc:'Events with venue, time, crew and weather',w:2,html:()=>hEvents(c)},
@@ -1219,7 +1227,7 @@ function listRows(p){const cur=p==='f'?fui.ch:ui.ch,q=cl.q.trim().toLowerCase(),
 function listPane(p){const f=p==='f',open=myCid()==='vasanth'?missedRows(31):[],no=open.filter(z=>!z.r).length,al='Notification' in window&&Notification.permission!=='granted'&&!window.EMBED;
   const menu=[al?`<button type="button" data-ca="notify">${esc(cT('Turn on alerts'))}</button>`:'',open.length?`<button type="button" data-ca="mclist">${esc(cT('Missed calls'))} (${open.length})</button>`:'',isOwn()&&cfNow()!=='gd'&&C.voice.length?'<button type="button" data-ca="sugopen">Suggestions, CCF team</button>':''].join('');
   return`<div class="clh${cT('Chats')==='Chats'?'':' ta'}">${cl.pick?cbtn('cpick','back','Back to chats'):''}<h1>${esc(cT(cl.pick?'New chat':'Chats'))}</h1>${narrow()&&!cl.pick?statSel(p+'st'):''}${cl.pick?'':cbtn('cpick','pen','New chat')+cmenu(menu)}${f?cbtn('fclose','x','Close chat'):''}</div>
-  <div class="clt">${!f&&!cl.pick&&window.WA?WA.sw(false):''}${cl.pick||narrow()?'':statSel(p+'st')}${cfBar(f?'fcf':'ccf_cf')}<label class="cq">${cic('search',16)}<input id="${p}lq" type="search" autocomplete="off" placeholder="${esc(cT('Search a name or message'))}" aria-label="${esc(cT('Search a name or message'))}" value="${esc(cl.q)}"></label>
+  <div class="clt">${!cl.pick&&window.WA?WA.sw(false):''}${cl.pick||narrow()?'':statSel(p+'st')}${cfBar(f?'fcf':'ccf_cf')}<label class="cq">${cic('search',16)}<input id="${p}lq" type="search" autocomplete="off" placeholder="${esc(cT('Search a name or message'))}" aria-label="${esc(cT('Search a name or message'))}" value="${esc(cl.q)}"></label>
   ${cl.pick?'':`<div class="cfl" role="group">${[['all','All'],['unread','Unread'],['groups','Groups']].map(([v,l])=>`<button type="button" data-ca="cflt" data-v="${v}" aria-pressed="${cl.f===v}">${esc(cT(l))}</button>`).join('')}</div>`}
   ${no?`<button type="button" class="cmiss" data-ca="mclist">${cic('call',16)} ${esc(no>1?cT('{} missed calls without a reason',no):cT('1 missed call without a reason'))}</button>`:''}<span id="${p}sug">${sugRow()}</span></div><div class="cstos" id="${p}sto" role="group" aria-label="${esc(cT('Stories'))}"${stoRow()?'':' hidden'}>${stoRow()}</div><div class="clist" id="${p}list">${listRows(p)}</div>`}
 const cmenu=h=>h?`<details class="cmenu"><summary class="cib" aria-label="${esc(cT('More'))}" title="${esc(cT('More'))}">${cic('dots')}</summary><div>${h}</div></details>`:'';

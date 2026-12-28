@@ -31,7 +31,7 @@ Code: https://github.com/candidcineframe/glo-studio (public; plain HTML, CSS and
 | `ccf.js` | The jobs. Steps for films: `vedit` edited, `vpreview` preview sent, `vfinal` corrections done, `vdelivered` delivered. The link of a step is in `job.steps.<step>.link` |
 | `tests/one-look-demo`, `tests/ui/one-look.js` | Test copy with made-up customers, and its test |
 
-`ccf-look.css` and the new gallery look are on the branch **`claude/customer-pages-one-look`**, not live until the owner says yes. If that branch is in `main` when you start, branch from `main`; if not, branch from it.
+`ccf-look.css` and the new gallery look are live in `main` since 28 Dec 2026: branch from `main`.
 
 So there are two things, and they should stay two: **the Film tab = check and correct**, **your page = the finished films, to watch and share.**
 

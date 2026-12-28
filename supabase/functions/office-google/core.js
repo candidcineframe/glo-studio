@@ -230,7 +230,7 @@ export function make({ env, db, fetch, seal, open, now = () => Date.now(), memo 
   }
 
   /* ---------- photos of a job: Jobs → job → For choosing | Finished. For the upload screens of the app, AI Studio and the staff link ---------- */
-  const KIND = { choose: 'For choosing', finished: 'Finished' };
+  const KIND = { choose: 'For choosing', finished: 'Finished', received: 'From the customer' };
   const needJobs = R => { if (!R.owner && !R.uploads) throw err('rights'); };
   const jobsRoot = () => folder('Jobs', 'root');
   async function inJobs(R, id, deep) { needJobs(R); const f = await get(id), top = await jobsRoot(); if (f.id === top || !await within(f, [top])) throw err('gone'); if (deep && (f.parents || []).includes(top)) throw err('top'); return f; }

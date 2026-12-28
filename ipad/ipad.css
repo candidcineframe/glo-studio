@@ -164,3 +164,7 @@ html:is([lang=ta],[lang=si]) .ppl>b{font-size:21px}@media(max-height:900px){.ppl
 /* inside the Counter of GLO Books (counter.js) */
 .ctr .h1 button{aspect-ratio:auto;height:min(25vh,18cqw)}.ctr .has5.ord .h1 button{height:auto;aspect-ratio:1.0946}.ctr .ag{min-height:46px;font-size:19px;padding:2px 14px;border-radius:14px}.ctr .fs1{min-height:46px;font-size:17px;padding:2px 14px;border-radius:14px;white-space:nowrap}
 .pi{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:18px}.pi input{width:124px;min-height:48px;font:700 21px Montserrat,sans-serif;color:var(--ink);background:var(--bg);border:2px solid #a9a496;border-radius:12px;padding:2px 10px;-webkit-user-select:text;user-select:text}.pi input::placeholder{font:500 15px Inter,'Noto Sans Tamil',sans-serif}.ln .pi small{font-size:16px}
+/* the small "we are testing" note in the free place of the top bar */
+.tnote{margin:0;align-self:center;font-size:12.5px;line-height:1.25;font-weight:600;color:#5b4310;background:#fdf6e3;border:1px solid #d9b04f;border-radius:8px;padding:4px 8px;max-width:200px;text-align:center}.sl .tnote{margin-right:auto}header .tnote{max-width:260px}@media(max-width:900px){.tnote{max-width:130px;font-size:11px;padding:3px 6px}}@media(max-width:700px){.tnote{display:none}}
+/* Add another: beside Cash and Card (Vasanth, 28 Dec 2026, 1:13 PM) */
+.cc .ad1{min-height:66px;font-size:19px;line-height:1.15;padding:6px 8px}html:is([lang=ta],[lang=si]) .cc .ad1{font-size:15px}
