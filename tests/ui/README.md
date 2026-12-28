@@ -17,6 +17,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `pictures.js` (`W=390x844` = one size, `SHOT=folder/` = pictures) | Pictures tab of the Counter: normal counter unchanged, choosing, typed prices, bill, countries, frames, every item can be reached, Tamil |
 | `ipad-talk.js` (`1024x1366` = a size) | Claude talking with the customer in the test copy: a made-up Claude and microphone, a customer who changes their mind, paying only after the read back, no answer, typing. What is sent and let through: `node tests/ipad-talk.mjs` |
+| `ipad-talk-voice.js` | Microsoft's ears and voice: real sound from a pretend microphone, five questions without a touch, noise, silence, Microsoft away |
 | `ipad-talk-live.js` | The same the way it is live: the owner's switch, the server rules, the day's money, English only. The server rules alone: `node tests/ipad-talk-server.mjs` |
 | `counter-ipad.js` (`W=1180x820` = one size, `SHOT=folder/` = pictures) | Pictures tab on a computer or tablet, which is the iPad's own page: same buttons, typed prices, Cash and Card open the bill, back, full screen, Tamil |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
