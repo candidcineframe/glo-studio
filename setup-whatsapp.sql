@@ -33,12 +33,13 @@ create or replace function public._wa_who() returns jsonb language sql stable se
 create or replace function public.wa_may(p_phone text) returns jsonb language sql stable security definer set search_path = public as $$
   select w || jsonb_build_object('open', c.last_in > now() - interval '24 hours') from public._wa_who() w join public.wa_chat c on c.phone = p_phone
   where (w->>'all')::boolean or c.sid = w->>'sid' $$;
+-- also customers who have only got a bill (owner, 28 Dec 2026), but not where every message failed, e.g. a number without WhatsApp
 create or replace function public.wa_list() returns jsonb language sql stable security definer set search_path = public as $$
   select case when w is null then null else jsonb_build_object('owner', (w->>'owner')::boolean, 'all', (w->>'all')::boolean, 'rows', coalesce((select jsonb_agg(jsonb_build_object(
     'phone', c.phone, 'name', c.name, 'sid', c.sid, 'at', c.last_at, 'lastIn', c.last_in,
     'text', (select case when m.body <> '' then left(m.body, 80) else m.kind end from public.wa_msg m where m.phone = c.phone order by m.id desc limit 1),
     'unread', (select count(*) from public.wa_msg m where m.phone = c.phone and m.id > c.read_id and (not m.out or m.status = 'failed' and m.ref like 'store:%'))) order by c.last_at desc)
-    from (select * from public.wa_chat where (last_in is not null or started is not null or exists (select 1 from public.wa_msg f where f.phone = wa_chat.phone and f.status = 'failed' and f.ref like 'store:%'))
+    from (select * from public.wa_chat where (last_in is not null or started is not null or exists (select 1 from public.wa_msg f where f.phone = wa_chat.phone and (f.status <> 'failed' or f.ref like 'store:%')))
       and ((w->>'all')::boolean or sid = w->>'sid') order by last_at desc limit 300) c), '[]')) end from (select public._wa_who() w) x $$;
 -- may this person send the bill of an order, and how far is it
 create or replace function public.wa_bill(p_order text) returns jsonb language sql stable security definer set search_path = public as $$
