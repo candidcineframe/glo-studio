@@ -10,6 +10,6 @@ const X=window.IPADTALK={on:false,voice:false,langs:['en'],send:(b,ms)=>post({..
  gap:t=>{post({act:'gap',key:key(),gap:t},15000).catch(()=>{})}};
 const set=v=>{if(X.on!==v){X.on=v;dispatchEvent(new Event('ipadtalk'))}};
 /* without an answer it stays as it was: a short break in the internet does not end a talk */
-const look=async()=>{if(!key())return set(false);try{const q=steps.length?'&steps='+steps.join('.'):'';steps=[];const r=await post({act:'on'},15000,q);X.voice=r.voice===true;if(typeof r.on==='boolean')set(r.on)}catch(e){}};
+const look=async()=>{if(!key())return set(false);try{const q=steps.length?'&steps='+steps.join('.'):'';steps=[];const r=await post({act:'on'},15000,q);X.voice=r.voice===true;if(typeof r.on==='boolean'&&X.test!==(r.test===true)){X.test=r.test===true;dispatchEvent(new Event('ipadtest'))}if(typeof r.on==='boolean')set(r.on)}catch(e){}};
 look();setInterval(look,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')look()});
 }
