@@ -53,6 +53,7 @@ select album_do('me', o('a','{"brand":{"name":"Sam Studio","logo":"data:image/pn
 select ck('brand for the gallery', album_brand((select x from v where k='j'))->>'name' = 'Sam Studio' and album_brand((select x from v where k='j'))->>'insta' = 'sam.studio' and album_brand('x') is null);
 insert into gallery(id, job_id, data) select 'g1', x, '{"plain":true}'::jsonb from v where k='j' union all select 'g2', x, '{}'::jsonb from v where k='j';
 select ck('gallery without our name carries the brand, a normal one never', gallery_open('g1')->'brand'->>'name' = 'Sam Studio' and gallery_open('g2')->'brand' = 'null' and gallery_open('g2') ? 'links');
+do $$ declare t text; begin t := album_do('join','{"phone":"+44 7700 900077","pin":"808081","name":"Sign Out"}')->>'t'; perform ck('signing out ends that sign-in', album_do('out', jsonb_build_object('t',t))->>'ok' = 'true' and album_do('list', jsonb_build_object('t',t))->>'error' = 'signin'); end $$;
 select ck('one price list for everybody, without signing in', album_do('prices','{}')->'prices'->0->>'name' = 'H');
 update docs set data = jsonb_set(data,'{ord,show}','"none"') where path like 'co/ccf/jobs/P%'; select ck('or no name, as chosen', album_brand((select x from v where k='j')) is null);
 select ck('staff side: PIN and owner only', album_staff('list')->>'error' = 'signin'); set t.who = '{"owner":false}'; select ck('not for others', album_staff('list')->>'error' = 'rights'); set t.who = '{"owner":true}';
