@@ -1,0 +1,36 @@
+/* Pictures tab of the Counter (counter-pics.js): the customer iPad's layout in GLO Books' own colours. The few fixed colours are photo paper and frame wood in the drawings */
+.cptabs{display:flex;gap:8px;margin-bottom:10px}.cptabs .tab{flex:0 1 180px;min-height:48px;font-size:16px}
+.cpx{container-type:inline-size;margin-top:12px}.cpx h3{margin:16px 0 8px}.cpx .tabs{margin-top:12px;flex-wrap:wrap}
+.cpx button{font-family:Montserrat,'Noto Sans Tamil',Inter,sans-serif;cursor:pointer}
+.cp5{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:10px}
+.cp5 button{aspect-ratio:1.0946;padding:0;overflow:hidden;display:flex;flex-direction:column;border:2px solid var(--dk);border-radius:14px;background:var(--dk);color:var(--ondk)}.cp5 .gv{background:var(--gov);color:white}
+.cp5 button>img{flex:1;width:100%;min-height:0;object-fit:cover}.cp5 span{flex:none;width:100%;min-height:36px;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 4px}.cp5 b{font-size:clamp(13px,2.1cqw,19px);line-height:1.15;font-weight:800}.cp5 span img{height:26px;width:auto;background:white;border-radius:5px;padding:2px}
+:root:lang(ta) .cp5 b,.cp5 b.ta{font-size:clamp(11px,1.65cqw,15px);letter-spacing:-.02em}.cp5 .on{border-color:var(--goldf);box-shadow:0 0 0 3px var(--goldf)}.cp5 button:focus-visible,.cpt:focus-visible{outline:3px solid var(--goldf);outline-offset:2px}
+.cpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-top:10px}.cpg.sm{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.cpt{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);min-height:158px}.cpt:active{transform:scale(.98)}
+.cpg.sm .cpt{min-height:136px}.cap{flex:none;width:100%;min-height:66px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}.cap b{font-size:15px;line-height:1.2}.cap small{font:500 12px/1.25 Inter,'Noto Sans Tamil',sans-serif;color:var(--mut)}.cap em{font:700 15px/1.3 Inter,'Noto Sans Tamil',sans-serif;color:var(--gold)}
+.cpn{position:absolute;top:6px;right:6px;min-width:32px;height:32px;padding:0 6px;border-radius:16px;background:var(--dk);color:var(--ondk);font:800 16px/32px Montserrat,sans-serif;text-align:center}.cpn[hidden]{display:none}
+.qp{flex:1;width:100%;min-height:86px;display:flex;align-items:center;justify-content:center;overflow:hidden;container-type:size;background:white}.qp.full img{width:100%;height:100%;object-fit:cover}
+.cpx .ob{display:block;position:relative;overflow:hidden;flex:none;aspect-ratio:var(--a);height:min(var(--h)*.86cqh,var(--h)*.74cqw/var(--a));box-shadow:0 0 0 1px rgb(0 0 0/.12),0 3px 8px rgb(58 44 11/.18)}.cpx .ob img{display:block;width:100%;height:100%;object-fit:cover}
+.cpx .pt{border:max(3px,3.5cqh) solid white;background:white}.cpx .fc img{object-position:50% 0;background:#eef2f6}.cpx .fg{border-radius:5px}
+.cpx .fm{border:max(4px,5cqh) solid #4a3a20;border-color:#7a6236 #3b2d17 #2c2110 #5b4724;background:white;padding:max(3px,4cqh)}.cpx .fm.sv{border-color:#eceef0 #a9afb5 #8d9399 #cfd3d7}.cpx .fm.du{border:0;padding:0;box-shadow:3px 3px 0 #2c2418,0 6px 12px rgb(58 44 11/.25)}
+.cpx .ba img{position:absolute;inset:0}.cpx .ba img+img{clip-path:inset(0 50% 0 0);filter:sepia(.75) contrast(.8) brightness(.95);background:#d8c49c}
+.cpx .pp4{background:linear-gradient(#26364f,#26364f) 16% 13%/42% 5% no-repeat,repeating-linear-gradient(#b9bec6 0 3%,transparent 3% 10%) 50% 72%/70% 62% no-repeat,white}
+.cpf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}.cpf h3{margin:12px 0 6px;font-size:14px}.cpf .on{background:var(--dk);border-color:var(--dk);color:var(--ondk)}
+.cpf .wall{container-type:size;height:min(56vh,440px);display:grid;place-content:center;justify-items:center;gap:12px;background:var(--card2);border-radius:14px}.cpf .wall p{margin:0;font-weight:600;font-size:14px;text-align:center;padding:0 8px}
+.cpf .pf{position:relative;container-type:size;width:min(84cqw,calc((100cqh - 70px)*var(--ar)));background:white;box-shadow:0 10px 24px rgb(0 0 0/.3);overflow:hidden}.cpf .pf>i{position:absolute;left:0;top:0;transform-origin:0 0;background:left top/auto 100% repeat-x}
+.cpf .mt{position:absolute;background:white;container-type:size}.cpf .ph{position:absolute}.cpf .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.cps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:8px}.cps .btn,.cpf .sz .btn{padding:4px;min-height:44px;font-size:14px;justify-content:center;text-align:center}.cpf .sz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cpf .cz{grid-column:span 2}.cpf .sz{max-height:240px;overflow-y:auto;padding:2px}
+.cpf .buy{display:flex;align-items:center;gap:12px;margin-top:12px}.cpf .buy>b{font:800 22px Montserrat,'Noto Sans Tamil',sans-serif;color:var(--gold)}.cpf .buy .btn{flex:1}
+.cpf .bd{grid-column:1/-1}.cpf .bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:226px;overflow-y:auto;padding:2px}.cpf .bl .btn{display:grid;grid-template-columns:1fr auto;gap:2px 4px;align-items:center;padding:6px;min-height:64px;text-align:left;font-size:13px}.cpf .bl i{grid-column:1/-1;height:26px;border-radius:4px;background:center/auto 100% repeat-x}.cpf .bl small{font:500 11px Inter,sans-serif}
+.lp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lp input{min-height:44px;width:120px;font-weight:700}
+@container(max-width:520px){.cp5{grid-template-columns:repeat(3,minmax(0,1fr))}.cpf{grid-template-columns:minmax(0,1fr)}.cpf .wall{height:300px}.cpg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.cap b{font-size:14px}}
+/* the iPad's page on the counter's screen */
+.cprow{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:10px}.cprow .cptabs{margin:0;flex:1 1 300px}.cpnote{margin-bottom:8px}.cpback{min-height:48px;font-weight:700}
+#cphost{position:absolute;z-index:3;overflow:hidden;overflow:clip;border:1px solid var(--line);border-radius:14px;background:white}#cphost[hidden]{display:none}#cphost iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.cpfull:before{content:"";position:fixed;inset:0;z-index:14;background:var(--bg)}.cpfull #cphost{position:fixed;z-index:15;border:0;border-radius:0}.cpfull{overflow:hidden}
+/* the chat button would lie on Cash and Card */
+.cpon #chatfab{right:auto;left:10px;bottom:10px;width:46px;height:46px;font-size:20px}
+/* waiting orders of the customer iPad stay above the pictures */
+.cpon #ipbar:has(.iporder,.iphelp){position:sticky;top:var(--hb,0px);z-index:4;background:var(--bg);max-height:42vh;overflow-y:auto}
+.cpfull #ipbar{display:none}.cpfull #ipbar:has(.iporder,.iphelp){display:block;position:fixed;top:var(--nb,0px);left:0;right:0;z-index:16;border-bottom:2px solid var(--goldf)}

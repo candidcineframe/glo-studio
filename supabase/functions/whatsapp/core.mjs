@@ -79,11 +79,14 @@ export function billValues(o, st = {}) {
   const a = o.app, note = [];
   if (a && a.via === "whatsapp" && a.token) {
     const N = Math.max(1, num(a.n) || 1), ks = Array.from({ length: N }, (_, i) => (a.kinds || [])[i] || a.type || "nic"), many = new Set(ks).size > 1;   // the same address as formLink in app.js
-    note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}`);
+    note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}${o.phone ? "#" + String(o.phone).replace(/\D/g, "") : ""}`);
   }
   if (o.album?.g) note.push((ta ? "உங்கள் ஆல்பத்துக்கான படங்களை இந்த link-இல் தேர்வு செய்யலாம். படங்கள் தயாரானதும் தெரிவிப்போம்: " : "You choose the photos for your album on this link. We will tell you when they are ready: ") + `${PAGE}glo-album.html?g=${o.album.g}&l=${ta ? "ta" : "en"}`);
-  const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp || st.phones);
-  note.push(shop ? (ta ? "கேள்விகளுக்கு: " : "Questions: ") + shop + "." : "GLO DIGITAL.");
+  const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp);
+  const line = one(st.phones).split(/[·,/;|]/).map((x) => x.trim()).find((x) => /^(\+?94|0)[1-68-9]/.test(x.replace(/[^\d+]/g, ""))) || "";   // the landline; a mobile number in that box may be private
+  const call = [line && (ta ? `அழைக்க ${line}` : `call ${line}`), shop && (ta ? `WhatsApp அழைப்பு ${shop}` : `WhatsApp call ${shop}`)].filter(Boolean).join(ta ? " அல்லது " : ", or ");
+  note.push(call ? (ta ? "கேள்விகளுக்கு: " : "Questions: ") + call + "." : "GLO DIGITAL.");
+  if (["print", "frame", "design"].some((x) => k.has(x))) note.push(ta ? "உங்கள் படங்களை இந்த உரையாடலிலேயே அனுப்பலாம். நல்ல தரத்துக்கு Document ஆக அனுப்பவும்." : "You can send your photos here in this chat, best as a Document for full quality.");
   const v = [cut(one(o.no), 30), itemsOf(o), rs(o.total), pay, due], room = 1000 - fill(BILL[ta ? "ta" : "en"], [...v, ""]).length;
   for (const p of [(k.has("frame") || k.has("design") || open > 0) && P.refund, k.has("frame") && P.frame, (k.has("photo") || k.has("sitting")) && P.photo]) if (p && [...note, one(p)].join(" ").length <= room) note.push(one(p));
   return [...v, note.join(" ")];

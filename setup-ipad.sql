@@ -40,8 +40,12 @@ language sql stable security definer set search_path = public as $$
   m as (select x from i union all select jsonb_build_object('id', 'custom-' || k, 'name', initcap(k) || ' frame, custom size') from unnest(array['glass', 'duro']) k   -- another size: no price, the counter says it
     where exists (select 1 from i where x->>'kind' = 'frame' and x->>'name' ~* ('^' || k || ' frame \d'))),
   l as (select e->>'id' id, trim(left(regexp_replace(coalesce(e->>'note', ''), '[^A-Za-z0-9 ,.-]', '', 'g'), 80)) nt, least(500, sum((e->>'qty')::int)) q, min(n) n
-    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1, 2)
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', m.x->'price', 'qty', l.q, 'note', nullif(l.nt, ''), 'plus', m.x->'plus'->'price')) order by l.n), '[]') from l join m on m.x->>'id' = l.id $$;
+    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality t(e, n) where e->>'qty' ~ '^[1-9]\d{0,2}$' and n <= 60 group by 1, 2),
+  -- lamination costs the same as the print it goes on; not with a frame, no print, or prints of different prices (lamOf in app.js is the same rule)
+  lam as (select case when count(distinct m.x->'price') filter (where m.x->>'name' ~* '^print \d') = 1 and count(*) filter (where m.x->>'kind' = 'frame' or l.id like 'custom-%') = 0
+      then max((m.x->>'price')::numeric) filter (where m.x->>'name' ~* '^print \d') end p from l join m on m.x->>'id' = l.id)
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('iid', l.id, 'name', m.x->>'name', 'price', case when m.x->'price' is null and m.x->>'name' ~* '^lamination\M' then to_jsonb(lam.p) else m.x->'price' end, 'qty', l.q, 'note', nullif(l.nt, ''), 'plus', m.x->'plus'->'price')) order by l.n), '[]')
+    from l join m on m.x->>'id' = l.id cross join lam $$;
 
 -- passport and NIC: how the customer wants to give the details, and the details typed on the iPad, one set for each person of a family. Only the fields of form.html, plain and short;
 -- they go to the counter with the order, are never given back to an iPad, and leave the iPad order when it is billed or after 2 days

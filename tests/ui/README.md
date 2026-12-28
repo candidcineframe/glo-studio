@@ -15,6 +15,11 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `staff-alert.js` | Alerts of the staff link with the real page and service worker (turning on, an alert, the tap on it), and the Phone code button |
 | `staff-calls.js` | Voice calls: several made-up phones, the real server rules in a throwaway Postgres 16, a real line with a made-up microphone: answer, decline, missed, busy, mute, a new way in the middle, companies apart, no microphone, Tamil |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
+| `pictures.js` (`W=390x844` = one size, `SHOT=folder/` = pictures) | Pictures tab of the Counter: normal counter unchanged, choosing, typed prices, bill, countries, frames, every item can be reached, Tamil |
+| `ipad-talk.js` (`1024x1366` = a size) | Claude talking with the customer in the test copy: a made-up Claude and microphone, a customer who changes their mind, paying only after the read back, no answer, typing. What is sent and let through: `node tests/ipad-talk.mjs` |
+| `ipad-talk-voice.js` | Microsoft's ears and voice: real sound from a pretend microphone, five questions without a touch, noise, silence, Microsoft away |
+| `ipad-talk-live.js` | The same the way it is live: the owner's switch, the server rules, the day's money, English only. The server rules alone: `node tests/ipad-talk-server.mjs` |
+| `counter-ipad.js` (`W=1180x820` = one size, `SHOT=folder/` = pictures) | Pictures tab on a computer or tablet, which is the iPad's own page: same buttons, typed prices, Cash and Card open the bill, back, full screen, Tamil |
 | `duty.js` | Hand Over Counter: switched off nothing shows; give, bill, customer alerts, take back, ends at lunch |
 | `ipad.js` (`PART=round`, `staff`, `away`, `sizes`, `forms`, `gift`, `page` or `page2` (the customer's own page) = one part, `SHOT=folder/` = pictures) | Customer iPad against `fake-ipad.js`: off by default, code, a whole order to the bill, every staff button, customer walks away, no internet, own window, frames, four sizes in three languages. The database part: `sh tests/ipad.sh` |
 | `album.js` (`WIDTH=390` = phone) | GLO album gallery: switched off nothing shows; bill, Google Drive folder, photos, customer chooses (page like the CCF gallery, EN/TA), pages, changes, new price, accept, print |
@@ -27,6 +32,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
 | `google.js` (`m` = phone) | Email page, Google Drive, Letters and sheets with only the PIN, against `fake-google.js`: a made-up Google with the server's real rules (`core.js`) in front; owner, Prakash, Anusha, counter and a crew member each see only theirs; a request to the real Google fails the test |
 | `photo-up.js` (`m` = phone, `ta` = Tamil, `PART=look SHOT=folder/` = pictures only) | Photo uploads on a job against `fake-google.js` and `fake-gallery.js`: off by default, rights, choose, cut line, broken photo, another person signs in, check, Confirm, nothing to the customer before, take back, settings, Home |
+| `log.js` (`m` = phone) | Activity log: details, search, a day, and why a list is empty. The database part: `sh tests/log-owner.sh` |
 | `gallery-fill.js` | The real `GAL.fill` and `GAL.takeOut` against a made-up store: sizes, order, no doubles, bad line, a chosen or closed gallery is left alone |
 | `../office-link.mjs` | The server's rules alone, in Node: `node tests/office-link.mjs`. The database part: `sh tests/office-google.sh` |
 | `office.js` (`m` = phone) | Office, Scan and PDF: made-up files in `files/`; the saved PDF is read by poppler (`pdftotext`, `pdfinfo`, `pdftoppm`) and compared with the screen |
