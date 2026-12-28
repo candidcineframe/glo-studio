@@ -14,6 +14,11 @@ const pd=p=>({basic:num(p.basic)||30000,inc:num(p.incDay),epf:!!p.epf});
 const run=m=>S.payroll.find(p=>p.id===m)||{};
 const marks=(m,sid)=>((run(m).marks||{})[sid])||{};
 const isHol=(day,r)=>new Date(day+'T12:00').getDay()===0||r.poya.includes(day);
+/* 28 Dec 2026 (owner: "10 to 6 … for all the holiday, poya days, and everything"): late is counted from hStart on every day in the
+   holidays docs (co/gd/holidays). Only the START time follows the holiday list here; the finish time (early leaving), Poya pay and
+   every pay rate still follow isHol / r.poya as before, because a 6 PM finish would change half days (pay) and waits for the owner. */
+const inHolList=day=>{const h=(S.holidays||[]).find(x=>x.id===String(day).slice(0,7));return!!(h&&(h.days||{})[day])};
+const holStart=(day,r)=>isHol(day,r)||inHolList(day);
 
 /* ---------- the calculation ---------- */
 /* New plan (from payRules.planFrom, Nov 2026): legal basic + overtime (hours over 45 a week) + Poya worked,
@@ -27,7 +32,7 @@ const wkKey=day=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()-((dt.g
 const addDays=(day,n)=>{const dt=new Date(day+'T12:00');dt.setDate(dt.getDate()+n);return dkey(dt)};
 const dlab=day=>new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
 function lateOn(s,day,r){if(onLeave(s.id,day))return false;const a=attState(s.id,day);if(!a.first)return false;if((marks(day.slice(0,7),s.id)[day])==='ok')return false;
-  return localMin(a.first.ts)>(isHol(day,r)?hm(r.hStart):hm(s.start||r.start))}
+  return localMin(a.first.ts)>(holStart(day,r)?hm(r.hStart):hm(s.start||r.start))}
 /* company lunch rule (from lateRuleFrom): lunch-out to back over lunchMax minutes = lunchFine from the incentive. Legal side keeps 1 h. */
 function lunchMins(sid,day){const a=attState(sid,day);let m=0,lo=null;for(const e of (a.ev||[]).slice().sort((x,y)=>String(x.ts).localeCompare(String(y.ts)))){if(e.type==='lunch'){if(!lo)lo=e.ts}else if(lo&&(e.type==='back'||e.type==='out')){m+=(new Date(e.ts)-new Date(lo))/60000;lo=null}}return Math.round(m)}
 function calc(m){return isNew(m)?calcNew(m):calcOld(m)}
@@ -35,7 +40,7 @@ function calcNew(m){const r=NR(),old=calcOld(m),today=todayK();
   return old.map(o=>{const s=o.s,P={basic:num(s.basic)||30000,inc:num(s.incFull),epf:!!s.epf||(!!s.epfFrom&&m>=s.epfFrom)},dayBasic=P.basic/r.workDays;
     const days=o.days.map(d=>{const n={...d,full:false,newLate:false};
       if(['work','late','half','extra'].includes(d.kind)){const sat=new Date(d.day+'T12:00').getDay()===6,en=d.hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
-        const st=d.hol?hm(r.hStart):hm(s.start||r.start),lateM=Math.max(0,d.in-st),early=d.out!=null&&d.out<en&&d.day!==today;
+        const st=(d.hol||d.hs)?hm(r.hStart):hm(s.start||r.start),lateM=Math.max(0,d.in-st),early=d.out!=null&&d.out<en&&d.day!==today;
         n.full=d.ok||!(early||lateM>r.halfAfter);if(d.day>=r.lateRuleFrom&&!d.ok){const lm=lunchMins(s.id,d.day);if(lm>r.lunchMax)n.longLunch=lm}n.newLate=!d.ok&&lateM>0&&d.day>=r.lateRuleFrom;n.lateM=lateM;n.early=early}
       return n});
     // weeks: hours, overtime, late count, incentive cancelled
@@ -79,11 +84,11 @@ function calcOld(m){
     for(let i=1;i<=n;i++){const day=m+'-'+pad(i);if(day>today)break;
       const hol=isHol(day,r),off=onLeave(s.id,day),a=attState(s.id,day),ok=mk[day]==='ok';
       const inE=a.first,outs=a.ev.filter(e=>e.type==='out'),outE=outs[outs.length-1];
-      const d={day,hol,off,in:inE?localMin(inE.ts):null,out:outE?localMin(outE.ts):null,kind:'',late:0,fine:0,ok,note:''};
+      const d={day,hol,hs:!hol&&inHolList(day),off,in:inE?localMin(inE.ts):null,out:outE?localMin(outE.ts):null,kind:'',late:0,fine:0,ok,note:''};
       if(!goLive||day<goLive){d.kind='before';days.push(d);continue}
       if(off){d.kind=inE?'extra':'off';days.push(d);if(inE)prevWorkedLate=false;continue}
       if(!inE){if(day===today)d.kind='today';else if(mk[day]==='cl')d.kind='leave_cl';else if(!ok&&allow>0){allow--;d.kind='off';d.note='day off (no roster)'}else d.kind=ok?'leave_ok':'leave_no';days.push(d);continue}
-      const sat=new Date(day+'T12:00').getDay()===6,st=hol?hm(r.hStart):hm(s.start||r.start),en=hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
+      const sat=new Date(day+'T12:00').getDay()===6,st=(hol||d.hs)?hm(r.hStart):hm(s.start||r.start),en=hol?hm(r.hEnd):hm(sat&&s.satEnd?s.satEnd:(s.end||r.end));
       d.late=Math.max(0,d.in-st);const early=d.out!=null&&d.out<en&&day!==today;
       if(ok){d.kind='work';d.note=d.late||early?'excused':'';}
       else if(d.late>r.halfAfter||early){d.kind='half';d.note=early&&d.late<=r.halfAfter?'left early '+tstr(d.out):'late '+d.late+' min'}
@@ -143,7 +148,7 @@ function viewNew(){const m=ui.month,rows=calc(m),rn=run(m),own=isOwner(),sel=ui.
     <h3 style="margin:14px 0 6px">Day by day</h3><p class="sm mut">Tick "OK" to approve a leave, an early finish or a late arrival (counts as a full day). Tick "Casual leave" for a paid leave day.</p>
     <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th>OK</th><th>Casual leave</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>{const wk=['work','late','half','extra'].includes(d.kind);
       const st=wk?(d.full?(d.cancelled?['Full day – incentive cancelled','amb']:['Full day','grn']):['Half day','red']):[K[d.kind][0],K[d.kind][1]];
-      return`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':''}${d.kind==='extra'?' <span class="sm mut">day off worked</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${st[1]||'gry'}">${st[0]}</span> <span class="sm mut">${d.lateM?'late '+d.lateM+' min':''}${d.early?' left early':''}${d.ok?' approved':''}${own&&d.fine&&d.day<r.lateRuleFrom?' · old fine '+rs(d.fine):''}</span></td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`}).join('')}</tbody></table>
+      return`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':d.hs?' <span class="sm mut">holiday start '+esc(NR().hStart)+'</span>':''}${d.kind==='extra'?' <span class="sm mut">day off worked</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${st[1]||'gry'}">${st[0]}</span> <span class="sm mut">${d.lateM?'late '+d.lateM+' min':''}${d.early?' left early':''}${d.ok?' approved':''}${own&&d.fine&&d.day<r.lateRuleFrom?' · old fine '+rs(d.fine):''}</span></td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`}).join('')}</tbody></table>
     <p class="sm mut">Casual leave used in ${m.slice(0,4)}: <b>${x.clYear} of ${r.clYear}</b>${x.clYear>r.clYear?' <b style="color:var(--red)">– over</b>':''}.</p>${own?mkList(x):''}</div>`}
   if(own)h+=rulesCard()+lawCard();
   return h}
@@ -155,7 +160,7 @@ function view(){if(isNew(ui.month))return viewNew();
   </tbody><tfoot><tr><td><b>Total</b></td><td class="r">${rs(sum(rows,x=>x.gross))}</td><td colspan="8"></td><td class="r">${rs(sum(rows,x=>x.epf8))}</td><td class="r"><b>${rs(sum(rows,x=>x.net))}</b></td><td></td></tr></tfoot></table></div>`;
   const x=rows.find(r=>r.s.id===sel);
   if(x)h+=`<div class="card" style="margin-top:12px"><div class="row"><h3 style="margin:0">${esc(x.s.name)} · ${esc(monL(m))}</h3><span class="sp"></span><span class="sm mut">Tick "OK" to approve a leave, an early finish or a late arrival.</span></div>
-    <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th class="r">Fine</th><th>OK</th><th>Casual leave</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${K[d.kind][1]||'gry'}">${K[d.kind][0]}</span> <span class="sm mut">${esc(d.note)}${d.late&&d.kind!=='half'?' '+d.late+' min':''}</span></td><td class="r">${d.fine?rs(d.fine):''}</td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&(d.kind!=='work'||d.ok)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`).join('')}</tbody></table><p class="sm mut">Casual leave used in ${m.slice(0,4)}: <b>${x.clYear} of 7</b>${x.clYear>7?' <b style="color:var(--red)">– over the 7 days</b>':''}. A casual-leave day keeps the basic pay; only that day's incentive is lost.</p>
+    <table class="stack"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>Status</th><th class="r">Fine</th><th>OK</th><th>Casual leave</th></tr></thead><tbody>${x.days.filter(d=>d.kind!=='before').map(d=>`<tr><td class="nw">${esc(new Date(d.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}))}${d.hol?' <span class="sm mut">holiday hours</span>':d.hs?' <span class="sm mut">holiday start '+esc(NR().hStart)+'</span>':''}</td><td>${d.in!=null?tstr(d.in):''}</td><td>${d.out!=null?tstr(d.out):''}</td><td><span class="chip c-${K[d.kind][1]||'gry'}">${K[d.kind][0]}</span> <span class="sm mut">${esc(d.note)}${d.late&&d.kind!=='half'?' '+d.late+' min':''}</span></td><td class="r">${d.fine?rs(d.fine):''}</td><td>${['leave_ok','leave_no','late','half','work'].includes(d.kind)&&(d.kind!=='work'||d.ok)&&isMgr()?`<input type="checkbox" data-pok="${esc(x.s.id)}|${d.day}" ${d.ok?'checked':''} aria-label="Approve ${d.day}">`:''}</td><td>${['leave_ok','leave_no','leave_cl'].includes(d.kind)&&isMgr()?`<input type="checkbox" data-pcl="${esc(x.s.id)}|${d.day}" ${d.kind==='leave_cl'?'checked':''} aria-label="Casual leave ${d.day}">`:''}</td></tr>`).join('')}</tbody></table><p class="sm mut">Casual leave used in ${m.slice(0,4)}: <b>${x.clYear} of 7</b>${x.clYear>7?' <b style="color:var(--red)">– over the 7 days</b>':''}. A casual-leave day keeps the basic pay; only that day's incentive is lost.</p>
     ${mkList(x)}${x.W.length?`<p class="sm"><b>Mistakes charged:</b> ${x.W.map(w=>esc(matName(w.mat))+' ×'+w.qty+' '+rs(w.charge.amt)).join(', ')}</p>`:''}</div>`;
   if(own)h+=rulesCard()+lawCard();
   return h;
