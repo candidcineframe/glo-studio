@@ -108,7 +108,7 @@ export async function handle(body, d) {
 
   const first = [{ role: "user", content: "The customer has just come to the iPad." }, { role: "assistant", content: JSON.stringify({ lang: "en", do: [], say: d.core.hello(d.now()), confirm: false }) }];
   let a = null, err = "";
-  try { a = await d.ask(d.core.prompt(M, { langs: LANGS }), [...first, ...H]); } catch (e) { err = WHY(e); }
+  try { a = await d.ask(d.core.prompt(M, { langs: LANGS, rules: T.rules }), [...first, ...H]); } catch (e) { err = WHY(e); }
   /* what an answer without a bill cost is not known: then the money kept aside stays counted, except where Claude refused before it worked */
   const usd = a ? cost(a.usage || {}, a.model) : /^(credit|key|model|busy)$/.test(err) ? 0 : HOLD;
   /* the customer does not wait for the bookkeeping; until it is done the money kept aside counts */
