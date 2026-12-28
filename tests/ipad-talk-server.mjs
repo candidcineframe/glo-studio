@@ -35,4 +35,5 @@ ok(wav(pcm(17))===null&&wav('x'.repeat(4000))===null&&wav(null)===null&&wav(pcm(
 d.b.ms.sec=SECMAX;ok((await go(d,hear)).error==='limit'&&(await go(d,{act:'on'})).voice===false&&(await go(d,{act:'on'})).on===true&&S.length===c,'the free hours used up: the iPad\'s own again, Claude goes on');d.t+=20*864e5;ok((await go(d,{act:'on'})).voice===true&&!!(await go(d,hear)).text,'the next month it starts again');
 st=401;ok((await go(d,hear)).error==='setup','a wrong key');st=429;ok((await go(d,voice)).error==='busy','too much at once');st=200;
 d=V();r=await go(d,{act:'voicetest'});ok(r.heard==='UK visa, please.'&&d.b.tests===1,'the test talks to itself');await go(d,{act:'voicetest'});await go(d,{act:'voicetest'});ok((await go(d,{act:'voicetest'})).error==='tests','three tests a day');}
+d=W();await go(d,{act:'test',case:'nic'});ok(/n1 \| NIC online acknowledgement \(comes with Envelope, Rs 100 more\) \| 400/.test(d.asked[0][0])&&/Never add a passport size photo to it/.test(d.asked[0][0])&&/NIC photo/.test(d.asked[0][1][2].content),'the NIC case can be tried');
 console.log(n+' checks, '+bad+' bad');process.exit(bad?1:0);
