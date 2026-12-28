@@ -81,8 +81,8 @@ create or replace function public._sl_mine(p_ch text, p_co text, p_sid text) ret
 create or replace function public._sl_data(p text, p_kind text, p_max int) returns text language sql immutable set search_path = pg_catalog as $$
   select case when length(p) <= p_max and left(p, 100) ~ (case p_kind when 'img' then '^data:image/jpeg;base64,' when 'aud' then '^data:audio/(mp4|webm|ogg|wav|mpeg)(;codecs=[a-z0-9.]+)?;base64,' else '^data:application/octet-stream;base64,' end)
     and substr(p, strpos(p, ';base64,') + 8) !~ '[^A-Za-z0-9+/=]' then p end $$;
--- GLO DIGITAL cleaning of one day: the same rule as cleanToday() in app.js, change both together
-create or replace function public._sl_clean(p_day text) returns table(i int, job text, sid text, done text) language sql stable security definer set search_path = public as $$
+-- the cleaning rule before 29 Dec 2026 (cleanOld() in app.js), kept so older days still show who had which job
+create or replace function public._sl_clean_old(p_day text) returns table(i int, job text, sid text, done text) language sql stable security definer set search_path = public as $$
   with cfg as (select data from public.docs where path = 'co/gd/cfg/settings'),
   st as (select o->>'id' id, n from public.docs d, jsonb_array_elements(d.data->'list') with ordinality x(o, n) where d.path = 'co/gd/cfg/staff' and coalesce((o->>'active')::boolean, true)
       and coalesce(o->>'role', '') not in ('owner', 'accountant') and coalesce(o->>'co', '') <> 'ccf'),
@@ -94,6 +94,39 @@ create or replace function public._sl_clean(p_day text) returns table(i int, job
   f as (select j.*, (select data->'cleanFixed'->>j.job from cfg) fx from j)
   select f.i, f.job, coalesce(t.data->>'doneBy', case when exists (select 1 from public._sl_people('gd') z where z.id = f.fx) and f.fx not in (select id from away) then f.fx end, p.id), coalesce(t.data->>'doneTs', '')
   from f join p on p.k = ((p_day::date - date '1970-01-01') - 1 + f.i) % p.c left join public.docs t on t.path = 'co/gd/tasks/cl~' || p_day || '~' || f.i and t.data->>'st' = 'done' order by f.i $$;
+-- GLO DIGITAL cleaning of one day: the same rule as cleanToday() in app.js, change both together.
+-- Rota v2 from 29 Dec 2026 (owner: "Change daily", "One person does both", "Free person, fewest jobs"): planned ahead from the roster only, never from clock-ins.
+-- Order: GLO staff in staff-list order, turned one place a day (day number since 1 Jan 1970); roster leave skipped; job i to the i-th person left, round again with fewer people than jobs ("Job = Name" fixed when not on leave).
+-- Today only, from the day's start + 15 min (9:00, holidays/Sundays/Poya 10:00): a job whose person had not clocked in by then goes to a free person who had,
+-- fewest cleaning jobs done this month before today first, then the turned order. Days before 29 Dec 2026 keep the old rule (_sl_clean_old).
+create or replace function public._sl_clean(p_day text) returns table(i int, job text, sid text, done text) language sql stable security definer set search_path = public as $$
+  with cfg as (select data from public.docs where path = 'co/gd/cfg/settings'),
+  st0 as (select o->>'id' id, n from public.docs d, jsonb_array_elements(d.data->'list') with ordinality x(o, n) where d.path = 'co/gd/cfg/staff' and coalesce((o->>'active')::boolean, true)
+      and coalesce(o->>'role', '') not in ('owner', 'accountant') and coalesce(o->>'co', '') <> 'ccf' and not coalesce((select data->'cleanSkip' from cfg), '[]') ? (o->>'id')),
+  st as (select id, (row_number() over (order by n) - 1)::int j, (count(*) over ())::int c from st0),
+  away as (select jsonb_array_elements_text(coalesce(public._sl_off('gd')->p_day, '[]')) id),
+  a as (select id, (((j - (p_day::date - date '1970-01-01')) % c) + c) % c k from st where id not in (select id from away)),
+  jb as (select (n - 1)::int i, v job from jsonb_array_elements_text(case when jsonb_typeof((select data->'cleanJobs' from cfg)) = 'array' and jsonb_array_length((select data->'cleanJobs' from cfg)) > 0 then (select data->'cleanJobs' from cfg) else '["Floor: sweep, then mop","Eating area","Dustbins (empty & right bins)"]' end) with ordinality x(v, n)),
+  fx as (select jb.i, jb.job, case when (select data->'cleanFixed'->>jb.job from cfg) in (select id from a) then (select data->'cleanFixed'->>jb.job from cfg) end f from jb),
+  q as (select id, k, row_number() over (order by k) rq, count(*) over () qc from a where id not in (select f from fx where f is not null)),
+  nj as (select i, row_number() over (order by i) rj from fx where f is null),
+  plan as (select fx.i, fx.job, coalesce(fx.f, q.id) sid from fx left join nj on nj.i = fx.i left join q on q.rq = ((nj.rj - 1) % q.qc) + 1),
+  dn as (select plan.i, t.data from plan join public.docs t on t.path = 'co/gd/tasks/cl~' || p_day || '~' || plan.i and t.data->>'st' = 'done' and t.data->>'title' = plan.job),
+  hol as (select exists (select 1 from public.docs h where h.path = 'co/gd/holidays/' || left(p_day, 7) and (coalesce(h.data->'days'->>p_day, '') <> '' or coalesce(h.data->'types'->p_day, '[]') ? 'poya'))
+      or extract(dow from p_day::date) = 0 h),
+  cut as (select ((p_day || ' ' || case when (select h from hol) then coalesce(nullif((select data->'payRules'->>'hStart' from cfg), ''), '10:00') else coalesce(nullif((select data->>'startTime' from cfg), ''), '09:00') end)::timestamp
+      at time zone 'Asia/Colombo') + interval '15 minutes' t),
+  live as (select p_day = public._sl_day(now()) and now() >= (select t from cut) on_),
+  pres as (select a.id, a.k from a where (select on_ from live) and exists (select 1 from public.docs x where x.coll = 'co/gd/att' and x.updated_at > now() - interval '3 days' and x.data->>'sid' = a.id and x.data->>'type' = 'in'
+      and public._sl_day((x.data->>'ts')::timestamptz) = p_day and (x.data->>'ts')::timestamptz <= (select t from cut))),
+  cnt as (select t.data->>'doneBy' id, count(*) n from public.docs t where t.coll = 'co/gd/tasks' and t.data->>'kind' = 'clean' and t.data->>'st' = 'done' and left(t.data->>'date', 7) = left(p_day, 7) and t.data->>'date' < p_day group by 1),
+  ab as (select plan.i, row_number() over (order by plan.i) ra from plan where (select on_ from live) and plan.sid is not null and plan.sid not in (select id from pres) and plan.i not in (select i from dn)),
+  fr as (select pres.id, row_number() over (order by coalesce(cnt.n, 0), pres.k) rf from pres left join cnt on cnt.id = pres.id where pres.id not in (select sid from plan where sid is not null))
+  select plan.i, plan.job, coalesce(dn.data->>'doneBy', dn.data->'to'->>0, fr.id, plan.sid), coalesce(dn.data->>'doneTs', '')
+  from plan left join ab on ab.i = plan.i left join fr on fr.rf = ab.ra left join dn on dn.i = plan.i
+  where coalesce(dn.data->>'doneBy', fr.id, plan.sid) is not null and p_day >= '2026-12-29'
+  union all select * from public._sl_clean_old(p_day) where p_day < '2026-12-29'
+  order by 1 $$;
 -- ideas everybody sees, and what was said only to Vasanth. Asked for when the screen is opened, not every 15 seconds
 create or replace function public._sl_board(p_co text, p_sid text, p_own boolean) returns jsonb language sql stable security definer set search_path = public as $$
   with b as (select * from public._sl_list('co/ccf/ideas')), v as (select * from public._sl_list('co/' || p_co || '/voice') where p_own or data->>'by' = p_sid)
@@ -200,6 +233,7 @@ begin
    'seen', coalesce((select jsonb_object_agg(k, v) from (select e.key k, max(e.value #>> '{}') v from public._sl_people(p_co) p join public.docs d on d.path = 'co/ccf/reads/' || public._sl_cid(p_co, p.id), jsonb_each(case when jsonb_typeof(d.data->'ch') = 'object' then d.data->'ch' else '{}' end) e
       where p.id <> p_sid and e.key like 'dm~%' and cid = any(string_to_array(e.key, '~')) group by 1) s), '{}'),
    'clean', case when p_co = 'gd' then coalesce((select jsonb_agg(to_jsonb(c)) from public._sl_clean(today) c), '[]') end,
+   'clean2', case when p_co = 'gd' then coalesce((select jsonb_agg(to_jsonb(c)) from public._sl_clean(to_char(today::date + 1, 'YYYY-MM-DD')) c), '[]') end,
    'stories', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'by', data->>'by', 'text', coalesce(data->>'text', ''), 'img', data->'img', 'ts', data->>'ts', 'seen', case when data->>'by' = p_sid then data->'seen' else case when data->'seen' ? p_sid then to_jsonb(array[p_sid]) else '[]' end end) order by data->>'ts')
       from public._sl_list('co/' || p_co || '/story') where data->>'ts' > public._sl_iso(now() - interval '24 hours') and data->>'by' in (select id from public._sl_people(p_co))), '[]'),
    'info', coalesce((select case when jsonb_typeof(data->'info') = 'array' then data->'info' end from public.docs where path = 'co/' || p_co || '/cfg/stafflink'), '[]'),
