@@ -23,14 +23,15 @@ X.SR=class{
   async run(){const c=await ready(),s=await MD.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});this.stream=s;if(this.dead)return this.free();
     if(c.state!=='running')await c.resume();if(this.dead)return this.free();
     const src=c.createMediaStreamSource(s),p=c.createScriptProcessor(2048,1,1),ms=2048/c.sampleRate*1000;this.nodes=[src,p];src.connect(p);p.connect(c.destination);
-    this.parts=[];this.rate=c.sampleRate;let floor=.004,loud=0,still=0,t=0,open=false;
+    this.parts=[];this.rate=c.sampleRate;let floor=.004,top=0,loud=0,still=0,t=0,open=false;
     p.onaudioprocess=e=>{if(this.dead||this.over)return;if(!open){open=true;this.call('onopen')}
       const d=new Float32Array(e.inputBuffer.getChannelData(0));let q=0;for(const x of d)q+=x*x;q=Math.sqrt(q/d.length);t+=ms;this.parts.push(d);
       /* the shop's own noise: learned quickly when it gets quieter, slowly when it gets louder */
       floor=q<floor?floor*.8+q*.2:Math.min(.05,floor*(this.got?1.001:1.01));const line=Math.max(.01,floor*3);
       if(!this.got){loud=q>line?loud+ms:0;if(loud>=160){this.got=true;t=0;this.call('onvoice');return}
         while(this.parts.length*ms>BEFORE+loud)this.parts.shift();if(t>=WAIT){this.free();this.call('onend')}return}
-      still=q<line*.7?still+ms:0;if(still>=PAUSE||t>=LONGEST)this.stop()}}
+      /* finished = quiet, or much quieter than the customer was: people talking behind them don't keep it waiting (real iPad, 28 Dec: twice the full 15 seconds) */
+      top=Math.max(top*.995,q);still=q<Math.max(line*.7,top*.15)?still+ms:0;if(still>=PAUSE||t>=LONGEST)this.stop()}}
   async stop(){if(this.over||this.dead)return;this.over=true;this.free();if(!this.got)return this.call('onend');this.call('onsent');
     try{const r=await X.send({act:'hear',lang:this.lang,wav:b64(wav(this.parts,this.rate))},12000);this.parts=[];if(this.dead)return;
       if(r&&r.error){gone(r.error);this.call('onerror',{error:'network'})}else if(r&&r.text){const x=[r.text,...(r.alt||[])].map(t=>({transcript:t}));x.isFinal=true;this.call('onresult',{results:[x]})}}

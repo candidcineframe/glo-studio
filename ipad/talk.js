@@ -95,7 +95,7 @@ async function hearIt(raw,alt=[]){const c=K.clean(raw);if(!c.text)return;
   tell(f,l)}
 async function run(r){if(r.gap&&X.gap)X.gap(r.gap);const bad=[];if(r.lang&&LS.includes(r.lang))I.setLang(r.lang);
   for(const x of r.do){if(x.a==='restart'){window.IPAD.reset();return bad}
-    if(x.a==='pay'&&seen!==K.sign(I.state())){bad.push('pay: read back the order as it is now first, with confirm true, and wait for their yes');continue}
+    if(x.a==='pay'&&seen!==K.sign(I.state())){bad.push('pay: the order changed or was not confirmed yet. Say "Your amount is displayed here. Cash or card?" with confirm true, and wait for their answer');continue}
     const e=await I.do(x);if(e)bad.push(x.a+': '+e)}return bad}
 
 function start(){if(!may())return;on=true;I.on=true;H=[];n=0;seen='';misses=quiet=0;heard=hint='';chose=false;menu=I.menu();hi=K.hello(Date.now());tell(hi,'en')}
