@@ -4,7 +4,7 @@ const R=path.join(__dirname,'../..'),O=fs.mkdtempSync(path.join(os.tmpdir(),'loo
 let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log(c?'ok':'FAIL',t)};
 const tok=f=>{const s=fs.readFileSync(path.join(R,f),'utf8'),o={};for(const m of s.slice(s.indexOf(':root{'),s.indexOf('}',s.indexOf(':root{'))).matchAll(/(--[\w]+):([^;]+)/g))o[m[1]]=m[2].trim();return o};
 const A=tok('planner.css'),B=tok('ccf-look.css');ok(Object.keys(A).length>14&&Object.keys(A).every(k=>A[k]===B[k])&&Object.keys(B).every(k=>k in A),'the colours and letters of ccf-look.css are the planner’s');
-for(const f of ['gallery.html','vendor.html','ccf-look.css','couple.html'])ok(!/GLO DIGITAL\b(?! page)|glo-(mark|digital)|#0b0a09|Cormorant|Montserrat/i.test(fs.readFileSync(path.join(R,f),'utf8')),f+': no GLO name or logo, no black, no other letters');
+for(const f of ['gallery.html','films.html','vendor.html','ccf-look.css','couple.html'])ok(!/GLO DIGITAL\b(?! page)|glo-(mark|digital)|#0b0a09|Cormorant|Montserrat/i.test(fs.readFileSync(path.join(R,f),'utf8')),f+': no GLO name or logo, no black, no other letters');
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',svg:'image/svg+xml',jpg:'image/jpeg'};
 const srv=http.createServer((q,r)=>{const f=path.join(O,q.url.split('?')[0]);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}r.setHeader('content-type',T[f.split('.').pop()]);r.end(fs.readFileSync(f))}).listen(0);
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']}),U='http://localhost:'+srv.address().port+'/';
@@ -25,7 +25,9 @@ await Promise.all([[390,844],[360,640],[820,1180],[1280,860]].map(async([w,h])=>
  await p.click('.tab[data-v=album]');await p.locator('.page .ph').first().click({position:{x:100,y:50}});await p.fill('#nt','Please use the other photo');await p.click('[data-a=savenote]');await p.waitForSelector('.nl li');await fits('album');await shot('5-album');
  await p.click('.tab[data-v=photos]');await p.click('[data-a=sendphotos]');await p.click('[data-a=dosend]');await p.waitForSelector('.sent');await fits('sent');await shot('6-sent');
  await p.click('text=Our wedding');await p.waitForSelector('text=Open the gallery');ok(true,L+'the way back opens the couple’s page');
- await p.evaluate(()=>sessionStorage.setItem('demo-q-gallery','?g=samplegallery0000000000000&film=1&tab=video'));await p.goto(U+'gallery.html');await p.waitForSelector('#player');ok(await p.locator('.tab.on').innerText()==='Film',L+'tab=video opens the film');await fits('film');await p.click('[data-a=vnote]');await p.waitForTimeout(80);await shot('7-film');
+ await p.click('text=Open the gallery');await p.click('.tab:has-text("Films")');await p.waitForSelector('.fm');await fits('films');ok(await look()===first,L+'films: the same look as the gallery and the couple’s page');ok(await p.locator('.tab.on').innerText()==='Films',L+'the gallery’s Films tab opens the films');await shot('7-films');
+ await p.click('.tab:has-text("Album")');await p.waitForSelector('.page');ok(true,L+'and back to the album');
+ await p.evaluate(()=>sessionStorage.setItem('demo-q-gallery','?g=samplegallery0000000000000&tab=video'));await p.goto(U+'gallery.html');await p.waitForSelector('.fm');ok(true,L+'an old link to the film tab opens the films');
  await menu('Vendor’s photos');await p.waitForSelector('.tile');await fits('vendor');ok(await look()===first,L+'vendor’s page: the same look');await shot('8-vendor');
  await menu('Album gallery');await p.waitForSelector('.tile');await fits('GLO gallery');const g=await p.evaluate(()=>document.querySelector('#album').shadowRoot.innerHTML);ok(!/candid|ccf/i.test(g)&&/glo-digital\.svg/.test(g),L+'GLO gallery: only GLO');await shot('9-glo');
  ok(!E.length,L+'no errors '+[...new Set(E)].join(' | ').slice(0,300));await c.close()}));

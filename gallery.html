@@ -10,7 +10,7 @@
 /* the look (colours, letters, buttons, top) is in ccf-look.css; here only what the gallery needs besides */
 .tabs{position:sticky;top:0;z-index:20;background:rgba(246,241,234,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:10px 16px}
 .tabs .in{display:flex;gap:4px;max-width:520px;margin:0 auto;background:var(--fill);border-radius:14px;padding:4px}
-.tab{flex:1;border:0;background:none;border-radius:11px;min-height:44px;padding:0 6px;font-weight:600;font-size:16px;color:var(--sec)}
+.tab{flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:0;background:none;border-radius:11px;min-height:44px;padding:0 6px;font-weight:600;font-size:16px;color:var(--sec)}
 .tab.on{background:var(--cell);color:var(--ink)}.tab b{font-weight:700;color:var(--tint);margin-left:5px}
 footer{padding-bottom:28px}
 main{max-width:1500px;margin:0 auto;padding:14px 16px 24px}.haspad+footer{padding-bottom:180px}.haspad:not(:has(.bar))+footer{padding-bottom:28px}
@@ -58,11 +58,6 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 24px}.haspad+footer{paddin
 .form{background:var(--pale);border-radius:14px;padding:12px;margin:10px 4px 4px}
 textarea,.form input{border:1px solid var(--sep);background:var(--cell);border-radius:12px;padding:10px 12px}textarea{display:block;width:100%;min-height:90px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}.sp{flex:1}
-/* film */
-.film{max-width:1000px;margin:0 auto}
-.player{position:relative;background:var(--deep);border-radius:18px;overflow:hidden;aspect-ratio:16/9}
-.player video,.player iframe,.player>div{width:100%;height:100%;display:block;border:0}
-.addbar{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
 /* dialog + toast */
 #dlg{position:fixed;inset:0;z-index:70;background:rgba(51,65,78,.45);display:none;align-items:center;justify-content:center;padding:16px}
 #dlg.on{display:flex}#dlg .box{background:var(--bg);border-radius:22px;padding:22px;max-width:440px;width:100%}
@@ -88,7 +83,7 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6s-7.6-
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
 const gid=new URLSearchParams(location.search).get('g')||location.hash.slice(1);
 let sb=null,D=null,picks=new Set(),notes=[],busy=false;
-const ui={tab:null,sec:'all',vid:null,draft:null};
+const ui={tab:null,sec:'all',draft:null};
 {const q=new URLSearchParams(location.search).get('sec');if(q){ui.sec=q;ui.tab='photos'}
  const t=new URLSearchParams(location.search).get('tab');if(['photos','album','video'].includes(t))ui.tab=t}
 
@@ -115,7 +110,7 @@ async function reload(){
   if(!data)return fail('This gallery is closed or the link has changed. Please contact Candid Cine Frame.');
   D=data;D.items.sort((a,b)=>(a.kind===b.kind?0:a.kind<b.kind?-1:1));
   picks=new Set((D.picks||[]).map(Number));notes=D.notes||[];
-  if(!ui.tab){const t=tabsList();const s=D.g.state||{};ui.tab=(D.g.data.tab&&t.includes(D.g.data.tab))?D.g.data.tab:t.find(k=>!(s[k==='photos'?'photos':k]||{}).sent)||t[0]}
+  if(!ui.tab){const t=tabsList();const s=D.g.state||{};ui.tab=(D.g.data.tab&&D.g.data.tab!=='video'&&t.includes(D.g.data.tab))?D.g.data.tab:t.find(k=>k!=='video'&&!(s[k]||{}).sent)||t[0]}
   document.title=(D.g.title||'Your gallery')+' · Candid Cine Frame';
   render();
 }
@@ -125,15 +120,14 @@ const items=k=>D.items.filter(i=>i.kind===k);
 function photos(){const L=items('photo'),first=new Map();for(const p of L){const k=p.section||'',v=+p.sort||0;if(!first.has(k)||v<first.get(k))first.set(k,v)}
   return L.slice().sort((a,b)=>(first.get(a.section||'')-first.get(b.section||''))||nat(a.section||'',b.section||'')||(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name))}
 const pages=()=>items('album').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name));
-const films=()=>items('video').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name));
+const films=()=>items('video').filter(i=>!((set().films||{})[i.id]||{}).off);
 const S=()=>D.g.state||{};
 const set=()=>D.g.data||{};
 function tabsList(){const t=[],o=set().open||{};if(photos().length&&o.photos!==false)t.push('photos');if(pages().length&&o.album!==false)t.push('album');if(films().length&&o.video!==false)t.push('video');return t}
 const photosLocked=()=>!!(S().photos||{}).sent;
 const albumRound=()=>+((S().album||{}).round||1);
 const albumLocked=()=>!!(S().album||{}).sent;
-const videoRound=()=>+((S().video||{}).round||1);
-const videoLocked=()=>!!(S().video||{}).sent;
+const filmsUrl=()=>'films.html?g='+encodeURIComponent(gid);
 
 /* ---------------- render ---------------- */
 function render(){
@@ -143,11 +137,12 @@ function render(){
     const L=D.links||{},LB=[['notified','Open your photos'],['pdeliver','Open your edited photos'],['preview','Open your album design'],['vpreview','Watch your film preview'],['vdelivered','Open your film']];
     const btns=LB.filter(([k])=>/^https:\/\//i.test(L[k]||'')).map(([k,t])=>`<p><a class="btn pri" style="text-decoration:none" href="${esc(L[k])}" target="_blank" rel="noopener">${esc(t)}</a></p>`).join('');
     $('#app').innerHTML=head()+(btns?`<div class="empty"><p>Your files are in Google Drive. Tap below to open them.</p>${btns}</div>`:'<div class="empty">Your photos are being prepared. We will message you as soon as they are ready.</div>');return}
-  if(!T.includes(ui.tab))ui.tab=T[0];
-  const lbl={photos:['Photos',picks.size||''],album:['Album',''],video:['Film','']};
-  $('#app').innerHTML=head()+(T.length>1?`<nav class="tabs" aria-label="Sections"><div class="in">${T.map(k=>`<button class="tab${k===ui.tab?' on':''}" data-a="tab" data-v="${k}" aria-current="${k===ui.tab}">${lbl[k][0]}${lbl[k][1]?`<b>${lbl[k][1]}</b>`:''}</button>`).join('')}</div></nav>`:'')+
-    `<main id="main" class="haspad">${({photos:vPhotos,album:vAlbum,video:vVideo})[ui.tab]()}</main><footer>Candid Cine Frame · ${esc(s.phone||'+94 77 300 0873')}<br>Previews are lower resolution with a light watermark. You receive the full-quality files on delivery.</footer>`;
-  if(ui.tab==='video')mountPlayer();
+  /* films have their own page with the same look (films.html); links already sent with tab=video go there too */
+  if(T.includes('video')&&(ui.tab==='video'||T.length===1)){location.replace(filmsUrl());return}
+  if(!T.includes(ui.tab)||ui.tab==='video')ui.tab=T[0];
+  const lbl={photos:['Photos',picks.size||''],album:['Album',''],video:['Films','']};
+  $('#app').innerHTML=head()+(T.length>1?`<nav class="tabs" aria-label="Sections"><div class="in">${T.map(k=>k==='video'?`<a class="tab" href="${filmsUrl()}">${lbl[k][0]}</a>`:`<button class="tab${k===ui.tab?' on':''}" data-a="tab" data-v="${k}" aria-current="${k===ui.tab}">${lbl[k][0]}${lbl[k][1]?`<b>${lbl[k][1]}</b>`:''}</button>`).join('')}</div></nav>`:'')+
+    `<main id="main" class="haspad">${({photos:vPhotos,album:vAlbum})[ui.tab]()}</main><footer>Candid Cine Frame · ${esc(s.phone||'+94 77 300 0873')}<br>Previews are lower resolution with a light watermark. You receive the full-quality files on delivery.</footer>`;
 }
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 /* couple.js notes on the family's own phone which couple's page this gallery belongs to. Only there the way back shows; a gallery link sent on to a friend never shows it. */
@@ -251,6 +246,7 @@ function pinsHtml(p){const {N,num,r}=pageNotes(p);return N.filter(n=>n.x!=null).
 function pbodyHtml(p){const {N,num,r}=pageNotes(p),lock=albumLocked();
   const form=ui.draft&&ui.draft.item===+p.id?noteForm(ui.draft.x!=null?'What should we change at this spot?':'What should we change on this page?'):'';
   return form+(N.length?`<ol class="nl">${N.map(n=>`<li class="${+n.round!==r?'old':''}"><span class="k">${num.get(n.id)}</span><span class="t">${esc(n.body)}${n.author!=='client'?' <span class="mut sm">— Candid Cine Frame</span>':''}${+n.round!==r?` <span class="mut sm">(round ${n.round}${n.done?', done':''})</span>`:''}</span>${!lock&&+n.round===r&&n.author==='client'?`<button class="rm" data-a="rmnote" data-id="${n.id}">Remove</button>`:''}</li>`).join('')}</ol>`:'')}
+function refresh(){if(ui.tab==='album')refreshAlbum();else render()}
 function refreshAlbum(){
   for(const sec of document.querySelectorAll('.page[data-pid]')){const p=pages().find(x=>+x.id===+sec.dataset.pid);if(!p)continue;
     const pins=sec.querySelector('.pins'),body=sec.querySelector('.pbody'),h1=pinsHtml(p),h2=pbodyHtml(p);
@@ -261,51 +257,11 @@ function noteForm(ph){return`<div class="form"><textarea id="nt" placeholder="${
 function focusNote(){setTimeout(()=>{const t=$('#nt');if(t){t.focus({preventScroll:true});t.scrollIntoView({block:'center',behavior:'smooth'})}},30)}
 async function saveNote(){
   const t=$('#nt'),body=(t&&t.value||'').trim();if(!body)return toast('Please write your note first');if(busy)return;busy=true;
-  const d=ui.draft;const ti=$('#ntime');if(ti){const v=ti.value.trim(),m=v.match(/^(?:(\d+):)?(\d{1,3})(?::(\d{1,2}))?$/);if(!m){busy=false;ti.focus();return toast('Type the time like 2:15')}
-    const parts=v.split(':').map(Number);d.t=parts.reduce((a,x)=>a*60+x,0)}
-  const {data,error}=await sb.rpc('gallery_note_add',{p_g:gid,p_item:d.item,p_t:d.t==null?null:Math.round(d.t*10)/10,p_x:d.x==null?null:Math.round(d.x*10)/10,p_y:d.y==null?null:Math.round(d.y*10)/10,p_body:body});
+  const d=ui.draft;
+  const {data,error}=await sb.rpc('gallery_note_add',{p_g:gid,p_item:d.item,p_t:null,p_x:d.x==null?null:Math.round(d.x*10)/10,p_y:d.y==null?null:Math.round(d.y*10)/10,p_body:body});
   busy=false;if(error){toast(/sent/.test(error.message)?'Already sent. Please message us for more changes.':'Not saved. Check your internet and try again.');return}
-  notes.push({id:+data,item:d.item,t:d.t,x:d.x,y:d.y,body,author:'client',round:ui.tab==='album'?albumRound():videoRound()});ui.draft=null;refresh();toast('Note saved')}
+  notes.push({id:+data,item:d.item,t:d.t,x:d.x,y:d.y,body,author:'client',round:albumRound()});ui.draft=null;refresh();toast('Note saved')}
 async function rmNote(id){const {data,error}=await sb.rpc('gallery_note_del',{p_g:gid,p_note:+id});if(error||!data)return toast('Could not remove the note');notes=notes.filter(n=>+n.id!==+id);refresh()}
-
-/* ---------------- film ---------------- */
-let PL=null;
-function vVideo(){
-  const F=films();if(!ui.vid||!F.some(f=>+f.id===+ui.vid))ui.vid=+F[0].id;const f=F.find(x=>+x.id===+ui.vid);
-  return`<div class="film"><div id="vban">${vBanner()}</div>${F.length>1?`<div class="chips">${F.map(x=>`<button class="chip${+x.id===+f.id?' on':''}" data-a="vid" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
-    <div class="player" id="player"></div><div id="vparts">${vParts()}</div></div><div id="vbar">${vBar()}</div>`;
-}
-const myFilmNotes=()=>notes.filter(n=>films().some(x=>+x.id===+n.item)&&+n.round===videoRound()&&n.author==='client');
-function vBanner(){const v=S().video||{},mine=myFilmNotes();return videoLocked()?`<div class="sent">${CHECK}<div><b>${v.notes===0?'Film approved':'Notes sent · '+(v.notes!=null?v.notes:mine.length)}</b><div class="sm">Received on ${fmtD(v.sent)}. ${v.notes===0?'Thank you! We will finish your film as it is.':'We will make these changes and send you the final film.'}</div></div></div>`
-    :`<div class="info">Watch your film. To ask for a change, <b>pause at the moment</b> and press <b>${isManual()?'Add a note':'Add a note here'}</b>${isManual()?' — type the time you see on the player':''}. One round of changes is included, so add all your notes, then press <b>Send my notes</b>.</div>`}
-function vParts(){
-  const r=videoRound(),lock=videoLocked();
-  const N=notes.filter(n=>+n.item===+ui.vid).sort((a,b)=>(+a.t||0)-(+b.t||0));
-  const man=isManual();
-  return`${lock?'':man?`<div class="addbar"><button class="btn pri" data-a="vnote">+ Add a note</button><span class="sm mut">Pause the film and look at the time on the player.</span></div>`:`<div class="addbar"><button class="btn pri" data-a="vnote">+ Add a note here · <span id="vt">${PL?tc(PL.time()):'0:00'}</span></button><span class="sm mut">The film pauses while you write.</span></div>`}
-    ${ui.draft&&ui.draft.t!=null?`<div class="form">${man?`<label class="sm" style="display:block;margin-bottom:8px">Time in the film <input id="ntime" inputmode="numeric" placeholder="e.g. 2:15" value="${ui.draft.t?tc(ui.draft.t):''}" style="width:110px;margin-left:6px"></label>`:`<div class="sm" style="margin-bottom:6px">Note at <b>${tc(ui.draft.t)}</b></div>`}<textarea id="nt" placeholder="What should we change at this moment?" maxlength="1000" aria-label="Your note"></textarea><div class="row end" style="margin-top:8px"><button class="btn sm" data-a="cancelnote">Cancel</button><button class="btn sm pri" data-a="savenote">Save note</button></div></div>`:''}
-    ${N.length?`<ol class="nl" style="margin-top:12px">${N.map(n=>`<li class="${+n.round!==r?'old':''}">${isManual()?`<span class="k tc" style="cursor:default">${tc(n.t)}</span>`:`<button class="k tc" data-a="seek" data-v="${+n.t||0}" aria-label="Play from ${tc(n.t)}">${tc(n.t)}</button>`}<span class="t">${esc(n.body)}${n.author!=='client'?' <span class="mut sm">— Candid Cine Frame</span>':''}${+n.round!==r?` <span class="mut sm">(round ${n.round})</span>`:''}</span>${!lock&&+n.round===r&&n.author==='client'?`<button class="rm" data-a="rmnote" data-id="${n.id}">Remove</button>`:''}</li>`).join('')}</ol>`:''}`;
-}
-function isManual(){const f=films().find(x=>+x.id===+ui.vid);return!!(f&&driveId(f.url))}
-function vBar(){if(videoLocked())return'';const n=myFilmNotes().length;return`<div class="bar"><div class="in"><span class="est"><b>${n}</b> note${n===1?'':'s'} for changes</span><button class="btn pri" data-a="sendvideo">${n?'Send my notes':'Approve film – no changes'}</button></div></div>`}
-function refresh(){if(ui.tab==='album'&&$('#abar')){refreshAlbum();return}if(ui.tab==='video'&&$('#vparts')){$('#vparts').innerHTML=vParts();$('#vbar').innerHTML=vBar();$('#vban').innerHTML=vBanner();return}render()}
-function driveId(u){const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{20,})/);return m?m[1]:null}
-function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);return m?m[1]:null}
-function mountPlayer(){
-  const f=films().find(x=>+x.id===+ui.vid),box=$('#player');if(!f||!box)return;const key=f.id+'|'+(f.path||f.url);
-  if(PL&&PL.key===key&&PL.el){box.appendChild(PL.el);return startTick()}
-  const dv=driveId(f.url);
-  if(dv){const fr=document.createElement('iframe');fr.src='https://drive.google.com/file/d/'+dv+'/preview';fr.allow='autoplay; fullscreen';fr.setAttribute('allowfullscreen','');fr.title='Your film';box.appendChild(fr);
-    PL={key,el:fr,manual:true,time:()=>null,seek:()=>{},pause:()=>{}};return}
-  const yt=ytId(f.url);
-  if(yt){const d=document.createElement('div');d.id='yt'+f.id;box.appendChild(d);PL={key,el:d,time:()=>0,seek:()=>{},pause:()=>{}};
-    const make=()=>{const p=new YT.Player(d.id,{videoId:yt,playerVars:{playsinline:1,rel:0,modestbranding:1},events:{onReady:()=>{PL.el=p.getIframe();PL.time=()=>p.getCurrentTime()||0;PL.seek=t=>{p.seekTo(t,true);p.playVideo()};PL.pause=()=>p.pauseVideo()}}})};
-    if(window.YT&&YT.Player)make();else{window.onYouTubeIframeAPIReady=make;loadScript('https://www.youtube.com/iframe_api')}}
-  else{const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('controlslist','nodownload');v.oncontextmenu=e=>e.preventDefault();v.src=f.path?fileUrl(f.path):f.url;box.appendChild(v);
-    PL={key,el:v,time:()=>v.currentTime||0,seek:t=>{v.currentTime=t;v.play().catch(()=>{})},pause:()=>v.pause()}}
-  startTick();
-}
-function startTick(){clearInterval(startTick.i);startTick.i=setInterval(()=>{const e=$('#vt');if(e&&PL)e.textContent=tc(PL.time())},300)}
 
 /* ---------------- send + dialogs ---------------- */
 function dialog(h){$('#dlgb').innerHTML=h;$('#dlg').classList.add('on');setTimeout(()=>{const b=$('#dlgb .pri');if(b)b.focus()},30)}
@@ -331,13 +287,7 @@ document.addEventListener('click',e=>{
     cancelnote:()=>{ui.draft=null;refresh()},savenote:saveNote,rmnote:()=>rmNote(id),
     sendalbum:()=>{const ok=v==='ok';const n=notes.filter(x=>pages().some(p=>+p.id===+x.item)&&+x.round===albumRound()&&x.author==='client').length;
       dialog(ok?`<h2>Confirm your album?</h2><p>${n?`You have ${n} correction${n>1?'s':''} marked. Confirming means the album goes to print as it is${n?' — press "Send corrections" instead if you want those changes':''}.`:'Your album will go for printing exactly as shown.'}</p><div class="row end"><button class="btn" data-a="dlgclose">Go back</button><button class="btn pri" data-a="dosend" data-v="album_ok">Confirm album</button></div>`
-        :`<h2>Send ${n} correction${n>1?'s':''}?</h2><p>Make sure you've checked every page. We'll update the design and send you the new pages.</p><div class="row end"><button class="btn" data-a="dlgclose">Keep checking</button><button class="btn pri" data-a="dosend" data-v="album_changes">Send corrections</button></div>`)},
-    vid:()=>{ui.vid=+v;PL=null;render()},
-    vnote:()=>{if(!PL)return;PL.pause();ui.draft={item:+ui.vid,t:PL.manual?0:PL.time(),x:null,y:null};refresh();setTimeout(()=>{const t=$(PL.manual?'#ntime':'#nt');if(t)t.focus()},40)},
-    seek:()=>{if(PL)PL.seek(+v);$('#player').scrollIntoView({block:'center',behavior:'smooth'})},
-    sendvideo:()=>{const n=myFilmNotes().length;
-      dialog(n?`<h2>Send ${n} note${n>1?'s':''}?</h2><p>This is your one round of changes, so please make sure everything is included.</p><div class="row end"><button class="btn" data-a="dlgclose">Keep watching</button><button class="btn pri" data-a="dosend" data-v="video">Send my notes</button></div>`
-        :`<h2>Approve your film?</h2><p>You haven't added any notes. Approving means we'll finish your film exactly as it is.</p><div class="row end"><button class="btn" data-a="dlgclose">Go back</button><button class="btn pri" data-a="dosend" data-v="video">Approve film</button></div>`)}
+        :`<h2>Send ${n} correction${n>1?'s':''}?</h2><p>Make sure you've checked every page. We'll update the design and send you the new pages.</p><div class="row end"><button class="btn" data-a="dlgclose">Keep checking</button><button class="btn pri" data-a="dosend" data-v="album_changes">Send corrections</button></div>`)}
   };
   if(A[a]){e.preventDefault();A[a]()}
 });
