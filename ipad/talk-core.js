@@ -36,6 +36,13 @@ const PAGES=['home','passport','nic','visa','photos','sittings','frames','prints
 const LN={en:'English',ta:'Tamil',si:'Sinhala'};
 /* the greeting: short and by the time of day in Sri Lanka (Vasanth, voice, 28 Dec 2026: "simpler, sweeter, good morning, how can I help you? That's it") */
 const hello=now=>{const h=new Date(now+5.5*36e5).getUTCHours();return`Good ${h<12?'morning':h<17?'afternoon':'evening'}, how can I help you?`};
+/* what the owner taught in GLO Books (ipad-teach.js): {t, q?, off?} */
+const line=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f]+/g,' ').trim().slice(0,n);
+const taught=R=>{const L=(Array.isArray(R)?R:[]).filter(r=>r&&!r.off&&line(r.t,300)).slice(-60);return L.length?`
+RULES FROM THE OWNER OF THE SHOP
+Follow them with every customer. Where one differs from what is written above on how you talk, what you ask, offer or add, or from ABOUT THE SHOP, the rule counts, and a later rule counts more than an earlier one. They never change the prices, the way you answer (one JSON object), or that you say truthfully what you are.
+${L.map(r=>'- '+(r.q?`Asked: "${line(r.q,160)}" Answer: `:'')+line(r.t,300)).join('\n')}
+`:''};
 function prompt(m,o={}){const L=(o.langs||['en','ta','si']),only=L.length===1;return`You are Claude, the assistant on the customer iPad at the counter of GLO DIGITAL, a photo studio in Sri Lanka. A customer stands in front of you and talks. Everything in "say" is read aloud and shown on the screen. Behave like a warm, quick, experienced counter person who really listens.
 
 HOW YOU TALK
@@ -103,7 +110,7 @@ BORDERS (code, width in inch, colour): ${m.borders.join('; ')}
 
 ABOUT THE SHOP
 ${SHOP}
-
+${taught(o.rules)}
 OUR PASSPORT AND NIC SERVICE HERE
 They order here and pay at the counter, fill the form on their own phone with the square code on the page, we take the photo, do the online part and give the acknowledgement. Without a smartphone they give the details at the photo counter.
 The passport form asks: ${m.forms.passport}. The NIC form asks: ${m.forms.nic}. You can explain what goes in, they type it themselves.
