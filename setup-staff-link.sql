@@ -99,6 +99,7 @@ create or replace function public._sl_clean_old(p_day text) returns table(i int,
 -- Order: GLO staff in staff-list order, turned one place a day (day number since 1 Jan 1970); roster leave skipped; job i to the i-th person left, round again with fewer people than jobs ("Job = Name" fixed when not on leave).
 -- Today only, from the day's start + 15 min (9:00, holidays/Sundays/Poya 10:00): a job whose person had not clocked in by then goes to a free person who had,
 -- fewest cleaning jobs done this month before today first, then the turned order. Days before 29 Dec 2026 keep the old rule (_sl_clean_old).
+-- 28 Dec 2026 (owner): a cleaner now comes, so the jobs are named "Check and clean: ..." (staff check, and clean only what is not done).
 create or replace function public._sl_clean(p_day text) returns table(i int, job text, sid text, done text) language sql stable security definer set search_path = public as $$
   with cfg as (select data from public.docs where path = 'co/gd/cfg/settings'),
   st0 as (select o->>'id' id, n from public.docs d, jsonb_array_elements(d.data->'list') with ordinality x(o, n) where d.path = 'co/gd/cfg/staff' and coalesce((o->>'active')::boolean, true)
@@ -106,7 +107,7 @@ create or replace function public._sl_clean(p_day text) returns table(i int, job
   st as (select id, (row_number() over (order by n) - 1)::int j, (count(*) over ())::int c from st0),
   away as (select jsonb_array_elements_text(coalesce(public._sl_off('gd')->p_day, '[]')) id),
   a as (select id, (((j - (p_day::date - date '1970-01-01')) % c) + c) % c k from st where id not in (select id from away)),
-  jb as (select (n - 1)::int i, v job from jsonb_array_elements_text(case when jsonb_typeof((select data->'cleanJobs' from cfg)) = 'array' and jsonb_array_length((select data->'cleanJobs' from cfg)) > 0 then (select data->'cleanJobs' from cfg) else '["Floor: sweep, then mop","Eating area","Dustbins (empty & right bins)"]' end) with ordinality x(v, n)),
+  jb as (select (n - 1)::int i, v job from jsonb_array_elements_text(case when jsonb_typeof((select data->'cleanJobs' from cfg)) = 'array' and jsonb_array_length((select data->'cleanJobs' from cfg)) > 0 then (select data->'cleanJobs' from cfg) else '["Check and clean: Floor (sweep, then mop)","Check and clean: Eating area","Check and clean: Dustbins (empty & right bins)"]' end) with ordinality x(v, n)),
   fx as (select jb.i, jb.job, case when (select data->'cleanFixed'->>jb.job from cfg) in (select id from a) then (select data->'cleanFixed'->>jb.job from cfg) end f from jb),
   q as (select id, k, row_number() over (order by k) rq, count(*) over () qc from a where id not in (select f from fx where f is not null)),
   nj as (select i, row_number() over (order by i) rj from fx where f is null),
