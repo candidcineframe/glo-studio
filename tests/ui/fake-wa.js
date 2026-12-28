@@ -26,6 +26,6 @@ window.WA_DEMO=async(fn,a={})=>{S.calls.push([fn,a]);await wait(60);if(S.fail===
  if(fn==='borders'){if(!open(a.phone))return{status:409,error:'closed'};for(const x of a.list){add(a.phone,true,x.text,{kind:'image',fname:'border:'+x.id,sid:w.sid,status:'sent'})}return{status:200,done:a.list.length}}
  if(fn==='upload')return open(a.phone)?{status:200,path:a.phone+'/out-madeup'+(++id)+'.jpg',token:'t'}:{status:409,error:'closed'};
  if(fn==='photo'){add(a.phone,true,'',{kind:a.as,fname:a.name,file:true,sid:w.sid,status:'sent'});return{status:200,id}}
- const body=fn==='ready'?WA.READY.find(r=>r[0]===a.key&&r[1]===a.lang)[2]:a.body;await wait(S.slow||300);const r=add(a.phone,true,body,{sid:w.sid,status:S.fail==='meta'?'failed':'sent',err:S.fail==='meta'?'No card':null});
+ const body=fn==='ready'?WA.READY.find(r=>r[0]===a.key&&r[1]===a.lang)[2]:a.body;await wait(S.slow||300);const r=add(a.phone,true,body,{sid:w.sid,status:S.fail==='meta'?'failed':'sent',err:S.fail==='meta'?S.err||'No card':null});
  if(S.fail==='meta')return{status:502,error:'failed'};setTimeout(()=>{r.status='delivered'},900);setTimeout(()=>{r.status='read'},2500);return{status:200,id:r.id}};
 return{S,write:(p,t,n)=>{if(!S.chats.some(c=>c.phone===p))S.chats.push({phone:p,name:n||'',sid:null,read:0});add(p,false,t)}}})();

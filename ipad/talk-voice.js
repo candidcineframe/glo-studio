@@ -3,7 +3,16 @@
 {
 const X=window.IPADTALK,AC=window.AudioContext||window.webkitAudioContext,MD=navigator.mediaDevices;
 if(X&&X.send&&AC&&MD&&MD.getUserMedia){
-const RATE=16000,WAIT=8000,PAUSE=900,LONGEST=15000,BEFORE=400;      /* milliseconds: nobody speaks, the sentence is over, the longest sentence, kept from before the first loud sound */
+const RATE=16000,WAIT=8000,PAUSE=800,LONGEST=12000,BEFORE=400;      /* milliseconds: nobody speaks, the sentence is over, the longest sentence, kept from before the first loud sound */
+/* when a sentence begins and ends, from the loudness alone; its own function, so tests/ipad-ear.mjs can try it with a quiet and a loud shop.
+   The noise of the shop is what is there most of the time before somebody speaks, and is remembered for the next sentence. Before 28 Dec 2026, 1:15 PM it always began at "quiet": in a noisy shop the noise itself counted as speech and the end was not noticed (real iPad: 7 to 13 seconds, twice nothing but noise sent) */
+let room=0;
+const ear=(ms,wait=WAIT)=>{const was=room;let hist=[],noise=room||.004,top=0,loud=0,still=0,t=0,got=false;return{level:()=>[noise,top],step(q){t+=ms;
+  if(!got){hist.push(q);if(hist.length*ms>1500)hist.shift();if(hist.length*ms>=250)noise=Math.min(.08,was?was*3:.08,Math.max(.002,[...hist].sort((a,b)=>a-b)[Math.floor(hist.length*.2)]));else return'';
+    loud=q>Math.max(.008,noise*2.2)?loud+ms:Math.max(0,loud-ms);if(loud>=160){got=true;room=noise;t=0;top=q;return'voice'}if(t>=wait){room=noise;return'nobody'}return''}
+  /* over = back at the noise of the shop, or much quieter than the customer was; a short clatter does not start the waiting again */
+  top=Math.max(top*.999,q);still=q<Math.max(.006,noise*1.6,top*(t>5000?.4:.3))?still+ms:Math.max(0,still-2*ms);return still>=PAUSE||t>=LONGEST?'end':''}}};
+X.ear=ear;
 let ctx=null;const ready=async()=>{if(!ctx||ctx.state==='closed')ctx=new AC();if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,1500))]);return ctx};
 /* Safari lets a page make sound only after a touch: talk.js calls this at every touch */
 X.unlock=()=>{if(X.voice)ready().catch(()=>{})};
@@ -22,17 +31,13 @@ X.SR=class{
   call(f,e){if(!this.dead&&this[f])this[f](e||{})}
   async run(){const c=await ready(),s=await MD.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});this.stream=s;if(this.dead)return this.free();
     if(c.state!=='running')await c.resume();if(this.dead)return this.free();
-    const src=c.createMediaStreamSource(s),p=c.createScriptProcessor(2048,1,1),ms=2048/c.sampleRate*1000;this.nodes=[src,p];src.connect(p);p.connect(c.destination);
-    this.parts=[];this.rate=c.sampleRate;let floor=.004,top=0,loud=0,still=0,t=0,open=false;
+    const src=c.createMediaStreamSource(s),p=c.createScriptProcessor(2048,1,1),ms=2048/c.sampleRate*1000,hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=120;      /* the hum of fans is not speech */
+    this.nodes=[src,hp,p];src.connect(hp);hp.connect(p);p.connect(c.destination);
+    this.parts=[];this.rate=c.sampleRate;let open=false;const E=this.E=ear(ms,this.wait);
     p.onaudioprocess=e=>{if(this.dead||this.over)return;if(!open){open=true;this.call('onopen')}
-      const d=new Float32Array(e.inputBuffer.getChannelData(0));let q=0;for(const x of d)q+=x*x;q=Math.sqrt(q/d.length);t+=ms;this.parts.push(d);
-      /* the shop's own noise: learned quickly when it gets quieter, slowly when it gets louder */
-      floor=q<floor?floor*.8+q*.2:Math.min(.05,floor*(this.got?1.001:1.01));const line=Math.max(.01,floor*3);
-      if(!this.got){loud=q>line?loud+ms:0;if(loud>=160){this.got=true;t=0;this.call('onvoice');return}
-        while(this.parts.length*ms>BEFORE+loud)this.parts.shift();if(t>=WAIT){this.free();this.call('onend')}return}
-      /* finished = quiet, or much quieter than the customer was: people talking behind them don't keep it waiting (real iPad, 28 Dec: twice the full 15 seconds) */
-      top=Math.max(top*.995,q);still=q<Math.max(line*.7,top*.15)?still+ms:0;if(still>=PAUSE||t>=LONGEST)this.stop()}}
-  async stop(){if(this.over||this.dead)return;this.over=true;this.free();if(!this.got)return this.call('onend');this.call('onsent');
+      const d=new Float32Array(e.inputBuffer.getChannelData(0));let q=0;for(const x of d)q+=x*x;q=Math.sqrt(q/d.length);this.parts.push(d);
+      const w=E.step(q);if(w==='voice'){this.got=true;this.call('onvoice')}else if(w==='nobody'){this.free();this.call('onend')}else if(w==='end')this.stop();else if(!this.got)while(this.parts.length*ms>BEFORE+300)this.parts.shift()}}
+  async stop(){if(this.over||this.dead)return;this.over=true;this.free();if(!this.got)return this.call('onend');this.call('onsent');if(X.log&&this.E)X.log('q'+this.E.level().map(v=>Math.round(v*1000)).join('_'));
     try{const r=await X.send({act:'hear',lang:this.lang,wav:b64(wav(this.parts,this.rate))},12000);this.parts=[];if(this.dead)return;
       if(r&&r.error){gone(r.error);this.call('onerror',{error:'network'})}else if(r&&r.text){const x=[r.text,...(r.alt||[])].map(t=>({transcript:t}));x.isFinal=true;this.call('onresult',{results:[x]})}}
     catch(e){this.call('onerror',{error:'network'})}this.call('onend')}
