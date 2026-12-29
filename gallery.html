@@ -176,7 +176,7 @@ function vPhotos(){
   const L=photos(),secs=[...new Set(L.map(p=>p.section||''))].filter(Boolean),lock=photosLocked(),st=S().photos||{};
   let V=L;if(ui.sec==='picked')V=L.filter(p=>picks.has(+p.id));else if(ui.sec!=='all')V=L.filter(p=>(p.section||'')===ui.sec);
   ui.view=V;
-  const chips=`<div class="chips" role="group" aria-label="Show"><button class="chip${ui.sec==='all'?' on':''}" data-a="sec" data-v="all">All ${L.length}</button>${secs.map(s=>`<button class="chip${ui.sec===s?' on':''}" data-a="sec" data-v="${esc(s)}">${esc(secName(s))}</button>`).join('')}<button class="chip${ui.sec==='picked'?' on':''}" data-a="sec" data-v="picked">♥ My picks ${picks.size}</button></div>`;
+  const chips=`<div class="chips" role="group" aria-label="Show"><button class="chip${ui.sec==='all'?' on':''}" data-a="sec" data-v="all">All ${L.length}</button><button class="chip${ui.sec==='picked'?' on':''}" data-a="sec" data-v="picked">♥ Selected <span id="pc">${picks.size}</span></button>${secs.map(s=>`<button class="chip${ui.sec===s?' on':''}" data-a="sec" data-v="${esc(s)}">${esc(secName(s))}</button>`).join('')}</div>`;
   const banner=lock?`<div class="sent">${CHECK}<div><b>Selection sent · ${st.count||picks.size} photos</b><div class="sm">Received on ${fmtD(st.sent)}. Thank you! Our team is starting on your album.</div></div></div>`
     :`<div class="info">Tap <b style="color:var(--tint)">♥</b> on every photo you'd like in your album. Tap a photo to see it large and zoom in. Your picks are saved as you go, so you can come back any time. When you're happy, press <b>Send my selection</b>.</div>`;
   let grid='';
@@ -196,7 +196,7 @@ async function heart(id){
 function paintPick(id){
   const on=picks.has(id);
   document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{t.classList.toggle('on',on);const b=t.querySelector('.heart');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Remove from':'Add to')+' my album')});
-  const n=$('#pn');if(n)n.textContent=picks.size;const e=$('#est');if(e)e.innerHTML=estimate();
+  const n=$('#pn');if(n)n.textContent=picks.size;const c=$('#pc');if(c)c.textContent=picks.size;const e=$('#est');if(e)e.innerHTML=estimate();
   const sbtn=document.querySelector('[data-a=sendphotos]');if(sbtn)sbtn.disabled=!picks.size;
   const tb=document.querySelector('.tab[data-v=photos]');if(tb)tb.innerHTML='Photos'+(picks.size?`<b>${picks.size}</b>`:'');
   if(LB.open&&LB.list[LB.i]&&+LB.list[LB.i].id===id)lbPaint();
