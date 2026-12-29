@@ -17,7 +17,7 @@ async function load(){if(busy||!can())return;busy=true;last=Date.now();const who
   try{const d=await call('list');if(!can()||G.me().id!==who)return;const was=JSON.stringify(D)+err;if(d&&d.links){D=d;err=''}else err='pin';if(was!==JSON.stringify(D)+err){G.schedule();if(open)show()}}
   catch(e){if(!err){err=/PGRST202|could not find/i.test((e&&e.code||'')+(e&&e.message||''))?'none':'net';G.schedule()}}finally{busy=false}}
 async function act(a,arg,more){try{const d=await call(a,arg,more);if(!d||d.error)throw new Error(d&&d.error==='name needed'?'Type a name first':d&&d.error==='owner only'?'Sign in with the owner’s PIN first':'Not saved');D=d;err='';last=Date.now();G.schedule();return d}
-  catch(e){G.toast(e&&/^(Type|Sign|Not)/.test(e.message)?e.message:'Not saved. Check the internet and try again');return null}}
+  catch(e){console.warn('ccf_plan_desk',e);const m=String(e&&e.message||'');G.toast(/^(Type|Sign|Not)/.test(m)?m:/fetch|network|load failed|no connection/i.test(m)?'Not saved. Check the internet and try again':'Not saved. The server answered: '+(m||'no reason given').slice(0,140));return null}}
 const of=c=>D.visits.filter(v=>v.k===c),days=n=>{const t=Date.now()-n*864e5;return D.visits.filter(v=>Date.parse(v.at)>t)};
 const link=c=>D.links.find(l=>l.code===c);
 function state(l){const V=of(l.code);return V.length?`Opened ${times(V.length)} · ${time(sum(V))} in all · last ${nice(V[0].at)}`:l.gone?'Removed, never opened':'Not opened yet'}
