@@ -1,0 +1,13 @@
+// Test copy "Price page visits": node tests/plan-demo/build.js <out folder> <ccf-client-portal/site/plan> <answer of ccf_public_offer as a file>
+// GLO Books with made-up customers beside the price page; both count in this browser only.
+const fs=require('fs'),path=require('path'),R=path.join(__dirname,'../..'),O=path.resolve(process.argv[2]),P=path.resolve(process.argv[3]);
+const at=f=>path.join(O,f),must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.split(a).join(b)},S=f=>`<script src="${f}"></script>`;
+require('child_process').execFileSync('node',[path.join(R,'tests/ipad-demo/build.js'),O]);for(const f of['ipad','my.html','my.js','fake-ipad.js','assets/borders'])fs.rmSync(at(f),{recursive:true,force:true});
+let h=fs.readFileSync(at('desk.html'),'utf8');h=must(h,S('demo.js'),S('server.js')+S('demo.js'));h=must(h,S('fake-ipad.js'),`<script>setTimeout(function g(){const b=document.querySelector('nav [data-v="quotes"]');b?b.click():setTimeout(g,200)},300)</script>`);fs.writeFileSync(at('desk.html'),h);
+let d=fs.readFileSync(at('demo.js'),'utf8');d=must(d,"'ipad-12'","'plan-1'");d=must(d,"localStorage.setItem('gloCo','gd')","localStorage.setItem('gloCo','ccf')");d=must(d,'localStorage.clear();','');d=must(d,"location.hash==='#ipad'?'own|'+day(0):'ph|'+day(0)+'|photo'","'own|'+day(0)");
+d=must(d,"window.GLOAPP.toast('In the real app this opens in a new window. Here, press Office on top.')","window.GLOAPP.toast('In the real app WhatsApp opens here with the words')");fs.writeFileSync(at('demo.js'),d);
+let g=fs.readFileSync(path.join(P,'index.html'),'utf8');g=must(g,'location.search',"(window.name.startsWith('pv?')?window.name.slice(2):'')");g=must(g,'https://ajwmbvwpyaojattengty.supabase.co','https://example.com');g=g.replace(/sb_publishable_\w+(-\w+)*/,'none').replace(/<link rel="(?:manifest|apple-touch-icon|icon|canonical)"[^>]*>\n?/g,'').replace(/<meta (?:name="robots"|property="og:)[^>]*>\n?/g,'').replace(/\.png\?v=\d+/g,'.png').replace(/history\.replaceState\([^)]*\)/g,'0');
+g=must(g,'<script>window.GLO_CONFIG',`<script>window.PV_PAGE=${fs.readFileSync(process.argv[4],'utf8').replace(/</g,'\\u003c')}</script>${S('server.js')}\n<script>window.GLO_CONFIG`);fs.writeFileSync(at('page.html'),g);
+for(const f of['ccf-logo.png','ccf-logo-white.png'])fs.copyFileSync(path.join(P,f),at(f));fs.cpSync(path.join(P,'photos'),at('photos'),{recursive:true});
+for(const f of['server.js','index.html'])fs.copyFileSync(path.join(__dirname,f==='index.html'?'shell.html':f),at(f));
+for(const f of['index.html','desk.html','page.html','config.js','demo.js'])if(/supabase\.co\b|ajwmb/.test(fs.readFileSync(at(f),'utf8')))throw new Error('a live address is left in '+f);console.log('ready',O);
