@@ -43,7 +43,7 @@ function start(api){
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
-  linkStart();if(window.COUPLES)COUPLES.start(G);if(window.WA)WA.start(G);
+  linkStart();if(window.COUPLES)COUPLES.start(G);if(window.PVIS)PVIS.start(G);if(window.WA)WA.start(G);
   if(window.GAL)GAL.start(G,galApi);
   if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
 }
@@ -471,7 +471,7 @@ function vCal(){
 function advanceOf(q){const a=q.advance||set().advance;return a.type==='pct'?Math.round(num(q.total)*num(a.pct)/100):Math.min(num(a.amt),num(q.total))}
 function vQuotes(){
   const L=C.quotes.slice().sort((a,b)=>num(b.seq)-num(a.seq));
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newquote">New quotation</button></div>${aiPendingCard()}
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newquote">New quotation</button></div>${window.PVIS?PVIS.card():''}${aiPendingCard()}
   ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Lost'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Lost</button>`:''}`:''}${mgr()?` <button class="lnk" style="color:var(--red)" data-ca="qdel" data-id="${esc(q.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
 }
 
@@ -1094,7 +1094,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
 /* nobody is signed in: the pop-up, the chat panel and an open photo of the last person close at once (app.js render) */
-function away(){covShut();if(window.COUPLES)COUPLES.away();if(window.WA)WA.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
+function away(){covShut();if(window.COUPLES)COUPLES.away();if(window.PVIS)PVIS.away();if(window.WA)WA.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}

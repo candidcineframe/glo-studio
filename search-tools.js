@@ -77,6 +77,7 @@ const GLO_SCREENS=[
  ['settings','','⚙️ Settings — price list, staff, PINs','settings price list prices items staff pin company',mgr],
  ['ideas','','Ideas','ideas',()=>!!window.IDEAS],
  ['today','','📋 Today plan','today plan',()=>!!window.PLAN]];
+const CCF_WORDS={quotes:'price page visits visitors customer link plan page opened how long'};
 const ACTIONS=[
  ['gs','support','❓ Help & Get support','help support problem issue how to not working error stuck question guide handbook'],
  ['a','outpic','📷 Supplier bill photo','supplier bill photo invoice picture scan'],
@@ -84,7 +85,7 @@ const ACTIONS=[
  ['a','outtodo','🔎 To check — what the counter did','to check bill photos supplier bills anusha accounts',mgr],
  ['a','rcvopen','📦 Stock arrived — record a delivery','stock update stock arrived delivery received goods stock in']];
 function screens(W){const out=[];
-  if(ccf()){const L=(window.CCF&&CCF.tabs?CCF.tabs():[]);for(const [k,l] of L){const sc=score(l+' '+k+' ccf candid',W);if(sc)out.push({sc,html:row('📂',esc(l),'Candid Cine Frame screen',`data-ca="tab" data-v="${esc(k)}"`)})}}
+  if(ccf()){const L=(window.CCF&&CCF.tabs?CCF.tabs():[]);for(const [k,l] of L){const sc=score(l+' '+k+' ccf candid '+(CCF_WORDS[k]||''),W);if(sc)out.push({sc,html:row('📂',esc(l),'Candid Cine Frame screen',`data-ca="tab" data-v="${esc(k)}"`)})}}
   else for(const [t,s,l,w,ok] of GLO_SCREENS){if(!ok())continue;const sc=score(l+' '+w,W);if(sc)out.push({sc,html:row('',esc(l),s?'Screen':'',`data-db="go" data-v="${t}"${s?` data-g="${s}"`:''}`)})}
   for(const [k,v,l,w] of ACTIONS){if(k==='a'&&ccf())continue;const sc=score(l+' '+w,W);if(sc)out.push({sc:sc+1,html:row('',esc(l),'Action',k==='a'?`data-a="${v}"`:`data-gs="${v}"`)})}
   return out.sort((a,b)=>b.sc-a.sc)}
