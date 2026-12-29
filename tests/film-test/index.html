@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Film test · Candid Cine Frame</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#E7EDF2">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../ccf-look.css?v=20261228a">
+<style>
+main{max-width:1000px;margin:0 auto;padding:14px 16px 24px}
+.tabs{display:flex;gap:4px;max-width:420px;margin:0 auto 18px;background:var(--fill);border-radius:14px;padding:4px}
+.tab{flex:1;border:0;background:none;border-radius:11px;min-height:44px;font-weight:600;color:var(--sec)}.tab[aria-selected=true]{background:var(--cell);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.grid i{aspect-ratio:1;border-radius:10px}
+.film{background:var(--cell);border:1px solid var(--sep);border-radius:18px;padding:14px;margin-bottom:16px}
+.film h2{font-size:24px;margin-bottom:4px}.film p{margin:0 0 12px;color:var(--sec)}
+.player{background:var(--deep);border-radius:12px;overflow:hidden;aspect-ratio:16/9}.player iframe{width:100%;height:100%;border:0;display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{width:9em;min-height:50px;border:1px solid var(--sep);border-radius:12px;background:#fff;padding:0 14px;font-size:20px;letter-spacing:.15em}
+[role=alert]{color:var(--red);min-height:1.4em;margin:8px 0 0}.after{margin-top:12px}
+[hidden]{display:none!important}
+</style></head><body>
+<p class="info" style="margin:0;border-radius:0"><b>Test page.</b> The couple is made up. Nothing you type is saved.</p>
+<header class="cover"><div class="in"><img src="../../assets/ccf-logo.png" alt="Candid Cine Frame"><h1>Example couple</h1><p>Photos and films on one link.</p></div></header>
+<main>
+<div class="tabs" role="tablist"><button class="tab" role="tab" id="t-photos" aria-controls="photos" aria-selected="false">Photos</button><button class="tab" role="tab" id="t-films" aria-controls="films" aria-selected="true">Films</button></div>
+<section id="photos" role="tabpanel" aria-labelledby="t-photos" hidden><div class="grid" id="grid"></div><p class="mut sm">Plain colours in place of photos.</p></section>
+<section id="films" role="tabpanel" aria-labelledby="t-films">
+  <article class="film" id="highlight"><h2>Highlight</h2><p>Opens with the link. Easy to share.</p><button class="btn pri" data-open>Watch the Highlight</button><div role="alert"></div></article>
+  <article class="film" id="main"><h2>Full film</h2><p>Private. Type the film PIN to watch.</p><form class="row"><label for="pin">Film PIN</label><input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required><button class="btn pri">Open the film</button></form><div role="alert"></div></article>
+  <p class="info"><b>To watch on a TV:</b> press play, then the TV button on the player. It shows when your phone and TV are on the same Wi-Fi.</p>
+</section>
+</main>
+<footer>Candid Cine Frame</footer>
+<script src="https://assets.mediadelivery.net/playerjs/playerjs-latest.min.js"></script>
+<script src="../../config.js"></script>
+<script>
+{const $=(s,e=document)=>e.querySelector(s),C=window.GLO_CONFIG||{};
+$('#grid').innerHTML=Array.from({length:12},(_,i)=>`<i style="background:hsl(${200+i*13%50} 20% ${58+i*5%22}%)"></i>`).join('');
+for(const n of['photos','films'])$('#t-'+n).onclick=()=>{for(const m of['photos','films']){$('#'+m).hidden=m!==n;$('#t-'+m).setAttribute('aria-selected',m===n)}};
+const SAY={pin:r=>`That PIN isn't right. ${r.left} ${r.left===1?'try':'tries'} left.`,locked:()=>'Too many wrong tries. Please wait 15 minutes.',setup:()=>'The test is not switched on yet.'};
+const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+async function open(card,op,pin){const say=$('[role=alert]',card),b=$('button',card);say.textContent='';b.disabled=true;let r;
+  try{const a=await fetch(C.supabaseUrl+'/functions/v1/film-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.supabaseKey},body:JSON.stringify({op,pin})});r=await a.json()}catch(e){r={}}
+  b.disabled=false;if(!r.ok){say.textContent=(SAY[r.error]||(()=>'The film could not open. Check the internet and try again.'))(r);return}
+  const box=document.createElement('div');box.className='player';const f=document.createElement('iframe');f.title=$('h2',card).textContent;f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=r.url;box.append(f);
+  ($('form',card)||b).replaceWith(box);$('p',card).hidden=true;
+  const row=document.createElement('div');row.className='row after';row.innerHTML='<button class="btn">Add a note here</button><span class="mut"></span>';box.after(row);
+  const p=window.playerjs&&new playerjs.Player(f);
+  $('button',row).onclick=()=>{const o=$('span',row);if(!p){o.textContent='The time could not be read.';return}p.pause();p.getCurrentTime(t=>{o.textContent='The note would be saved at '+clock(t)+'.'})}}
+$('#highlight [data-open]').onclick=()=>open($('#highlight'),'highlight');
+$('#main form').onsubmit=e=>{e.preventDefault();open($('#main'),'main',$('#pin').value)}}
+</script></body></html>
