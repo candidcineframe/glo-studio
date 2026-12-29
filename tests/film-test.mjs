@@ -1,0 +1,20 @@
+// supabase/functions/film-test/core.js, with a made-up key. Run: node tests/film-test.mjs
+import crypto from "node:crypto"; import { make, HOURS } from "../supabase/functions/film-test/core.js";
+let bad = 0; const ck = (n, b) => { if (!b) bad++; console.log((b ? "ok   " : "FAIL ") + n); };
+let t = 1.8e12; const o = { key: "made-up", library: "123", video: "00000000-0000-4000-8000-000000000000", pin: "246810", now: () => t }, run = make(o);
+const h = await run("highlight"), u = new URL(h.url), e = +u.searchParams.get("expires");
+ck("highlight opens without a PIN", h.ok);
+ck("token is Bunny's rule", u.searchParams.get("token") === crypto.createHash("sha256").update(o.key + o.video + e).digest("hex"));
+ck("pass lasts " + HOURS + " hours, in seconds", e === t / 1000 + HOURS * 3600);
+ck("the key and the PIN are not in the link", !h.url.includes(o.key) && !h.url.includes(o.pin));
+ck("main film needs a PIN", (await run("main", undefined, "a")).error === "pin");
+ck("wrong PIN gives no link", !(await run("main", "111111", "a")).url);
+ck("right PIN opens", (await run("main", "246810", "a")).ok);
+for (let i = 0; i < 4; i++) await run("main", "000000", "b");
+ck("fifth wrong PIN locks", (await run("main", "000000", "b")).error === "locked");
+ck("locked: even the right PIN waits", (await run("main", "246810", "b")).error === "locked");
+ck("another visitor is not locked", (await run("main", "246810", "c")).ok);
+t += 15 * 60e3; ck("open again after 15 minutes", (await run("main", "246810", "b")).ok);
+ck("unknown op", (await run("x")).error === "bad");
+ck("nothing works before it is set up", (await make({ ...o, key: "" })("highlight")).error === "setup" && (await make({ ...o, pin: "" })("main", "", "a")).error === "setup");
+process.exit(bad ? 1 : 0);

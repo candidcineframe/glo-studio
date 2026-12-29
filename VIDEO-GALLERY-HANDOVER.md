@@ -2,6 +2,8 @@
 
 Written 28 December 2026 by Claude for another Claude in another account. You need nothing but this note, the code on GitHub and the owner. There is no password, PIN or secret key here: ask the owner to connect what you need.
 
+**Changed on 30 December 2026 (Vasanth):** no separate film page. Photos and films go on the couple's one gallery link; the full film needs its own PIN, the Highlight opens with the link; playing on a TV is wanted. Where this note says otherwise, this line wins.
+
 **State: nothing is built yet.** There is an old drawing (maroon and gold, 14 December) that no longer fits, see "Look".
 
 ## 1. Who and what
