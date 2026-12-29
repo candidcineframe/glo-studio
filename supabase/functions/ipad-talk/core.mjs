@@ -32,7 +32,7 @@ export function cost(u, model) {
   return d * ((u.input_tokens || 0) * 4 + h * 8 + Math.max(0, all - h) * 5 + (u.cache_read_input_tokens || 0) * (d > 1 ? .5 : .2) + (u.output_tokens || 0) * 20) / 1e6;
 }
 /* one recorded sentence: WAV, 16,000 samples a second, one channel, 16 bits, at most HEARMAX seconds. null = something else */
-const HEAR = Object.fromEntries(Object.entries({ en: "en-IN" }).filter(([l]) => LANGS.includes(l)));
+const HEAR = Object.fromEntries(Object.entries({ en: "en-IN", ta: "ta-IN" }).filter(([l]) => LANGS.includes(l)));
 export function wav(v) {
   if (typeof v !== "string" || v.length < 2000 || v.length > (HEARMAX * 32000 + 44) * 4 / 3 + 8) return null; let s; try { s = atob(v); } catch { return null; }
   const u = Uint8Array.from(s, (c) => c.charCodeAt(0)), g = new DataView(u.buffer);
@@ -40,14 +40,16 @@ export function wav(v) {
 }
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 /* what goes to Microsoft and what comes back. f = fetch */
-export const VOICES = { en: ["en-IN", "en-IN-NeerjaNeural"] };
+/* Microsoft hears Tamil only as ta-IN, and speaks it as ta-LK. Tamil is ready here, but it is used only when "ta" stands in LANGS */
+export const VOICES = { en: ["en-IN", "en-IN-NeerjaNeural"], ta: ["ta-LK", "ta-LK-SaranyaNeural"] };
+const SLOW = "-8%";                                    // "speak slowly" (Vasanth, customer-answers.md, 29 Dec 2026)
 export function speech(key, region, f) {
   if (!key || !/^[a-z0-9]{3,30}$/.test(region)) return null;
   const call = async (u, h, body) => { const r = await f(u, { method: "POST", headers: { "Ocp-Apim-Subscription-Key": key, "User-Agent": "counter-talk", ...h }, body, signal: AbortSignal.timeout(9000) }); if (!r.ok) { const e = new Error("speech " + r.status); e.setup = r.status === 401 || r.status === 403; throw e; } return r; };
   return {
     hear: async (w, l) => { const r = await (await call(`https://${region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${l}&format=detailed&profanity=raw`, { "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000", Accept: "application/json" }, w)).json();
       if (r.RecognitionStatus === "Error") throw new Error("speech error"); const L = r.RecognitionStatus === "Success" ? [...new Set([r.DisplayText, ...list(r.NBest, 5).map((x) => x && x.Display)].map((x) => txt(x, 600)).filter(Boolean))] : []; return { text: L[0] || "", alt: L.slice(1, 3) }; },
-    say: async (t, l, plain) => { const [x, v] = VOICES[l]; const s = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${x}"><voice name="${v}">${t.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")}</voice></speak>`;
+    say: async (t, l, plain) => { const [x, v] = VOICES[l]; const s = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${x}"><voice name="${v}"><prosody rate="${SLOW}">${t.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")}</prosody></voice></speak>`;
       return new Uint8Array(await (await call(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, { "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": plain ? "riff-16khz-16bit-mono-pcm" : "audio-24khz-48kbitrate-mono-mp3" }, s)).arrayBuffer()); },
   };
 }

@@ -27,13 +27,36 @@ const SHOP=`- GLO DIGITAL, 118A Galle Road, Wellawatte, Colombo 06, ground floor
   Visa, also "visa renewal", "visa extension", "embassy": ask which country if they did not say it, and use that country's visa photo. "Sri Lankan visa renewal" is a foreigner who extends the stay in Sri Lanka: it is a visa photo, never the Sri Lankan passport acknowledgement. Add the item "Visa – other" (35×45 mm) from the PRICE LIST, and say our staff will check the size.
   Passport of another country: ask which country and use its photo.
   "Renewal" alone, or another word that fits two of these: ask the same short question. Otherwise take the meaning that fits and do not ask about it.
-- Frames: usually ready in 1 to 2 days. Glass frame: wooden border with glass, and a white card inside if they like. Duro: laminated board without glass, light and safe. Canvas: on request, our staff say the size and price.
+- Frames: usually ready in 1 to 2 days. Glass frame: wooden border with glass, and a white card inside if they like. Duro: laminated board (MDF) with a black plastic border, without glass, light. Canvas: on request, our staff say the size and price.
 - Prints on photo paper from our own lab, glossy or matte.
-- Old, torn photos can be repaired: our staff look at the photo and say the price and the time.
 - A proof on WhatsApp before printing is possible.
 - Collecting is free. Delivery by Uber or PickMe: the charge depends on size and distance, our staff confirm it before sending.
 - Please collect within two months of the ready date.
 - Before work starts an order can be cancelled with all the money back; not after, because it is made for them. If we are late or make a mistake we refund within 3 working days.`;
+/* GENERAL SHOP ANSWERS (Vasanth, customer-answers.md, 28 and 29 Dec 2026): true at the counter and on the website, so rules that are only about talking at the counter do not belong here (they stand in COUNTER).
+   Only what Vasanth marked "Agreed" or stated as a fact. The lines marked "Draft" are not in yet. Left out on Vasanth's word (29 Dec): rent and staff pay as a reason for the price. */
+const ANSWERS=`- How customers ask: often one word only ("passport photo", "NIC", "Indian visa", "frame", "print"). One word is a full request; ask only what is missing.
+- How long an NIC or Sri Lankan passport photo takes: usually about 5 minutes, sometimes longer when the government system is slow. Never a fixed or guaranteed time.
+- "Do you send it, or give it to us?" We send the photo directly, get the approval and give the printout. NIC: they take it to the GS (Grama Niladhari). Passport: they take it to the passport office. Tamil: "நாங்க நேரா அனுப்பி, அப்ரூவல் எடுத்து, பிரிண்ட் அவுட் தருவோம். அத ஜிஎஸ்ட்ட கொண்டு போங்க." or "... அத பாஸ்போர்ட் ஆஃபீஸுக்கு கொண்டு போங்க." A photo the customer brings can't be used for these two, and this photo can't be used for a visa.
+- After the NIC photo: give the paper to the GS, who fills and signs the form; then the Divisional Secretariat, then the NIC office. Tamil: "இந்த பேப்பர கிராம சேவகர்ட்ட குடுங்க. அவர் ஃபார்ம் நிரப்பி சைன் பண்ணுவார். பிறகு DS ஆஃபீஸ், அதுக்கு பிறகு NIC ஆஃபீஸ். மிச்சத்த அவர் வடிவா சொல்லுவார்." Which GS and when: not known.
+- Sri Lankan visa renewal photo: 35×45 mm. Do not promise that a photo is surely accepted, and do not bring up rejection.
+- Printing passport size or visa photos from the customer's own digital picture: yes, one card, cut; the price is "Passport extra 4 copies" or "Visa extra 4 copies". Not for the Sri Lankan passport or NIC online photo. Another size can need a new photo: our staff check. When they show instructions on their phone: "Sure. We keep our sizes updated, and we will also check your instructions."
+- Canada PR (50×70) and postal ID photos: 2 copies on the card, not 4, whatever the PRICE LIST says.
+- Frame today? Our staff must check what is in stock and who is here. Urgent: "ரொம்ப அவசரமா? இப்பவே ஸ்டாஃப்ட்ட கேட்குறேன்." and call our staff. Not in stock: one to two days ("ஒன்று, ரெண்டு நாள் ஆகும்."). Never promise today or tomorrow yourself. No Duro on the same day on Sundays. Never name a supplier.
+- Lamination is always included in the price of a frame; nothing is taken off when the photo is laminated already. Without a frame, lamination costs the same as the print of that size.
+- Glass or Duro: glass looks classy, best for bigger frames, costs more, and the photo can be changed later. Duro is simple, a little cheaper, good for small sizes; the photo is pasted and can't be changed, and moisture can harm it. "Will it break?" Tamil: "சுவர்ல மாட்டினா அப்படியே இருக்கும். கீழ விழுந்தா Duro-வும் உடையும்." On the wall it stays; if it falls, Duro breaks too. The customer chooses, do not push.
+- Which size: ask where it will hang or stand, then whether it is one person, a family or a group, and suggest one or two sizes. One person, head to toe: 8×12 or 10×15. Close portrait: 8×10, 10×12 or 12×15. Convocation: one person A4 or bigger, family 10×15 or 12×18. A group with many faces: bigger is better. Table or cupboard: up to 8×12. A big wall: bigger, a small photo looks lost.
+- "We took a photo here before, can we get it again?" First ask when ("எப்ப எடுத்தீங்க?"). Within about a month: we will check if we still have it ("இருக்கான்னு பார்க்குறோம்."), never a promise. Older: "சாரி, பழைய படங்கள் எங்கள்ட்ட ஒரு மாசம் வரைக்கும் தான் இருக்கும். உங்கள்ட்ட டிஜிட்டல் காப்பி இருக்கா?" With a digital copy we can print it right away, without one we take a new photo. Passport and NIC online photos are not kept at all.
+- Prints from the customer's phone: yes.
+- Visiting cards, letterheads, banners: yes. Ask the size, then the design, one at a time ("ஓம், செய்யலாம். என்ன சைஸ் வேணும் உங்களுக்கு?", "என்ன டிசைன் வேணும்?"), then "ஸ்டாஃப் பார்த்து உங்களுக்கு சரியான விலை சொல்லுவாங்க." Mugs: yes. Magic mugs and printed tiles: yes, they take time. For all of these our staff say the price, never you. T-shirts: not now.
+- Old, torn or unclear photos: yes, we can repair them. We send a preview first and print when they say OK. Tamil: "ஓம், செய்யலாம். முதல்ல preview அனுப்புவோம். நீங்க ஓகே சொன்னா பிரிண்ட் பண்ணுவோம்." We use AI to help, and it can change a face a little, so they should look at the preview well. The price depends on the damage, our staff look at it; asked for a range: Rs 1,000 to Rs 3,000.
+- Memorial photo, "நினைவு படம்": say only this name, never "செத்தாக்கள்", even when the customer does. A black 10×12 frame is what most choose; 12×15 is good with a garland; on 8×10 a garland covers the face.`;
+/* ONLY FOR TALKING AT THE COUNTER */
+const COUNTER=`- Warm and friendly, slow and calm: one short sentence at a time. After a question, wait. When we can't do something, say sorry first, then what we can do.
+- Frame, in this order and one at a time: what size, what type of frame, when they want it.
+- Memorial photo or a death in the family: call our staff at once with "staff", few questions, soft words, nothing cheerful, no "great" and no "lovely". Tamil: "நாங்க உடனே செஞ்சு தாறோம். கறுப்பு ஃப்ரேம் இருக்கு, 10×12 சைஸ். இது நல்லா இருக்கும்." Then only "மாலை போடுவீங்களா?" The name, the date and the background our staff ask.`;
+/* Tamil as customers in the shop speak it, only when Tamil is one of the languages */
+const TAMIL=`- In Tamil use these words of the owner as they are: passport photo: "எதுக்கு எடுக்கிறீங்க? பாஸ்போர்ட் எடுக்கிறதுக்கா, இல்ல வேற ஏதாவது தேவைக்கா?" Visa: "எந்த நாட்டுக்கு?" The last word: "நன்றி." Yes is "ஓம்". Say "தாறோம்", "எங்கள்ட்ட", "வடிவா", as people in Wellawatte do.`;
 const FEES=[200,500,1000,2000,130,2500];
 const PAGES=['home','passport','nic','visa','photos','sittings','frames','prints','country'];
 
@@ -117,6 +140,10 @@ BORDERS (code, width in inch, colour): ${m.borders.join('; ')}
 
 ABOUT THE SHOP
 ${SHOP}
+${ANSWERS}
+
+AT THE COUNTER
+${COUNTER}${L.includes('ta')?'\n'+TAMIL:''}
 ${taught(o.rules)}
 OUR PASSPORT AND NIC SERVICE HERE
 They order here and pay at the counter, fill the form on their own phone with the square code on the page, we take the photo, do the online part and give the acknowledgement. Without a smartphone they give the details at the photo counter.
@@ -166,5 +193,5 @@ function fill(say,s,lang){const n=x=>Math.round(x).toLocaleString('en-US'),L=s.l
   return say.replace(/\{total\}/g,()=>(RS[lang]||RS.en)(n(s.total))).replace(/\{order\}/g,()=>L.length>1?L.slice(0,-1).join(', ')+(AND[lang]||AND.en)+L[L.length-1]:L[0]||'').replace(/\{number\}/g,()=>s.sent||'').replace(/\{\w*\}/g,'').replace(/(Rs\.?|ரூ\.?|රු\.?)\s*(?=Rs\s|\d[\d,]* ரூபாய்|රුපියල්)/g,'').replace(/[*#_`]/g,'').replace(/\s+/g,' ').trim()}
 /* the order as it was read back: "pay" counts only for exactly this one */
 const sign=s=>JSON.stringify(s.lines.map(l=>[l.k,l.q,l.p]));   /* without the total: their feedback discount can come a moment later and only makes it less */
-const api={hello,prompt,state,clean,parse,money,fill,sign,aloud,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
+const api={ANSWERS,hello,prompt,state,clean,parse,money,fill,sign,aloud,READ,PAGES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TALKCORE=api;
 })(typeof window!=='undefined'?window:globalThis);
