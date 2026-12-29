@@ -68,7 +68,7 @@ const FEES=[200,500,1000,2000,130,2500];
 const PAGES=['home','passport','nic','visa','photos','sittings','frames','prints','country'];
 
 /* m comes from window.IPAD.talk.menu() */
-/* o.langs: the languages it may talk in now. The live iPad starts with English alone (owner's yes, 27 Dec 2026, 3:53 PM); Tamil and Sinhala need the owner's own yes */
+/* o.langs: the languages it may talk in now. The live iPad: English since 27 Dec 2026, Tamil since 29 Dec 2026, on the owner's word; Sinhala needs the owner's own yes */
 const LN={en:'English',ta:'Tamil',si:'Sinhala'};
 /* the greeting: short and by the time of day in Sri Lanka (Vasanth, voice, 28 Dec 2026: "simpler, sweeter, good morning, how can I help you? That's it") */
 const hello=now=>{const h=new Date(now+5.5*36e5).getUTCHours();return`Good ${h<12?'morning':h<17?'afternoon':'evening'}, how can I help you?`};

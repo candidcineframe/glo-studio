@@ -1,5 +1,5 @@
 // ipad-talk, the rules without network: who may ask, how much a day may cost, what goes to Claude. index.ts brings the real database and the real Claude, tests/ipad-talk-server.mjs made-up ones.
-export const LANGS = ["en"];                       // the languages it talks in; the same list stands in ipad/talk-live.js. Tamil and Sinhala only on the owner's yes
+export const LANGS = ["en", "ta"];                       // the languages it talks in; the same list stands in ipad/talk-live.js. Tamil on the owner's word, 29 Dec 2026, 5:38 PM; Sinhala only on the owner's yes
 export const CAP = 3, CAPMAX = 10, HOLD = 0.25;    // US dollars a day: without a choice in Settings, the most Settings can choose, kept aside for an answer that is on its way
 export const DAYMAX = 800, MINMAX = 20, TESTS = 3; // answers a day, answers a minute, test talks a day
 export const SECMAX = 17000, CHRMAX = 480000, HEARMAX = 16, SAYMAX = 900; // Microsoft Speech, a month: seconds heard, letters spoken, both a little below its free amount (5 hours, 500,000); the longest sentence in seconds and in letters
@@ -40,7 +40,7 @@ export function wav(v) {
 }
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 /* what goes to Microsoft and what comes back. f = fetch */
-/* Microsoft hears Tamil only as ta-IN, and speaks it as ta-LK. Kumar, the man, chosen by the owner (voice, 29 Dec 2026, 5:38 PM). Tamil is ready here, but it is used only when "ta" stands in LANGS */
+/* Microsoft hears Tamil only as ta-IN, and speaks it as ta-LK. Kumar, the man, chosen by the owner (voice, 29 Dec 2026, 5:38 PM). A language is used only when it stands in LANGS */
 export const VOICES = { en: ["en-IN", "en-IN-NeerjaNeural"], ta: ["ta-LK", "ta-LK-KumarNeural"] };
 const SLOW = "-8%";                                    // "speak slowly" (Vasanth, customer-answers.md, 29 Dec 2026)
 export function speech(key, region, f) {
