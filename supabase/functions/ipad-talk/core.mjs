@@ -40,8 +40,8 @@ export function wav(v) {
 }
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 /* what goes to Microsoft and what comes back. f = fetch */
-/* Microsoft hears Tamil only as ta-IN, and speaks it as ta-LK. Tamil is ready here, but it is used only when "ta" stands in LANGS */
-export const VOICES = { en: ["en-IN", "en-IN-NeerjaNeural"], ta: ["ta-LK", "ta-LK-SaranyaNeural"] };
+/* Microsoft hears Tamil only as ta-IN, and speaks it as ta-LK. Kumar, the man, chosen by the owner (voice, 29 Dec 2026, 5:38 PM). Tamil is ready here, but it is used only when "ta" stands in LANGS */
+export const VOICES = { en: ["en-IN", "en-IN-NeerjaNeural"], ta: ["ta-LK", "ta-LK-KumarNeural"] };
 const SLOW = "-8%";                                    // "speak slowly" (Vasanth, customer-answers.md, 29 Dec 2026)
 export function speech(key, region, f) {
   if (!key || !/^[a-z0-9]{3,30}$/.test(region)) return null;
