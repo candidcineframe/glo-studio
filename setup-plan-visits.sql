@@ -65,8 +65,8 @@ begin
   elsif act = 'name' then update public.ccf_plan_links set name = n where code = arg;
   elsif act = 'remove' then update public.ccf_plan_links set removed_at = now() where code = arg and removed_at is null;
   elsif act = 'back' then update public.ccf_plan_links set removed_at = null where code = arg;
-  elsif act = 'on' then update public.ccf_plan_count set is_on = true, since = coalesce(since, now());
-  elsif act = 'off' then update public.ccf_plan_count set is_on = false;
+  elsif act = 'on' then update public.ccf_plan_count set is_on = true, since = coalesce(since, now()) where one;   -- the live server refuses an update without WHERE
+  elsif act = 'off' then update public.ccf_plan_count set is_on = false where one;
   elsif act is distinct from 'list' then return jsonb_build_object('error','unknown'); end if;
   return (select jsonb_build_object('on', k.is_on, 'since', k.since, 'new', c,
     'links', (select coalesce(jsonb_agg(jsonb_build_object('code', l.code, 'name', l.name, 'made', l.made_at, 'gone', l.removed_at is not null) order by l.made_at desc), '[]') from public.ccf_plan_links l),
