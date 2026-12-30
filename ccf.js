@@ -450,7 +450,7 @@ function jobForm(id,kind,fromQuote,pre){
     const jid=id||G.uid();sh.oninput=sh.onchange=sh.onclick=null;put('jobs',jid,nj);
     if(ctr()&&!id&&!v('#jk'))return G.toast('Choose a package (or ask the owner for a custom price)');
     if(!id&&bk()&&(num(v('#jm'))||num(v('#jaa')))){const pays=num(v('#jaa'))?[{ts:G.nowISO(),amt:num(v('#jaa')),method:v('#jam'),by:me().id,note:'Advance',rno:nextRno(),...(ctr()?{into:ctrInto(v('#jam')),atCounter:true}:{}),...(apProof?{proof:apProof}:{})}]:[];const fromQ=fromQuote&&num(v('#jm'))===num(fromQuote.total);put('money',jid,fromQ?{total:num(fromQuote.price),pkgName:'',extras:(fromQuote.items||[]).map(x=>({desc:x.name,qty:num(x.qty)||1,rate:num(x.rate??x.amt),disc:0,amt:num(x.amt),...(x.pkg?{pkg:x.pkg,incl:x.incl||''}:{})})),disc:num(fromQuote.disc),pays,quoteNo:fromQuote.no}:{total:num(v('#jm')),pays,extras:[],quoteNo:fromQuote?fromQuote.no:null})}
-    if(fromQuote)put('quotes',fromQuote.id,{...fromQuote,status:'booked',jobId:jid,jobNo:no});
+    if(fromQuote)put('quotes',fromQuote.id,{...fromQuote,status:'booked',jobId:jid,jobNo:no});if(fromQuote&&fromQuote.link)setTimeout(()=>coupleAuto(jid,nj),1200);
     const adv=num(v('#jaa')),pr=num(v('#jm')),am=v('#jam');if(!id)draftClear('job');G.closeModal();G.toast(id?'Saved':'Job '+no+' created');
     if(!id&&pre&&me().role!=='owner'&&!ctr())notifyOwner(`🤖 ${me().name} created job ${no} (${nj.title||nj.client}) from AI paste — please check`);
     if(!id&&ctr()){notifyOwner(`📸 ${me().name} booked at the counter: ${nj.title||nj.client} · job ${no} · ${rs(pr)}${adv?' · advance '+rs(adv)+' '+am:''}`);
@@ -471,8 +471,8 @@ function vCal(){
 function advanceOf(q){const a=q.advance||set().advance;return a.type==='pct'?Math.round(num(q.total)*num(a.pct)/100):Math.min(num(a.amt),num(q.total))}
 function vQuotes(){
   const L=C.quotes.slice().sort((a,b)=>num(b.seq)-num(a.seq));
-  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newquote">New quotation</button></div>${window.PVIS?PVIS.card():''}${aiPendingCard()}
-  ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Lost'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Lost</button>`:''}`:''}${mgr()?` <button class="lnk" style="color:var(--red)" data-ca="qdel" data-id="${esc(q.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
+  return`<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Quotations</h1><span class="sp"></span><button class="btn" data-ca="aipaste">📋 Paste from AI</button><button class="btn pri" data-ca="newquote">New quotation</button></div>${window.DATEREQ?DATEREQ.card():''}${window.PVIS?PVIS.card():''}${aiPendingCard()}
+  ${L.length?`<table class="stack"><thead><tr><th>No.</th><th>Date</th><th>Client</th><th>Event</th><th class="r">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(q=>`<tr><td><b>${esc(q.no)}</b></td><td class="nw">${G.fmtD(G.dkey(q.ts))}</td><td>${esc(q.client)}<div class="sm mut">${esc(q.phone||'')}</div></td><td>${esc(q.title||'')}<div class="sm mut">${(q.events||[]).map(e=>G.fmtD(e.date)).join(', ')}</div></td><td class="r">${rs(q.total)}</td><td><span class="pill ${q.status==='booked'?'p-ready':q.status==='lost'?'p-cancelled':''}">${esc({draft:'Draft',sent:'Sent',booked:'Booked · job '+(q.jobNo||''),lost:'Not booking'}[q.status]||q.status)}</span></td><td class="r nw"><button class="lnk" data-ca="qprint" data-id="${esc(q.id)}">PDF</button> <button class="lnk" data-ca="qwa" data-id="${esc(q.id)}">WhatsApp</button> ${q.status!=='booked'?`<button class="lnk" data-ca="qedit" data-id="${esc(q.id)}">Edit</button> <button class="lnk" data-ca="qbook" data-id="${esc(q.id)}">Advance paid → job</button> ${window.PVIS&&q.status!=='lost'?PVIS.quoteBtn(q):''} ${q.status!=='lost'?`<button class="lnk" data-ca="qlost" data-id="${esc(q.id)}">Not booking</button>`:`<button class="lnk" data-ca="qback" data-id="${esc(q.id)}">Bring back</button>`}`:''}${mgr()?` <button class="lnk" style="color:var(--red)" data-ca="qdel" data-id="${esc(q.id)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No quotations yet.</div>'}`;
 }
 
 /* ---------- AI copy / paste (bookings, quotations, payments) ---------- */
@@ -837,26 +837,35 @@ function vSet(){const s=set();
 const saveSet=ch=>put('cfg','settings',{...(C.settings||{}),...ch});
 /* ---------- private couple area (couple.html) ---------- */
 function coupleUrl(c){return location.href.replace(/[^/]*([?#].*)?$/,'')+'couple.html?c='+encodeURIComponent(c)}
-function coupleMsg(j){const c=j.couple;return`*Candid Cine Frame* 💍\nHello${j.client?' '+String(j.client).split(/[ &]/)[0]:''}, here is your private wedding page:\n${coupleUrl(c.code)}\nPIN: *${c.pin}*\n\nSee your dates, payments and progress, and add your family, places, vendors and times whenever you can. You can share it with family who are helping.`}
+function coupleMsg(j){const c=j.couple;return`*Candid Cine Frame* 💍\nHello${j.client?' '+String(j.client).split(/[ &]/)[0]:''}, here is your private wedding page:\n${coupleUrl(c.code)}${c.pin?`\nPIN: *${c.pin}*`:''}\n\nSee your dates, payments and progress, and add your family, places, vendors and times whenever you can. Keep this link for yourself: on the page you can make a separate link for family, vendors and drivers.`}
 function coupleBox(j){
   if(j.kind==='out')return'';
-  if(!j.couple)return mgr()?`<h3>Couple's private page</h3><p class="sm mut">One link + PIN for the couple: their dates, payments, progress, and a place for the family to add people, places, vendors and times.</p><button class="btn sm pri" data-ca="cmake" data-id="${esc(j.id)}">Make couple link</button>`:'';
+  if(!j.couple)return mgr()?`<h3>Couple's private page</h3><p class="sm mut">One link for the couple: their dates, payments, progress, photos, and a place for the family to add people, places, vendors and times. It opens without a PIN; the couple can lock it themselves.</p><button class="btn sm pri" data-ca="cmake" data-id="${esc(j.id)}">Make couple link</button>`:'';
   const c=j.couple;
-  return`<h3>Couple's private page</h3><div class="card"><div class="row"><span class="sm">PIN <b style="font-size:16px;letter-spacing:.15em">${esc(c.pin)}</b></span><span class="sp"></span>
+  return`<h3>Couple's private page</h3><div class="card"><div class="row"><span class="sm">${c.pin?`PIN <b style="font-size:16px;letter-spacing:.15em">${esc(c.pin)}</b>`:c.own?'🔒 Locked with the couple’s own PIN':'Opens without a PIN'}</span><span class="sp"></span>
   ${j.phone?`<a class="btn sm ok" href="${esc(G.waLink(j.phone,coupleMsg(j)))}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}<button class="btn sm" data-ca="copy" data-t="${esc(coupleMsg(j))}">Copy message</button><a class="btn sm" href="${esc(coupleUrl(c.code))}" target="_blank" rel="noopener">Open</a>
-  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${window.COUPLES?COUPLES.jobBtn(c.code):''}${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>`:''}</div>
+  <button class="btn sm" data-ca="cseen" data-id="${esc(j.id)}">What they added</button>${window.COUPLES?COUPLES.jobBtn(c.code):''}${mgr()?`<button class="lnk" data-ca="cmake" data-id="${esc(j.id)}" data-v="new">New PIN</button>${c.pin||c.own?` <button class="lnk" data-ca="cunlock" data-id="${esc(j.id)}">Open without PIN</button>`:''}`:''}</div>${c.own&&mgr()?'<p class="sm mut" style="margin:6px 0 0">We cannot see their PIN. If they forgot it, press “Open without PIN”.</p>':''}
   ${mgr()?`<label class="ck" style="margin-top:8px"><input type="checkbox" data-ca="chide" data-id="${esc(j.id)}" ${c.hideMoney?'checked':''}> Hide payments from the couple (e.g. a friend's wedding)</label>`:''}</div>`;
 }
 function rnd(n,abc){const a=new Uint32Array(n);crypto.getRandomValues(a);return[...a].map(x=>abc[x%abc.length]).join('')}
 async function coupleMake(id,b){
   const j=C.jobs.find(x=>x.id===id);if(!j)return;
-  if(j.couple&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again: the old PIN will stop working';return}
-  const code=j.couple?j.couple.code:rnd(14,'abcdefghjkmnpqrstuvwxyz23456789'),pin=rnd(6,'0123456789');
+  if(j.couple&&!b.dataset.c){b.dataset.c=1;b.textContent=j.couple.pin||j.couple.own?'Tap again: the old PIN will stop working':'Tap again: the link will then ask for a PIN';return}
+  const code=j.couple?j.couple.code:rnd(16,'abcdefghjkmnpqrstuvwxyz23456789'),pin=rnd(6,'0123456789');
   b.disabled=true;
   try{const {error}=await G.Store.sb.rpc('couple_make',{p_job:j.id,p_pin:pin,p_code:code,p_by:(me()||{}).id||''});if(error)throw error;
-    put('jobs',j.id,{...j,couple:{...(j.couple||{}),code,pin,ts:G.nowISO()}});G.toast('Couple link ready');setTimeout(()=>jobModal(j.id),150)}
+    const{pin:_p,own:_o,open:_n,...keep}=j.couple||{};put('jobs',j.id,{...j,couple:{...keep,code,...(j.couple?{pin}:{open:true}),ts:G.nowISO()}});G.toast('Couple link ready');setTimeout(()=>jobModal(j.id),150)}
   catch(e){G.toast('Could not make the link: '+(e.message||e));b.disabled=false}
 }
+/* a forgotten PIN: the page opens with the link alone again. The couple can set a new PIN themselves */
+async function coupleUnlock(id,b){const j=C.jobs.find(x=>x.id===id);if(!j||!j.couple)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again: the link alone will open it';return}b.disabled=true;
+  try{const{data,error}=await G.Store.sb.rpc('couple_unlock',{p_code:j.couple.code});if(error||!data)throw error||new Error('link not found');
+    const{pin:_p,own:_o,...keep}=j.couple;put('jobs',j.id,{...j,couple:{...keep,open:true}});G.toast('Opens without a PIN now');setTimeout(()=>jobModal(j.id),150)}
+  catch(e){G.toast('Not changed: '+(e.message||e));b.disabled=false}}
+/* a job made from a quotation whose customer already has our link: make their page at once, so the same link opens it. Nothing is sent */
+async function coupleAuto(id,nj){try{const code=rnd(16,'abcdefghjkmnpqrstuvwxyz23456789');const{error}=await G.Store.sb.rpc('couple_make',{p_job:id,p_pin:rnd(6,'0123456789'),p_code:code,p_by:(me()||{}).id||''});if(error)throw error;
+    put('jobs',id,{...(C.jobs.find(x=>x.id===id)||nj),couple:{code,open:true,ts:G.nowISO()}});G.toast('The customer’s link now opens their wedding page')}
+  catch(e){G.toast('Job saved. Open it and press “Make couple link”: that part did not work')}}
 const CSEC={people:['Our people',['name','rel','side','phone','note']],places:['Places',['label','addr','room','contact','note']],vendors:['Vendors',['role','name','insta','phone']],schedule:['Wedding-day times',['date','time','item','where','lock']],style:['Style & songs',['kind','link','note']]};
 async function coupleSeen(id){
   const j=C.jobs.find(x=>x.id===id);if(!j||!j.couple)return;
@@ -1457,7 +1466,7 @@ document.addEventListener('click',e=>{
     jdel:()=>{const j=C.jobs.find(x=>x.id===id);if(!j)return;const pd=moneyPaid(money(j));if(!b.dataset.c){b.dataset.c=1;b.textContent=pd?'Delete '+(j.no||'')+' and its payments ('+rs(pd)+')? Tap again':'Tap again to delete '+(j.no||'');return}put('jobs',id,null);if(money(j))put('money',id,null);G.closeModal();G.toast('Job '+(j.no||'')+' deleted');G.render()},
     jstatus:()=>{const j=C.jobs.find(x=>x.id===id);if(v==='cancelled'&&!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to cancel';return}put('jobs',id,{...j,status:v});G.closeModal()},
     evdone:()=>{const j=C.jobs.find(x=>x.id===id);if(!j)return;const E=(j.events||[]).map((e,k)=>k===+v?{...e,done:!e.done}:e);put('jobs',id,{...j,events:E});setTimeout(()=>jobModal(id),120)},
-    cmake:()=>coupleMake(id,b),cseen:()=>coupleSeen(id),
+    cmake:()=>coupleMake(id,b),cunlock:()=>coupleUnlock(id,b),cseen:()=>coupleSeen(id),
     chide:()=>{const j=C.jobs.find(x=>x.id===id);if(!j||!j.couple)return;const h=!j.couple.hideMoney;put('jobs',id,{...j,couple:{...j.couple,hideMoney:h}});G.toast(h?'Payments hidden from the couple':'Payments shown to the couple');setTimeout(()=>jobModal(id),120)},
     unlink:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to remove';return}setLink(id,b.dataset.k,v,false)},relink:()=>setLink(id,b.dataset.k,v,true),galdrv:()=>drvModal(id),
     adddrive:()=>addDriveModal(id),
@@ -1476,7 +1485,11 @@ document.addEventListener('click',e=>{
       G.toast('Payment removed');setTimeout(()=>payModal(j.id),100)},
     newquote:()=>quoteForm(),qedit:()=>quoteForm(id),qprint:()=>printQuote(id),qwa:()=>quoteWA(id),
     qbook:()=>{const q=C.quotes.find(x=>x.id===id);jobForm(null,'event',q)},
-    qlost:()=>{const q=C.quotes.find(x=>x.id===id);put('quotes',id,{...q,status:'lost'})},
+    /* not booking: the quotation, the customer's link and a held day close together, and come back together. The owner's press also closes the link */
+    qlost:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again: not booking';return}
+      if(window.DATEREQ&&isOwn())return DATEREQ.close({quote:id,name:q.client},true);put('quotes',id,{...q,was:q.status||'draft',status:'lost'});G.toast('Closed. If they have a link, Vasanth closes it from Quotations')},
+    qback:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(window.DATEREQ&&isOwn())return DATEREQ.close({quote:id,name:q.client},false);const{was,lostReq,...o}=q;put('quotes',id,{...o,status:was||'sent'})},
+    qlink:()=>{const q=C.quotes.find(x=>x.id===id);if(q&&window.PVIS)PVIS.forQuote(q,c=>put('quotes',id,{...(C.quotes.find(x=>x.id===id)||q),link:c}))},
     drive:()=>driveModal(id),
     earn:()=>payEntry('earn'),paid:()=>payEntry('paid'),
     recvd:()=>{const mo=G.mkey(new Date());MLOG.list('Received · '+G.monL(mo),C.money.flatMap(m=>(m.pays||[]).filter(p=>G.mkey(p.ts)===mo).map(p=>({m,p}))).sort((a,b)=>String(b.p.ts).localeCompare(String(a.p.ts))).map(({m,p})=>{const j=C.jobs.find(x=>x.id===m.id);return{t:j?jobLabel(j):m.id,s:G.fmtD(p.ts)+' · '+(p.method||''),amt:num(p.amt),attr:` data-ca="pay" data-id="${esc(m.id)}"`}}))},

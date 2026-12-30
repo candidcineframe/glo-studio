@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Your time · Candid Cine Frame</title>
-<meta property="og:title" content="Please confirm your time">
-<meta property="og:description" content="Wedding day time and place, from the couple.">
+<title>Wedding day · Candid Cine Frame</title>
+<meta property="og:title" content="Your part of the wedding day">
+<meta property="og:description" content="Time, place and map, from the couple.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -16,9 +16,10 @@
 <main class="app" id="root" style="padding-bottom:40px"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js?v=20261202a"></script>
-<script src="planner-words.js?v=20261230a"></script>
+<script src="planner-words.js?v=20261230b"></script>
 <script>
-/* A vendor sees only their own time and place, and answers with one tap. Key in the link, no sign-in (couple_vendor_open / couple_vendor_reply). */
+/* A vendor sees only their own time and place, and answers with one tap. A driver sees only their own trips, the maps and the numbers. Both see the one
+   family member they may call. Key in the link, no sign-in (couple_vendor_open / couple_vendor_reply); the server sends nothing else. */
 (()=>{
 const CFG=window.GLO_CONFIG||{},W=window.PlannerWords,$=s=>document.querySelector(s),key=new URLSearchParams(location.search).get('k')||window.CCF_DEMO_KEY||'';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -27,13 +28,21 @@ const date=d=>{const x=new Date(d+'T00:00');return isNaN(x)?'':x.toLocaleDateStr
 async function rpc(fn,a){if(window.CCF_DEMO)return window.CCF_DEMO(fn,a);const r=await fetch(CFG.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.supabaseKey,Authorization:'Bearer '+CFG.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(a)});if(!r.ok)throw 0;return r.json()}
 let D=null,other=false,busy=false;
 const say=t=>{$('#root').innerHTML='<div class="lock"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame"><h1>'+esc(t)+'</h1></div>'};
+const tel=p=>String(p||'').replace(/[^\d+]/g,''),url=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
+const mapOf=p=>url(p.map)?p.map.trim():url(p.addr)?p.addr.trim():'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([p.name||p.place||p.label,p.addr].filter(Boolean).join(', '));
+const callRow=(n,s,ph)=>'<a class="row" href="tel:'+esc(tel(ph))+'"><span class="m"><b data-raw>'+esc(n)+'</b><small>'+esc(s?s+' · '+ph:ph)+'</small></span><span class="v" style="font-weight:700;color:var(--tint)">Call</span></a>';
+const callBox=()=>D.call?'<h2 class="gh">Who to call</h2><div class="grp">'+callRow(D.call.name,D.call.rel,D.call.phone)+'</div>':'';
+function trips(){const G={};D.trips.forEach(t=>(G[t.date||'']=G[t.date||'']||[]).push(t));
+  const stop=(p,l)=>p?'<a class="row" href="'+esc(mapOf(p))+'" target="_blank" rel="noopener"><span class="m"><small>'+l+'</small><b data-raw>'+esc(p.name||p.label||'Place')+'</b><small data-raw>'+esc([p.name?p.label:'',p.room,url(p.addr)?'':p.addr].filter(Boolean).join(' · '))+'</small></span><span class="v" style="font-weight:700;color:var(--tint)">Open map</span></a>'+(p.phone?callRow(p.contact||p.name||p.label||'Place','',p.phone):''):'<div class="row"><span class="m"><small>'+l+'</small>To be confirmed</span></div>';
+  return Object.keys(G).sort().map(d=>'<h2 class="gh">'+(esc(date(d))||'Date to be confirmed')+'</h2>'+G[d].map((t,i)=>'<div class="grp"'+(i?' style="margin-top:14px"':'')+'><div class="row"><span class="m"><b>'+(esc(t12(t.time))||'Time to be confirmed')+'</b><small>'+esc([t.who,t.min?t.min+' min':'',t.car].filter(Boolean).join(' · '))+'</small></span></div>'+stop(t.from,'From')+stop(t.to,'To')+'</div>').join('')).join('')||'<div class="empty"><b>No trips right now</b>The family changed the plan. Please ask them.</div>'}
 function draw(err){const L=[['en','English'],['ta','தமிழ்','tamil'],['si','සිංහල','sinhala']].filter(l=>!l[2]||(D.opts||[]).includes(l[2]));if(!L.some(l=>l[0]===W.lang))W.set('en');
+  if(D.kind==='driver'){$('#root').innerHTML='<header class="cover"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame"><h1>'+esc('Hello '+D.name)+'</h1><p>'+esc('Your trips for the wedding of '+(D.couple||'our couple'))+'</p></header>'+(L.length>1?'<div class="seg" data-raw>'+L.map(l=>'<button data-lang="'+l[0]+'" class="'+(W.lang===l[0]?'on':'')+'">'+l[1]+'</button>').join('')+'</div>':'')+trips()+callBox()+'<h2 class="gh">Help</h2><p class="gf">Tap a place to open it in Google Maps. Open this link again on the day, because times can change.</p><p class="gf">Only your own trips are shown here. Photos and film by Candid Cine Frame.</p>';return}
   const s=D.slot||{},mapU=/^https:\/\/[^\s"'<>]+$/.test(s.addr)?s.addr:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([s.place,s.addr].filter(Boolean).join(', '));
   const ans=D.status==='yes'?'<div class="note" style="background:#E3EFE8"><b>Thank you. You confirmed this time.</b></div>':D.status==='other'?'<div class="note b"><b>You asked for '+esc(t12(D.from))+(D.to?' to '+esc(t12(D.to)):'')+'.</b><br>The family can see this and will get back to you.</div>':D.status==='changed'?'<div class="note"><b>The time or place has changed.</b><br>Please confirm again.</div>':'';
   $('#root').innerHTML='<header class="cover"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame"><h1>'+esc(D.name?'Hello '+D.name:'Hello')+'</h1><p>'+esc((D.role?D.role+' for ':'For ')+'the wedding of '+(D.couple||'our couple'))+'</p></header>'+(L.length>1?'<div class="seg" data-raw>'+L.map(l=>'<button data-lang="'+l[0]+'" class="'+(W.lang===l[0]?'on':'')+'">'+l[1]+'</button>').join('')+'</div>':'')+ans+
   '<h2 class="gh">Your time</h2><div class="grp"><div class="row"><span class="m">Date</span><b>'+(esc(date(s.date))||'To be confirmed')+'</b></div>'+(s.from?'<div class="row"><span class="m">Start</span><b>'+esc(t12(s.from))+'</b></div>':'')+(s.to?'<div class="row"><span class="m">Ready or finish by</span><b>'+esc(t12(s.to))+'</b></div>':'')+
   (s.place||s.addr?'<a class="row" href="'+esc(mapU)+'" target="_blank" rel="noopener"><span class="m"><b>'+esc(s.place||'Place')+'</b><small>'+esc([s.room,/^https/.test(s.addr)?'':s.addr].filter(Boolean).join(' · '))+'</small></span><span class="v" style="font-weight:700;color:var(--tint)">Open map</span></a>':'')+(s.ask?'<div class="row"><span class="m"><small>They need</small>'+esc(s.ask)+'</span></div>':'')+'</div>'+
-  (other?'<h2 class="gh">Which time works for you?</h2><div class="grp"><label class="fld"><span>Start</span><input type="time" id="f" value="'+esc(D.from||s.from||'')+'"></label><label class="fld"><span>Finish</span><input type="time" id="t" value="'+esc(D.to||s.to||'')+'"></label><label class="fld area"><span>Message (optional)</span><textarea id="n" maxlength="400">'+esc(D.note||'')+'</textarea></label></div><button class="btn" data-a="send">Send this time</button><button class="btn plain" data-a="back">Back</button>'
+  callBox()+(other?'<h2 class="gh">Which time works for you?</h2><div class="grp"><label class="fld"><span>Start</span><input type="time" id="f" value="'+esc(D.from||s.from||'')+'"></label><label class="fld"><span>Finish</span><input type="time" id="t" value="'+esc(D.to||s.to||'')+'"></label><label class="fld area"><span>Message (optional)</span><textarea id="n" maxlength="400">'+esc(D.note||'')+'</textarea></label></div><button class="btn" data-a="send">Send this time</button><button class="btn plain" data-a="back">Back</button>'
    :(D.status==='yes'?'':'<button class="btn" data-a="yes">Yes, I will be there</button>')+'<button class="btn plain" data-a="other">I need another time</button>')+
   '<p class="serr" role="alert">'+esc(err||'')+'</p><h2 class="gh">Help</h2><p class="gf">If the time is right, tap “Yes, I will be there”. If not, tap “I need another time” and tell the family what works. You can change your answer later with the same link.</p><p class="gf">Only your own time and place are shown here. Photos and film by Candid Cine Frame.</p>'}
 async function reply(st,f,t,n){if(busy)return;busy=true;document.querySelectorAll('.btn').forEach(b=>b.disabled=true);

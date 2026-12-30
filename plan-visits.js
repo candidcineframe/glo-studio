@@ -43,6 +43,10 @@ function show(){const k=open,l=link(k);if(!l&&k.length>2)return;const V=l?of(k):
 function nameBox(l){G.modal(`<h2>${l?'Change this link':'New customer link'}</h2><label>Customer’s name<input id="pvname" maxlength="80" value="${l?esc(l.name):''}" placeholder="e.g. Nila, wedding in June" autocomplete="off"></label><p class="sm mut">Only you see this name. It is not on the page or in the link.</p>
   <div class="row end" style="gap:8px">${l?`<button class="btn" data-pv="remove" data-k="${l.code}">Remove link</button>`:''}<button class="btn pri" data-pv="${l?'save':'make'}"${l?` data-k="${l.code}"`:''}>${l?'Save':'Make the link'}</button></div>`);setTimeout(()=>{const i=document.querySelector('#pvname');if(i)i.focus()},60)}
 function made(c){open=null;G.modal(`<h2>The link is ready</h2><p>For <b data-typed>${esc(link(c).name)}</b></p><p class="card" style="white-space:pre-line;overflow-wrap:anywhere">${esc(msg(c))}</p><p class="sm mut">WhatsApp opens with these words. You choose the customer and press send.</p><div class="row end" style="gap:8px"><button class="btn" data-pv="copy" data-k="${c}">Copy link only</button><button class="btn pri" data-pv="wa" data-k="${c}">Open WhatsApp</button></div>`)}
+/* the customer's one link, made from their quotation: the same link later becomes their request and their wedding page */
+const quoteBtn=q=>can()?`<button class="lnk" data-ca="qlink" data-id="${esc(q.id)}">${q.link?'Their link':'Make their link'}</button>`:'';
+async function forQuote(q,save){if(!can())return;if(!D)await load();if(!D)return G.toast('No connection. Please try again');if(q.link&&link(q.link))return made(q.link);
+  const d=await act('make',[q.client||'Customer',q.no].filter(Boolean).join(' · '));if(d){save(d.new);made(d.new)}}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-pv]');
   if(!b){if(e.target.closest&&e.target.closest('[data-a="close"]')||e.target.id==='modal')open=null;return}
   if(!can())return;e.preventDefault();const a=b.dataset.pv,k=b.dataset.k,v=(document.querySelector('#pvname')||{}).value;
@@ -64,5 +68,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.
 function start(api){if(G)return;G=api;setInterval(()=>{if(!document.hidden&&document.querySelector('.pvis'))load()},60000)}
 /* nobody signed in: names and numbers go at once */
 function away(){D=null;err='';last=0;all=false;open=null}
-return{start,card,away,load};
+return{start,card,away,load,quoteBtn,forQuote};
 })();
