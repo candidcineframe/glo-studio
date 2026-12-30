@@ -1,4 +1,4 @@
-// Test copy "Wedding booking, both sides": node tests/booking-demo/build.js <out folder> <folder with the live /plan/ page: index.html, logos, photos/> <answer of ccf_public_offer as a file> [folder with media/]
+// Test copy "Wedding booking, both sides": node tests/booking-demo/build.js <out folder> <folder with the live /plan/ page: index.html, logos, photos/> <answer of ccf_public_offer as a file> [folder with media/] [folder with bride.mp4 and wedding.mp4 of tests/one-look-demo/films.sh]
 // The real price page, the real GLO Books and the real couples' planner around one made-up server (server.js). Nothing leaves the browser.
 const fs=require('fs'),path=require('path'),R=path.join(__dirname,'../..'),O=path.resolve(process.argv[2]),P=path.resolve(process.argv[3]);
 const at=f=>path.join(O,f),must=(s,a,b)=>{if(!s.includes(a))throw new Error('not found: '+a);return s.split(a).join(b)},S=f=>`<script src="${f}"></script>`,K=k=>`<script>window.BK_KIND='${k}'</script>${S('server.js')}`,rd=f=>fs.readFileSync(f,'utf8');
@@ -21,7 +21,16 @@ for(const f of['ccf-logo.png','ccf-logo-white.png'])cp(path.join(P,f),f);fs.cpSy
 /* the couples' planner */
 let c=strip(rd(path.join(R,'couple.html')));c=must(c,S('couple.js'),K('planner')+S('couple.js'));fs.writeFileSync(at('couple.html'),c);
 c=strip(rd(path.join(R,'vendor-time.html')));c=must(c,S('planner-words.js'),K('vendor')+S('planner-words.js'));fs.writeFileSync(at('vendor-time.html'),c);
+/* photos, album and films after the wedding: drawn pictures (tests/choice-demo) and two sample films */
+const pics=x=>x.replace(/(?:CFG\.supabaseUrl\.replace\([^)]*\)|String\(CFG\.supabaseUrl\|\|''\)\.replace\([^)]*\)|CFGU\(\))\+'\/storage\/v1\/object\/public\/gallery\/'/g,"'pics/'"),pic1=x=>{const y=pics(x);if(y===x)throw new Error('no picture address');return y};
+const CH=fs.mkdtempSync(path.join(require('os').tmpdir(),'ch-'));require('child_process').execFileSync('python3',[path.join(R,'tests/choice-demo/build.py'),CH],{stdio:'ignore'});fs.cpSync(path.join(CH,'pics'),at('pics'),{recursive:true});fs.rmSync(CH,{recursive:true});
+if(process.argv[6]){for(const[a,b,q]of[['bride','highlight','IMG_2103'],['wedding','film','IMG_2101']]){cp(path.join(process.argv[6],a+'.mp4'),'pics/'+b+'.mp4');cp(path.join(R,'tests/one-look-demo/pics',q+'.jpg'),'pics/'+b+'.jpg')}}
+c=pic1(strip(rd(path.join(R,'gallery.html'))));c=must(c,'location.search','BK_SEARCH');c=must(c,'location.replace(filmsUrl())','BK_OPEN(filmsUrl())');c=must(c,S('album-pages.js'),S('album-pages.js')+K('gallery'));fs.writeFileSync(at('gallery.html'),c);
+c=strip(rd(path.join(R,'films.html')));c=must(c,S('film-core.js'),K('gallery')+S('film-core.js'));fs.writeFileSync(at('films.html'),c);fs.writeFileSync(at('films.js'),must(pic1(rd(path.join(R,'films.js'))),'location.search','BK_SEARCH'));
+a=pic1(rd(path.join(R,'gallery-admin.js')));a=must(a,"G.Store.mode==='supabase'&&!!sb()","!!sb()");a=must(a,"if(!online())return;refresh();setInterval(()=>refresh(true),90000)","(function w(){if(!online())return setTimeout(w,200);refresh();setInterval(()=>refresh(true),90000)})()");a=must(a,'return{start,','return{refresh,start,');fs.writeFileSync(at('gallery-admin.js'),a);
+for(const f of['album-pages.js','film-core.js'])cp(path.join(R,f),f);
 for(const f of['planner.css','ccf-look.css','couple.js','planner-day.js','planner-guide.js','planner-church.js','planner-map.js','planner-help.js','planner-words.js','planner-tamil.js','planner-manual.html'])if(fs.existsSync(path.join(R,f)))cp(path.join(R,f),f);
 for(const x of['assets/planner','manual'])if(fs.existsSync(path.join(R,x)))fs.cpSync(path.join(R,x),at(x),{recursive:true});
+fs.writeFileSync(at('couple.js'),pic1(rd(at('couple.js'))));
 for(const f of['server.js','index.html'])cp(path.join(__dirname,f==='index.html'?'shell.html':f),f);
 for(const f of fs.readdirSync(O))if(/\.(html|js)$/.test(f)&&/supabase\.co\b|ajwmb|sb_publishable/.test(rd(at(f))))console.log('check: a live address is named in '+f);console.log('ready',O);
