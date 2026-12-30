@@ -71,7 +71,7 @@ create or replace function public._sl_assign(p_job text, p_to text, p_by text, p
 -- copy new and changed messages into link_chat
 create or replace function public._sl_chat() returns void language sql security definer set search_path = public as $$
   insert into public.link_chat select d.path, d.updated_at, d.data->>'ch', d.data->>'from', coalesce(d.data->>'text', ''), d.data->>'ts',
-      jsonb_strip_nulls(jsonb_build_object('img', case when coalesce(d.data->>'img', '') <> '' then 1 end, 'aud', case when coalesce(d.data->>'aud', '') <> '' then 1 end, 'secs', d.data->'secs', 'imp', case when d.data->>'imp' = 'true' then 1 end, 'file', d.data->'file'))
+      jsonb_strip_nulls(jsonb_build_object('img', case when coalesce(d.data->>'img', '') <> '' then 1 end, 'aud', case when coalesce(d.data->>'aud', '') <> '' then 1 end, 'secs', d.data->'secs', 'imp', case when d.data->>'imp' = 'true' then 1 end, 'file', d.data->'file', 're', d.data->'re'))
     from public.docs d where d.coll = 'co/ccf/chat' and not exists (select 1 from public.link_chat c where c.path = d.path and c.upd is not distinct from d.updated_at)
   on conflict (path) do update set upd = excluded.upd, ch = excluded.ch, sender = excluded.sender, body = excluded.body, ts = excluded.ts, x = excluded.x $$;
 -- "App improvements": one chat for the staff of both companies (owner, 30 Dec 2026). Off until the owner ticks it in GLO Books, Settings (settings.appsChat)
@@ -219,6 +219,7 @@ begin
    'bossPhone', coalesce((select data->>'bossPhone' from public.docs where path = 'co/' || p_co || '/cfg/stafflink'), ''),
    'off', public._sl_off(p_co),
    'hol', coalesce((select jsonb_object_agg(e.key, e.value) from public._sl_list('co/gd/holidays') h, jsonb_each(case when jsonb_typeof(h.data->'days') = 'object' then h.data->'days' else '{}' end) e where h.id >= left(today, 7)), '{}'),
+   'reply', true,
    'limit', case when p_co = 'gd' then coalesce((select (data->>'leaveLimit')::numeric from public.docs where path = 'co/gd/cfg/settings'), 5) else 0 end,
    'work', coalesce((select jsonb_agg(to_jsonb(w) order by due) from w where who = p_sid or (own and due < public._sl_iso(now() + interval '45 days'))), '[]'),
    'gives', coalesce((select jsonb_agg(g.data || jsonb_build_object('id', g.id, 'name', w.name, 'item', w.item, 'due', w.due)) from g join w on w.id = g.data->>'job' where own or p_sid in (g.data->>'from', g.data->>'to')), '[]'),
@@ -335,6 +336,9 @@ begin
     if x ? 'file' then delete from public.docs f where f.coll = 'co/' || co || '/linkfile' and f.updated_at < now() - interval '2 days'      -- files whose message or story is gone
         and not exists (select 1 from public.docs s where s.path = replace(f.path, '/linkfile/', '/story/')) and not exists (select 1 from public.docs m where m.coll = 'co/ccf/chat' and m.data->'file'->>'doc' = regexp_replace(f.path, '^.*/', ''));
       insert into public.docs(path, coll, updated_at, data) values ('co/' || co || '/linkfile/' || aid, 'co/' || co || '/linkfile', now(), jsonb_build_object('data', a->'file'->>'data', 'by', me.id, 'ts', nowt)) on conflict (path) do nothing; end if;
+    -- an answer to one message of the same chat (setup-swipe-reply.sql): the phone names it, the short copy is made here
+    x := x || coalesce((select jsonb_build_object('re', jsonb_strip_nulls(jsonb_build_object('id', a->'re'->>'id', 'from', m.data->>'from', 'text', left(regexp_replace(coalesce(m.data->'file'->>'name', m.data->>'text', ''), '\s+', ' ', 'g'), 160),
+        'k', case when m.data ? 'file' then 'file' when coalesce(m.data->>'img', '') <> '' then 'photo' when coalesce(m.data->>'aud', '') <> '' then 'voice' end))) from public.docs m where m.path = 'co/ccf/chat/' || (a->'re'->>'id') and m.data->>'ch' = t), '{}');
     perform public._sl_say(t || '~' || aid, t, cid, txt, x); return ok;
   elsif p_act = 'unsay' then                                                                                -- own message within 15 minutes, Vasanth any time: as in the management app
     v := coalesce(a->>'mid', ''); select data into d from public.docs where path = 'co/ccf/chat/' || v; if d is null then return ok; end if;
