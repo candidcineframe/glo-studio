@@ -211,7 +211,8 @@ function home(){
    <button class="wid" data-todo><h3>Your planning</h3><div class="big1">${done} of ${T.length}</div><div class="bar"><i style="width:${Math.round(done/T.length*100)}%"></i></div><div class="sm">${done<T.length?'Next: '+esc(T.filter(x=>!x.ok).sort((a,b)=>a.p-b.p)[0].n):'Everything is filled. Thank you.'}</div><span class="foot">Continue planning</span></button></div>`;
   const wait=[];if(!lastOf('terms')&&on('terms'))wait.push(rowB('data-terms','doc','Terms and conditions','Please read and agree'));
   if(on('approve')&&j.steps.preview&&!j.steps.confirmed&&(lastOf('album')||{}).action!=='yes')wait.push(rowB('data-appr="album"','book','Album design',(lastOf('album')||{}).action==='change'?'We are working on your changes':'Have a look, then approve it'));
-  if(on('approve')&&j.steps.vpreview&&!j.steps.vdelivered&&(lastOf('film')||{}).action!=='yes')wait.push(rowB('data-appr="film"','film','Film preview',(lastOf('film')||{}).action==='change'?'We are working on your changes':'Watch it, then approve it'));
+  const filmGal=ownGal((j.links||{}).vpreview); // films in our own gallery are checked and approved there, not in two places
+  if(on('approve')&&j.steps.vpreview&&!j.steps.vdelivered&&(lastOf('film')||{}).action!=='yes')wait.push(filmGal?aRow('films.html?g='+encodeURIComponent(filmGal),`<span class="ico">${I('film')}</span>`,'Film preview','Watch, mark your changes or approve'):rowB('data-appr="film"','film','Film preview',(lastOf('film')||{}).action==='change'?'We are working on your changes':'Watch it, then approve it'));
   if(wait.length)h+=`<h2 class="gh">Waiting for you</h2><div class="grp">${wait.join('')}</div>`;
   if(!me&&!over)h+=`<h2 class="gh">Welcome</h2><div class="grp">${rowB('data-name','people','Tell us your name','So we know who added what')}</div>`;
   const ev=events();
@@ -237,9 +238,9 @@ const galUrl=(id,sec)=>'gallery.html?g='+encodeURIComponent(id)+(sec?'&sec='+enc
 const secName=n=>String(n||'').replace(/^\s*\d+[\s._-]+/,'')||'More photos';
 const LINKS=[['notified','Your photos','Open in Google Drive and send us your favourites','photo'],['pdeliver','Edited photos','Open in Google Drive','photo'],['preview','Album design','Have a look and tell us any changes','book'],['vpreview','Film preview','Have a look and tell us any changes','film'],['vdelivered','Your film','Open in Google Drive','film']];
 /* our own gallery opens in the same window and has a way back here; everything else opens beside it */
-const own=h=>h.startsWith('gallery.html?')?'':' target="_blank" rel="noopener"';
+const own=h=>/^(gallery|films)\.html\?/.test(h)?'':' target="_blank" rel="noopener"';
 /* a link the studio saved that is really this couple's own gallery: open it on the right tab, and don't call it Google Drive */
-const ownGal=u=>{const m=/\/gallery\.html\?(?:.*&)?g=([\w-]+)/.exec(String(u||''));return m&&(D.galleries||[]).some(g=>g.id===m[1])?m[1]:''};
+const ownGal=u=>{const m=/\/(?:gallery|films)\.html\?(?:.*&)?g=([\w-]+)/.exec(String(u||''));return m&&(D.galleries||[]).some(g=>g.id===m[1])?m[1]:''};
 const TAB={preview:'album',vpreview:'video',vdelivered:'video'};
 const aRow=(href,ic,t,sub)=>`<a class="row" href="${esc(href)}"${own(href)}>${ic}<span class="m"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${CHEV}</a>`;
 const galleries=()=>(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x.count));
@@ -247,7 +248,7 @@ const galleries=()=>(D.galleries||[]).filter(g=>g.id&&(g.sections||[]).some(x=>x
 function opener(){const G=galleries(),K=(D.job||{}).links||{},u=[K.pdeliver,K.notified].find(isUrl),b=(h,t)=>`<a class="btn open" href="${esc(h)}"${own(h)}>${I('photo')}<span>${esc(t)}</span></a>`;
   return G.length?G.map(g=>b(galUrl(g.id),G.length>1&&g.title||'Open the gallery')).join(''):u?b(u,'Open your photos'):''}
 function photos(){ /* same rule as before: a gallery with no photos is hidden (job 734, 20 Dec 2026) */
-  const K=(D.job||{}).links||{},lk=LINKS.filter(x=>isUrl(K[x[0]])&&(TAB[x[0]]||!ownGal(K[x[0]])||!galleries().length)).map(([k,t,s,i])=>{const g=ownGal(K[k]);return aRow(g?galUrl(g)+(TAB[k]?'&tab='+TAB[k]:''):K[k],`<span class="ico">${I(i)}</span>`,t,g?s.replace('Open in Google Drive','Open in your gallery'):s)}).join('');
+  const K=(D.job||{}).links||{},lk=LINKS.filter(x=>isUrl(K[x[0]])&&(TAB[x[0]]||!ownGal(K[x[0]])||!galleries().length)).map(([k,t,s,i])=>{const g=ownGal(K[k]);return aRow(g?TAB[k]==='video'?'films.html?g='+encodeURIComponent(g):galUrl(g)+(TAB[k]?'&tab='+TAB[k]:''):K[k],`<span class="ico">${I(i)}</span>`,t,g?k==='vdelivered'?'Watch and download your films':s.replace('Open in Google Drive','Open in your gallery'):s)}).join('');
   const G=galleries();
   if(!G.length)return`<h2 class="gh">Photos and film</h2><div class="grp">${lk||`<div class="row"><span class="ico">${I('photo')}</span><span class="m"><b>Your photos will appear here</b><small>${isOver()?'We are getting them ready':'One gallery for each event, after the wedding'}</small></span></div>`}</div>`;
   return G.map(g=>{const S=g.sections.filter(x=>x.count),tot=S.reduce((a,x)=>a+x.count,0),th=x=>x.thumb?`<img class="thumb" src="${esc(pubUrl(x.thumb))}" alt="" loading="lazy">`:`<span class="ico">${I('photo')}</span>`;

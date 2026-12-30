@@ -1,5 +1,5 @@
 /* Candid Cine Frame — client gallery manager (studio side).
-   Runs inside GLO Studio next to ccf.js. Clients use gallery.html; setup-gallery.sql creates the tables.
+   Runs inside GLO Studio next to ccf.js. Clients use gallery.html (photos, album) and films.html (films); setup-gallery.sql creates the tables.
    Photos: preview copies (long edge 2000 px, light CCF logo) + small grid copies go to the 'gallery' storage bucket.
    Full-resolution originals never leave the studio drives. */
 window.GAL=(()=>{
@@ -7,12 +7,12 @@ let G=null,X=null;                 // G = app.js helpers, X = ccf.js helpers
 const list=[];                     // gallery rows (id, job_id, title, client, data, state, updated_at)
 const cache={};                    // per gallery: {items,picks,notes,loaded}
 const up={busy:false,done:0,total:0,fail:0,label:'',bytes:0};
-let open=null,loaded=false,ok=true,logo=null;
+let dirty=false,open=null,loaded=false,ok=true,logo=null;
 const $q=s=>document.querySelector(s);
 const esc=s=>G.esc(s);
 const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:'base'});
 const mb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.round((b||0)/1e6)+' MB';
-const tc=t=>{t=Math.max(0,Math.floor(+t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const tc=t=>FILM.tc(t);
 const sb=()=>G.Store.sb;
 const online=()=>G.Store.mode==='supabase'&&!!sb();
 const CFGU=()=>(window.GLO_CONFIG||{}).supabaseUrl.replace(/\/$/,'');
@@ -32,7 +32,7 @@ async function refresh(notify){
     if(!(was.video||{}).sent&&(now.video||{}).sent)G.toast(`🎬 ${g.title}: film ${now.video.notes?'notes received ('+now.video.notes+')':'approved'}`)}
   list.splice(0,list.length,...data);loaded=true;ok=true;
   if(open&&cache[open]&&notify)await loadOne(open);
-  G.schedule();if(open&&$q('#gal'))draw();
+  G.schedule();if(open&&$q('#gal')&&!dirty)draw();   // what somebody is typing for a film is never wiped by the regular look
 }
 async function loadOne(id){
   const all=async(t,cols)=>{const out=[];for(let f=0;;f+=1000){const {data,error}=await sb().from(t).select(cols).eq('gallery_id',id).range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out};
@@ -42,6 +42,8 @@ async function loadOne(id){
   cache[id]={items,picks:new Set(picks.map(p=>+p.item_id)),notes,loaded:Date.now()};
   const g=list.find(x=>x.id===id);if(g){const {data}=await sb().from('gallery').select('data,state,title,client').eq('id',id).maybeSingle();if(data)Object.assign(g,data)}
 }
+/* the films have their own page: the same secret code, films.html instead of gallery.html */
+const filmLink=g=>{const u=link(g);return!u?'':/gallery\.html/.test(u)?u.replace('gallery.html','films.html'):u+'&tab=video'};
 const forJob=jid=>list.find(g=>g.job_id===jid);
 /* data.plain: work for another photographer. Their clients open the link, so it goes to the page without any studio name (tools/plain-gallery), on its own web address; '' until the owner has set that address. Never fall back to gallery.html: that one shows our name. */
 const plain=g=>!!(g.data||{}).plain;
@@ -78,7 +80,7 @@ async function create(jid,quiet){
 /* ---------------- manager window ---------------- */
 async function openG(id){open=id;rev=null;G.modal(`<div id="gal"><p class="mut">Opening gallery…</p></div>`);G.setModalLive(false);
   try{if(!cache[id])await loadOne(id)}catch(e){$q('#gal').innerHTML=`<p style="color:var(--red)">Could not load: ${esc(e.message)}</p>`;return}draw()}
-function draw(){
+function draw(){dirty=false;
   const g=list.find(x=>x.id===open),el=$q('#gal');if(!g||!el)return;const d=g.data||{},s=g.state||{},c=cache[open]||{items:[],picks:new Set(),notes:[]};
   if(rev!=null){el.innerHTML=reviewView(g,c);return}
   const P=c.items.filter(i=>i.kind==='photo'),A=c.items.filter(i=>i.kind==='album'),V=c.items.filter(i=>i.kind==='video'),j=X.job(g.job_id);
@@ -86,7 +88,7 @@ function draw(){
   const mgr=X.mgr();
   el.innerHTML=`<div class="row"><h2 style="margin:0">${esc(g.title||'Gallery')}</h2>${j?`<span class="pill">${esc(X.label(j))}</span>`:''}<span class="sp"></span><span class="sm mut">${mb(bytes)} stored</span></div>
   <div class="card" style="padding:12px"><div class="row"><input readonly value="${esc(link(g))}" style="flex:1 1 260px;font-size:13px" aria-label="Client link" onclick="this.select()"><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy</button>${link(g)?`<a class="btn sm" href="${esc(link(g))}" target="_blank" rel="noopener">View as client</a>`:''}</div>${plain(g)?`<div class="sm mut" style="margin-top:6px"><b>No studio name on this gallery.</b> ${link(g)?'It can be passed on to the photographer\'s own clients.':'Its web address is not set yet, so there is no link to send.'}</div>`:''}
-    <div class="row" style="margin-top:8px">${j&&j.phone?`<button class="btn sm ok" data-ga="send" data-v="notified">Send photo link</button>${A.length?'<button class="btn sm ok" data-ga="send" data-v="preview">Send album preview</button>':''}${V.length?'<button class="btn sm ok" data-ga="send" data-v="vpreview">Send film preview</button>':''}`:'<span class="sm mut">Add the client\'s phone number to the job to send the link on WhatsApp.</span>'}</div></div>
+    <div class="row" style="margin-top:8px">${j&&j.phone?`<button class="btn sm ok" data-ga="send" data-v="notified">Send photo link</button>${A.length?'<button class="btn sm ok" data-ga="send" data-v="preview">Send album preview</button>':''}${V.length?'<button class="btn sm ok" data-ga="send" data-v="vpreview">Send films to check</button><button class="btn sm ok" data-ga="send" data-v="vdelivered">Send finished films</button>':''}`:'<span class="sm mut">Add the client\'s phone number to the job to send the link on WhatsApp.</span>'}</div></div>
   ${up.busy?`<div class="card" style="border:1px solid var(--gold)"><b>${esc(up.label)}</b> ${up.done} / ${up.total}${up.fail?` · <span style="color:var(--red)">${up.fail} failed</span>`:''}<div style="height:8px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${up.total?Math.round(up.done/up.total*100):0}%;background:var(--gold)"></div></div><p class="sm mut" style="margin:6px 0 0">Keep this window open until it finishes. You can keep working in another tab.</p></div>`:''}
 
   <h3>Photos for selection</h3>
@@ -105,11 +107,7 @@ function draw(){
   ${A.length?albumNotes(A,c,r):''}
   ${A.length?`<div class="row">${s.album&&s.album.sent&&!s.album.ok?`<button class="btn sm pri" data-ga="round" data-v="album">Start round ${r+1} (send updated pages)</button>`:''}<button class="btn sm" data-ga="wipe" data-v="album">Remove album pages</button></div>`:''}
 
-  <h3>Film review</h3>
-  <div class="row sm">${V.length?V.map(v=>`<span class="chip c-gry">🎬 ${esc(v.name)}${v.bytes?' · '+mb(v.bytes):''}</span>`).join(' '):'No film yet. Export a 720p preview from Final Cut (start of the project = 0:00).'}<span class="sp"></span>${s.video&&s.video.sent?`<span class="chip ${s.video.notes?'c-amb':'c-grn'}">${s.video.notes?s.video.notes+' notes sent':'Approved'}</span>`:''}</div>
-  ${s.video&&s.video.sent?'':`<div class="row"><label class="btn sm" style="cursor:pointer">Upload film file<input type="file" accept="video/*" data-gf="video" hidden></label><input id="gyt" placeholder="…or paste a Google Drive link (shared: anyone with the link)" style="flex:1 1 240px"><button class="btn sm" data-ga="vlink">Add link</button></div>`}
-  ${V.length?filmNotes(V,c,vr):''}
-  ${V.length?`<div class="row">${c.notes.some(n=>V.some(v=>+v.id===+n.item_id))?'<label class="btn sm pri" style="cursor:pointer">Add notes to Final Cut project…<input type="file" accept=".fcpxml,.xml" data-gf="fcpxml" hidden></label><button class="btn sm" data-ga="vtxt">Download notes</button>':''}${s.video&&s.video.sent&&mgr?`<button class="btn sm" data-ga="round" data-v="video">Allow another round</button>`:''}<button class="btn sm" data-ga="wipe" data-v="video">Remove film</button></div>`:''}
+  ${filmsBlock(g,c,V,s,vr)}
 
   <details style="margin-top:8px"><summary class="lnk" style="cursor:pointer">Gallery settings</summary><div class="g2" style="margin-top:10px">
     <label style="grid-column:1/-1">Title on the page<input data-gs="title" value="${esc(g.title||'')}"></label>
@@ -138,9 +136,64 @@ function albumNotes(A,c,r){
   return`<div class="gpages">${A.map((a,i)=>{const L=N.filter(n=>+n.item_id===+a.id).sort((x,y)=>x.id-y.id);let k=0;
     return`<div class="gpage"><div class="gpimg"><img src="${esc(pub(a.thumb||a.path))}" alt="Page ${i+1}" loading="lazy">${L.filter(n=>n.x!=null).map(n=>`<span class="gpin${+n.round!==r||n.done?' old':''}" style="left:${+n.x}%;top:${+n.y}%">${+n.round===r?++k:'✓'}</span>`).join('')}</div>
       <div class="sm"><b>Page ${i+1}</b> <span class="mut">${esc(a.name)}</span></div>${(()=>{k=0;return L.map(n=>`<label class="ck sm${+n.round!==r?' mut':''}"><input type="checkbox" data-gdone="${n.id}" ${n.done?'checked':''}> <span>${n.x!=null&&+n.round===r?`<b>${++k}.</b> `:''}${esc(n.body)}${+n.round!==r?` <i>(round ${n.round})</i>`:''}</span></label>`).join('')})()}</div>`}).join('')}</div>`}
-function filmNotes(V,c,vr){
-  const N=c.notes.filter(n=>V.some(v=>+v.id===+n.item_id)).sort((a,b)=>(+a.t||0)-(+b.t||0));if(!N.length)return'';
-  return`<div class="card" style="padding:10px">${V.length>1?'':''}${N.map(n=>`<label class="ck sm${+n.round!==vr?' mut':''}"><input type="checkbox" data-gdone="${n.id}" ${n.done?'checked':''}> <span><b style="color:var(--gold)">${tc(n.t)}</b> ${V.length>1?`<span class="mut">(${esc((V.find(v=>+v.id===+n.item_id)||{}).name||'')})</span> `:''}${esc(n.body)}</span></label>`).join('')}</div>`}
+/* ---------------- films ----------------
+   One gallery_item (kind video) for each film: name, section = the event, url or path, sort. The rest is in gallery.data.films[item id], see films.js.
+   Everyone with the link can read data: nothing private there. The Final Cut Pro file itself is in the private store 'files'; data has only where it is. */
+const EVENTS=["Bride's house","Groom's house",'Nalangu','Ponnurukku','Wedding','Asirvadham','Reception','Whole day'];
+const fm=(g,id)=>((g.data||{}).films||{})[id]||{};
+const isFin=t=>`<span class="chip ${t?'c-grn':'c-amb'}">${t?'Finished':'To check'}</span>`;
+let fopen=null;
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('[data-ff],#fkeep'))dirty=true});
+document.addEventListener('toggle',e=>{const f=e.target.dataset&&e.target.dataset.film;if(f)fopen=e.target.open?+f:fopen===+f?null:fopen},true);
+function filmsBlock(g,c,V,s,vr){
+  const on=V.filter(v=>!fm(g,v.id).off),off=V.filter(v=>fm(g,v.id).off),st=s.video||{},d=g.data||{},notes=c.notes.some(n=>V.some(v=>+v.id===+n.item_id));
+  return`<h3>Films</h3>
+  <div class="row sm">${on.length?`<b>${on.length}</b> film${on.length>1?'s':''}${secCount(on)}`:'No films yet. Add one for each event, or one long film with chapters.'}<span class="sp"></span>${st.sent?`<span class="chip ${st.notes?'c-amb':'c-grn'}">${st.notes?st.notes+' changes sent':'Approved'}</span>`:''}${on.length&&filmLink(g)?`<a class="btn sm" href="${esc(filmLink(g))}" target="_blank" rel="noopener">View films as client</a>`:''}</div>
+  ${on.map(v=>filmCard(g,c,v,vr)).join('')}
+  <div class="row"><input id="gyt" placeholder="Paste the film's link: YouTube (unlisted) or a direct file" aria-label="Link of the film" style="flex:1 1 260px"><button class="btn sm pri" data-ga="vlink">+ Add film</button><label class="btn sm" style="cursor:pointer">Upload film file<input type="file" accept="video/*" data-gf="video" hidden></label></div>
+  <p class="sm mut">The timeline, marked changes and the song test need a YouTube link or a file. A Google Drive film plays, but the couple must type the time.</p>
+  ${notes||(st.sent&&X.mgr())?`<div class="row">${notes?'<button class="btn sm" data-ga="vtxt">Download all changes as text</button>':''}${st.sent&&X.mgr()?`<button class="btn sm" data-ga="round" data-v="video">Allow another round</button>`:''}</div>`:''}
+  ${off.length?`<details><summary class="lnk" style="cursor:pointer">Removed films (${off.length})</summary>${off.map(v=>`<div class="row sm"><b>${esc(v.name)}</b><span class="sp"></span><button class="btn sm" data-ga="fback" data-id="${v.id}">Put back</button>${X.mgr()?`<button class="btn sm dang" data-ga="fdel" data-id="${v.id}">Delete for good</button>`:''}</div>`).join('')}</details>`:''}
+  ${X.mgr()&&on.length?`<div class="g2" style="margin-top:8px"><label>We keep the films (days after they are finished)<input id="fkeep" inputmode="numeric" value="${esc(d.keepDays||X.set().filmKeepDays||'')}" placeholder="e.g. 180"></label>${X.owner()?`<label class="ck"><input type="checkbox" id="fsongs" ${X.set().filmSongs?'checked':''}> Couples may test songs on their films (all galleries, owner only)</label>`:''}</div><div class="row end"><button class="btn sm" data-ga="fset">Save film settings</button></div>`:''}`}
+function filmCard(g,c,v,vr){
+  const m=fm(g,v.id),N=c.notes.filter(n=>+n.item_id===+v.id).sort((a,b)=>(+a.t||0)-(+b.t||0)),now=N.filter(n=>+n.round===vr&&!n.done).length,i=v.id;
+  const inp=(k,l,val,ph,x='')=>`<label ${x}>${l}<input data-ff="${k}" value="${esc(val||'')}" placeholder="${esc(ph||'')}"></label>`;
+  return`<details class="card" style="padding:12px;margin-bottom:8px" data-film="${i}" ${fopen===+i?'open':''}><summary style="cursor:pointer"><b>${esc(v.name)}</b> <span class="sm mut">${esc(v.section||'no event yet')}${m.len?' · '+tc(m.len):''}${v.bytes?' · '+mb(v.bytes):''}</span> ${isFin(m.done)}${now?` <span class="chip c-amb">${now} to do</span>`:''}</summary>
+  <div class="g2" style="margin-top:10px">${inp('name','Name of the film',v.name,'Highlight')}<label>Event<input data-ff="section" list="fev" value="${esc(v.section||'')}" placeholder="Bride's house"><datalist id="fev">${EVENTS.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></label>
+    ${inp('hd',v.path?'Link to watch in HD (empty = the uploaded file)':'Link to watch (YouTube or HD file)',m.hd||v.url,'https://','style="grid-column:1/-1"')}${inp('uhd','Link of the 4K file (not needed for YouTube)',m.uhd,'https://','style="grid-column:1/-1"')}${inp('dl','Download link (shown when the film is finished)',m.dl,'https://','style="grid-column:1/-1"')}
+    ${inp('pic','Picture (not needed for YouTube)',m.pic,'https://')}${inp('sort','Place in the list',v.sort,'1')}
+    <label style="grid-column:1/-1">Chapters, one on each line<textarea data-ff="ch" rows="4" placeholder="0:00 Getting ready&#10;4:30 Lamp lighting">${esc(FILM.chapterText(m.ch))}</textarea></label>
+    <label class="ck"><input type="checkbox" data-ff="done" ${m.done?'checked':''}> Finished: no more changes, open for download</label></div>
+  <div class="row end"><button class="btn sm dang" data-ga="foff" data-id="${i}">Remove film</button><span class="sp"></span><button class="btn sm pri" data-ga="fsave" data-id="${i}">Save film</button></div>
+  <div class="gdrop" data-gdrop="xml:${i}" style="margin-top:10px"><b>Final Cut Pro file</b><span class="sm mut">${m.xml?`Kept with this film since ${G.fmtD(G.dkey(m.xml.ts))}${m.xml.fps?' · '+m.xml.fps+' frames a second':''}`:'In Final Cut Pro click the project, then File, Export XML. Drop the file here. Chapter markers become the chapters above.'}</span><div class="row" style="justify-content:center"><label class="btn sm" style="cursor:pointer">${m.xml?'Replace the file':'Choose the file'}<input type="file" data-gf="xml:${i}" hidden></label>${m.xml?`<button class="btn sm ${now?'pri':''}" data-ga="fxml" data-id="${i}" ${now?'':'disabled'}>${now?`Download for Final Cut with ${now} change${now>1?'s':''}`:'No open changes'}</button>`:''}</div></div>
+  ${N.length?`<div style="margin-top:8px">${N.map(n=>{const o=FILM.unpack(n.body);return`<label class="ck sm${+n.round!==vr?' mut':''}"><input type="checkbox" data-gdone="${n.id}" ${n.done?'checked':''}> <span><b style="color:var(--gold)">${tc(n.t)}${o.end!=null?' to '+tc(o.end):''}</b> ${esc(FILM.line(n))}${+n.round!==vr?` <i>(round ${n.round})</i>`:''}</span></label>`}).join('')}</div>`:''}</details>`}
+/* other staff may have saved in between, so the newest settings are read first */
+async function saveFilm(id,ch){const g=list.find(x=>x.id===open),{data}=await sb().from('gallery').select('data').eq('id',open).maybeSingle();if(data)g.data=data.data;
+  const d=g.data||{},m={...fm(g,id),...ch};for(const k in m)if(m[k]===''||m[k]==null||m[k]===false||(Array.isArray(m[k])&&!m[k].length))delete m[k];
+  return saveG(open,{data:{...d,films:{...(d.films||{}),[id]:m},keepDays:d.keepDays||+X.set().filmKeepDays||null,songs:!!X.set().filmSongs}})}
+async function fsave(id){
+  const c=cache[open],v=c.items.find(i=>+i.id===+id),g=list.find(x=>x.id===open),box=$q(`[data-film="${id}"]`),q=k=>{const e=box.querySelector(`[data-ff="${k}"]`);return e.type==='checkbox'?e.checked:e.value.trim()},was=fm(g,id);
+  for(const[k,l]of[['hd','watch'],['uhd','4K'],['dl','download'],['pic','picture']])if(q(k)&&!FILM.isUrl(q(k)))return G.toast(`The ${l} link must start with https://`);
+  if(plain(g)&&['hd','uhd','dl','pic'].some(k=>q(k)))return G.toast('This gallery shows no studio name, so only the uploaded film file is used. Please leave the links empty.');
+  if(!q('name'))return G.toast('Give the film a name');if(!q('hd')&&!v.path)return G.toast('The film needs a link to watch');
+  const ch=FILM.chapters(q('ch')),lines=q('ch').split('\n').filter(x=>x.trim()).length;if(ch.length<lines)return G.toast('Write each chapter like this: 4:30 Lamp lighting');
+  const same=JSON.stringify(ch.map(x=>[tc(x[0]),x[1]]))===JSON.stringify((was.ch||[]).map(x=>[tc(x[0]),x[1]])),row={name:q('name'),section:q('section')||null,sort:Math.round(+q('sort'))||0,url:v.path?v.url||null:q('hd')};
+  const{error}=await sb().from('gallery_item').update(row).eq('id',id);if(error)return G.toast('Not saved: '+error.message);Object.assign(v,row);c.items.sort((a,b)=>(a.sort-b.sort)||nat(a.name,b.name));
+  if(await saveFilm(id,{hd:v.path?q('hd'):'',uhd:q('uhd'),dl:q('dl'),pic:q('pic'),ch:same?was.ch:ch,chx:same&&was.chx,done:q('done'),doneAt:q('done')?was.doneAt||new Date().toISOString():''})){window.LOGW&&LOGW.add('saved film',`${g.title} · ${v.name}${q('done')?' · finished':''}`,'ccf');G.toast('Film saved');draw()}}
+/* newer Final Cut Pro saves a folder that looks like a file (.fcpxmld); the project is Info.fcpxml inside it */
+async function keepXml(id,files){
+  const f=files.find(x=>/(^|\/)Info\.fcpxml$/i.test(x.name))||files.find(x=>/\.(fcpxml|xml)$/i.test(x.name));if(!f)return G.toast('Please drop the .fcpxml or .fcpxmld file from Final Cut Pro here');
+  try{const text=await f.text(),I=FILM.info(text),up1=await G.Store.upload(new File([text],`film-${id}.fcpxml`,{type:'application/xml'})),m=fm(list.find(x=>x.id===open),id),ch={xml:{ref:up1.ref,ts:new Date().toISOString(),fps:I.fps},len:I.len};
+    const use=I.ch.length&&(!(m.ch||[]).length||m.chx);if(use){ch.ch=I.ch;ch.chx=true}
+    fopen=+id;if(await saveFilm(id,ch)){G.toast(`Final Cut file kept${use?`, ${I.ch.length} chapters read`:I.ch.length?', your own chapters stay':', no chapter markers in it'}`);draw()}
+  }catch(e){G.toast(e.message)}}
+async function giveXml(id){
+  const c=cache[open],g=list.find(x=>x.id===open),m=fm(g,id);await loadOne(open);const vr=+((((g.state||{}).video)||{}).round||1),N=cache[open].notes.filter(n=>+n.item_id===+id&&!n.done&&+n.round===vr).sort((a,b)=>(+a.t||0)-(+b.t||0)).map(n=>({t:n.t,body:n.body,by:n.author==='client'?'Client':'Studio'}));
+  if(!N.length)return G.toast('No open changes');
+  try{const u=await G.Store.fileUrl(m.xml.ref),a=await fetch(u);if(!a.ok)throw new Error('The Final Cut file could not be read. Please add it again.');const x=FILM.mark(await a.text(),N);
+    download(fileBase()+' - '+safe((c.items.find(i=>+i.id===+id)||{}).name||'film')+' - changes.fcpxml',x.xml,'application/xml');fopen=+id;
+    G.modal(`<h2>Ready for Final Cut Pro</h2><p><b>${x.placed}</b> change${x.placed>1?'s are':' is'} marked in a copy of your project, called <b>${esc(x.name)}</b>.</p><ol class="sm"><li>In Final Cut Pro: <b>File, Import, XML</b> and choose the downloaded file.</li><li>Open the new project. <b>Control and '</b> goes to the next marker.</li><li>Each change is a red to-do marker. Double-click it, tick <b>Completed</b> when it is done. Song links are in the marker's notes.</li></ol>${x.late?`<p class="sm" style="color:var(--red)">${x.late} change${x.late>1?'s are':' is'} after the end of this project and stand${x.late>1?'':'s'} at the last picture. Is it the right project?</p>`:''}${x.retimed?`<p class="sm">${x.retimed} on clips with changed speed: please check the place.</p>`:''}<p class="sm mut">The film the couple saw must start where this project starts.</p><div class="row end"><button class="btn" data-ga="back">Back to gallery</button></div>`)
+  }catch(e){G.toast(e.message)}}
 
 /* ---------------- uploads ---------------- */
 async function token(){if(window.EMBED)return EMBED.token();const {data}=await sb().auth.getSession();return data&&data.session?data.session.access_token:(window.GLO_CONFIG||{}).supabaseKey}
@@ -222,9 +275,9 @@ async function brandLogo(f){const g=list.find(x=>x.id===open);if(!g||!f)return;
     if(await saveG(g.id,{data:{...(g.data||{}),brand:{...((g.data||{}).brand||{}),logo:p}}})){G.toast('Logo added');draw()}}catch(e){G.toast('Logo not added: '+e.message)}}
 async function addVideoLink(u){
   if(plain(list.find(x=>x.id===open)||{}))return G.toast('Please upload the film file here. A Google Drive or YouTube link would show our name.');
-  u=(u||'').trim();if(!/^https?:\/\//.test(u))return G.toast('Paste a full link starting with https://');const c=cache[open];
-  const row={gallery_id:open,kind:'video',name:/youtu/.test(u)?'Film':'Film',url:u,bytes:0,sort:c.items.filter(i=>i.kind==='video').length+1};
-  const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)return G.toast(error.message);c.items.push({...row,id:data.id});await counts();draw();
+  u=(u||'').trim();if(!FILM.isUrl(u))return G.toast('Paste a full link starting with https://');const c=cache[open];
+  const row={gallery_id:open,kind:'video',name:'Film',url:u,bytes:0,sort:c.items.reduce((m,i)=>i.kind==='video'?Math.max(m,+i.sort||0):m,0)+1};
+  const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)return G.toast(error.message);c.items.push({...row,id:data.id});fopen=+data.id;await counts();draw();
 }
 async function counts(id=open){const c=cache[id],g=list.find(x=>x.id===id);if(!c||!g)return;const n={photo:0,album:0,video:0};for(const i of c.items)n[i.kind]++;await saveG(id,{data:{...(g.data||{}),counts:n}})}
 async function wipe(kind){
@@ -254,55 +307,8 @@ function pickList(){const L=picked(),g=list.find(x=>x.id===open),s=(g.state||{})
   download(fileBase()+' - selection.txt',t.join('\r\n'))}
 async function copy(t){try{await navigator.clipboard.writeText(t);G.toast('Copied')}catch(e){G.toast('Could not copy')}}
 
-/* Final Cut Pro: add the client's film notes as to-do markers on the primary storyline. */
-const B=x=>BigInt(x);
-const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a||1n};
-const F=(n,d=1n)=>{if(d<0n){n=-n;d=-d}const k=gcd(n,d);return{n:n/k,d:d/k}};
-const fr=s=>{s=String(s||'0s').trim().replace(/s$/,'');if(s.includes('/')){const [a,b]=s.split('/');return F(B(a),B(b))}const [i,f='']=s.split('.');return F(B((i||'0')+f),10n**B(f.length))};
-const add=(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d),sub=(a,b)=>F(a.n*b.d-b.n*a.d,a.d*b.d),cmp=(a,b)=>{const x=a.n*b.d-b.n*a.d;return x<0n?-1:x>0n?1:0};
-const mulq=(a,b)=>F(a.n*b.n,a.d*b.d),divq=(a,b)=>F(a.n*b.d,a.d*b.n);
-const fstr=a=>a.d===1n?`${a.n}s`:`${a.n}/${a.d}s`;
-const AFTER=new Set(['audio-channel-source','audio-role-source','sync-source','mc-source','filter-video','filter-video-mask','filter-audio','metadata']);
-const HOSTS=new Set(['asset-clip','clip','ref-clip','sync-clip','mc-clip','gap','title','video','audio']);
-function fcpxmlMarkers(text,notes,label){
-  const doc=new DOMParser().parseFromString(text,'application/xml');
-  if(doc.getElementsByTagName('parsererror').length)throw new Error('This is not a valid FCPXML file');
-  const proj=doc.getElementsByTagName('project')[0];if(!proj)throw new Error('No project found. In Final Cut, select the project in the browser, then File → Export XML.');
-  const seq=proj.getElementsByTagName('sequence')[0],spine=seq&&[...seq.children].find(e=>e.tagName==='spine');if(!spine)throw new Error('The project has no timeline');
-  const fmt=[...doc.getElementsByTagName('format')].find(f=>f.getAttribute('id')===seq.getAttribute('format'));
-  const fd=fr((fmt&&fmt.getAttribute('frameDuration'))||'100/2500s'),t0=fr(seq.getAttribute('tcStart')||'0s');
-  const els=[...spine.children].filter(e=>HOSTS.has(e.tagName)&&e.getAttribute('duration'));
-  if(!els.length)throw new Error('The timeline is empty');
-  let placed=0,retimed=0;
-  for(const n of notes){
-    const frames=B(Math.round((+n.t||0)*Number(fd.d)/Number(fd.n)));let T=add(t0,F(frames*fd.n,fd.d));
-    let host=els.find(e=>{const o=fr(e.getAttribute('offset')),d=fr(e.getAttribute('duration'));return cmp(o,T)<=0&&cmp(T,add(o,d))<0});
-    if(!host){host=els[els.length-1];T=sub(add(fr(host.getAttribute('offset')),fr(host.getAttribute('duration'))),fd)}
-    let local=add(fr(host.getAttribute('start')||'0s'),sub(T,fr(host.getAttribute('offset'))));
-    const tm=[...host.children].find(e=>e.tagName==='timeMap');
-    if(tm){const P=[...tm.children].filter(e=>e.tagName==='timept').map(e=>({t:fr(e.getAttribute('time')),v:fr(e.getAttribute('value'))}));
-      if(P.length>1){retimed++;let k=0;while(k<P.length-2&&cmp(local,P[k+1].t)>=0)k++;const a=P[k],b=P[k+1],span=sub(b.t,a.t);
-        local=cmp(span,F(0n))===0?a.v:add(a.v,mulq(sub(b.v,a.v),divq(sub(local,a.t),span)));
-        local=F(((local.n*fd.d)/(local.d*fd.n))*fd.n,fd.d)}}
-    const m=doc.createElement('marker');const body=String(n.body||'').replace(/\s+/g,' ').trim();
-    m.setAttribute('start',fstr(local));m.setAttribute('duration',fstr(fd));m.setAttribute('value',`${tc(n.t)} ${label||'Client'}: ${body}`.slice(0,250));m.setAttribute('completed','0');
-    const before=[...host.children].find(e=>AFTER.has(e.tagName));host.insertBefore(m,before||null);placed++;
-  }
-  const name=(proj.getAttribute('name')||'Project')+' - client notes';proj.setAttribute('name',name);proj.removeAttribute('uid');
-  let out=new XMLSerializer().serializeToString(doc);if(!/^<\?xml/.test(out))out='<?xml version="1.0" encoding="UTF-8"?>\n'+out;
-  return{xml:out,placed,retimed,name};
-}
-async function toFCP(file){
-  const c=cache[open],V=c.items.filter(i=>i.kind==='video');const vr=+(((list.find(x=>x.id===open)||{}).state||{}).video||{}).round||1;
-  let N=c.notes.filter(n=>V.some(v=>+v.id===+n.item_id)&&!n.done&&+n.round===vr).sort((a,b)=>(+a.t||0)-(+b.t||0));
-  if(!N.length)N=c.notes.filter(n=>V.some(v=>+v.id===+n.item_id)&&!n.done);
-  if(!N.length)return G.toast('No open film notes');
-  try{const r=fcpxmlMarkers(await file.text(),N,'Client');download(r.name+'.fcpxml',r.xml,'application/xml');
-    G.modal(`<h2>Markers ready</h2><p><b>${r.placed}</b> client notes were added as red to-do markers in a copy of your project called <b>${esc(r.name)}</b>.</p><ol class="sm"><li>In Final Cut Pro choose <b>File → Import → XML…</b> and pick the downloaded file.</li><li>Open the new project. Press <b>Control-'</b> (next marker) to jump through the notes.</li><li>Tick each marker as done (Option-M, then <b>Completed</b>).</li></ol>${r.retimed?`<p class="sm" style="color:var(--amb)">${r.retimed} note${r.retimed>1?'s are':' is'} on speed-changed clips. Check those positions.</p>`:''}<p class="sm mut">The film preview must have been exported from the start of this same project.</p><div class="row end"><button class="btn" data-ga="back">Back to gallery</button></div>`)
-  }catch(e){G.toast(e.message)}
-}
 function filmTxt(){const c=cache[open],V=c.items.filter(i=>i.kind==='video'),g=list.find(x=>x.id===open);
-  const t=[`${g.title} — film notes`,''];for(const v of V){const N=c.notes.filter(n=>+n.item_id===+v.id).sort((a,b)=>(+a.t||0)-(+b.t||0));if(!N.length)continue;if(V.length>1)t.push(`[${v.name}]`);for(const n of N)t.push(`${tc(n.t)}  ${n.body}${n.done?'  (done)':''}${n.round>1?'  (round '+n.round+')':''}`);t.push('')}
+  const t=[`${g.title} — film notes`,''];for(const v of V){const N=c.notes.filter(n=>+n.item_id===+v.id).sort((a,b)=>(+a.t||0)-(+b.t||0));if(!N.length)continue;if(V.length>1)t.push(`[${v.name}]`);for(const n of N)t.push(`${tc(n.t)}${FILM.unpack(n.body).end!=null?' to '+tc(FILM.unpack(n.body).end):''}  ${FILM.line(n)}${n.done?'  (done)':''}${n.round>1?'  (round '+n.round+')':''}`);t.push('')}
   download(fileBase()+' - film notes.txt',t.join('\r\n'))}
 
 /* ---------------- events ---------------- */
@@ -316,7 +322,7 @@ document.addEventListener('click',async e=>{
   const A={
     create:()=>create(id),open:()=>openG(id),back:()=>openG(open),reload:async()=>{await loadOne(open);draw()},
     copy:()=>{const l=link(list.find(x=>x.id===(id||open)));l?copy(l):G.toast(NOADDR)},
-    send:()=>{const g=list.find(x=>x.id===open);if(!link(g))return G.toast(NOADDR);X.tick(g.job_id,v,{link:link(g)})},
+    send:()=>{const g=list.find(x=>x.id===open);if(!link(g))return G.toast(NOADDR);X.tick(g.job_id,v,{link:v==='vpreview'||v==='vdelivered'?filmLink(g):link(g)})},
     picklist:pickList,
     pickcopy:()=>copy(v==='lr'?picked().map(p=>p.name.replace(/\.\w+$/,'')).join(' '):picked().map(p=>p.name).join('\n')),
     reopen:async()=>{if(!twice())return;const g=list.find(x=>x.id===open);const s={...(g.state||{})};delete s.photos;if(await saveG(open,{state:s}))draw()},
@@ -326,7 +332,12 @@ document.addEventListener('click',async e=>{
     vsort:()=>sortAI(),vrev:()=>{rev=v||'';draw();const m=$q('#gal');m&&m.scrollIntoView&&m.scrollIntoView()},vback:()=>{rev=null;draw()},
     vadd:vAdd,vsend:()=>vSend(+v,id==='copy'),vdel:async()=>{if(!twice('Tap again to remove'))return;await vDel(+v)},
     nologo:async()=>{const g=list.find(x=>x.id===open),b={...((g.data||{}).brand||{})};delete b.logo;if(await saveG(open,{data:{...g.data,brand:b}}))draw()},
-    vlink:()=>addVideoLink(($q('#gyt')||{}).value),vtxt:filmTxt,
+    vlink:()=>addVideoLink(($q('#gyt')||{}).value),vtxt:filmTxt,fsave:()=>{fopen=+id;return fsave(id)},fxml:()=>giveXml(id),
+    foff:async()=>{if(!twice('Tap again to remove'))return;if(await saveFilm(id,{off:new Date().toISOString()})){G.toast('Removed. You can put it back below.');draw()}},fback:async()=>{if(await saveFilm(id,{off:''}))draw()},
+    fdel:async()=>{if(!twice('Tap again to delete for good'))return;const c=cache[open],i=c.items.find(x=>+x.id===+id),P=[i.path,i.thumb].filter(Boolean);if(P.length){const {error}=await sb().storage.from('gallery').remove(P);if(error)return G.toast(error.message)}const {error}=await sb().from('gallery_item').delete().eq('id',id);if(error)return G.toast(error.message);c.items=c.items.filter(x=>x!==i);await counts();draw()},
+    fset:async()=>{const n=Math.round(+$q('#fkeep').value)||null,so=$q('#fsongs'),ch={filmKeepDays:n};if(so)ch.filmSongs=so.checked;X.saveSet(ch);const songs=so?so.checked:!!X.set().filmSongs;let good=true;
+      if(so)for(const g of list)if(g.id!==open&&+((g.data||{}).counts||{}).video&&!!g.data.songs!==songs)good=await saveG(g.id,{data:{...g.data,songs}})&&good;
+      const g=list.find(x=>x.id===open);if(await saveG(open,{data:{...g.data,keepDays:n,songs}})&&good){G.toast('Saved');draw()}},
     saveset:async()=>{const g=list.find(x=>x.id===open),d=JSON.parse(JSON.stringify(g.data||{}));d.open=d.open||{};let title=g.title;
       document.querySelectorAll('[data-gs]').forEach(i=>{const k=i.dataset.gs,val=i.type==='checkbox'?i.checked:i.value.trim();
         if(k==='title')title=val;else if(k==='base'){if(val!==(X.set().galleryBase||''))X.saveSet({galleryBase:val})}else if(k==='pbase'){if(val!==(X.set().plainBase||''))X.saveSet({plainBase:val})}else if(k.startsWith('brand.')){d.brand={...(d.brand||{}),[k.slice(6)]:val}}else if(k.startsWith('open.'))d.open[k.slice(5)]=val;else if(['sheets','perSheet','sheetPrice'].includes(k))d[k]=val===''?null:+val;else d[k]=val});
@@ -340,7 +351,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;if(!G)return;
   if(t.dataset&&t.dataset.gf){const k=t.dataset.gf,F=[...t.files];t.value='';
-    if(k==='brandlogo')return brandLogo(F[0]);if(k==='video')return addVideo(F[0]);if(k==='fcpxml')return toFCP(F[0]);
+    if(k==='brandlogo')return brandLogo(F[0]);if(k==='video')return addVideo(F[0]);if(k.startsWith('xml:'))return keepXml(k.slice(4),F);
     return addImages(k,withSection(F.map(f=>({file:f,rel:f.webkitRelativePath||''}))))}
   if(t.dataset&&t.dataset.vtag)return vTag(t.dataset.vtag,t.value);
   if(t.id==='vty'){const o=$q('#vother');if(o)o.hidden=t.value!=='other';return}
@@ -351,6 +362,7 @@ document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.clo
 document.addEventListener('drop',async e=>{const z=e.target.closest&&e.target.closest('[data-gdrop]');if(!z)return;e.preventDefault();z.classList.remove('on');
   const out=[],its=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
   if(its.length)for(const en of its)await walk(en,out);else for(const f of e.dataTransfer.files)out.push({file:f,rel:''});
+  if(z.dataset.gdrop.startsWith('xml:'))return keepXml(z.dataset.gdrop.slice(4),out.map(x=>x.file));
   addImages(z.dataset.gdrop,withSection(out))});
 addEventListener('beforeunload',e=>{if(up.busy){e.preventDefault();e.returnValue=''}});
 
@@ -445,5 +457,5 @@ function view(){
 }
 const waiting=()=>list.filter(g=>{const s=g.state||{};return(s.photos&&s.photos.sent&&!X.stepDone(g.job_id,'edited'))}).length;
 
-return{start,info,fill,takeOut,jobBlock,view,openG,fcpxmlMarkers,waiting,_list:list};
+return{start,info,fill,takeOut,jobBlock,view,openG,waiting,_list:list};
 })();

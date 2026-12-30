@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your films · Candid Cine Frame</title>
+<!-- strict-origin: YouTube refuses to play (error 153) when it isn't told which site asks; the secret code in the address is never passed on -->
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin"><meta name="theme-color" content="#E7EDF2">
+<link rel="icon" type="image/png" href="assets/app/ccf-website/tab-48.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ccf-look.css?v=20261228a">
+<style>
+/* the look (colours, letters, buttons, top) is in ccf-look.css; tabs, chips, bar and dialog are the same as in gallery.html */
+.tabs{position:sticky;top:0;z-index:20;background:rgba(246,241,234,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:10px 16px}
+.tabs .in{display:flex;gap:4px;max-width:520px;margin:0 auto;background:var(--fill);border-radius:14px;padding:4px}
+.tab{flex:1;display:grid;place-items:center;border:0;background:none;border-radius:11px;min-height:44px;padding:0 6px;font-weight:600;font-size:16px;color:var(--sec);text-decoration:none}
+.tab.on{background:var(--cell);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 24px}footer{padding-bottom:28px}body:has(.bar) footer{padding-bottom:170px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--sep);background:var(--cell);border-radius:99px;min-height:44px;padding:0 15px;font-weight:600;font-size:16px}
+.chip.on{border-color:var(--deep);background:var(--deep);color:#fff}.chip span{font-weight:400;opacity:.8;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}.sp{flex:1}
+.sec-h{font-size:24px;margin:26px 4px 12px}.sec-h:first-child{margin-top:14px}
+/* films, one group for each event; on a wide screen events with one film stand side by side */
+.evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 16px}.evs .many{grid-column:1/-1}
+.films{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.fm{display:block;padding:0;text-align:left;border:1px solid var(--sep);border-radius:18px;background:var(--cell);overflow:hidden}
+.fm .th{position:relative;display:block;aspect-ratio:16/9;background:var(--pale)}.fm .th img{width:100%;height:100%;object-fit:cover;display:block}
+.fm .go{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(255,253,250,.92);display:grid;place-items:center;color:var(--tint)}.go svg{width:26px;height:26px;margin-left:4px;fill:currentColor}
+.fm .len{position:absolute;right:10px;bottom:10px;background:var(--deep);color:#fff;border-radius:8px;padding:2px 8px;font-size:15px;font-weight:600}
+.fm .tx{display:block;padding:12px 16px 14px}.fm b{display:block;font:500 21px/1.2 var(--d)}.fm small{display:block;margin-top:4px;font-size:15px;color:var(--sec)}.fm small.ok{color:var(--green);font-weight:600}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.four img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block;background:var(--fill)}@media(max-width:560px){.four{grid-template-columns:1fr 1fr}}
+/* one film */
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;padding:0 6px 0 0;color:var(--tint);font-weight:600}.back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.two{display:grid;gap:18px}@media(min-width:1000px){.two{grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);align-items:start}}
+.fh{display:flex;gap:8px 14px;align-items:end;flex-wrap:wrap;margin:2px 4px 12px}.fh h2{font-size:27px}.fh p{margin:0;color:var(--gold);font-weight:600;font-size:15px;width:100%}
+.player{position:relative;background:var(--deep);border-radius:18px;overflow:hidden;aspect-ratio:16/9}.player video,.player iframe,.player>div{width:100%;height:100%;display:block;border:0}.player video{object-fit:contain}
+.q{display:inline-flex;background:var(--fill);border-radius:14px;padding:4px;gap:4px}.q button{border:0;background:none;border-radius:11px;min-height:44px;min-width:56px;padding:0 12px;font-weight:700;font-size:15px;color:var(--sec)}.q button.on{background:var(--cell);color:var(--ink)}
+/* the film's timeline: chapters are the parts, the numbers are the couple's changes */
+.now{display:flex;justify-content:space-between;gap:10px;margin:12px 4px 0;font-size:16px;color:var(--sec)}.now b{color:var(--ink)}.now span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.tl{position:relative;height:84px;margin:0 4px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tl .lane{position:absolute;left:0;right:0;bottom:8px;height:40px;border-radius:10px;overflow:hidden;background:var(--fill)}
+.tl .seg{position:absolute;top:0;bottom:0;border-left:2px solid var(--bg);background:var(--sand);padding:0 8px;font-size:15px;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl .seg:first-child{border-left:0}.tl .seg.on{background:#B9C8D4}
+.tl .rg{position:absolute;bottom:0;height:8px;background:var(--blue)}
+.tl .pin{position:absolute;top:6px;min-width:28px;height:28px;margin-left:-14px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center}.tl .pin:after{content:"";position:absolute;left:50%;top:28px;width:2px;height:42px;margin-left:-1px;background:var(--blue)}
+.tl .pin.old{background:var(--sand);color:var(--ink)}.tl .pin.old:after{background:var(--sand)}
+.tl .hd{position:absolute;bottom:2px;width:4px;height:52px;margin-left:-2px;border-radius:2px;background:var(--deep);pointer-events:none}
+.box{background:var(--cell);border:1px solid var(--sep);border-radius:18px;padding:16px;margin-bottom:16px}.box h3{font-size:21px;margin-bottom:8px}.box p{margin:0 0 12px;color:var(--sec);font-size:16px}
+.wide{width:100%}
+.nl{list-style:none;margin:10px 0 0;padding:0}
+.nl li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--sep);font-size:16px}
+.nl .k{flex:none;min-width:58px;min-height:44px;margin:-8px 0;border:0;border-radius:99px;background:var(--pale);color:var(--tint);font-weight:700;font-size:15px;padding:0 10px;display:grid;place-items:center}
+.nl .no{flex:none;min-width:26px;height:26px;border-radius:13px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center}.nl li.old{color:var(--sec)}.nl li.old .no{background:var(--sand);color:var(--ink)}
+.nl .t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}.nl .rm{border:0;background:none;color:var(--tint);font-size:15px;text-decoration:underline;min-height:44px;margin:-8px 0;padding:0 4px}
+.form{background:var(--pale);border-radius:14px;padding:14px}.form .chips{padding:0 0 10px}
+input[type=text],textarea{width:100%;border:1px solid var(--sep);background:var(--cell);border-radius:12px;padding:11px 12px}textarea{display:block;min-height:90px;resize:vertical}
+.tm{width:92px!important;text-align:center;font-weight:700}.when{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.sq{min-width:44px;min-height:44px;border:1px solid var(--sep);border-radius:12px;background:var(--cell);color:var(--tint);font-weight:700;padding:0 10px;font-size:15px}
+/* song test: two timelines */
+.sv{background:var(--deep);border-radius:14px;overflow:hidden;margin:12px 0}.sv.yt{aspect-ratio:16/9;min-height:200px}.sv iframe,.sv>div{width:100%;height:100%;display:block;border:0}.sv audio{display:block;width:100%}
+.lane2{border-top:1px solid var(--sep);padding:12px 0}.lane2 .top2{display:flex;justify-content:space-between;align-items:center;gap:8px}.lane2 .top2 b{font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--sand)}input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:var(--sand)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 1px 5px rgba(51,65,78,.4)}input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--blue);border:3px solid #fff}
+#sr::-webkit-slider-thumb{background:var(--gold)}#sr::-moz-range-thumb{background:var(--gold)}
+.or{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.or input[type=text]{flex:1 1 200px}
+.good{color:var(--green)!important;font-weight:600}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,253,250,.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--sep);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:1208px;margin:0 auto;display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}.bar .est{flex:1 1 200px;font-size:15px;color:var(--sec)}.bar .est b{color:var(--ink)}@media(max-width:560px){.bar .btn{flex:1 1 auto}}
+#dlg{position:fixed;inset:0;z-index:70;background:rgba(51,65,78,.45);display:none;align-items:center;justify-content:center;padding:16px}#dlg.on{display:flex}
+#dlg .bx{background:var(--bg);border-radius:22px;padding:22px;max-width:460px;width:100%;max-height:92vh;overflow:auto}#dlg h2{font-size:25px;margin:0 0 8px}#dlg p{color:var(--sec);margin:0 0 14px}#dlg ul{margin:0 0 16px;padding-left:20px;color:var(--ink)}#dlg li{margin:6px 0}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-120px);z-index:80;background:var(--deep);color:#fff;padding:10px 18px;border-radius:22px;font-weight:600;transition:transform .25s;pointer-events:none;width:max-content;max-width:90vw;text-align:center}#toast.on{transform:translate(-50%,0)}
+</style></head><body>
+<div id="app"><div class="spin" role="status" aria-label="Opening your films"></div></div>
+<div id="dlg" role="dialog" aria-modal="true"><div class="bx" id="dlgb"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="film-core.js?v=20261230a"></script>
+<script src="films.js?v=20261230a"></script>
+</body></html>

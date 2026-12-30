@@ -2,7 +2,23 @@
 
 Written 28 December 2026 by Claude for another Claude in another account. You need nothing but this note, the code on GitHub and the owner. There is no password, PIN or secret key here: ask the owner to connect what you need.
 
-**State: nothing is built yet.** There is an old drawing (maroon and gold, 14 December) that no longer fits, see "Look".
+**State, 28 December 2026: built and tested with made-up couples, NOT live.** Branch `claude/project-thread-vvhymn`, pull request 58 (joined with `main` on 30 December). Part 0 is how it is; the parts after it are the brief it was built from. Where they differ, part 0 is right.
+
+## 0. How it is built
+- **One page for both, not two:** `films.html?g=<gallery id>` is for checking a film and for the finished film. The owner asked for marking changes and downloading in the same gallery. There were no films in the live database, so no couple was using the Film tab. `gallery.html?...&tab=video` still works: it opens this page.
+- **Files:** `films.js` = the page. `film-core.js` (`window.FILM`) = links, times, how a change is written, Final Cut Pro XML; used by the page and by `gallery-admin.js`, so it must stand before it in `index.html`. The studio side is "films" in `gallery-admin.js`.
+- **No change in the database.** A film = `gallery_item` of kind `video`; `section` = the event; `url` or `path` = what plays. The rest is in `gallery.data.films[item id]`: `hd`, `uhd`, `dl` (download link), `pic`, `ch` chapters, `len`, `done`, `doneAt`, `off` (removed, can be put back), `xml`. `gallery.data.keepDays` and `gallery.data.songs` for the whole gallery.
+- **Changes** are rows of `gallery_note` in plain words: `until 2:40 · Make it shorter`, `♪ https://youtu.be/... from 1:05 · For the entrance` (`FILM.pack`, `FILM.unpack`). One round, then the studio can allow another. It is one "send" for all films that are not finished.
+- **Players:** YouTube and a direct file have the timeline, HD/4K and the song test (YouTube: quality only in its own wheel). Google Drive plays only in Google's frame, so the couple types the time and there is no song test.
+- **Song test** (`play2`, `together`): two players started together and put back into step when more than 0.3 s apart. Nothing is saved or mixed. A song from the phone stays on the phone. Off until the owner ticks it in a gallery's film settings.
+- **Final Cut Pro:** drop the `.fcpxml` or `.fcpxmld` on the film. It is kept in the private store `files`; chapter markers become the chapters. "Download for Final Cut" gives a copy of the project, "... - client changes", with a to-do marker for every open change.
+- **`&v=1`** = link for the family: only the watching parts are shown. It is the same secret code, so it is a courtesy, not a lock: who takes `&v=1` off sees the gallery. A real lock needs an own code in the database: owner's yes first.
+- `films.html` tells YouTube the name of our site (`referrer strict-origin`); with none YouTube refuses to play (error 153).
+- `&check=1` = our own team looks at a real gallery: everything can be tried, nothing is saved. For another photographer's clients `tools/plain-gallery/build.py` also makes a films page without our name.
+- **Tests:** `tests/ui/films.js`, `tests/ui/films-admin.js`, `tests/ui/one-look.js`. Test copy: `sh tests/one-look-demo/films.sh FILMS 4k`, then `node tests/one-look-demo/build.js OUT FILMS`.
+- **Not tested yet, needs the owner:** real YouTube links, a real iPhone (Safari may ask for a press on the song first), import in the real Final Cut Pro, 4K on a real device.
+- **Decided by the owner, 28 December 2026:** films are watched on unlisted YouTube and downloaded from a Google Drive link.
+- **Open for the owner:** how many days films are kept, then going live.
 
 ## 1. Who and what
 - Owner: Vasanth. Two separate companies: **Candid Cine Frame** (wedding photos and films, Colombo) and **GLO DIGITAL** (studio and shop). This page is Candid Cine Frame only.
