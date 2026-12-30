@@ -31,6 +31,9 @@ swap('<link rel="stylesheet" href="ccf-look.css?v=20261228a">\n<style>\n', '<sty
 h = re.sub(r'/\* the look .*?\*/\n', '', h, count=1, flags=re.S)
 swap('</style></head>', (here / 'plain.css').read_text() + '</style></head>')
 swap('<script src="config.js"></script>\n', '')
+# our choice first (album-pages.js) is for our own weddings only: the page works without it
+h, n = re.subn(r'<script src="album-pages\.js[^"]*"></script>\n', '', h)
+if n != 1: raise SystemExit('gallery.html has changed: album-pages.js')
 swap('const CFG=window.GLO_CONFIG||{};', "const CFG=window.PAGE_CONFIG||{supabaseUrl:'%s',supabaseKey:'%s'};" % (val('supabaseUrl'), val('supabaseKey')))
 swap('Please open the full link we sent you on WhatsApp.', 'Please open the full link you were sent.')
 swap('Please contact Candid Cine Frame.', 'Please ask the person who sent it to you.')

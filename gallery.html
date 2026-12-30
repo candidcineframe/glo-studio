@@ -39,6 +39,15 @@ main{max-width:1500px;margin:0 auto;padding:14px 16px 24px}.haspad+footer{paddin
 #lb .foot{display:flex;align-items:center;justify-content:center;padding:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #lb .foot .heart{position:static;width:64px;height:64px;border-radius:50%;background:var(--cell);border:1px solid var(--sep)}
 #lb .foot .heart svg{width:34px;height:34px;filter:none}#lb .foot .heart path{fill:none;stroke:var(--blue)}#lb .foot .heart.on path{fill:var(--blue)}
+/* our choice: small word on a photo; the album's pages drawn from the marked photos */
+.tag{position:absolute;left:5px;top:5px;padding:2px 8px;border-radius:99px;background:rgba(255,253,250,.94);color:var(--tint);font-weight:700;font-size:13px;line-height:1.4;pointer-events:none}
+.tag.off{background:var(--deep);color:#fff}.tile.off img{opacity:.5}
+.dpage{position:relative;background:#fff;overflow:hidden;border-radius:6px;border:1px solid var(--sep)}
+.dpic{position:absolute;overflow:hidden;background:var(--fill);border:0;padding:0;display:block;cursor:pointer}
+.dfold{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(51,65,78,.16);pointer-events:none}
+.pill{display:inline-block;border-radius:99px;background:var(--pale);color:var(--tint);font:700 14px var(--f);padding:3px 10px}
+.outs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 6px}.outs div{flex:none;width:112px;text-align:center}.outs img{width:112px;height:84px;object-fit:cover;border-radius:10px;display:block;opacity:.6;margin-bottom:6px}.outs .btn{width:100%;padding:0 6px}
+.look .heart{display:none!important}
 /* album */
 .page{background:var(--cell);border:1px solid var(--sep);border-radius:16px;padding:10px;margin:0 auto 18px;max-width:1200px}
 .page .ph{position:relative;cursor:crosshair;line-height:0;border-radius:10px;overflow:hidden}.page .ph.lock{cursor:default}
@@ -79,6 +88,7 @@ textarea,.form input{border:1px solid var(--sep);background:var(--cell);border-r
 <div id="dlg" role="dialog" aria-modal="true"><div class="box" id="dlgb"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
+<script src="album-pages.js?v=20261230a"></script>
 <script>
 (()=>{
 const CFG=window.GLO_CONFIG||{};
@@ -121,7 +131,7 @@ async function reload(){
   const {data,error}=await sb.rpc('gallery_open',{p_g:gid});
   if(error)throw error;
   if(!data)return fail('This gallery is closed or the link has changed. Please contact Candid Cine Frame.');
-  D=data;D.items.sort((a,b)=>(a.kind===b.kind?0:a.kind<b.kind?-1:1));
+  D=data;document.body.classList.toggle('look',!!D.look);D.items.sort((a,b)=>(a.kind===b.kind?0:a.kind<b.kind?-1:1));
   picks=new Set((D.picks||[]).map(Number));notes=D.notes||[];
   if(!ui.tab){const t=tabsList();const s=D.g.state||{};ui.tab=(D.g.data.tab&&t.includes(D.g.data.tab))?D.g.data.tab:t.find(k=>!(s[k==='photos'?'photos':k]||{}).sent)||t[0]}
   document.title=(D.g.title||'Your gallery')+' · Candid Cine Frame';
@@ -136,12 +146,18 @@ const pages=()=>items('album').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||na
 const films=()=>items('video').slice().sort((a,b)=>(+a.sort||0)-(+b.sort||0)||nat(a.name,b.name));
 const S=()=>D.g.state||{};
 const set=()=>D.g.data||{};
-function tabsList(){const t=[],o=set().open||{};if(photos().length&&o.photos!==false)t.push('photos');if(pages().length&&o.album!==false)t.push('album');if(films().length&&o.video!==false)t.push('video');return t}
-const photosLocked=()=>!!(S().photos||{}).sent;
+function tabsList(){const t=[],o=set().open||{};if(photos().length&&o.photos!==false)t.push('photos');if((pages().length||(chosen()&&D.album&&window.ALBUM))&&o.album!==false)t.push('album');if(films().length&&o.video!==false)t.push('video');return t}
+const photosLocked=()=>!!D.look||!!(S().photos||{}).sent; /* D.look: a link that only looks (gallery_open says so); the server refuses changes from it too */
+/* Our choice (setup-album-choice.sql): photos we marked first carry ours:true, D.album is the layout we made with them.
+   The pages are worked out from it and the marks (album-pages.js), on this page and on our side alike. */
+const chosen=()=>!!(S().ours||{}).ts&&!D.look;
+const outs=()=>chosen()?photos().filter(p=>p.ours&&!picks.has(+p.id)):[],ins=()=>chosen()?photos().filter(p=>!p.ours&&picks.has(+p.id)):[];
+function live(){return chosen()&&D.album&&window.ALBUM?ALBUM.follow(D.album,picks,photos()):null}
+const changedBy=()=>{const o=outs().length,i=ins().length;return[o&&`${o} taken out`,i&&`${i} added`].filter(Boolean).join(', ')};
 const albumRound=()=>+((S().album||{}).round||1);
-const albumLocked=()=>!!(S().album||{}).sent;
+const albumLocked=()=>!!D.look||!!(S().album||{}).sent;
 const videoRound=()=>+((S().video||{}).round||1);
-const videoLocked=()=>!!(S().video||{}).sent;
+const videoLocked=()=>!!D.look||!!(S().video||{}).sent;
 
 /* ---------------- render ---------------- */
 function render(){
@@ -152,20 +168,21 @@ function render(){
     const btns=LB.filter(([k])=>/^https:\/\//i.test(L[k]||'')).map(([k,t])=>`<p><a class="btn pri" style="text-decoration:none" href="${esc(L[k])}" target="_blank" rel="noopener">${esc(t)}</a></p>`).join('');
     $('#app').innerHTML=head()+(btns?`<div class="empty"><p>Your files are in Google Drive. Tap below to open them.</p>${btns}</div>`:'<div class="empty">Your photos are being prepared. We will message you as soon as they are ready.</div>');return}
   if(!T.includes(ui.tab))ui.tab=T[0];
-  const lbl={photos:['Photos',picks.size||''],album:['Album',''],video:['Film','']};
+  const lbl={photos:['Photos',D.look?'':picks.size||''],album:['Album',''],video:['Film','']};
   $('#app').innerHTML=head()+(T.length>1?`<nav class="tabs" aria-label="Sections"><div class="in">${T.map(k=>`<button class="tab${k===ui.tab?' on':''}" data-a="tab" data-v="${k}" aria-current="${k===ui.tab}">${lbl[k][0]}${lbl[k][1]?`<b>${lbl[k][1]}</b>`:''}</button>`).join('')}</div></nav>`:'')+
     `<main id="main" class="haspad">${({photos:vPhotos,album:vAlbum,video:vVideo})[ui.tab]()}</main><footer>Candid Cine Frame · ${esc(s.phone||'+94 77 300 0873')}<br>Previews are lower resolution with a light watermark. You receive the full-quality files on delivery.</footer>`;
   if(ui.tab==='video')mountPlayer();
 }
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 /* couple.js notes on the family's own phone which couple's page this gallery belongs to. Only there the way back shows; a gallery link sent on to a friend never shows it. */
-function home(){let c='';try{c=localStorage.getItem('ccf-home-'+gid)||''}catch(e){}return c?`<div class="nav"><a class="nbtn" href="couple.html?c=${encodeURIComponent(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Our wedding</a></div>`:''}
+function home(){let c='',q='c';try{c=localStorage.getItem('ccf-home-'+gid)||''}catch(e){}if(c.startsWith('s:')){q='s';c=c.slice(2)}return c?`<div class="nav"><a class="nbtn" href="couple.html?${q}=${encodeURIComponent(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Our wedding</a></div>`:''}
 function top(h){return`${home()}<header class="cover">${SPRIG}<div class="in"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame">${h}</div></header>`}
 function head(){const s=set();return(CHECKING?'<p class="info" style="margin:0;border-radius:0"><b>For checking only.</b> Try everything. Nothing you press is saved or sent.</p>':'')+top(`<h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p>${esc(s.msg)}</p>`:''}`)}
 
 /* ---------------- photos ---------------- */
 function estimate(){
-  const s=set(),n=picks.size,sheets=+s.sheets||0,per=+s.perSheet||0;
+  const s=set(),n=picks.size,sheets=+s.sheets||0,per=+s.perSheet||0,a=n?live():null;
+  if(a){const k=a.spreads.length,x=sheets?k-sheets:0,price=+s.sheetPrice||0;return`<b>${n}</b> photos on <b>${k}</b> double page${k===1?'':'s'}${changedBy()?` · ${changedBy()}`:''}. ${x>0?`<span class="x">About <b>${x} more than your package</b>${price?` ≈ <b>${rs(x*price)}</b>`:''}</span>. `:''}Our designer confirms the final count.`}
   if(!sheets||!per)return n?`<b>${n}</b> photo${n>1?'s':''} picked for your album`:'Tap the heart on the photos you want in your album';
   const inc=sheets*per;
   if(n<=inc)return`Your album has <b>${sheets} sheets</b> · about <b>${inc}</b> photos fit.${n?` You can add about <b>${inc-n}</b> more.`:''}`;
@@ -174,28 +191,37 @@ function estimate(){
 }
 function vPhotos(){
   const L=photos(),secs=[...new Set(L.map(p=>p.section||''))].filter(Boolean),lock=photosLocked(),st=S().photos||{};
-  let V=L;if(ui.sec==='picked')V=L.filter(p=>picks.has(+p.id));else if(ui.sec!=='all')V=L.filter(p=>(p.section||'')===ui.sec);
+  let V=L;if(ui.sec==='picked')V=L.filter(p=>picks.has(+p.id));else if(ui.sec==='outs')V=outs();else if(ui.sec==='ins')V=ins();else if(ui.sec!=='all')V=L.filter(p=>(p.section||'')===ui.sec);
   ui.view=V;
-  const chips=`<div class="chips" role="group" aria-label="Show"><button class="chip${ui.sec==='all'?' on':''}" data-a="sec" data-v="all">All ${L.length}</button>${secs.map(s=>`<button class="chip${ui.sec===s?' on':''}" data-a="sec" data-v="${esc(s)}">${esc(secName(s))}</button>`).join('')}<button class="chip${ui.sec==='picked'?' on':''}" data-a="sec" data-v="picked">♥ My picks ${picks.size}</button></div>`;
-  const banner=lock?`<div class="sent">${CHECK}<div><b>Selection sent · ${st.count||picks.size} photos</b><div class="sm">Received on ${fmtD(st.sent)}. Thank you! Our team is starting on your album.</div></div></div>`
+  const chips=`<div class="chips" id="chips" role="group" aria-label="Show">${chipsHtml()}</div>`;
+  const mine=chosen();
+  const banner=D.look?'':lock?`<div class="sent">${CHECK}<div><b>Selection sent · ${st.count||picks.size} photos${changedBy()?' · '+changedBy():''}</b><div class="sm">Received on ${fmtD(st.sent)}. Thank you! Our team is starting on your album.</div></div></div>`
+    :mine?`<div class="info"><b>We chose ${photos().filter(p=>p.ours).length} photos for your album and marked them for you.</b> Tap <b style="color:var(--tint)">♥</b> to take a photo out. Tap it again to put it back. Tap ♥ on any other photo to add it. The pages under <b>Album</b> change with you, and everything is saved as you go. When you're happy, press <b>Send my selection</b>.</div>`
     :`<div class="info">Tap <b style="color:var(--tint)">♥</b> on every photo you'd like in your album. Tap a photo to see it large and zoom in. Your picks are saved as you go, so you can come back any time. When you're happy, press <b>Send my selection</b>.</div>`;
   let grid='';
-  if(!V.length)grid=`<div class="empty">${ui.sec==='picked'?'No photos picked yet.':'No photos here.'}</div>`;
+  if(!V.length)grid=`<div class="empty">${ui.sec==='picked'?'No photos picked yet.':ui.sec==='outs'?'You have not taken out any photo.':ui.sec==='ins'?'You have not added any photo.':'No photos here.'}</div>`;
   else if(ui.sec==='all'&&secs.length){let cur=null;grid=V.map((p,i)=>{const h=(p.section||'')!==cur?(cur=p.section||'',`${i?'</div>':''}<h2 class="sec-h">${esc(secName(cur))}</h2><div class="grid">`):'';return h+tile(p,i)}).join('')+'</div>'}
   else grid=`<div class="grid">${V.map(tile).join('')}</div>`;
-  return chips+banner+grid+`<div class="bar"><div class="in"><span class="n">${HEART}<span id="pn">${picks.size}</span></span><span class="est" id="est">${estimate()}</span>${lock?'':`<button class="btn pri" data-a="sendphotos"${picks.size?'':' disabled'}>Send my selection</button>`}</div></div>`;
+  return chips+banner+grid+(D.look?'':`<div class="bar"><div class="in"><span class="n">${HEART}<span id="pn">${picks.size}</span></span><span class="est" id="est">${estimate()}</span>${lock?'':`<button class="btn pri" data-a="sendphotos"${picks.size?'':' disabled'}>Send my selection</button>`}</div></div>`);
 }
-function tile(p,i){const on=picks.has(+p.id);return`<div class="tile${on?' on':''}" data-id="${p.id}"><img src="${esc(fileUrl(p.thumb||p.path))}" alt="${esc(p.name)}" loading="lazy" decoding="async" draggable="false" data-a="open" data-i="${i}" tabindex="0"><button class="heart" data-a="heart" data-id="${p.id}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} my album: ${esc(p.name)}"${photosLocked()?' disabled':''}>${HEART}</button></div>`}
+function chipsHtml(){const L=photos(),secs=[...new Set(L.map(p=>p.section||''))].filter(Boolean),c=(v,t)=>`<button class="chip${ui.sec===v?' on':''}" data-a="sec" data-v="${esc(v)}">${t}</button>`,o=outs().length,i=ins().length;
+  return c('all','All '+L.length)+(chosen()?c('picked','♥ In our album '+picks.size)+(o||ui.sec==='outs'?c('outs','Taken out '+o):'')+(i||ui.sec==='ins'?c('ins','You added '+i):''):'')+secs.map(s=>c(s,esc(secName(s)))).join('')+(chosen()||D.look?'':c('picked','♥ My picks '+picks.size))}
+/* the small word on a photo, only when we chose first */
+function tag(p){if(!chosen())return'';const on=picks.has(+p.id);return p.ours?`<span class="tag${on?'':' off'}">${on?'Our choice':'Taken out'}</span>`:on?'<span class="tag">You added</span>':''}
+const isOut=p=>chosen()&&p.ours&&!picks.has(+p.id);
+function tile(p,i){const on=picks.has(+p.id);return`<div class="tile${on?' on':''}${isOut(p)?' off':''}" data-id="${p.id}"><img src="${esc(fileUrl(p.thumb||p.path))}" alt="${esc(p.name)}" loading="lazy" decoding="async" draggable="false" data-a="open" data-i="${i}" tabindex="0"><button class="heart" data-a="heart" data-id="${p.id}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} my album: ${esc(p.name)}"${photosLocked()?' disabled':''}>${HEART}</button>${tag(p)}</div>`}
 async function heart(id){
   id=+id;if(photosLocked())return toast('Your selection has already been sent');
   const on=!picks.has(id);on?picks.add(id):picks.delete(id);paintPick(id);
   const {data,error}=await sb.rpc('gallery_pick_set',{p_g:gid,p_item:id,p_on:on});
   if(error){on?picks.delete(id):picks.add(id);paintPick(id);toast('Not saved. Check your internet and try again.');return}
   if(typeof data==='number'&&data!==picks.size){await reload()}
+  if(chosen()&&ui.tab==='album'&&!LB.open)again()
 }
 function paintPick(id){
   const on=picks.has(id);
-  document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{t.classList.toggle('on',on);const b=t.querySelector('.heart');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Remove from':'Add to')+' my album')});
+  document.querySelectorAll(`.tile[data-id="${id}"]`).forEach(t=>{t.classList.toggle('on',on);const b=t.querySelector('.heart');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Remove from':'Add to')+' my album');if(chosen()){const p=D.items.find(x=>+x.id===id);t.classList.toggle('off',isOut(p));const g=t.querySelector('.tag');if(g)g.remove();t.insertAdjacentHTML('beforeend',tag(p))}});
+  {const c=$('#chips');if(c&&chosen()){const x=c.scrollLeft;c.innerHTML=chipsHtml();c.scrollLeft=x}}
   const n=$('#pn');if(n)n.textContent=picks.size;const e=$('#est');if(e)e.innerHTML=estimate();
   const sbtn=document.querySelector('[data-a=sendphotos]');if(sbtn)sbtn.disabled=!picks.size;
   const tb=document.querySelector('.tab[data-v=photos]');if(tb)tb.innerHTML='Photos'+(picks.size?`<b>${picks.size}</b>`:'');
@@ -203,20 +229,20 @@ function paintPick(id){
 }
 function sendPhotos(){
   const n=picks.size,s=set();
-  dialog(`<h2>Send ${n} photo${n>1?'s':''}?</h2><p>Once you send, your selection is final and our designer starts on your album.${s.sheets&&s.perSheet&&n>s.sheets*s.perSheet?' Extra sheets are confirmed by the designer and added to your balance.':''}</p><div class="row end"><button class="btn" data-a="dlgclose">Keep picking</button><button class="btn pri" data-a="dosend" data-v="photos">Send selection</button></div>`);
+  dialog(`<h2>Send ${n} photo${n>1?'s':''}?</h2><p>${chosen()?(changedBy()?`Your changes to our choice: <b>${changedBy()}</b>. `:'You kept our choice as it is. '):''}Once you send, your selection is final and our designer ${chosen()?'checks every page and finishes':'starts on'} your album.${s.sheets&&s.perSheet&&n>s.sheets*s.perSheet?' Extra sheets are confirmed by the designer and added to your balance.':''}</p><div class="row end"><button class="btn" data-a="dlgclose">Keep picking</button><button class="btn pri" data-a="dosend" data-v="photos">Send selection</button></div>`);
 }
 
 /* ---------------- lightbox (swipe, double-tap zoom, pinch) ---------------- */
 const LB={open:false,list:[],i:0,z:1,x:0,y:0,base:{w:0,h:0}};
 function lbOpen(i){LB.list=ui.view||photos();LB.i=+i;LB.open=true;$('#lb').classList.add('on');document.body.style.overflow='hidden';lbShow();history.pushState({lb:1},'')}
-function lbClose(fromPop){if(!LB.open)return;LB.open=false;$('#lb').classList.remove('on');document.body.style.overflow='';if(!fromPop&&history.state&&history.state.lb)history.back()}
+function lbClose(fromPop){if(!LB.open)return;LB.open=false;if(ui.tab==='album')again();$('#lb').classList.remove('on');document.body.style.overflow='';if(!fromPop&&history.state&&history.state.lb)history.back()}
 function lbShow(){
   const p=LB.list[LB.i];if(!p)return lbClose();const img=$('#lbi');img.style.visibility='hidden';
   img.onload=()=>{lbFit();img.style.visibility=''};img.src=fileUrl(p.path);img.alt=p.name;
   [LB.i-1,LB.i+1].forEach(k=>{const q=LB.list[k];if(q){const im=new Image();im.src=fileUrl(q.path)}});
   lbPaint();
 }
-function lbPaint(){const p=LB.list[LB.i];if(!p)return;const on=picks.has(+p.id);$('#lbc').textContent=`${LB.i+1} / ${LB.list.length} · ${p.name}`;const h=$('#lbheart');h.innerHTML=HEART;h.classList.toggle('on',on);h.setAttribute('aria-pressed',on);h.setAttribute('aria-label',on?'Remove from my album':'Add to my album');h.disabled=photosLocked();h.style.display=photosLocked()&&!on?'none':''}
+function lbPaint(){const p=LB.list[LB.i];if(!p)return;const on=picks.has(+p.id);$('#lbc').textContent=`${LB.i+1} / ${LB.list.length} · ${chosen()?(p.ours?(on?'our choice · ':'taken out · '):on?'you added · ':''):''}${p.name}`;const h=$('#lbheart');h.innerHTML=HEART;h.classList.toggle('on',on);h.setAttribute('aria-pressed',on);h.setAttribute('aria-label',on?'Remove from my album':'Add to my album');h.disabled=photosLocked();h.style.display=photosLocked()&&!on?'none':''}
 function lbFit(){const st=$('#lbs').getBoundingClientRect(),img=$('#lbi');const k=Math.min(st.width/img.naturalWidth,st.height/img.naturalHeight,1);LB.base={w:img.naturalWidth*k,h:img.naturalHeight*k};img.style.width=LB.base.w+'px';img.style.height=LB.base.h+'px';img.style.maxWidth='none';img.style.maxHeight='none';LB.z=1;LB.x=(st.width-LB.base.w)/2;LB.y=(st.height-LB.base.h)/2;lbApply(false)}
 function lbApply(anim){const img=$('#lbi');img.style.transition=anim?'transform .2s':'none';img.style.left='0';img.style.top='0';img.style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.z})`}
 function lbClamp(){const st=$('#lbs').getBoundingClientRect(),w=LB.base.w*LB.z,h=LB.base.h*LB.z;LB.x=w<=st.width?(st.width-w)/2:Math.min(0,Math.max(st.width-w,LB.x));LB.y=h<=st.height?(st.height-h)/2:Math.min(0,Math.max(st.height-h,LB.y))}
@@ -242,14 +268,29 @@ function lbStep(d){const n=LB.i+d;if(n<0||n>=LB.list.length)return;LB.i=n;lbShow
 })();
 
 /* ---------------- album ---------------- */
+const again=()=>{const y=scrollY;render();scrollTo(0,y)};
+/* the pages from the marked photos, until the designer's finished pages are here */
+function vLive(){
+  const a=live(),L=photos(),lock=photosLocked(),O=outs();ui.view=a.spreads.flatMap(s=>s.photos.filter(x=>x!=null)).map(id=>L.find(p=>+p.id===+id)).filter(Boolean);
+  const at=new Map(ui.view.map((p,i)=>[+p.id,i])),st=S().photos||{};
+  return(lock?`<div class="sent">${CHECK}<div><b>Selection sent · ${st.count||picks.size} photos${changedBy()?' · '+changedBy():''}</b><div class="sm">Received on ${fmtD(st.sent)}. Our designer now checks and finishes every page. You will see the finished pages here.</div></div></div>`
+    :`<div class="info"><b>These are your album pages as they are now.</b> Tap a photo to see it large, and tap ♥ there to take it out. To add one, go to <b>Photos</b>. The pages arrange themselves again. Our designer finishes every page before it is printed.</div>`)+
+    (O.length?`<h2 class="sec-h">Taken out</h2><div class="outs">${O.map(p=>`<div><img src="${esc(fileUrl(p.thumb||p.path))}" alt="${esc(p.name)}" loading="lazy">${lock?'':`<button class="btn sm" data-a="heart" data-id="${p.id}">Put back</button>`}</div>`).join('')}</div>`:'')+
+    a.spreads.map((s,i)=>`<section class="page" aria-label="Page ${i+1}"><h3>Page ${i+1}${s.out.length?` <span class="pill">${s.out.length} taken out</span>`:''}${s.put.length?` <span class="pill">${s.put.length} added</span>`:''}</h3>${ALBUM.draw(s,a,L,{url:(p,big)=>fileUrl(big?p.path:p.thumb||p.path),open:id=>`data-a="open" data-i="${at.get(id)}" role="button" tabindex="0"`,mark:id=>s.put.includes(id)?'<span class="tag">Added</span>':''})}${ALBUM.words(s).length?`<p class="sm mut" style="margin:8px 4px 0">Words on this page: ${esc(ALBUM.words(s).join(' · '))}</p>`:''}</section>`).join('')+
+    (a.spreads.length?'':'<div class="empty">No photos in your album now. Put some back, or add new ones under Photos.</div>')+
+    `<div class="bar"><div class="in"><span class="est" id="est">${estimate()}</span>${lock?'':`<button class="btn pri" data-a="sendphotos"${picks.size?'':' disabled'}>Send my selection</button>`}</div></div>`;
+}
 function vAlbum(){
+  if(!pages().length)return vLive();
   const P=pages(),lock=albumLocked();
   const body=P.map((p,i)=>`<section class="page" data-pid="${p.id}" aria-label="Page ${i+1}"><h3>Page ${i+1}<span class="mut sm">${esc(p.name.replace(/\.[a-z0-9]+$/i,''))}</span><span class="sp"></span>${lock?'':`<button class="btn sm" data-a="pagenote" data-id="${p.id}">+ Note for this page</button>`}</h3>
       <div class="ph${lock?' lock':''}" data-a="${lock?'':'pageclick'}" data-id="${p.id}"><img src="${esc(fileUrl(p.path))}" alt="Album page ${i+1}" loading="lazy" draggable="false"><div class="pins">${pinsHtml(p)}</div></div><div class="pbody">${pbodyHtml(p)}</div></section>`).join('');
-  return`<div id="aban">${albumBanner()}</div>`+body+`<div id="abar">${albumBar()}</div>`;
+  /* finished pages are pictures: they cannot change by themselves */
+  const ch=chosen()&&!lock&&changedBy()?`<div class="info"><b>You changed the photos: ${changedBy()}.</b> These finished pages do not show that yet. ${photosLocked()?'Our designer is updating them.':'Press <b>Send my selection</b> under Photos, and our designer updates them.'}</div>`:'';
+  return`<div id="aban">${albumBanner()}</div>`+ch+body+`<div id="abar">${albumBar()}</div>`;
 }
 const myAlbumNotes=()=>notes.filter(n=>pages().some(p=>+p.id===+n.item)&&+n.round===albumRound()&&n.author==='client');
-function albumBanner(){const r=albumRound(),a=S().album||{};
+function albumBanner(){if(D.look)return'';const r=albumRound(),a=S().album||{};
   if(a.ok)return`<div class="sent">${CHECK}<div><b>Album confirmed</b><div class="sm">Thank you! Confirmed on ${fmtD(a.ok)}. Your album now goes for printing.</div></div></div>`;
   if(albumLocked())return`<div class="sent">${CHECK}<div><b>Corrections sent · ${a.notes||myAlbumNotes().length}</b><div class="sm">Received on ${fmtD(a.sent)}. We'll message you when the updated pages are ready.</div></div></div>`;
   return`<div class="info">${r>1?`<b>Updated pages (round ${r}).</b> `:''}Check every page carefully. <b>Tap anywhere on a page</b> to mark something to change, and write what you'd like. When you're done, press <b>Send corrections</b>. If everything is perfect, press <b>Confirm album</b>.</div>`}
@@ -284,7 +325,7 @@ function vVideo(){
     <div class="player" id="player"></div><div id="vparts">${vParts()}</div></div><div id="vbar">${vBar()}</div>`;
 }
 const myFilmNotes=()=>notes.filter(n=>films().some(x=>+x.id===+n.item)&&+n.round===videoRound()&&n.author==='client');
-function vBanner(){const v=S().video||{},mine=myFilmNotes();return videoLocked()?`<div class="sent">${CHECK}<div><b>${v.notes===0?'Film approved':'Notes sent · '+(v.notes!=null?v.notes:mine.length)}</b><div class="sm">Received on ${fmtD(v.sent)}. ${v.notes===0?'Thank you! We will finish your film as it is.':'We will make these changes and send you the final film.'}</div></div></div>`
+function vBanner(){if(D.look)return'';const v=S().video||{},mine=myFilmNotes();return videoLocked()?`<div class="sent">${CHECK}<div><b>${v.notes===0?'Film approved':'Notes sent · '+(v.notes!=null?v.notes:mine.length)}</b><div class="sm">Received on ${fmtD(v.sent)}. ${v.notes===0?'Thank you! We will finish your film as it is.':'We will make these changes and send you the final film.'}</div></div></div>`
     :`<div class="info">Watch your film. To ask for a change, <b>pause at the moment</b> and press <b>${isManual()?'Add a note':'Add a note here'}</b>${isManual()?' — type the time you see on the player':''}. One round of changes is included, so add all your notes, then press <b>Send my notes</b>.</div>`}
 function vParts(){
   const r=videoRound(),lock=videoLocked();
@@ -350,7 +391,7 @@ document.addEventListener('click',e=>{
   if(A[a]){e.preventDefault();A[a]()}
 });
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.tile img'))lbOpen(e.target.dataset.i);if(e.key==='Escape')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.tile img,.dpic'))lbOpen(e.target.dataset.i);if(e.key==='Escape')closeDlg()});
 document.addEventListener('contextmenu',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
 window.GALLERY_TEST={reload};
 boot();
