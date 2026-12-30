@@ -21,7 +21,10 @@ const me=()=>G.me();
 const mgr=()=>{const m=me();return m&&(m.role==='owner'||m.role==='accountant')};
 const chkNames=(o='Owner')=>[o,...(set().stepCheckers||['prakash','harishanth']).map(i=>tname(i)).filter(x=>x&&x!=='—')].join(', ');
 const canChk=()=>{const m=me();return !!m&&(mgr()||(set().stepCheckers||['prakash','harishanth']).includes(m.id))};
-const toChkPay=j=>{const m=C.money&&C.money.find(x=>x.id===j.id);return m?(m.pays||[]).filter(p=>p&&p.chk).length:0};
+const toChkPay=j=>{const m=C.money&&C.money.find(x=>x.id===j.id);return m?(m.pays||[]).filter(p=>p&&p.chk&&p.by!=='couple').length:0};
+/* a bank slip the couple sent from their link, until it is accepted (30 Dec 2026). Kept apart from the old imports, which have their own box */
+const slips=j=>{const m=C.money&&C.money.find(x=>x.id===j.id);return m?(m.pays||[]).filter(p=>p&&p.chk&&p.by==='couple'):[]};
+const jname=j=>j.client||j.title||j.couple||jobLabel(j);
 const toChk=j=>Object.values(j.steps||{}).filter(s=>s&&s.chk).length+toChkPay(j);
 const ctr=()=>!mgr()&&!!(window.GLOAPP&&GLOAPP.isCounterNow&&GLOAPP.isCounterNow());const bk=()=>mgr()||ctr();
 const ctrInto=m=>m==='Cash'?'gdcash':m==='Card'?'gd':'ccf';
@@ -145,7 +148,7 @@ function promiseTone(x){const t=today();if(x.dn)return['var(--grn)','✓ deliver
 function promiseRows(){return promises().map(x=>{const [c,l]=promiseTone(x);return`<div class="row sm" data-ca="job" data-id="${esc(x.j.id)}" role="button" tabindex="0" title="Open the job" style="border-left:4px solid ${c};padding:4px 8px;margin:4px 0;cursor:pointer"><b style="width:62px">${G.fmtD(x.date)}</b><span style="flex:1">${esc(x.k)} · <button class="lnk" data-ca="job" data-id="${esc(x.j.id)}">${esc(jobLabel(x.j))}</button>${x.note?` <span class="mut">· ${esc(x.note)}</span>`:''}</span><b style="color:${c}">${esc(l)}</b>${(()=>{const k=x.k==='Video'?'vdelivered':'albumDone',st=x.j.steps||{},ln=x.k==='Video'&&!x.dn&&(st.vfinal||st.vpreview);return(ln?` <span style="color:var(--amb)">🔗 ${st.vfinal?'final':'preview'} link sent</span>`:'')+(x.dn?` <button class="lnk" data-ca="stepedit" data-id="${esc(x.j.id)}" data-k="${k}">Edit</button>`:` <button class="btn sm" data-ca="step" data-id="${esc(x.j.id)}" data-k="${k}">Mark done</button>`)})()}</div>`}).join('')}
 function promiseCard(){const r=promiseRows();return r?`<div class="card" style="margin-bottom:12px"><h3 style="margin-top:0">⏰ Promised deliveries</h3>${r}</div>`:''}
 function flags(j){
-  const f=[];if(j.status!=='active')return f;const t=today();if(toChk(j))f.push(['soon','⚠ '+toChk(j)+' to confirm']);for(const[k,p,dk]of[['Video','vpromise','vdelivered'],['Album','apromise','albumDone']]){const d=j[p];if(!d||done(j,dk))continue;if(d<t)f.push(['late',k+' promised '+G.fmtD(d)+' – late']);else if(d<=addD(t,1))f.push(['soon',k+' due '+(d===t?'today':'tomorrow')])}
+  const f=[];if(j.status!=='active')return f;const t=today();if(slips(j).length)f.push(['soon','Bank slip to check']);if(toChk(j))f.push(['soon','⚠ '+toChk(j)+' to confirm']);for(const[k,p,dk]of[['Video','vpromise','vdelivered'],['Album','apromise','albumDone']]){const d=j[p];if(!d||done(j,dk))continue;if(d<t)f.push(['late',k+' promised '+G.fmtD(d)+' – late']);else if(d<=addD(t,1))f.push(['soon',k+' due '+(d===t?'today':'tomorrow')])}
   if(j.imported){const w=[...f];const n0=(j.steps||{}).notified;if(n0&&!done(j,'selected'))w.push(['wait','Waiting selection since '+G.fmtDY(G.dkey(n0.ts))]);const p0=(j.steps||{}).preview;if(p0&&!done(j,'confirmed'))w.push(['wait','Waiting confirmation since '+G.fmtDY(G.dkey(p0.ts))]);if(!w.length)w.push(['soon','Imported – check steps']);return w}
   const vd=videoDue(j);if(vd&&!j.vpromise&&!done(j,'vdelivered')&&vd<t)f.push(['late','Video late']);
   const ad=albumDue(j);if(ad&&!j.apromise&&!done(j,'albumDone')&&ad<t)f.push(['late','Album late']);
@@ -241,7 +244,8 @@ function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
   for(const j of A)for(const[f]of flags(j)){if(f==='late')late++;else if(f==='wait')wait++;}
   const t=today(),wk=addD(t,7);soon=A.filter(j=>evDates(j).some(d=>d>=t&&d<=wk)).length;one=A.filter(j=>done(j,'backup')&&!done(j,'backup2')).length;
-  return`<button class="chip ${late?'c-red':'c-gry'}" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week"><span>● ${soon}<span class="xl"> event${soon===1?'':'s'}</span> this week</span></button><button class="chip c-gry" data-ca="jf" data-v="waiting"><span>${wait} waiting<span class="xl"> on customer</span></span></button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy"><span>${one} with<span class="xl"> only</span> 1 backup</span></button>`:''}`;
+  const cu=me()&&me().role==='owner'&&window.DASH?DASH.ups('ccf',needItems()).length:0;
+  return`${cu?`<button class="chip c-gold" data-ca="custup"><span>● ${cu} customer${cu===1?'':'s'} waiting<span class="xl"> for you</span></span></button>`:''}<button class="chip ${late?'c-red':'c-gry'}" data-ca="jf" data-v="late">● ${late} late</button><button class="chip c-amb" data-ca="jf" data-v="week"><span>● ${soon}<span class="xl"> event${soon===1?'':'s'}</span> this week</span></button><button class="chip c-gry" data-ca="jf" data-v="waiting"><span>${wait}<span class="xl"> waiting</span> on customer</span></button>${one?`<button class="chip c-gold" data-ca="jf" data-v="onecopy"><span>${one} with<span class="xl"> only</span> 1 backup</span></button>`:''}`;
 }
 const JF4=['active','week','waiting','late'];
 const bkWhat=j=>((j.steps||{}).backup||{}).what||'both';
@@ -250,7 +254,7 @@ function vJobs(){
   const t=today(),wk=addD(t,7),q=ui.q.trim().toLowerCase();
   let L=C.jobs.slice();
   const F={active:j=>j.status==='active'&&!allDone(j),upcoming:j=>j.status==='active'&&firstDate(j)>=t,week:j=>j.status==='active'&&evDates(j).some(d=>d>=t&&d<=wk),backup:j=>j.status==='active'&&j.kind!=='out'&&lastDate(j)&&lastDate(j)<=t&&!done(j,'backup'),onecopy:j=>j.status==='active'&&done(j,'backup')&&!done(j,'backup2'),waiting:j=>flags(j).some(f=>f[0]==='wait'),
-    photo:j=>j.status==='active'&&tracks(j).some(([n,Lx])=>n!=='Video'&&n!=='Event'&&nextOf(j,Lx)),video:j=>j.status==='active'&&j.video&&!done(j,'vdelivered'),late:j=>flags(j).some(f=>f[0]==='late'),imported:j=>j.imported&&j.status==='active',tochk:j=>toChk(j)>0,done:j=>j.status==='done'||allDone(j),all:()=>true}[ui.jf]||(()=>true);
+    photo:j=>j.status==='active'&&tracks(j).some(([n,Lx])=>n!=='Video'&&n!=='Event'&&nextOf(j,Lx)),video:j=>j.status==='active'&&j.video&&!done(j,'vdelivered'),late:j=>flags(j).some(f=>f[0]==='late'),imported:j=>j.imported&&j.status==='active',tochk:j=>toChk(j)>0||slips(j).length>0,done:j=>j.status==='done'||allDone(j),all:()=>true}[ui.jf]||(()=>true);
   if(q)L=L.filter(j=>[j.no,j.title,j.client,j.phone,(j.events||[]).map(e=>e.venue+' '+e.name).join(' ')].join(' ').toLowerCase().includes(q));else L=L.filter(F);
   L.sort((a,b)=>ui.jf==='upcoming'||ui.jf==='week'?firstDate(a).localeCompare(firstDate(b)):(firstDate(b)||'').localeCompare(firstDate(a)||''));
   const imp=pendingImports();
@@ -270,12 +274,14 @@ function card(j){
 }
 
 /* ---------- job detail ---------- */
+function slipBox(j){return slips(j).map(p=>`<div class="slipbox"><b>${esc(jname(j))} sent a bank slip</b><p>${rs(p.amt)} by ${esc(String(p.method||'bank transfer').toLowerCase())} · ${G.fmtDT(p.ts)}</p>${p.proof?`<p class="sm">${fileBtn(p.proof,'Open the slip')}${p.proof.data?' Tap the slip to see it large.':''}</p>`:''}<p class="sm">Check that the money is in the bank, then accept. Their page then shows the receipt and that the date is reserved.</p>${canChk()?`<div class="row"><button class="btn pri" data-ca="slipok" data-id="${esc(j.id)}" data-k="${esc(p.ts)}">Accept ${rs(p.amt)}</button>${j.phone?`<a class="btn" href="${esc(G.waLink(j.phone,''))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:`<p class="sm mut">${esc(chkNames())} can accept it.</p>`}</div>`).join('')}
 function jobModal(id){
   const j=C.jobs.find(x=>x.id===id);if(!j)return;const m=money(j),s=set();
   const vd=videoDue(j),ad=albumDue(j);
   G.modal(`<div class="row"><h2 style="margin:0">${esc(jobLabel(j))}</h2><span class="pill">${esc(stage(j))}</span><span class="sp"></span>${mgr()?`<button class="btn sm" data-ca="editjob" data-id="${esc(j.id)}">Edit job</button>`:''}</div>
   <div class="sm">${esc(j.client||'')} ${j.phone?'· '+esc(j.phone):''} ${j.email?'· '+esc(j.email):''}${j.kind==='out'?` · client of ${esc({ccf:'CCF',boss:'Vasanth',raju:'Harishanth'}[j.clientOf]||'CCF')}`:''}</div>
   <div class="sm mut">${j.pkg&&pkgById(j.pkg)?esc(pkgById(j.pkg).name)+' · ':''}${j.photo!==false?'Photo':''}${j.video?' + Video':''}${j.album?` · Album ${j.albumSheets?j.albumSheets+' sheets':''}`:''}${j.frames?` · ${j.frames} frame${j.frames>1?'s':''}`:''}${j.quoteNo?' · from '+esc(j.quoteNo):''}</div>
+  ${slipBox(j)}
   ${vd||ad?`<div class="sm"><b>Due:</b> ${vd?'video '+G.fmtDY(vd)+(done(j,'vdelivered')?' ✓':''):''}${vd&&ad?' · ':''}${ad?'album '+G.fmtDY(ad)+(done(j,'albumDone')?' ✓':''):''}</div>`:''}
   ${(j.contacts||[]).length||j.wagroup?`<div class="sm cts">${(j.contacts||[]).map(c=>`<span class="ctc"><b>${esc(c.name||'')}</b>${c.role?' <span class="mut">'+esc(c.role)+'</span>':''}${c.phone?` <a href="${esc(G.waLink(c.phone,''))}" target="_blank" rel="noopener">${esc(c.phone)}</a>`:''}</span>`).join('')}${j.wagroup?`<span class="ctc">💬 ${/^https?:\/\//.test(j.wagroup)?`<a href="${esc(j.wagroup)}" target="_blank" rel="noopener">WhatsApp group</a>`:esc(j.wagroup)}</span>`:''}</div>`:''}
   ${j.notes?`<div class="sm" style="white-space:pre-line"><b>Notes:</b> ${esc(j.notes)}</div>`:''}
@@ -949,7 +955,7 @@ function balModal(id){const j=C.jobs.find(x=>x.id===id);if(!j)return;const m=mon
 function hTodo(){return`${C.todo.slice().sort((a,b)=>(a.done-b.done)||String(b.ts).localeCompare(String(a.ts))).slice(0,15).map(x=>`<label class="ck"><input type="checkbox" data-ca="todox" data-id="${esc(x.id)}" ${x.done?'checked':''}> <span${x.done?' style="text-decoration:line-through;opacity:.6"':''}>${esc(x.text)}</span></label>`).join('')}<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="todoin" placeholder="Add a to-do"><button class="btn sm" data-ca="todo">Add</button></div>`}
 function vHome(){
   loadWx();const c=hctx();
-  if(c.m&&c.m.role==='owner'&&window.DASH)return DASH.board({co:'ccf',fold:{open:['o_bar'],fixed:['hero']},defs:window.CCFW?CCFW.widgets(withSums(dashDefs(c),c)):withSums(dashDefs(c),c),stored:window.CCFW?CCFW.stored(C.dash):C.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{C.dash=L}});
+  if(c.m&&c.m.role==='owner'&&window.DASH)return DASH.board({co:'ccf',fold:{open:['o_bar'],fixed:['hero']},up:()=>({id:'needs',keys:DASH.ups('ccf',needItems())}),defs:window.CCFW?CCFW.widgets(withSums(dashDefs(c),c)):withSums(dashDefs(c),c),stored:window.CCFW?CCFW.stored(C.dash):C.dash,save:L=>put('cfg','dash',{list:L}),local:L=>{C.dash=L}});
   return`${hHero(c)}
   ${hNotices()}
   ${clockCard()}
@@ -967,7 +973,8 @@ function vHome(){
   </div>`;
 }
 /* Owner widgets for Candid Cine Frame (kept apart from GLO DIGITAL's). */
-function needItems(){const it=[],J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
+function needItems(){const it=[],S=C.jobs.filter(j=>j.status!=='cancelled'&&slips(j).length),J=C.jobs.filter(j=>j.status!=='cancelled'&&toChk(j));
+  for(const j of S)for(const p of slips(j))it.push({icon:'💰',up:'slip'+j.id+p.ts,ask:j.id+'a',title:`${jname(j)} sent a bank slip: ${rs(p.amt)}`,detail:`Job ${j.no}. Check the bank, then accept the payment.`,btn:`<button class="btn sm pri" data-ca="job" data-id="${esc(j.id)}">Look at the slip</button>`});
   if(J.length)it.push({icon:'☑️',title:`${J.length} job${J.length>1?'s':''} with steps or payments to confirm`,detail:'Tap a job to open it:',links:J.map(j=>[jobLabel(j)+' · '+toChk(j)+' to confirm',`data-ca="job" data-id="${esc(j.id)}"`]),btn:'<button class="btn sm pri" data-ca="jf" data-v="tochk">Open</button>'});
   if(window.ADESK)it.push(...ADESK.needs());
   const U=window.PHUP?PHUP.waiting().filter(x=>x.j.ups[x.k].st==='check'):[];if(U.length)it.push({icon:'📷',title:`${U.length} photo upload${U.length>1?'s':''} to look at`,detail:'Open the link, look, then Confirm:',links:U.map(x=>[jobLabel(x.j)+' · '+x.j.ups[x.k].n+(x.k==='choose'?' photos to choose from':' finished photos'),`data-ph="look" data-id="${esc(x.j.id)}" data-k="${x.k}"`])});
@@ -1450,7 +1457,9 @@ document.addEventListener('click',e=>{
     job:()=>jobModal(id),ptasks:()=>personModal(v),pchat:()=>{G.closeModal();showChat(v)},focusall:()=>focusModal(),balall:()=>balAllModal(),balrow:()=>balModal(id),balpay:()=>{G.closeModal();payModal(id)},stepedit:()=>stepEdit(id,b.dataset.k),
     step:()=>stepModal(id,b.dataset.k),
     qdel:()=>{const q=C.quotes.find(x=>x.id===id);if(!q)return;if(!b.dataset.c){b.dataset.c=1;b.textContent=q.status==='booked'?'Delete? (job '+(q.jobNo||'')+' stays)':'Tap again to delete';return}put('quotes',id,null);G.toast('Quotation '+q.no+' deleted')},
-    chkall:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm all';return}const st={};for(const[k,v]of Object.entries(j.steps||{})){const o={...v};if(o.chk){delete o.chk;o.cby=me().id;o.cts=G.nowISO()}st[k]=o}put('jobs',id,{...j,steps:st});const mm=money(j);if(mm&&(mm.pays||[]).some(p=>p.chk))put('money',id,{...mm,pays:mm.pays.map(p=>{if(!p.chk)return p;const q={...p};delete q.chk;q.cby=me().id;q.cts=G.nowISO();return q})});G.toast('All confirmed');setTimeout(()=>jobModal(id),100)},
+    chkall:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm all';return}const st={};for(const[k,v]of Object.entries(j.steps||{})){const o={...v};if(o.chk){delete o.chk;o.cby=me().id;o.cts=G.nowISO()}st[k]=o}put('jobs',id,{...j,steps:st});const mm=money(j);if(mm&&(mm.pays||[]).some(p=>p.chk&&p.by!=='couple'))put('money',id,{...mm,pays:mm.pays.map(p=>{if(!p.chk||p.by==='couple')return p;const q={...p};delete q.chk;q.cby=me().id;q.cts=G.nowISO();return q})});G.toast('All confirmed');setTimeout(()=>jobModal(id),100)},
+    slipok:()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Money is in the bank? Tap again';return}const j=C.jobs.find(x=>x.id===id),mm=j&&money(j);if(!mm||!canChk())return;put('money',id,{...mm,pays:mm.pays.map(p=>{if(!(p.chk&&p.by==='couple'&&p.ts===b.dataset.k))return p;const q={...p};delete q.chk;q.cby=me().id;q.cts=G.nowISO();return q})});if(window.DASH&&!slips(j).length)DASH.qDone('ccf',id+'a');G.toast('Accepted ✓ The couple sees their receipt');setTimeout(()=>jobModal(id),100)},
+    custup:()=>{ui.tab='home';if(window.DASH)DASH.unfold('ccf','needs');G.closeModal();G.render();scrollTo(0,0)},
     chkok:()=>{const j=C.jobs.find(x=>x.id===id);const k=b.dataset.k;const st={...j.steps};if(!st[k])return;const o={...st[k]};delete o.chk;o.cby=me().id;o.cts=G.nowISO();st[k]=o;put('jobs',id,{...j,steps:st});G.toast('Confirmed');setTimeout(()=>jobModal(id),100)},
     undo:()=>{const j=C.jobs.find(x=>x.id===id);if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again';return}const st={...j.steps};delete st[b.dataset.k];put('jobs',id,{...j,steps:st,status:'active'});setTimeout(()=>jobModal(id),100)},
     newjob:()=>{if(v)return jobForm(null,v);G.modal(`<h2>New job</h2><div class="row"><button class="btn pri big" data-ca="newjob" data-v="event">Event (wedding, ceremony, birthday…)</button><button class="btn big" data-ca="newjob" data-v="out">Album only (outside photos)</button></div>`)},editjob:()=>jobForm(id),

@@ -366,3 +366,6 @@ See `CHANGELOG.md`. Full older history: `README.md` version sections and `git lo
     - The screen writes 5×7 and Rs 300, the voice says "5 by 7" and "300 rupees" (`aloud`; owner, voice, 27 Dec 2026, 3:41 PM).
     - "Digital photo by WhatsApp" stands as a note at the first photo of the order, so it is on the order and on the bill.
     - Test copy with all three languages: `node tests/talk-demo/build.js <folder>`; it asks Claude through the claude.ai account of the person who looks at it. Never do that for customers. Tests: `tests/ipad-talk.mjs`, `tests/ipad-talk-server.mjs`, `tests/ui/ipad-talk.js`, `tests/ui/ipad-talk-live.js`.
+
+## Trying a booking from both sides (30 Dec 2026, NOT live)
+Branch claude/booking-try: test copy (tests/booking-demo) and three fixes: own box and Accept button for a couple's bank slip, Needs you first on the CCF Home while a customer waits (`up` on an item, `opt.up` on the board), and /plan/ shows "Checking" after "Check my date" (ccf-client-portal branch claude/date-ask-scroll). No database change. Going live needs the owner's yes.
