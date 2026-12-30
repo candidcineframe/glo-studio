@@ -212,7 +212,7 @@ def gallery_for(jid, j):
     sett = (rest('GET', 'docs?select=data&path=eq.co/ccf/cfg/settings') or [{}])[0].get('data') or {}
     data = {'sheets': j.get('albumSheets') or None, 'perSheet': int(sett.get('galPerSheet') or 8),
             'sheetPrice': sett.get('extraSheet') or 0, 'msg': "Welcome! Tap ♥ on the photos you'd like in your album.",
-            'watermark': True, 'open': {'photos': True, 'album': True, 'video': True}, 'counts': {}}
+            'watermark': True, 'open': {'photos': True, 'album': True, 'video': True}, 'counts': {}, 'dir': rid(24)}
     if j.get('noName'):   # work for another photographer: same as gallery-admin.js create()
         data.update(plain=True, watermark=False, sheetPrice=0, msg='Please look at every page. Tap a page to mark anything you would like changed.', **({'brand': j['brand']} if j.get('brand') else {}))
     row = {'id': rid(24), 'job_id': jid, 'title': title, 'client': j.get('client') or '', 'data': data, 'state': {}}
@@ -274,7 +274,7 @@ def run_job(jid, j, link, budget):
             pv, w, h = render(im, PREVIEW_PX, PREVIEW_Q, wm)
             th, _, _ = render(im, 480, 72, False)
             stem = re.sub(r'\.\w+$', '', p['name'])
-            base = f"{g['id']}/photo/{rid(6)}-{safe(stem)}"
+            base = f"{(g.get('data') or {}).get('dir') or g['id']}/photo/{rid(6)}-{safe(stem)}"
             put_file(base + '.jpg', pv); put_file(base + '_t.jpg', th)
             sort += 1
             rest('POST', 'gallery_item', headers={'Prefer': 'return=minimal'}, json={

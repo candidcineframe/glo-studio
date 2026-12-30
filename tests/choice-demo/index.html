@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Album choice test copy</title>
+<meta name="claude:search" content="A test copy of a wedding photo gallery with a made-up couple and drawn pictures. The studio's album choice is already marked; the couple takes photos out, puts them back or adds others, the album pages arrange themselves again, and the studio's app shows every change.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Karla:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="ccf-look.css">
+<style>main{max-width:620px;margin:0 auto;padding:28px 16px 48px}h1{font-size:34px;margin-bottom:8px}.g{display:grid;gap:12px;margin:22px 0}.g a{display:block;padding:18px;border-radius:18px;text-decoration:none;color:var(--ink);background:var(--cell);border:1px solid var(--sep)}.g b{display:block;font-size:19px}.g span{color:var(--sec)}#s{min-height:1.4em}</style></head><body>
+<main><h1>Album choice</h1><p class="mut">Test copy with a made-up couple. Nothing here is live.</p>
+<div class="g"><a href="gallery.html"><b>1. What the couple sees</b><span>Our photos are already marked. Take one out, add one, then tap Album to see the pages.</span></a>
+<a href="books.html"><b>2. What we see in GLO Books</b><span>What they took out and added, which pages changed, and every change with its time.</span></a></div>
+<button class="btn" id="again">Start again</button><p id="s" class="mut" role="status"></p></main>
+<script src="album-pages.js"></script><script src="server.js"></script><script>document.getElementById('again').onclick=()=>{DEMO.again();document.getElementById('s').textContent='Everything is back to the start.'}</script></body></html>
