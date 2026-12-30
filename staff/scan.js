@@ -2,7 +2,7 @@
    only scanning on the phone, nothing is read or analysed here). The phone's own camera takes the photo; ../scan-tools.js (the same as Office,
    Scan and PDF) finds the paper, makes it straight and clean. All on the phone; only the finished PDF goes out, as a normal chat file (up to 2 MB). */
 window.SLSCAN=H=>{
-const{S,$,esc,L,ic,ymd,say,pick,read,send}=H,MAX=10,ROOM=1.85e6;
+const{S,$,esc,L,ic,ymd,say,pick,read,send,hush}=H,MAX=10,ROOM=1.85e6;
 const box=document.createElement('div');box.id='scan';box.hidden=true;$('#root').append(box);
 let P=[],at=0,mode='',busy='',Q=null,to=null,turnNo=0,drag=null;/* turnNo: a new number whenever the scan is closed, so late work of the old one is dropped */
 const T={doc:()=>L('Colour','நிறம்'),bw:()=>L('Black and white','கருப்பு வெள்ளை'),photo:()=>L('As photo','படமாக')};
@@ -61,5 +61,5 @@ const X={
  send(){work(L('Making the PDF…','PDF தயாராகிறது…'),async alive=>{const f=await finish(alive);if(!f||!alive())return;if(f.size>2e6)return say(L('Too large. Send fewer pages at once.','மிகப் பெரியது. குறைந்த பக்கங்களாக அனுப்பவும்.'));const d=await read(f);if(!alive())return;const go=to;close();send(go,{name:name(),size:f.size,data:'data:application/octet-stream;base64,'+d.slice(d.indexOf(',')+1)})})}};
 /* closing by mistake would lose the pages: the first tap asks, the second one closes */
 let sure=0;const confirmClose=()=>{if(Date.now()-sure<5000)return true;sure=Date.now();say(L('Press close again to throw this scan away.','இந்த ஸ்கேனை நீக்க மீண்டும் மூடு என்பதைத் தொடவும்.'));return false};
-box.addEventListener('click',e=>{const t=e.target.closest('[data-s]');if(!t)return;e.stopPropagation();X[t.dataset.s](t)});
+box.addEventListener('click',e=>{const t=e.target.closest('[data-s]');if(!t)return;e.stopPropagation();hush();X[t.dataset.s](t)});
 return{start(where){if(P.length||busy)close();to=where;sure=0;photo()},close,get on(){return!box.hidden}}};
