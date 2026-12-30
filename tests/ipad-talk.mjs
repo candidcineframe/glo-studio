@@ -14,4 +14,8 @@ ok(K.sign(s)!==K.sign({...s,lines:[{...s.lines[0],q:2},s.lines[1]]}),'a changed 
 ok(K.aloud('A 5×7 print is Rs 300, 2 × 8x12 frames',"en")==='A 5 by 7 print is 300 rupees, 2 8 by 12 frames','aloud: 5 by 7, rupees: '+K.aloud('A 5×7 print is Rs 300, 2 × 8x12 frames',"en"));
 ok(K.aloud('5×7 பிரிண்ட் Rs 300','ta')==='5 பை 7 பிரிண்ட் 300 ரூபாய்'&&K.aloud('Call 1962 or 011 250 2182','en')==='Call 1 9 6 2 or 0 1 1 2 5 0 2 1 8 2','in Tamil, and telephone numbers one by one');
 ok(K.parse({say:'x',gap:'Do you print on mugs, call 0771234567'}).gap==='Do you print on mugs, call (number typed)','what it did not know comes back, without numbers');
+/* the owner's answers of 29 Dec 2026 */
+const M={items:[],countries:[],frames:[],borders:[],rules:[],forms:{passport:'x',nic:'x'}},en=K.prompt(M,{langs:['en']}),ta=K.prompt(M,{langs:['en','ta']});
+ok(/வாங்கோ|எதுக்கு எடுக்கிறீங்க/.test(ta)&&!/எதுக்கு எடுக்கிறீங்க/.test(en),'the Tamil way of talking only where Tamil is on');ok([en,ta].every(x=>x.includes(K.ANSWERS)),'the shop answers are in both');
+ok(!/\brent\b|staff pay|salar/i.test(K.ANSWERS)&&!/no spoken price|cash or card/i.test(K.ANSWERS),'no rent or staff pay, and nothing that is only for the counter');
 console.log(n+' checks, '+bad+' bad');process.exit(bad?1:0);

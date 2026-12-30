@@ -1,0 +1,44 @@
+\set ON_ERROR_STOP 1
+create role anon; create role authenticated;
+create schema extensions; create extension pgcrypto schema extensions; grant usage on schema extensions to anon, authenticated;
+create function pin_who() returns text language sql stable as $$ select coalesce(current_setting('t.who',true),'') $$;
+\i setup-plan-visits.sql
+\i setup-plan-visits.sql
+create function ck(n text,b boolean) returns void language plpgsql as $$begin if b is not true then raise exception 'FAILED: %',n; end if; raise notice 'ok: %',n; end$$;
+create function no(q text,n text) returns void language plpgsql as $$begin execute q; raise exception 'FAILED: %',n; exception when insufficient_privilege then raise notice 'ok: %',n; end$$;
+create function v(i int,s int,k text default null) returns jsonb language sql as $$select ccf_plan_visit(jsonb_build_object('id','00000000-0000-4000-8000-00000000000'||i,'s',s,'k',k,'first',true))$$;
+set role anon;
+select ck('off at first', v(1,5)='{"on":false}');
+select no('select * from ccf_plan_visits','visits closed'); select no('select * from ccf_plan_links','links closed');
+select no($$select ccf_plan_desk('list')$$,'desk closed to the public');
+reset role; select ck('off: nothing kept', (select count(*)=0 from ccf_plan_visits));
+set role authenticated; set t.who='manager|x';
+select ck('manager gets nothing', ccf_plan_desk('make','A')='{"error":"owner only"}');
+set t.who='owner|v';
+select ck('turn on', (ccf_plan_desk('on')->>'on')::boolean);
+select ck('name needed', ccf_plan_desk('make','  ')->>'error'='name needed');
+select ck('make', ccf_plan_desk('make','Nila & Arun')->>'new' ~ '^[0-9a-f]{12}$');
+reset role; create function k() returns text language sql security definer as $$select code from ccf_plan_links limit 1$$;
+set role anon; set t.who='';
+select ck('answers without counting', ccf_plan_visit('{}')='{"on":true,"mine":false}');
+select ck('own link, name never given', v(1,5,k())='{"on":true,"mine":true}');
+select v(2,5,'nonsense'); select v(3,99999);
+select ck('null', ccf_plan_visit(null)='{"on":false}'); select ccf_plan_visit('{"id":"x","s":"y"}');
+reset role;
+select ck('three visits', (select count(*)=3 from ccf_plan_visits));
+select ck('wrong code counts as a normal visit', (select code is null from ccf_plan_visits where id::text like '%2'));
+select ck('time cannot be made up', (select max(secs)<=15 from ccf_plan_visits));
+update ccf_plan_visits set started_at=now()-interval '100 seconds'; set role anon; select v(1,90,k()); select v(1,20,k()); select v(3,9999); reset role;
+select ck('time goes up, never down', (select secs=90 from ccf_plan_visits where id::text like '%1'));
+select ck('time stays below what has passed', (select secs between 100 and 116 from ccf_plan_visits where id::text like '%3'));
+set t.who='owner|v'; set role authenticated;
+select ck('owner sees them', jsonb_array_length(ccf_plan_desk('list')->'visits')=3);
+select ck('new name', ccf_plan_desk('name',k(),'Nila')->'links'->0->>'name'='Nila');
+select ck('remove', (ccf_plan_desk('remove',k())->'links'->0->>'gone')::boolean);
+set role anon; select ck('removed link is a normal visit', v(4,5,k())='{"on":true,"mine":false}'); set role authenticated;
+select ck('put back', not (ccf_plan_desk('back',k())->'links'->0->>'gone')::boolean);
+reset role; update ccf_plan_visits set started_at=now()-interval '13 months' where id::text like '%1'; set role anon; select v(5,5); reset role;
+select ck('gone after 12 months', not exists(select 1 from ccf_plan_visits where id::text like '%1'));
+insert into ccf_plan_visits(id) select gen_random_uuid() from generate_series(1,2000); set role anon; select v(6,5); reset role;
+select ck('flood stops at 2000 a day', not exists(select 1 from ccf_plan_visits where id::text='00000000-0000-4000-8000-000000000006'));
+set role authenticated; select ck('off again', not (ccf_plan_desk('off')->>'on')::boolean);

@@ -1,10 +1,10 @@
 /* The couple's films (films.html?g=<gallery id>): watch, mark changes on the timeline, test a song, download. Candid Cine Frame only.
    Same secret code and the same server functions as gallery.html. What the studio sets for each film is in gallery.data.films[item id]:
-   {hd,uhd: links to watch, dl: link to download, ch: chapters [[sec,name]], len, done: finished, doneAt, off: taken off, xml: studio only}. &v=1 = to share: watch only. */
+   {hd,uhd: links to watch, dl: link to download, ch: chapters [[sec,name]], len, done: finished, doneAt, off: taken off, xml: studio only}. &v=1 = to share: watch only. &check=1 = our own team looks: nothing is saved. */
 (()=>{
 const CFG=window.GLO_CONFIG||{},$=s=>document.querySelector(s),{tc,secs,kind,ytId,driveId,unpack,pack,isUrl}=FILM;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const Q=new URLSearchParams(location.search),gid=Q.get('g')||'',view=Q.get('v')==='1';
+const Q=new URLSearchParams(location.search),gid=Q.get('g')||'',view=Q.get('v')==='1',CHECKING=Q.get('check')==='1';
 const ICON=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`,BACK=ICON('<path d="M15 5l-7 7 7 7"/>'),PLAY=ICON('<path d="M6 4l14 8-14 8z"/>');
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -23,6 +23,7 @@ async function boot(){
   try{
     if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
     sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    if(CHECKING)checkOnly();
     const{data,error}=await sb.rpc('gallery_open',{p_g:gid});if(error)throw error;
     if(!data)return fail('These films are closed or the link has changed. Please contact Candid Cine Frame.');
     D=data;notes=D.notes||[];document.title=(D.g.title||'Your films')+' · Candid Cine Frame';
@@ -30,6 +31,8 @@ async function boot(){
     render();
   }catch(e){console.error(e);fail('We could not open your films. Please check your internet and try again.',true)}
 }
+/* the same as in gallery.html: everything can be tried, the couple's notes stay as they are */
+function checkOnly(){const ask=sb.rpc.bind(sb);let n=9e9;sb.rpc=async(f,a)=>f==='gallery_open'?ask(f,a):{error:null,data:f==='gallery_note_add'?++n:/^gallery_send/.test(f)?{...D.g.state,video:{round:1,...st(),sent:new Date().toISOString(),notes:toCheck().reduce((x,f)=>x+mine(f).length,0)}}:true}}
 const set=()=>D.g.data||{},st=()=>(D.g.state||{}).video||{},round=()=>+st().round||1,sent=()=>!!st().sent;
 const items=k=>D.items.filter(i=>i.kind===k);
 /* the films to show, in the studio's order: the item and the studio's settings in one */
@@ -49,8 +52,8 @@ function keep(f){const n=+set().keepDays;if(!n)return'We keep your films only fo
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 /* the way back only on a device that has opened the couple's page, never on a shared link (the same rule as gallery.html) */
 const home=()=>{const c=view?'':LS.get('ccf-home-'+gid);return c?`<div class="nav"><a class="nbtn" href="couple.html?c=${encodeURIComponent(c)}">${BACK}Our wedding</a></div>`:''};
-const top=h=>`${home()}<header class="cover">${SPRIG}<div class="in"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame">${h}</div></header>`;
-const galLink=t=>`gallery.html?g=${encodeURIComponent(gid)}&tab=${t}`;
+const top=h=>`${CHECKING?'<p class="info" style="margin:0;border-radius:0"><b>For checking only.</b> Try everything. Nothing you press is saved or sent.</p>':''}${home()}<header class="cover">${SPRIG}<div class="in"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame">${h}</div></header>`;
+const galLink=t=>`gallery.html?g=${encodeURIComponent(gid)}&tab=${t}${CHECKING?'&check=1':''}`;
 function tabs(){if(view)return'';const o=set().open||{},T=[];if(items('photo').length&&o.photos!==false)T.push(['photos','Photos']);if(items('album').length&&o.album!==false)T.push(['album','Album']);
   return T.length?`<nav class="tabs" aria-label="Sections"><div class="in">${T.map(([k,l])=>`<a class="tab" href="${galLink(k)}">${l}</a>`).join('')}<a class="tab on" aria-current="page" href="#" data-a="all">Films</a></div></nav>`:''}
 function fail(msg,retry){$('#app').innerHTML=`${top('')}<div class="empty"><p>${esc(msg)}</p>${retry?'<button class="btn pri" onclick="location.reload()">Try again</button>':''}</div>`}

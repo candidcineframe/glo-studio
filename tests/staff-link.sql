@@ -233,6 +233,8 @@ select ck('feedback: a fault in the alert never stops the customer', dt('co/gd/f
 delete from pin_sessions; set role authenticated;
 select ck('feedback: a studio device cannot read it, and cannot change it', (select count(*) = 0 from docs where path like 'co/gd/feedback/%') and fails($$insert into docs(path, coll, data) values ('co/gd/feedback/zzzzzz','co/gd/feedback','{}')$$));
 select pin_check('gd','owner','1111',true); select ck('feedback: with Vasanth''s PIN it can', (select count(*) = 3 from docs where path like 'co/gd/feedback/%')); reset role;
+\i tests/app-chat.sql
+\i tests/swipe-reply.sql
 -- the way back: everything of the staff link gone, the records and the closed doors stay; and it can be put in again
 create temp table n0 as select count(*) n from docs;
 \i undo-staff-link.sql
@@ -241,3 +243,13 @@ select ck('undo keeps the records and the private rules', (select count(*) from 
 insert into docs(path, coll, data) values ('co/gd/chat/afterundo','co/ccf/chat','{"ch":"all~gd","from":"nila","text":"x"}');
 \i setup-staff-link.sql
 select ck('and back in again', length(staff_link_code('gd','owner')) = 8);
+
+-- cleaning rota v2 (29 Dec 2026): planned from the roster only, the same answers as cleanToday() in app.js for the same people and days
+reset role;
+update docs set data = '{"list":[{"id":"owner","name":"Boss","role":"owner","pin":"x"},{"id":"monisha","name":"Mo","role":"counter"},{"id":"mathusha","name":"Ma","role":"counter"},{"id":"zambra","name":"Za","role":"studio"},{"id":"sagithyan","name":"Sa","role":"studio"},{"id":"dilukshan","name":"Di","role":"studio"},{"id":"m","name":"Mala","role":"accountant"}]}' where path = 'co/gd/cfg/staff';
+create function cl2(d text) returns text language sql security definer as $$ select string_agg(job || '=' || sid, ' | ' order by i) from public._sl_clean(d) $$;
+select ck('rota v2: 3 jobs, turned one place a day', cl2('2027-01-04') = 'Check and clean: Floor (sweep, then mop)=zambra | Check and clean: Eating area=sagithyan | Check and clean: Dustbins (empty & right bins)=dilukshan'
+  and cl2('2027-01-05') = 'Check and clean: Floor (sweep, then mop)=sagithyan | Check and clean: Eating area=dilukshan | Check and clean: Dustbins (empty & right bins)=monisha');
+insert into docs(path, coll, data) values ('co/gd/roster/2027-01','co/gd/roster','{"leave":{"zambra":["2027-01-04"]}}') on conflict (path) do update set data = excluded.data;
+select ck('rota v2: someone on roster leave is skipped', cl2('2027-01-04') = 'Check and clean: Floor (sweep, then mop)=sagithyan | Check and clean: Eating area=dilukshan | Check and clean: Dustbins (empty & right bins)=monisha');
+select ck('rota v2: older days keep the old rule', (select count(*) from public._sl_clean('2026-12-20')) = 4);

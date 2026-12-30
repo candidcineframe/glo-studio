@@ -101,9 +101,17 @@ async function boot(){
   try{
     if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
     sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
+    if(CHECKING)checkOnly();
     await reload();
   }catch(e){console.error(e);fail('We could not open your gallery. Please check your internet and try again.',true)}
 }
+/* ?check=1 : our own team looks at a real gallery. Everything can be tried, nothing is saved or sent: the family's hearts and notes stay as they are. */
+const CHECKING=new URLSearchParams(location.search).get('check')==='1';
+function checkOnly(){const ask=sb.rpc.bind(sb);let n=9e9;sb.rpc=async(f,a)=>{
+  if(f==='gallery_open')return ask(f,a);
+  if(f==='gallery_pick_set')return{data:picks.size,error:null};if(f==='gallery_note_add')return{data:++n,error:null};if(f==='gallery_note_del')return{data:true,error:null};
+  if(/^gallery_send/.test(f)){const s=JSON.parse(JSON.stringify(S())),t=new Date().toISOString(),w=String(a.p_what);if(w==='photos')s.photos={sent:t,count:picks.size};else{const k=/^video/.test(w)?'video':'album';s[k]={round:1,...s[k],sent:t,notes:notes.length,...(/_ok$/.test(w)?{ok:t}:{})}}return{data:s,error:null}}
+  return{data:null,error:{message:'check only'}}}}
 async function reload(){
   const {data,error}=await sb.rpc('gallery_open',{p_g:gid});
   if(error)throw error;
@@ -127,7 +135,7 @@ function tabsList(){const t=[],o=set().open||{};if(photos().length&&o.photos!==f
 const photosLocked=()=>!!(S().photos||{}).sent;
 const albumRound=()=>+((S().album||{}).round||1);
 const albumLocked=()=>!!(S().album||{}).sent;
-const filmsUrl=()=>'films.html?g='+encodeURIComponent(gid);
+const filmsUrl=()=>'films.html?g='+encodeURIComponent(gid)+(CHECKING?'&check=1':'');
 
 /* ---------------- render ---------------- */
 function render(){
@@ -148,7 +156,7 @@ const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="curren
 /* couple.js notes on the family's own phone which couple's page this gallery belongs to. Only there the way back shows; a gallery link sent on to a friend never shows it. */
 function home(){let c='';try{c=localStorage.getItem('ccf-home-'+gid)||''}catch(e){}return c?`<div class="nav"><a class="nbtn" href="couple.html?c=${encodeURIComponent(c)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Our wedding</a></div>`:''}
 function top(h){return`${home()}<header class="cover">${SPRIG}<div class="in"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame">${h}</div></header>`}
-function head(){const s=set();return top(`<h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p>${esc(s.msg)}</p>`:''}`)}
+function head(){const s=set();return(CHECKING?'<p class="info" style="margin:0;border-radius:0"><b>For checking only.</b> Try everything. Nothing you press is saved or sent.</p>':'')+top(`<h1>${esc(D.g.title||'Your gallery')}</h1>${s.msg?`<p>${esc(s.msg)}</p>`:''}`)}
 
 /* ---------------- photos ---------------- */
 function estimate(){

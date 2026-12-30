@@ -12,6 +12,7 @@ create or replace function public._sl_wake() returns void language sql security 
 create or replace function public._sl_alert() returns trigger language plpgsql security definer set search_path = public as $$
 declare kind text := case when new.coll = 'co/ccf/chat' then 'chat' when new.coll like '%/sos' then 'sos' else 'leave' end; m text := regexp_replace(new.path, '^.*[/~]', '');
 begin
+  if new.data->>'ch' = 'all~apps' then return null; end if;   -- App improvements never rings: the owner gets one short list instead
   if not exists (select 1 from public.link_push) or coalesce(new.data->>'ts', '') < public._sl_iso(now() - interval '2 hours') then return null; end if;   -- old records, for example a backup that is put back
   if kind = 'chat' and right(m, 1) = 's' and exists (select 1 from public.docs where path in ('co/gd/sos/' || left(m, -1), 'co/ccf/sos/' || left(m, -1))) then return null; end if;   -- the emergency itself already rings
   delete from public.link_alert where at < now() - interval '1 day';

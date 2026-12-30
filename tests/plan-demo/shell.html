@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price page visits test copy</title>
+<meta name="claude:search" content="A test copy with made-up customers: a photo studio sees how many people opened its price page and how long they stayed, makes one link per customer, and tries that link as the customer beside it.">
+<style>
+:root{color-scheme:light;--ink:#2b2f36;--mut:#5b616b;--line:#d9dbe0;--card:#f4f4f6}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card)}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--ink);color:#fff}nav span{flex:1 1 260px}
+button,select{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#fff;color:var(--ink)}button:focus-visible,select:focus-visible{outline:3px solid #d9b04f;outline-offset:2px}
+.as{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px;color:var(--mut)}select{border-color:#8a8f98;background:#fff;color:var(--ink);max-width:100%}
+main{flex:1;min-height:0;display:grid;gap:12px;padding:12px}main.both{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+section{display:flex;flex-direction:column;min-height:0;gap:6px}section[hidden]{display:none}h2{margin:0;font-size:15px;color:var(--mut);min-height:44px;display:flex;align-items:center}
+iframe{flex:1;border:0;background:#fff;width:100%;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+</style></head><body>
+<nav><span><b>Test copy.</b> Made-up customers and numbers. Nothing here is live or sent.</span><button data-v="both">Both</button><button data-v="desk">GLO Books</button><button data-v="page">Customer’s page</button></nav>
+<main><section id="desk"><h2>GLO Books, Quotations (only Vasanth sees this)</h2><iframe title="GLO Books" src="desk.html"></iframe></section>
+<section id="page"><label class="as">Open the page as <select id="who"></select></label><iframe title="Customer’s page" id="pg"></iframe></section></main>
+<script src="server.js"></script><script>{
+const $=s=>document.querySelector(s);let v=innerWidth<1000?'desk':'both',seen='';
+function fill(){const L=window.pvDesk({act:'list'}).links.filter(l=>!l.gone),k=L.map(l=>l.code+l.name).join();if(k===seen)return;const w=$('#who'),was=w.value;seen=k;w.replaceChildren(new Option('somebody without a customer link',''),...L.map(l=>new Option(l.name,l.code)));w.value=L.some(l=>l.code===was)?was:''}
+function page(){const o=$('#pg'),f=o.cloneNode();f.name='pv?'+($('#who').value?'k='+$('#who').value:'');f.src='page.html';o.replaceWith(f)}
+function fit(){for(const k of['desk','page'])$('#'+k).hidden=v!=='both'&&v!==k;$('main').className=v==='both'?'both':'';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(v!=='desk'&&!$('#pg').src)page()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){v=b.dataset.v;fit()}});$('#who').onchange=page;
+setInterval(()=>{fill();const w=document.querySelector('#desk iframe').contentWindow;try{if(w.PVIS&&v!=='page')w.PVIS.load()}catch(e){}},3000);fill();fit();
+}</script></body></html>

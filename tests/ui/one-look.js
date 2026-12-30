@@ -14,6 +14,9 @@ await Promise.all([[390,844],[360,640],[820,1180],[1280,860]].map(async([w,h])=>
  const fits=async t=>ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),L+t+' fits the screen');
  const menu=async t=>{await p.goto(U+'index.html');await p.click('text='+t)},look=()=>p.evaluate(()=>[getComputedStyle(document.body).backgroundColor,getComputedStyle(document.querySelector('h1')).fontFamily,getComputedStyle(document.querySelector('.cover')).backgroundColor,document.querySelector('.cover img').getAttribute('src'),document.querySelector('.cover img').offsetHeight].join('|'));
  await menu('Photo gallery');await p.waitForSelector('.tile');ok(await p.locator('text=Our wedding').count()===0,L+'a gallery link on its own shows no way to the couple’s page');
+ {await p.evaluate(()=>sessionStorage.setItem('demo-q-gallery','?g=samplegallery0000000000000&check=1&tab=photos'));await p.goto(U+'gallery.html');await p.waitForSelector('text=For checking only');
+  const n0=await p.locator('#pn').innerText();await p.locator('.tile:not(.on) .heart').first().click();ok(+await p.locator('#pn').innerText()===+n0+1,L+'checking: a heart can be tried');await p.click('[data-a=sendphotos]');await p.click('[data-a=dosend]');await p.waitForSelector('.sent');await fits('checking');await shot('10-check');
+  await p.goto(U+'gallery.html');await p.waitForSelector('.tile');ok(await p.locator('#pn').innerText()===n0&&await p.locator('.sent').count()===0,L+'checking: nothing was saved or sent')}
  await menu('before the wedding');await p.waitForSelector('.cover');await fits('couple’s page');const first=await look();await shot('1-before');
  await menu('after the wedding');await p.waitForSelector('text=Open the gallery');await shot('2-after');
  const rows=await p.locator('a.row',{hasText:'Google Drive'}).count();ok(rows===0&&await p.locator('a.row',{hasText:'Album design'}).count()===1,L+'our own gallery is not called Google Drive, and is not listed twice');

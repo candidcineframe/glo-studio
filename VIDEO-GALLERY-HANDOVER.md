@@ -2,7 +2,7 @@
 
 Written 28 December 2026 by Claude for another Claude in another account. You need nothing but this note, the code on GitHub and the owner. There is no password, PIN or secret key here: ask the owner to connect what you need.
 
-**State, 28 December 2026: built and tested with made-up couples, NOT live.** Branch `claude/project-thread-vvhymn`, on top of `claude/customer-pages-one-look`. Part 0 is how it is; the parts after it are the brief it was built from. Where they differ, part 0 is right.
+**State, 28 December 2026: built and tested with made-up couples, NOT live.** Branch `claude/project-thread-vvhymn`, pull request 58 (joined with `main` on 30 December). Part 0 is how it is; the parts after it are the brief it was built from. Where they differ, part 0 is right.
 
 ## 0. How it is built
 - **One page for both, not two:** `films.html?g=<gallery id>` is for checking a film and for the finished film. The owner asked for marking changes and downloading in the same gallery. There were no films in the live database, so no couple was using the Film tab. `gallery.html?...&tab=video` still works: it opens this page.
@@ -14,9 +14,11 @@ Written 28 December 2026 by Claude for another Claude in another account. You ne
 - **Final Cut Pro:** drop the `.fcpxml` or `.fcpxmld` on the film. It is kept in the private store `files`; chapter markers become the chapters. "Download for Final Cut" gives a copy of the project, "... - client changes", with a to-do marker for every open change.
 - **`&v=1`** = link for the family: only the watching parts are shown. It is the same secret code, so it is a courtesy, not a lock: who takes `&v=1` off sees the gallery. A real lock needs an own code in the database: owner's yes first.
 - `films.html` tells YouTube the name of our site (`referrer strict-origin`); with none YouTube refuses to play (error 153).
+- `&check=1` = our own team looks at a real gallery: everything can be tried, nothing is saved. For another photographer's clients `tools/plain-gallery/build.py` also makes a films page without our name.
 - **Tests:** `tests/ui/films.js`, `tests/ui/films-admin.js`, `tests/ui/one-look.js`. Test copy: `sh tests/one-look-demo/films.sh FILMS 4k`, then `node tests/one-look-demo/build.js OUT FILMS`.
 - **Not tested yet, needs the owner:** real YouTube links, a real iPhone (Safari may ask for a press on the song first), import in the real Final Cut Pro, 4K on a real device.
-- **Open for the owner:** where films are kept (unlisted YouTube to watch and a Drive link to download is free), how many days films are kept, then going live.
+- **Decided by the owner, 28 December 2026:** films are watched on unlisted YouTube and downloaded from a Google Drive link.
+- **Open for the owner:** how many days films are kept, then going live.
 
 ## 1. Who and what
 - Owner: Vasanth. Two separate companies: **Candid Cine Frame** (wedding photos and films, Colombo) and **GLO DIGITAL** (studio and shop). This page is Candid Cine Frame only.
@@ -45,7 +47,7 @@ Code: https://github.com/candidcineframe/glo-studio (public; plain HTML, CSS and
 | `ccf.js` | The jobs. Steps for films: `vedit` edited, `vpreview` preview sent, `vfinal` corrections done, `vdelivered` delivered. The link of a step is in `job.steps.<step>.link` |
 | `tests/one-look-demo`, `tests/ui/one-look.js` | Test copy with made-up customers, and its test |
 
-`ccf-look.css` and the new gallery look are on the branch **`claude/customer-pages-one-look`**, not live until the owner says yes. If that branch is in `main` when you start, branch from `main`; if not, branch from it.
+`ccf-look.css` and the new gallery look are live in `main` since 28 Dec 2026: branch from `main`.
 
 So there are two things, and they should stay two: **the Film tab = check and correct**, **your page = the finished films, to watch and share.**
 

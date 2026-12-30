@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teach Claude test copy</title>
+<meta name="claude:search" content="A test copy with made-up data: the owner of a photo studio teaches Claude rules in plain words, and tries them at once on a customer order iPad beside it.">
+<style>
+:root{color-scheme:light;--ink:#2b2f36;--mut:#5b616b;--line:#d9dbe0;--card:#f4f4f6}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card)}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--ink);color:#fff}nav span{flex:1 1 240px}
+button{font:600 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#fff;color:var(--ink)}button:focus-visible{outline:3px solid #d9b04f;outline-offset:2px}
+main{flex:1;min-height:0;display:grid;gap:12px;padding:12px}main.both{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+section{display:flex;flex-direction:column;min-height:0;gap:6px}section[hidden]{display:none}h2{margin:0;font-size:15px;color:var(--mut)}
+.box{flex:1;min-height:0;position:relative;overflow:hidden}iframe{border:0;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0;border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+</style></head><body>
+<nav><span><b>Test copy.</b> Made-up prices, nothing reaches the shop. Teach a rule, then try it on the iPad.</span><button data-v="both">Both</button><button data-v="office">Teach</button><button data-v="ipad">iPad</button><button id="again">Start again</button></nav>
+<main><section id="office"><h2>Vasanth, in GLO Books: touch "Teach Claude"</h2><div class="box"><iframe title="GLO Books" src="desk.html#ipad" allow="microphone"></iframe></div></section>
+<section id="ipad"><h2>The iPad at the counter: touch "Talk to me"</h2><div class="box"><iframe title="iPad" src="ipad/index.html" allow="microphone"></iframe></div></section></main>
+<script>{
+const $=s=>document.querySelector(s),[D,P]=document.querySelectorAll('iframe');let v=innerWidth<900?'office':'both';
+function fit(){for(const k of['office','ipad'])$('#'+k).hidden=v!=='both'&&v!==k;$('main').className=v==='both'?'both':'';document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ for(const[f,W,H]of[[D,560,0],[P,1180,820]]){const b=f.parentNode,w=b.clientWidth,h=b.clientHeight;if(!w)continue;const z=H?Math.min(w/W,h/H):Math.min(1,w/W);f.style.width=(H?W:w/z)+'px';f.style.height=(H||h/z)+'px';f.style.transform=`scale(${z})`}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){v=b.dataset.v;fit()}});$('#again').onclick=()=>{P.contentWindow.demoStart();D.contentWindow.location.reload();P.contentWindow.location.reload()};
+addEventListener('resize',fit);fit();
+}</script></body></html>

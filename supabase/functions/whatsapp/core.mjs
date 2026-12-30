@@ -32,6 +32,7 @@ export const ext = (mime) => ({ "image/jpeg": "jpg", "image/png": "png", "image/
    once in English and once in Tamil. The same texts stand in wa.js. */
 export const READY = {
   order_ready: { en: "Your order is ready. You can collect it at the shop. GLO DIGITAL", ta: "உங்கள் ஆர்டர் தயார். கடைக்கு வந்து பெற்றுக்கொள்ளலாம். GLO DIGITAL" },
+  first_contact: { en: "Thank you for contacting us. Please reply here, so that we can help you with your photo, print or frame. GLO DIGITAL", ta: "எங்களைத் தொடர்பு கொண்டதற்கு நன்றி. உங்கள் புகைப்படம், பிரிண்ட் அல்லது பிரேம் பற்றி உதவ, இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
   order_question: { en: "We have a question about your order. Please reply here. GLO DIGITAL", ta: "உங்கள் ஆர்டர் பற்றி ஒரு கேள்வி உள்ளது. இங்கே பதில் அனுப்பவும். GLO DIGITAL" },
 };
 
@@ -81,14 +82,18 @@ export function billValues(o, st = {}) {
     note.push((ta ? `விண்ணப்ப விவரங்களை இங்கே நிரப்பவும்${N > 1 ? ` (${N} பேர், ஒவ்வொருவருக்கும் ஒரு முறை)` : ""}: ` : `Please fill in your application details here${N > 1 ? `, once for each person (${N} people)` : ""}: `) + `${PAGE}form.html?t=${a.token}&k=${a.type}&n=${encodeURIComponent(o.no)}${N > 1 ? "&p=" + N : ""}${many ? "&ks=" + ks.join(",") : ""}${o.phone ? "#" + String(o.phone).replace(/\D/g, "") : ""}`);
   }
   if (o.album?.g) note.push((ta ? "உங்கள் ஆல்பத்துக்கான படங்களை இந்த link-இல் தேர்வு செய்யலாம். படங்கள் தயாரானதும் தெரிவிப்போம்: " : "You choose the photos for your album on this link. We will tell you when they are ready: ") + `${PAGE}glo-album.html?g=${o.album.g}&l=${ta ? "ta" : "en"}`);
-  const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp || st.phones);
-  note.push(shop ? (ta ? "கேள்விகளுக்கு: " : "Questions: ") + shop + "." : "GLO DIGITAL.");
+  const k = new Set(L.map((l) => l.kind)), P = (ta ? st.policiesTa : st.policies) || {}, shop = one(st.whatsapp);
+  const line = one(st.phones).split(/[·,/;|]/).map((x) => x.trim()).find((x) => /^(\+?94|0)[1-68-9]/.test(x.replace(/[^\d+]/g, ""))) || "";   // the landline; a mobile number in that box may be private
+  const call = [line && (ta ? `அழைக்க ${line}` : `call ${line}`), shop && (ta ? `WhatsApp அழைப்பு ${shop}` : `WhatsApp call ${shop}`)].filter(Boolean).join(ta ? " அல்லது " : ", or ");
+  note.push(call ? (ta ? "கேள்விகளுக்கு: " : "Questions: ") + call + "." : "GLO DIGITAL.");
+  if (["print", "frame", "design"].some((x) => k.has(x))) note.push(ta ? "உங்கள் படங்களை இந்த உரையாடலிலேயே அனுப்பலாம். நல்ல தரத்துக்கு Document ஆக அனுப்பவும்." : "You can send your photos here in this chat, best as a Document for full quality.");
   const v = [cut(one(o.no), 30), itemsOf(o), rs(o.total), pay, due], room = 1000 - fill(BILL[ta ? "ta" : "en"], [...v, ""]).length;
   for (const p of [(k.has("frame") || k.has("design") || open > 0) && P.refund, k.has("frame") && P.frame, (k.has("photo") || k.has("sitting")) && P.photo]) if (p && [...note, one(p)].join(" ").length <= room) note.push(one(p));
   return [...v, note.join(" ")];
 }
 
-/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), fetch, put(path, blob, mime), link(path, name) } */
+const TYPES = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };   // what staff may send; full quality goes as a file, which WhatsApp leaves as it is
+/* d = { env, db(act, arg), who(auth, phone), bill(auth, order), fetch, put(path, blob, mime), link(path, name, seconds), door(path), id() } */
 export function make(d) {
   const G = "https://graph.facebook.com/" + d.env.version, H = { authorization: "Bearer " + d.env.token };
   async function pull(list) {   // photos and papers are copied into our own private store, because Meta keeps them only a few days
@@ -120,6 +125,30 @@ export function make(d) {
       const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
       if (!p.open) return { status: 409, error: "closed" };   // more than 24 hours since the customer wrote: Meta allows only approved wording
       return out(phone, p.sid, body, { type: "text", text: { body, preview_url: false } });
+    },
+    /* pictures of our frame borders, from the public page; each one is a message of its own */
+    borders: async (auth, a) => {
+      const phone = String(a.phone || ""), L = Array.isArray(a.list) ? a.list.slice(0, 10) : []; if (!L.length || L.some((x) => !/^SP\d{1,3}[A-Z]{0,2}$/.test(String(x?.id)))) return { status: 400, error: "text" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      let done = 0, r = { status: 200 };
+      for (const x of L) { const body = cut(one(x.text || x.id), 120); r = await out(phone, p.sid, body, { type: "image", image: { link: `${PAGE}assets/borders/${x.id}-c.jpg`, caption: body } }, { kind: "image", fname: "border:" + x.id }); if (r.status !== 200) break; done++; }
+      return { ...r, done };
+    },
+    /* a photo or paper for the customer, in two steps: a door into our private store for this one file (it never passes through this function), then the message with a link that Meta fetches at once */
+    upload: async (auth, a) => {
+      const phone = String(a.phone || ""), e = Object.hasOwn(TYPES, a.mime) ? TYPES[a.mime] : ""; if (!e || !(a.size > 0 && a.size <= 45 * 1048576)) return { status: 400, error: "file" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      const path = `${phone}/out-${d.id()}.${e}`; return { status: 200, path, token: await d.door(path) };
+    },
+    photo: async (auth, a) => {
+      const phone = String(a.phone || ""), path = String(a.path || ""), m = /^(\d{6,20})\/out-[\w-]{8,60}\.(jpg|png|pdf)$/.exec(path); if (!m || m[1] !== phone) return { status: 400, error: "file" };
+      const p = await d.who(auth, phone); if (!p) return { status: 403, error: "rights" };
+      if (!p.open) return { status: 409, error: "closed" };
+      const pic = a.as === "image" && m[2] !== "pdf", name = cut(one(String(a.name ?? "").replace(/[\\/:*?"<>|]/g, " ")).replace(/\.\w{2,4}$/, "").trim() || "GLO DIGITAL", 80) + "." + m[2], link = await d.link(path, name, 3600);
+      const r = await out(phone, p.sid, "", pic ? { type: "image", image: { link } } : { type: "document", document: { link, filename: name } }, { kind: pic ? "image" : "document", fname: name });
+      if (r.id) await d.db("file", { id: r.id, path }); return r;
     },
     ready: async (auth, a) => {
       const phone = String(a.phone || ""), W = Object.hasOwn(READY, a.key) ? READY[a.key] : null, lang = a.lang === "ta" ? "ta" : "en"; if (!W) return { status: 400, error: "text" };
