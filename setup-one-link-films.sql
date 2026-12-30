@@ -19,6 +19,11 @@ begin
   if r is null then return null; end if;
   if p_g like 'look-%' then gid := public.gallery_look(p_g); end if;
   select data->'films' into F from public.gallery where id::text = gid;
+  -- who only looks: no hidden films, and which films are finished, so that nothing waits for an answer from them
+  if p_g like 'look-%' and F is not null then
+    r := jsonb_set(r, '{items}', (select coalesce(jsonb_agg(x order by n), '[]') from jsonb_array_elements(r->'items') with ordinality e(x,n) where x->>'kind' <> 'video' or coalesce(F->(x->>'id')->>'off','') <> 'true'));
+    if r->'g'->'data' is not null then r := jsonb_set(r, '{g,data,films}', (select coalesce(jsonb_object_agg(k, jsonb_strip_nulls(jsonb_build_object('done', v->'done', 'len', v->'len', 'ch', v->'ch', 'lock', v->'lock', 'hd', v->'hd', 'pic', v->'pic'))), '{}') from jsonb_each(F) e(k,v) where coalesce(v->>'off','') <> 'true')); F := r#>'{g,data,films}'; end if;
+  end if;
   if F is null or not jsonb_path_exists(F, '$.*.lock ? (@ == true)') then return r; end if;
   r := jsonb_set(r, '{items}', (select coalesce(jsonb_agg(case when x->>'kind' = 'video' and (F->(x->>'id')->>'lock') = 'true'
         then (x - 'url' - 'path' - 'thumb') || '{"lock":true}' else x end order by n), '[]') from jsonb_array_elements(r->'items') with ordinality e(x,n)));

@@ -156,15 +156,18 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object('name', x->>'name', 'rel', coalesce(x->>'rel',''), 'phone', x->>'phone') from public.couple_data d, jsonb_array_elements(d.data) x
    where d.code = p_code and d.section = 'people' and x->>'id' = p_id and coalesce(x->>'phone','') <> '' limit 1 $$;
 -- A driver sees the trips that carry their name: who travels, when, from where to where, with the map and the number there. No other plan.
+-- The wedding day: as the couple typed it, else from the job
+create or replace function public._couple_day(p_code text) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select nullif(data->>'date','') from public.couple_data where code = p_code and section = 'times'),
+    (select coalesce(min(e->>'date') filter (where e->>'name' ~* 'wedding|kaly|muhur'), min(e->>'date')) from public.docs j, public.couple_links l, jsonb_array_elements(coalesce(j.data->'events','[]')) e
+      where l.code = p_code and j.path = 'co/ccf/jobs/' || l.job_id and e->>'date' <> '')) $$;
 create or replace function public._couple_trips(p_code text, p_driver text) returns jsonb
 language sql stable security definer set search_path = public as $$
   with pl as (select x->>'id' id, jsonb_build_object('label', coalesce(x->>'label',''), 'name', coalesce(x->>'name',''), 'addr', coalesce(x->>'addr',''), 'map', coalesce(x->>'map',''),
                 'room', coalesce(x->>'room',''), 'contact', coalesce(x->>'contact',''), 'phone', coalesce(x->>'phone','')) p
               from public.couple_data d, jsonb_array_elements(d.data) x where d.code = p_code and d.section = 'places')
-  select coalesce(jsonb_agg(jsonb_build_object('date', coalesce(nullif(v->>'date',''), (select nullif(data->>'date','') from public.couple_data where code = p_code and section = 'times'),
-              (select min(e->>'date') from public.docs j, public.couple_links l, jsonb_array_elements(coalesce(j.data->'events','[]')) e where l.code = p_code and j.path = 'co/ccf/jobs/' || l.job_id
-                 and e->>'name' ~* 'wedding|kaly|muhur' and e->>'date' <> ''),
-              (select min(e->>'date') from public.docs j, public.couple_links l, jsonb_array_elements(coalesce(j.data->'events','[]')) e where l.code = p_code and j.path = 'co/ccf/jobs/' || l.job_id and e->>'date' <> '')),
+  select coalesce(jsonb_agg(jsonb_build_object('date', coalesce(nullif(v->>'date',''), public._couple_day(p_code)),
             'time', v->>'time', 'who', v->>'who', 'min', v->>'min', 'car', v->>'car', 'from', f.p, 'to', t.p) order by v->>'date', v->>'time'), '[]'::jsonb)
   from public.couple_data d cross join lateral jsonb_array_elements(d.data) v left join pl f on f.id = v->>'from' left join pl t on t.id = v->>'to'
   where d.code = p_code and d.section = 'legs' and lower(trim(v->>'driver')) = lower(trim(p_driver)) $$;
@@ -285,11 +288,11 @@ begin
   select x into v from public.couple_data d, jsonb_array_elements(d.data) x where d.code = r.code and d.section = 'vendors' and x->>'id' = r.vid;
   select d.data into j from public.docs d join public.couple_links l on d.path = 'co/ccf/jobs/' || l.job_id where l.code = r.code;
   update public.couple_vendor set seen_at = coalesce(seen_at, now()) where key = p_key;
-  return jsonb_build_object('opts', public.couple_opts_public()->'on', 'couple', coalesce(j->>'client',''), 'role', v->>'role', 'name', v->>'name', 'slot', s,
+  return jsonb_build_object('opts', public.couple_opts_public()->'on', 'couple', coalesce(j->>'client',''), 'role', v->>'role', 'name', v->>'name', 'slot', s, 'wday', public._couple_day(r.code),
     'status', case when r.answered_at is not null and r.slot is distinct from s then 'changed' else r.status end,
     'from', r.t_from, 'to', r.t_to, 'note', r.note, 'at', r.answered_at, 'call', public._couple_person(r.code, r.contact));
 end $$;
-revoke all on function public._gallery_look_key(text,text), public.gallery_look(text), public._couple_person(text,text), public._couple_trips(text,text), public.couple_share_rows(text), public.couple_share_make(text,text,text,text,text,text),
+revoke all on function public._gallery_look_key(text,text), public.gallery_look(text), public._couple_person(text,text), public._couple_day(text), public._couple_trips(text,text), public.couple_share_rows(text), public.couple_share_make(text,text,text,text,text,text),
   public.couple_share_stop(text,text,text), public.couple_as(text,text,jsonb), public.couple_vendor_open(text) from public, anon, authenticated;
 grant execute on function public.couple_share_make(text,text,text,text,text,text), public.couple_share_stop(text,text,text), public.couple_as(text,text,jsonb), public.couple_vendor_open(text) to anon, authenticated;
 -- The owner asked for vendor and driver links on 30 Dec 2026, so this part is switched on. The rest stays as the owner set it.
@@ -449,7 +452,7 @@ begin
   else
     if r.id is not null and r.cancelled_at is not null then
       if r.undo ? 'job' then
-        busy := public._ccf_day_busy(r.day);   -- somebody else has the day now: the couple's link then says "let us talk"
+        busy := public._ccf_day_busy(r.day) and not coalesce(r.opened, false);   -- somebody else has the day now: the couple's link then says "let us talk". Where the owner had opened a busy day for them, it comes back as it was
         if not busy then update public.docs set data = jsonb_set(data, '{status}', r.undo->'job'), updated_at = clock_timestamp() where path = 'co/ccf/jobs/' || r.job_id; end if;
       end if;
       update public.ccf_date_requests set cancelled_at = null, undo = null where id = r.id;
