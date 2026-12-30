@@ -131,7 +131,7 @@ const secDone=k=>{const q=todo().filter(x=>x.k===k);return q.length&&q.every(x=>
 
 /* ---------- PIN ---------- */
 function pinView(msg){typed='';stopChat();
-  $('#root').innerHTML=`<main class="lock"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame"><h1>Our Wedding</h1><p>Type your 6-digit PIN</p>${arrived?'<p class="gf" style="text-align:center;margin:6px 0 0">Thank you, your payment is received. We send the PIN to you on WhatsApp. You type it only once on this phone.</p>':''}
+  $('#root').innerHTML=`<main class="lock"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame"><h1>Our Wedding</h1><p>Type your 6-digit PIN</p>${arrived?'<p class="gf" style="text-align:center;margin:6px 0 18px">Thank you, your payment is received. We send the PIN to you on WhatsApp. You type it only once on this phone.</p>':''}
   <div class="dots" id="dots">${'<i></i>'.repeat(6)}</div><div class="perr" id="perr" role="alert">${esc(msg||'')}</div>
   <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<span></span><button data-k="0">0</button><button class="t" data-k="del">Delete</button></div><p class="gf" style="text-align:center;margin-top:22px"><a href="${esc(wa(waNum(),'Hi, we forgot the PIN of our wedding page.'))}" target="_blank" rel="noopener">Forgot the PIN? Message us on WhatsApp</a></p></main>`}
 /* no way in with a PIN: a link that changed or was stopped, or no internet the first time */

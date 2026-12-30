@@ -463,7 +463,7 @@ revoke all on function public._ccf_date_state(public.ccf_date_requests), public.
 grant execute on function public.ccf_date_status(text), public.ccf_date_from(text,text), public.ccf_plan_next(text) to anon, authenticated;
 grant execute on function public.ccf_link_list(), public.ccf_link_cancel(uuid,text,boolean) to authenticated;
 
-select 'one link is ready: ' || count(*) || ' of 11 functions' as result from pg_proc where pronamespace = 'public'::regnamespace
+select 'one link is ready: ' || count(*) || ' of 10 functions' as result from pg_proc where pronamespace = 'public'::regnamespace
   and proname in ('couple_pin_set','couple_share_make','couple_share_stop','couple_as','gallery_look','ccf_date_from','ccf_plan_next','ccf_link_list','ccf_link_cancel','_ccf_link_open');
 
 /* undo: every couple needs a PIN again, so first give a new PIN (GLO Books, the job, New PIN) to each couple this lists:
