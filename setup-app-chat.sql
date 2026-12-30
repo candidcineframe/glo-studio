@@ -1,5 +1,5 @@
 -- App improvements: one chat where the staff of both companies write what should be better in our apps, and Claude's reading of that one chat.
--- NOT live before the owner's yes. Needs setup-staff-link.sql and setup-staff-alerts.sql. Safe to run twice. No stored message changes.
+-- Given to the owner on 30 Dec 2026 together with one line that switches it on. Needs setup-staff-link.sql and setup-staff-alerts.sql. Safe to run twice. No stored message changes.
 -- It puts seven small additions into three functions of the staff link and one into its alerts, and stops, changing nothing, if a place is not as expected.
 -- (The same additions stand in setup-staff-link.sql and setup-staff-alerts.sql, for a fresh set-up.) Undo: undo-app-chat.sql.
 begin;
