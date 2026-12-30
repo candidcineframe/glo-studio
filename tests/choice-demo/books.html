@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GLO Books: album choice</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--style-->
+<style>.modal.on{position:static;background:none;padding:12px;display:block}.modal .sheet{max-height:none;margin:0 auto;box-shadow:none}.modal .sheet>.x{display:none}#t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:14px;max-width:90vw;width:max-content;z-index:99;opacity:0;transition:.2s;pointer-events:none}#t.on{opacity:1}</style></head><body>
+<!--bar-->
+<p style="max-width:760px;margin:12px auto 0;padding:0 14px"><b>GLO Books, job 998, Priya &amp; Arun.</b> This is the gallery window of the job.</p>
+<div class="modal on"><div class="sheet" id="sheet"></div></div><div id="t" role="status"></div>
+<script>window.GLO_CONFIG={supabaseUrl:"https://example.com",supabaseKey:"none"}</script><script src="album-pages.js"></script><script src="server.js"></script><script src="gallery-admin.js"></script>
+<script>
+{const t=document.getElementById('t'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),toast=x=>{t.textContent=x;t.classList.add('on');clearTimeout(toast.i);toast.i=setTimeout(()=>t.classList.remove('on'),3200)};
+const day=x=>new Date(x).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const G={Store:{mode:'supabase',sb:window.DEMOSB},esc,toast,schedule(){},closeModal(){},setModalLive(){},modal:h=>{document.getElementById('sheet').innerHTML=h},dkey:x=>x,fmtD:day,fmtDT:x=>day(x)+' '+new Date(x).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),me:()=>({id:'demo'}),waLink:()=>'#'};
+const J={id:'j998',no:998,title:'Wedding – Priya & Arun',client:'Priya & Arun'};
+/* a test copy cannot save files or open other pages */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ga=cfile],[data-ga=picklist],[data-ga=wipe],[data-ga=delete],[data-ga=send],[data-ga=saveset],[data-ga=copy],a[target=_blank]');if(b){e.preventDefault();e.stopImmediatePropagation();toast('This works in the real app only.')}},true);
+GAL.start(G,{drv:()=>'',job:()=>J,set:()=>({}),mgr:()=>true,label:()=>'998 Priya & Arun',tick(){},saveSet(){},stepDone:()=>false});
+const go=()=>GAL._list.length?(GAL.openG(DEMO.GID),see(60)):setTimeout(go,50),see=n=>{const h=[...document.querySelectorAll("#gal h3")].find(x=>x.textContent==="Our album choice");h?h.scrollIntoView():n&&setTimeout(see,50,n-1)};go()}
+</script></body></html>

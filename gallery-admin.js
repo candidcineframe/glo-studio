@@ -27,23 +27,34 @@ async function refresh(notify){
   if(error&&/vendors/.test(error.message))({data,error}=await sb().from('gallery').select('id,job_id,title,client,data,state,updated_at,created_at').order('created_at',{ascending:false}).limit(500));
   if(error){ok=!/relation|does not exist|schema cache/i.test(error.message);console.warn('gallery',error.message);loaded=true;G.schedule();return}
   if(notify)for(const g of data){const o=list.find(x=>x.id===g.id);if(!o)continue;const was=o.state||{},now=g.state||{};
-    if(!(was.photos||{}).sent&&(now.photos||{}).sent)G.toast(`📸 ${g.title}: selection received (${now.photos.count} photos)`);
+    if(!(was.photos||{}).sent&&(now.photos||{}).sent)G.toast(`📸 ${g.title}: selection received (${now.photos.count} photos${diff(now.photos)})`);
+    else if((now.ours||{}).last&&(was.ours||{}).last!==now.ours.last)G.toast(`📒 ${g.title}: the couple is changing the album photos${diff(now.ours)}`);
     if(!(was.album||{}).sent&&(now.album||{}).sent)G.toast(`📒 ${g.title}: ${(now.album||{}).ok?'album confirmed':'album corrections received'}`);
     if(!(was.video||{}).sent&&(now.video||{}).sent)G.toast(`🎬 ${g.title}: film ${now.video.notes?'notes received ('+now.video.notes+')':'approved'}`)}
   list.splice(0,list.length,...data);loaded=true;ok=true;
   if(open&&cache[open]&&notify)await loadOne(open);
   G.schedule();if(open&&$q('#gal')&&!dirty)draw();   // what somebody is typing for a film is never wiped by the regular look
 }
+const diff=o=>o&&o.out!=null?`, ${o.out} of ours taken out, ${o.in} added`:'';
 async function loadOne(id){
   const all=async(t,cols)=>{const out=[];for(let f=0;;f+=1000){const {data,error}=await sb().from(t).select(cols).eq('gallery_id',id).range(f,f+999);if(error)throw error;out.push(...data);if(data.length<1000)break}return out};
   const items0=async()=>{try{return await all('gallery_item','id,kind,name,section,path,thumb,url,w,h,bytes,sort,tag')}catch(e){return await all('gallery_item','id,kind,name,section,path,thumb,url,w,h,bytes,sort')}};
   const [items,picks,notes]=await Promise.all([items0(),all('gallery_pick','item_id,ts'),all('gallery_note','id,item_id,t,x,y,body,author,round,done,ts')]);
   items.sort((a,b)=>(a.sort-b.sort)||nat(a.name,b.name));
   cache[id]={items,picks:new Set(picks.map(p=>+p.item_id)),notes,loaded:Date.now()};
+  await loadChoice(id);
   const g=list.find(x=>x.id===id);if(g){const {data}=await sb().from('gallery').select('data,state,title,client').eq('id',id).maybeSingle();if(data)Object.assign(g,data)}
 }
 /* the films have their own page: the same secret code, films.html instead of gallery.html */
 const filmLink=g=>{const u=link(g);return!u?'':/gallery\.html/.test(u)?u.replace('gallery.html','films.html'):u+'&tab=video'};
+/* our choice (setup-album-choice.sql). Until that script has run, c.choice stays null and nothing of it shows */
+async function loadChoice(id){
+  const c=cache[id];c.choice=null;if(!window.ALBUM)return;const out=[];
+  try{for(let f=0;;f+=1000){const {data,error}=await sb().from('gallery_item').select('id').eq('gallery_id',id).eq('ours',true).range(f,f+999);if(error)return;out.push(...data);if(data.length<1000)break}
+    const a=await sb().from('gallery').select('album').eq('id',id).maybeSingle();if(a.error)return;
+    const h=await sb().from('gallery_change').select('item_id,picked,by,ts').eq('gallery_id',id).order('id',{ascending:false}).limit(300);if(h.error)return;
+    c.choice={ids:new Set(out.map(x=>+x.id)),album:(a.data||{}).album||null,log:h.data||[]}}catch(e){console.warn('choice',e.message)}
+}
 const forJob=jid=>list.find(g=>g.job_id===jid);
 /* data.plain: work for another photographer. Their clients open the link, so it goes to the page without any studio name (tools/plain-gallery), on its own web address; '' until the owner has set that address. Never fall back to gallery.html: that one shows our name. */
 const plain=g=>!!(g.data||{}).plain;
@@ -61,7 +72,7 @@ function jobBlock(j){
   return`<h3>Client gallery</h3><div class="row sm">${chips(g)}<span class="sp"></span><button class="btn sm" data-ga="copy" data-id="${esc(g.id)}">Copy link</button><button class="btn sm pri" data-ga="open" data-id="${esc(g.id)}">Open gallery</button></div>${X.drv(j)}`;
 }
 function chips(g){const s=g.state||{},c=(g.data||{}).counts||{},o=[];
-  if(c.photo)o.push(s.photos&&s.photos.sent?`<span class="chip c-grn">♥ ${s.photos.count} picked · sent ${G.fmtD(G.dkey(s.photos.sent))}</span>`:`<span class="chip c-gry">${c.photo} photos · waiting for picks</span>`);
+  if(c.photo)o.push(s.photos&&s.photos.sent?`<span class="chip c-grn">♥ ${s.photos.count} picked${diff(s.photos)} · sent ${G.fmtD(G.dkey(s.photos.sent))}</span>`:s.ours&&s.ours.ts?`<span class="chip ${s.ours.out||s.ours.in?'c-amb':'c-gry'}">Our ${s.ours.count} photos are marked${s.ours.out||s.ours.in?diff(s.ours):' · no change yet'}</span>`:`<span class="chip c-gry">${c.photo} photos · waiting for picks</span>`);
   if(c.album)o.push(s.album&&s.album.ok?`<span class="chip c-grn">Album confirmed</span>`:s.album&&s.album.sent?`<span class="chip c-amb">Album: ${s.album.notes} corrections (round ${s.album.round})</span>`:`<span class="chip c-gry">Album ${c.album} pages${s.album&&s.album.round>1?' · round '+s.album.round:''}</span>`);
   if(c.video)o.push(s.video&&s.video.sent?`<span class="chip ${s.video.notes?'c-amb':'c-grn'}">Film: ${s.video.notes?s.video.notes+' notes':'approved'}</span>`:`<span class="chip c-gry">Film waiting for review</span>`);
   if((g.data||{}).closed)o.push('<span class="chip c-red">Closed</span>');
@@ -70,7 +81,7 @@ function chips(g){const s=g.state||{},c=(g.data||{}).counts||{},o=[];
 async function create(jid,quiet){
   const j=X.job(jid);if(!j)return;if(forJob(jid))return quiet?forJob(jid):openG(forJob(jid).id);
   const s=X.set(),id=rid(24),title=String(j.title||j.client||('Job '+j.no)).replace(/^\s*\d+\s*[–-]\s*/,'');
-  const data={sheets:+j.albumSheets||null,perSheet:+s.galPerSheet||8,sheetPrice:+s.extraSheet||0,msg:`Welcome! Tap ♥ on the photos you'd like in your album.`,watermark:true,open:{photos:true,album:true,video:true},counts:{}};
+  const data={sheets:+j.albumSheets||null,perSheet:+s.galPerSheet||8,sheetPrice:+s.extraSheet||0,msg:`Welcome! Tap ♥ on the photos you'd like in your album.`,watermark:true,open:{photos:true,album:true,video:true},counts:{},dir:rid(24)};
   if(j.noName)Object.assign(data,{plain:true,watermark:false,sheetPrice:0,msg:'Please look at every page. Tap a page to mark anything you would like changed.',...(j.brand?{brand:j.brand}:{})}); // job.noName: work for another photographer (also set by the order page); job.brand: the photographer's own {name,line,phone,email,web,logo}
   const row={id,job_id:jid,title,client:j.client||'',data,state:{}};
   const {error}=await sb().from('gallery').insert(row);if(error){if(quiet)throw error;return G.toast('Could not create: '+error.message)}
@@ -78,11 +89,12 @@ async function create(jid,quiet){
 }
 
 /* ---------------- manager window ---------------- */
-async function openG(id){open=id;rev=null;G.modal(`<div id="gal"><p class="mut">Opening gallery…</p></div>`);G.setModalLive(false);
+async function openG(id){open=id;rev=null;pick=null;G.modal(`<div id="gal"><p class="mut">Opening gallery…</p></div>`);G.setModalLive(false);
   try{if(!cache[id])await loadOne(id)}catch(e){$q('#gal').innerHTML=`<p style="color:var(--red)">Could not load: ${esc(e.message)}</p>`;return}draw()}
 function draw(){dirty=false;
   const g=list.find(x=>x.id===open),el=$q('#gal');if(!g||!el)return;const d=g.data||{},s=g.state||{},c=cache[open]||{items:[],picks:new Set(),notes:[]};
   if(rev!=null){el.innerHTML=reviewView(g,c);return}
+  if(pick){el.innerHTML=pickView(g,c);return}
   const P=c.items.filter(i=>i.kind==='photo'),A=c.items.filter(i=>i.kind==='album'),V=c.items.filter(i=>i.kind==='video'),j=X.job(g.job_id);
   const bytes=c.items.reduce((a,i)=>a+(+i.bytes||0),0),r=+((s.album||{}).round||1),vr=+((s.video||{}).round||1);
   const mgr=X.mgr();
@@ -98,6 +110,8 @@ function draw(){dirty=false;
   ${c.picks.size?`<div class="row"><button class="btn sm pri" data-ga="picklist">Download picked list</button><button class="btn sm" data-ga="pickcopy">Copy file names</button><button class="btn sm" data-ga="pickcopy" data-v="lr">Copy for Lightroom search</button>${s.photos&&s.photos.sent&&mgr?'<button class="btn sm" data-ga="reopen" data-v="photos">Let client change picks</button>':''}</div>
     <div class="gthumbs">${P.filter(p=>c.picks.has(+p.id)).slice(0,48).map(p=>`<img src="${esc(pub(p.thumb||p.path))}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy">`).join('')}${c.picks.size>48?`<span class="sm mut">+${c.picks.size-48} more</span>`:''}</div>`:''}
   ${P.length&&mgr?`<div class="row"><button class="btn sm dang" data-ga="wipe" data-v="photo">Remove photo previews</button><span class="sm mut">Frees space after the selection. The picked list stays.</span></div>`:''}
+
+  ${choiceBlock(g,c,P)}
 
   ${vendorBlock(g,c,P)}
 
@@ -208,10 +222,12 @@ async function decode(file){if(window.createImageBitmap){try{return await create
 function render(src,max,q,wm){const W=src.width,H=src.height,k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);
   if(wm&&logo){const lw=Math.round(Math.max(w,h)*0.11),lh=Math.round(lw*logo.height/logo.width),m=Math.round(Math.min(w,h)*0.03);x.globalAlpha=.55;x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=Math.max(2,lw/60);x.drawImage(logo,w-lw-m,h-lh-m,lw,lh);x.globalAlpha=1}
   return new Promise((ok,no)=>c.toBlob(b=>b?ok({blob:b,w,h}):no(new Error('encode')),'image/jpeg',q))}
+/* files go in a folder with its own name: a link that only looks shows the pictures' addresses, and they must not hold the gallery's key (30 Dec 2026). Galleries made before keep theirs */
+const dir=g=>(g.data||{}).dir||g.id;
 /* one picture: the preview and the small copy into the store, then its row */
 async function addOne(g,kind,f,sort,{big,q,small,wm}){
   const bmp=await decode(f.file);const pv=await render(bmp,big,q,wm);const th=await render(bmp,small,.72,false);if(bmp.close)bmp.close();
-  const base=`${g.id}/${kind}/${rid(6)}-${safe(f.file.name.replace(/\.\w+$/,''))}`;
+  const base=`${dir(g)}/${kind}/${rid(6)}-${safe(f.file.name.replace(/\.\w+$/,''))}`;
   await xhrPut(base+'.jpg',pv.blob,'image/jpeg');await xhrPut(base+'_t.jpg',th.blob,'image/jpeg');
   const row={gallery_id:g.id,kind,name:f.file.name,section:f.section||null,path:base+'.jpg',thumb:base+'_t.jpg',w:pv.w,h:pv.h,bytes:pv.blob.size+th.blob.size,sort};
   const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)throw error;cache[g.id].items.push({...row,id:data.id});
@@ -262,7 +278,7 @@ async function addVideo(file){
   const g=list.find(x=>x.id===open);if(!g||up.busy||!file)return;const c=cache[open];
   if(file.size>50e6&&!confirm(`This file is ${mb(file.size)}. Supabase's free plan only takes files up to 50 MB, so it may be refused. Try anyway?\n\n(On the Pro plan, raise "Upload file size limit" in Storage settings. Or use a YouTube unlisted link instead.)`))return;
   Object.assign(up,{busy:true,done:0,total:100,fail:0,label:'Uploading film '+file.name});draw();
-  const path=`${g.id}/video/${rid(6)}-${safe(file.name)}`;
+  const path=`${dir(g)}/video/${rid(6)}-${safe(file.name)}`;
   try{await xhrPut(path,file,file.type||'video/mp4',(a,b)=>{const p=Math.round(a/b*100);if(p!==up.done){up.done=p;const bar=$q('#gal .card[style*="gold"] div div');if(bar)bar.style.width=p+'%';else draw()}});
     const row={gallery_id:g.id,kind:'video',name:file.name.replace(/\.\w+$/,''),path,bytes:file.size,sort:c.items.filter(i=>i.kind==='video').length+1};
     const {data,error}=await sb().from('gallery_item').insert(row).select('id').single();if(error)throw error;c.items.push({...row,id:data.id});await firstLock(g,data.id);G.toast('Film uploaded');
@@ -332,6 +348,9 @@ document.addEventListener('click',async e=>{
     round:async()=>{const g=list.find(x=>x.id===open),s={...(g.state||{})},o=s[v]||{};s[v]={round:(+o.round||1)+1};if(await saveG(open,{state:s})){G.toast('New round open');draw()}},
     wipe:async()=>{if(!twice('Tap again to remove'))return;await wipe(v)},
     delete:async()=>{if(!twice('Tap again to delete everything'))return;await del()},
+    cpick:()=>{pick=new Set((cache[open].choice||{ids:[]}).ids);psec='all';draw();const m=$q('#gal');m&&m.scrollIntoView&&m.scrollIntoView()},cback:()=>{pick=null;draw()},cone:()=>{const n=+id;pick.has(n)?pick.delete(n):pick.add(n);b.classList.toggle('on',pick.has(n));b.setAttribute('aria-pressed',pick.has(n));document.querySelectorAll('.pickn').forEach(e=>e.textContent=pick.size)},csec:()=>{psec=v;draw()},
+    csave:()=>saveChoice(pick,null,false),cshow:()=>{if(twice('Tap again: the couple sees it from now on'))return saveChoice(cache[open].choice.ids,cache[open].choice.album,true)},
+    cfile:()=>{const a=follow(open);if(!a)return;download('album.json',ALBUM.toFile(a,shots(open)),'application/json')},cnames:()=>{const a=follow(open),I=new Map(shots(open).map(p=>[+p.id,p])),nm=L=>L.map(x=>(I.get(+x)||{}).name).join('\n'),d=changes(open);copy(`TAKE OUT (${d.out.length})\n${nm(d.out)}\n\nPUT IN (${d.put.length})\n${nm(d.put)}`)},
     vsort:()=>sortAI(),vrev:()=>{rev=v||'';draw();const m=$q('#gal');m&&m.scrollIntoView&&m.scrollIntoView()},vback:()=>{rev=null;draw()},
     vadd:vAdd,vsend:()=>vSend(+v,id==='copy'),vdel:async()=>{if(!twice('Tap again to remove'))return;await vDel(+v)},
     nologo:async()=>{const g=list.find(x=>x.id===open),b={...((g.data||{}).brand||{})};delete b.logo;if(await saveG(open,{data:{...g.data,brand:b}}))draw()},
@@ -354,7 +373,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',async e=>{
   const t=e.target;if(!G)return;
   if(t.dataset&&t.dataset.gf){const k=t.dataset.gf,F=[...t.files];t.value='';
-    if(k==='brandlogo')return brandLogo(F[0]);if(k==='video')return addVideo(F[0]);if(k.startsWith('xml:'))return keepXml(k.slice(4),F);
+    if(k==='brandlogo')return brandLogo(F[0]);if(k==='albumfile')return albumFile(F[0]);if(k==='video')return addVideo(F[0]);if(k.startsWith('xml:'))return keepXml(k.slice(4),F);
     return addImages(k,withSection(F.map(f=>({file:f,rel:f.webkitRelativePath||''}))))}
   if(t.dataset&&t.dataset.vtag)return vTag(t.dataset.vtag,t.value);
   if(t.id==='vty'){const o=$q('#vother');if(o)o.hidden=t.value!=='other';return}
@@ -369,6 +388,55 @@ document.addEventListener('drop',async e=>{const z=e.target.closest&&e.target.cl
   addImages(z.dataset.gdrop,withSection(out))});
 addEventListener('beforeunload',e=>{if(up.busy){e.preventDefault();e.returnValue=''}});
 
+
+/* ---------------- our choice for the album (owner, 30 Dec 2026) ---------------- */
+// We choose the album photos and the pages are laid out first; the couple sees them already marked and can take out, put back or add.
+// The pages come from album-pages.js: the layout we saved (gallery.album) plus the couple's marks, worked out the same way here and on their page.
+let pick=null,psec='all';
+/* the gallery's photos in the order the couple sees them: parts in the order they came, then sort */
+function shots(id){const L=cache[id].items.filter(i=>i.kind==='photo'),first=new Map();for(const p of L){const k=p.section||'';if(!first.has(k)||p.sort<first.get(k))first.set(k,p.sort)}
+  return L.slice().sort((a,b)=>(first.get(a.section||'')-first.get(b.section||''))||nat(a.section||'',b.section||'')||(a.sort-b.sort)||nat(a.name,b.name))}
+const shown=id=>!!(((list.find(x=>x.id===id)||{}).state||{}).ours||{}).ts;
+function follow(id){const c=cache[id],o=c.choice;return o&&o.album?ALBUM.follow(o.album,shown(id)?c.picks:o.ids,shots(id)):null}
+function changes(id){const c=cache[id],S=shots(id);return shown(id)?{out:S.filter(p=>c.choice.ids.has(+p.id)&&!c.picks.has(+p.id)).map(p=>+p.id),put:S.filter(p=>!c.choice.ids.has(+p.id)&&c.picks.has(+p.id)).map(p=>+p.id)}:{out:[],put:[]}}
+const when=t=>G.fmtDT?G.fmtDT(t):G.fmtD(G.dkey(t));
+function choiceBlock(g,c,P){
+  const o=c.choice;if(!o||!P.some(p=>p.path)||plain(g))return'';const s=g.state||{},on=shown(g.id),sent=(s.photos||{}).sent,a=follow(g.id),d=changes(g.id),I=new Map(P.map(p=>[+p.id,p]));
+  const th=L=>`<div class="gthumbs">${L.map(x=>{const p=I.get(x),pg=a?a.spreads.findIndex(q=>q.photos.includes(x))+1:0;return`<span class="gch"><img src="${esc(pub(p.thumb||p.path))}" alt="${esc(p.name)}" loading="lazy"><small>${pg?'page '+pg:esc(p.name)}</small></span>`}).join('')}</div>`;
+  const hand=a?a.spreads.map((q,i)=>q.hand?i+1:0).filter(Boolean):[],ch=a?a.spreads.map((q,i)=>q.out.length||q.put.length?i+1:0).filter(Boolean):[];
+  return`<h3>Our album choice</h3>
+  <div class="row sm">${o.ids.size?`<b>${o.ids.size}</b> photos chosen${a?` · ${a.spreads.length} double pages now`:''}`:'Choose the photos for the album first. The couple then sees them already marked, with the pages, and can take out or add.'}<span class="sp"></span>${on?`<span class="chip c-grn">Couple sees it since ${when(s.ours.ts)}</span>`:o.ids.size?'<span class="chip c-gry">Not shown to the couple yet</span>':''}</div>
+  <div class="row">${sent?'':`<button class="btn sm${o.ids.size?'':' pri'}" data-ga="cpick">${o.ids.size?'Change our choice':'Choose photos for the album'}</button><label class="btn sm" style="cursor:pointer">Use the designer's album file<input type="file" accept=".json,application/json" data-gf="albumfile" hidden></label>${o.ids.size&&!on?'<button class="btn sm pri" data-ga="cshow">Show it to the couple</button>':''}`}</div>
+  ${on?`<div class="card" style="padding:12px"><b>${d.out.length||d.put.length?`The couple changed ${d.out.length+d.put.length} photo${d.out.length+d.put.length>1?'s':''}`:'The couple has not changed anything'}${sent?' and sent their choice':s.ours.last?' so far':''}</b>${s.ours.last?` <span class="sm mut">last change ${when(s.ours.last)}</span>`:''}
+    ${d.out.length?`<p class="sm" style="margin:10px 0 4px"><b>Taken out: ${d.out.length}</b></p>${th(d.out)}`:''}${d.put.length?`<p class="sm" style="margin:10px 0 4px"><b>Added: ${d.put.length}</b></p>${th(d.put)}`:''}
+    ${ch.length?`<p class="sm" style="margin:10px 0 0">Pages arranged again: <b>${ch.join(', ')}</b>.${a.gone.length?` ${a.gone.length} page${a.gone.length>1?'s':''} had no photo left and went out.`:''}</p>`:''}
+    ${hand.length?`<p class="sm" style="color:var(--red);margin:6px 0 0"><b>Page ${hand.join(', ')}</b> had frames or words made by hand: the designer has to finish ${hand.length>1?'them':'it'}.</p>`:''}${a&&a.off.length?`<p class="sm" style="color:var(--red);margin:6px 0 0"><b>The cover</b> has a photo the couple took out: choose another one.</p>`:''}
+    ${d.out.length||d.put.length?`<div class="row" style="margin-top:8px"><button class="btn sm" data-ga="cnames">Copy the changed file names</button></div>`:''}
+    ${o.log.length?`<details style="margin-top:6px"><summary class="lnk" style="cursor:pointer">Every change, with its time</summary><ol class="sm" style="margin:8px 0 0;padding-left:20px">${o.log.map(x=>`<li>${when(x.ts)} · ${x.by==='client'?'Couple':'We'} ${x.picked?'put in':'took out'} <b>${esc((I.get(+x.item_id)||{}).name||'a photo')}</b></li>`).join('')}</ol></details>`:''}</div>`:''}
+  ${a&&a.spreads.length?`<details class="cpages"${ui1.pages?' open':''}><summary class="lnk" style="cursor:pointer">See the album pages (${a.spreads.length})</summary><div class="gpages" style="margin-top:10px">${a.spreads.map((q,i)=>`<div class="gpage">${ALBUM.draw(q,a,I,{url:p=>pub(p.thumb||p.path)})}<div class="sm" style="margin-top:6px"><b>Page ${i+1}</b>${q.out.length?` · ${q.out.length} taken out`:''}${q.put.length?` · ${q.put.length} added`:''}</div></div>`).join('')}</div></details>
+  <div class="row"><button class="btn sm" data-ga="cfile">Download the album file</button><span class="sm mut">For our album app: put it in the folder "Album files" beside the photos.</span></div>`:''}`;
+}
+const ui1={pages:false};
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('cpages'))ui1.pages=e.target.open},true);
+function pickView(g,c){
+  const P=shots(g.id).filter(p=>p.path),secs=[...new Set(P.map(p=>p.section||''))].filter(Boolean),L=psec==='all'?P:psec==='mine'?P.filter(p=>pick.has(+p.id)):P.filter(p=>(p.section||'')===psec),chip=(v,t)=>`<button class="chip ${psec===v?'c-gold':'c-gry'}" data-ga="csec" data-v="${esc(v)}">${t}</button>`;
+  const bar=`<div class="row"><button class="btn sm" data-ga="cback">‹ Back</button><b><span class="pickn">${pick.size}</span> chosen</b><span class="sp"></span><button class="btn sm pri" data-ga="csave">Save and make the pages</button></div>`;
+  return`<h2 style="margin:0 0 6px">Photos for the album</h2>${bar}<p class="sm mut">Tap a photo to choose it. Tap again to take it out. A photo the couple marked has a heart.</p>
+  <div class="row" style="margin-bottom:10px">${chip('all','All '+P.length)} ${chip('mine','Chosen')} ${secs.map(x=>chip(x,esc(x))).join(' ')}</div>
+  <div class="vgrid">${L.map(p=>`<button class="cpk${pick.has(+p.id)?' on':''}" data-ga="cone" data-id="${p.id}" aria-pressed="${pick.has(+p.id)}" aria-label="${esc(p.name)}"><img src="${esc(pub(p.thumb||p.path))}" alt="" loading="lazy">${c.picks.has(+p.id)?'<i>♥</i>':''}</button>`).join('')||'<div class="empty">No photos here.</div>'}</div>${L.length>12?bar:''}`;
+}
+/* ids: Set of photo ids; album: a layout already made (designer's file), or null = work it out: from the saved one when there is one, so what the designer did stays */
+async function saveChoice(ids,album,show){
+  const id=open,g=list.find(x=>x.id===id),c=cache[id],S=shots(id),L=S.filter(p=>ids.has(+p.id));
+  if(!album&&L.length){const old=c.choice.album;album=old&&old.spreads.length?ALBUM.settle(ALBUM.follow(old,ids,S)):{size:ALBUM.SIZES[0],spreads:ALBUM.plan(L.map(p=>({id:+p.id,tall:p.w>0&&p.w/p.h<.95,section:p.section||''})))}}
+  const {data,error}=await sb().rpc('gallery_ours_save',{p_g:id,p_ids:L.map(p=>+p.id),p_album:L.length?album:null,p_show:!!show,p_who:(G.me&&G.me()||{}).id||null});
+  if(error)return G.toast(/already sent/.test(error.message)?'The couple has already sent their choice. Press "Let client change picks" first':'Not saved: '+error.message);
+  if(data)g.state=data;pick=null;window.LOGW&&LOGW.add(show?'showed our album choice to the couple':'saved our album choice',`${g.title} · ${L.length} photos`,'ccf');
+  await loadOne(id);draw();G.toast(show?'The couple now sees our choice when they open their page':'Saved. The pages are ready below');return true;
+}
+async function albumFile(f){if(!f)return;let r;try{r=ALBUM.fromFile(await f.text(),shots(open))}catch(e){return G.toast(e.message)}
+  const ids=ALBUM.onAlbum(r.album);if(!ids.size)return G.toast('None of the photos in this album file is in the gallery');
+  if(await saveChoice(ids,r.album,false))G.toast(r.missing.length?`Saved, but ${r.missing.length} photo${r.missing.length>1?'s':''} of the file ${r.missing.length>1?'are':'is'} not in the gallery: ${r.missing.slice(0,3).join(', ')}`:`Saved: ${ids.size} photos from the designer's album`)}
 
 /* ---------------- vendor photo links (decorator, makeup, Aari work…) ---------------- */
 // The AI sorts every uploaded photo into a section. Each vendor gets a private link with only their sections.
