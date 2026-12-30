@@ -54,6 +54,7 @@ body:has(.cx.main) #verlab{display:none}
 .cvn{display:flex;align-items:center;gap:10px;font-size:12px}.cvn button{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:var(--c-gold);color:var(--c-on);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.cvn>span{display:flex;align-items:center;gap:2px;height:24px}.cvn i{width:3px;border-radius:2px;background:currentColor;opacity:.4}.cvn i.d{opacity:1}
 .cold{align-self:center;border:0;background:none;color:var(--c-gtx);font:600 12px Inter,'Noto Sans Tamil',sans-serif;min-height:36px;cursor:pointer}.cbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 /* writing */
+.capi{margin:0;padding:8px 14px;background:var(--c-pan);border-top:1px solid var(--c-line);color:var(--c-ink);font-size:13px;line-height:1.45}
 .cin{background:var(--c-pan);border-top:1px solid var(--c-line);padding:6px 14px 10px}.cinr{display:flex;align-items:flex-end;gap:6px}
 .cin textarea{flex:1;margin:0;min-height:38px;height:38px;max-height:140px;padding:8px 14px;border:1px solid var(--c-line);border-radius:8px;background:var(--c-fld);color:var(--c-ink);font-size:14px;line-height:20px;resize:none}.cin textarea::placeholder{color:var(--c-mut)}
 .csnd{flex:none;width:38px;height:38px;border:0;border-radius:8px;background:var(--c-gold);color:var(--c-on);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
