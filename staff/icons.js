@@ -26,6 +26,7 @@ gear:'<circle class="f" cx="15" cy="8" r="2.700"/><circle class="f" cx="9" cy="1
 cross:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
 person:'<circle class="f" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.500 21c.6-4 3.300-6 7.500-6s6.900 2 7.500 6"/>',
 file:'<path class="f" d="M6 13h12v8H6z"/><path d="M7.500 3H14l5 5v11a2 2 0 0 1-2 2H7.500a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M9 13h6M9 16.500h4"/>',
+scan:'<path class="f" d="M8 7h8v10H8z"/><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M8 7h8v10H8zM3 12h18"/>',
 mic:'<rect class="f" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3M9 21h6"/>',
 flag:'<path class="f" d="M6 4.500h12l-3 4 3 4H6z"/><path d="M6 21V4.500h12l-3 4 3 4H6"/>',
 smile:'<circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.700 2.400 2.500 4 2.500s3-.8 4-2.500M9 9.500v.1M15 9.500v.1"/>',
