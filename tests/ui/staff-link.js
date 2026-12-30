@@ -9,7 +9,7 @@ const sec=n=>!process.env.PART||process.env.PART.split(',').includes(String(n));
 async function open(w=390,h=844,dark,tz='Asia/Colombo'){const cx=await b.newContext({viewport:{width:w,height:h},hasTouch:w<800,timezoneId:tz,colorScheme:dark?'dark':'light'});const p=await cx.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text())});await cx.route(/^https?:\/\/(?!localhost)/,r=>r.abort());await p.goto('http://localhost:'+srv.address().port+'/');await p.waitForTimeout(900);return p}
 const tx=p=>p.evaluate(()=>document.querySelector('#root').innerText),has=async(p,s)=>(await tx(p)).includes(s),W=(p,t=350)=>p.waitForTimeout(t);
 /* without the row of App improvements, the one chat both companies share */
-const txOwn=p=>p.evaluate(()=>{const a=document.querySelector('.chatrow[data-v="all~apps"]'),t=document.querySelector('#root').innerText;return a?t.replace(a.innerText,''):t});
+const txOwn=p=>p.evaluate(()=>{const A=[...document.querySelectorAll('.chatrow[data-v="all~apps"]')];for(const a of A)a.style.display='none';const t=document.querySelector('#root').innerText;for(const a of A)a.style.display='';return t});
 const tap=async(p,s)=>{await p.locator(s).first().click();await W(p)},btn=(p,t)=>tap(p,`#root button:has-text("${t}")`);
 const pin=async(p,x='1234')=>{for(const c of x)await p.click(`[data-a=key][data-v="${c}"]`);await W(p,1100)};
 const as=async(p,who,l)=>{await p.evaluate(v=>TRY.go(v),who);await W(p);if(l)await p.evaluate(l=>{SL.lang(l);STAFF.draw()},l);await pin(p)};
