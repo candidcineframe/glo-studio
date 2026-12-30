@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wedding booking test copy</title>
+<meta name="claude:search" content="A test copy with made-up people for trying a wedding booking from both sides: the customer asks for a date, chooses a package and sends a bank slip, and the photo studio answers, confirms and accepts the payment. A guide on top names each next step.">
+<style>
+:root{color-scheme:light;--ink:#1d1a14;--gold:#e3bd6a;--cream:#f7f1e3;--mut:#5c5446}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:16px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--cream)}
+button{font:600 15px/1.2 system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #b9ab8c;background:#fff;color:var(--ink);cursor:pointer}button:focus-visible{outline:3px solid #7a5a12;outline-offset:2px}
+nav{display:flex;background:var(--ink)}nav button{flex:1;border:0;border-radius:0;background:none;color:#fff;border-bottom:4px solid transparent}nav button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}nav button[hidden]{display:none}
+#guide{padding:10px 14px 12px;border-bottom:1px solid #d9cdb2}#guide p{margin:0}#guide .n{font-size:14px;color:var(--mut)}#say{font-weight:600}#acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#acts:empty{display:none}#acts .m{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}iframe{border:0;width:100%;height:100%;background:#fff}iframe[hidden]{display:none}
+main.both{grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:10px}
+#box{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:9}#box[hidden]{display:none}#box>div{background:#fff;border-radius:14px;padding:18px;max-width:460px;width:100%;max-height:85vh;overflow:auto}#box h2{margin:0 0 8px;font-size:19px}#box p{white-space:pre-line;overflow-wrap:anywhere;background:var(--cream);border-radius:10px;padding:12px;margin:0 0 14px}
+</style></head><body>
+<nav><button data-v="page">Customer</button><button data-v="desk">Your side</button><button data-v="planner" hidden>Planner</button></nav>
+<section id="guide" aria-live="polite"><p class="n" id="n"></p><p id="say"></p><div id="acts"></div></section>
+<main><iframe id="page" title="Customer’s page"></iframe><iframe id="planner" title="Couple’s planner" hidden></iframe><iframe id="desk" title="GLO Books" src="desk.html"></iframe></main>
+<div id="box" role="dialog" aria-modal="true" aria-labelledby="bh" hidden><div><h2 id="bh"></h2><p id="bt"></p><button data-x>Close</button></div></div>
+<script src="server.js"></script><script>{
+const $=s=>document.querySelector(s),W=id=>$('#'+id).contentWindow,wide=()=>innerWidth>=1000;let v='page',was='',seen=false;
+/* one line for each step, for the side that is open */
+function step(){const L=BK.last(),me=v==='desk',need=['Show “Needs you”',needs],go=x=>['Go to '+(x==='desk'?'your side':x==='page'?'the customer’s page':'the planner'),()=>show(x),1];
+ const day=L.day?new Date(L.day+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+ switch(L.st){
+ case'none':return me&&!wide()?[1,'Nothing has come in yet. Start as the customer.',[go('page')]]:[1,'You are the customer. Tap “Check my date”, fill in the form and send it.',[['Fill in a free day',()=>fill(BK.freeDay()),1],['Fill in a day that has a wedding',()=>fill(BK.busyDay())]]];
+ case'waiting':return me?[2,L.busy?`This is GLO Books. In “Needs you”: ${day} already has a job. Tap “Open booking…” or “Not free”.`:`This is GLO Books. In “Needs you”: a couple asks about ${day}. Tap “Say yes, free” or “Not free”.`,[need]]:[2,'The customer sees “Checking”. Now you answer.',[go('desk'),['Do not answer, let 1 hour pass',()=>{BK.hour();sync()}]]];
+ case'talk':return me?[2,`This day has a job, so nothing is booked by itself. After talking to them, tap “Open booking…”, or “Not free”.`,[need]]:[2,'The customer sees “Let’s talk”. They cannot book this day until you open it.',[go('desk')]];
+ case'taken':return[2,'You said not free. The customer sees that, and can ask about another date.',[...(me?[go('page')]:[]),['Start again',reset]]];
+ case'free':return me&&!wide()?[3,'The answer is on the customer’s page now.',[go('page')]]:[3,'The customer sees the answer. Choose a package, then “Ask to book” and “Send my request”.',[]];
+ case'requested':return me?[4,'In “Needs you”: they would like to book. Tap “Confirm booking…”'+(L.ask.length?' and type a price for '+L.ask.join(', '):'')+'.',[need]]:[4,'The request is sent. Nothing is paid yet. Now you confirm.',[go('desk')]];
+ case'confirmed':return me&&!wide()?[5,`Job ${L.no} is made and the day is held. The customer now sees how to pay.`,[go('page')]]:[5,'The customer sees the bank details. Add a slip, then tap “Send my bank slip”.',[['Use a sample slip',slip,1]]];
+ case'paid':return me?[6,`The slip came in (it shows in “Needs you”). Open job ${L.no}, look at the slip, then tap “Confirm all”.`,[need,[`Open job ${L.no} for me`,job,1]]]:[6,'The slip is sent. You check the bank and accept the payment.',[go('desk')]];
+ case'booked':return v==='planner'?[8,`The planner asks for the PIN: tap ${L.pin}. Add a person or a place, then look at what you see on your side.`,[[`See job ${L.no} on your side`,()=>{show('desk');job()},1],['Start again',reset]]]:me&&!wide()?[7,'Payment accepted. The receipt and PIN are on the customer’s page now.',[go('page'),['Start again',reset]]]:[7,`Reserved. Look at the receipt, order number and PIN. Then tap “Open my planner”.`,[['Start again',reset]]]}
+ return[1,'',[]]}
+function draw(){const[n,t,A]=step(),k=n+t+A.map(a=>a[0]);if(k===was)return;was=k;$('#n').textContent=`Test copy, made-up people. Step ${n} of 8`;$('#say').textContent=t;$('#acts').replaceChildren(...A.map(([l,f,m])=>{const b=document.createElement('button');b.textContent=l;if(m)b.className='m';b.onclick=f;return b}))}
+function show(x){v=x;const w=wide();$('main').className=w?'both':'';if(x!=='desk')seen=x;const left=seen==='planner'?'planner':'page';for(const i of['page','planner','desk'])$('#'+i).hidden=w?i!=='desk'&&i!==left:i!==x;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===x));sync();if(x==='page')fresh()}
+/* both sides look again at once, as they do by themselves within a minute */
+function sync(){try{W('desk').BK_REFRESH&&W('desk').BK_REFRESH()}catch(e){}try{const d=W('page').document;if(d.querySelector('#dateCard,#book'))d.dispatchEvent(new Event('visibilitychange'))}catch(e){}draw()}
+function put(d,e,x){if(!e)return;e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}))}
+function fill(day){show('page');const d=W('page').document;if(!d.querySelector('#fd'))return;const n=BK.db().req.length;put(d,d.querySelector('#fd'),day);put(d,d.querySelector('#fv'),'Sample Hall, Colombo');put(d,d.querySelector('[data-k=bride]'),'Nila');put(d,d.querySelector('[data-k=groom]'),'Arun');put(d,d.querySelector('[data-k=phone]'),'077 000 01'+String(10+n));d.querySelector('#askDate').scrollIntoView({block:'center'})}
+function slip(){const p=W('page'),d=p.document,i=d.querySelector('#fslip');if(!i)return;const c=document.createElement('canvas');c.width=700;c.height=900;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,700,900);x.fillStyle='#1d1a14';x.font='bold 44px sans-serif';x.fillText('SAMPLE BANK SLIP',60,110);x.font='32px sans-serif';['Not a real payment','To: Sample Account Name','Reference: Nila & Arun','Amount: Rs '+(d.querySelector('#fa')||{}).value].forEach((t,k)=>x.fillText(t,60,210+k*70));
+ c.toBlob(b=>{const t=new p.DataTransfer();t.items.add(new p.File([b],'sample-slip.jpg',{type:'image/jpeg'}));i.files=t.files;i.dispatchEvent(new p.Event('change',{bubbles:true}));setTimeout(()=>{const g=d.querySelector('#pay');g&&g.scrollIntoView({block:'center'})},500)},'image/jpeg',.8)}
+function needs(){const d=W('desk').document,h=()=>[...d.querySelectorAll('button,summary,[data-dw],h3')].filter(e=>e.offsetParent&&/^\W*Needs you/.test(e.textContent.trim())).pop();try{W('desk').GLOAPP.closeModal()}catch(e){}const t=[...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Home');t&&t.click();setTimeout(()=>{const e=h();if(!e)return;if(!d.querySelector('[data-dr],[data-dw=qdone]')||!d.querySelector('[data-dr],[data-dw=qdone]').offsetParent)e.click();setTimeout(()=>{const x=h()||e;x.scrollIntoView({block:'start'});W('desk').scrollBy(0,-90)},250)},250)}
+let at='';
+/* going to the customer's page is like opening their link again: it shows the part that is new */
+function fresh(){const st=BK.last().st,k=st;if(at===k||st==='none')return;at=k;setTimeout(()=>{const e=W('page').document.querySelector(/requested|confirmed|paid|booked/.test(st)?'#book':'#plan');e&&e.scrollIntoView()},700)}
+function job(){const d=W('desk').document,L=Object.entries(BK.docs()).find(([k,j])=>k.startsWith('co/ccf/jobs/')&&j.no===BK.last().no);if(!L)return;const b=d.createElement('button');b.dataset.ca='job';b.dataset.id=L[0].split('/').pop();b.hidden=true;d.body.append(b);b.click();b.remove()}
+function reset(){for(const k of['gloLocal','bk-db','ccfDate','demoKey'])localStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith('ccf-pin-'))localStorage.removeItem(k);location.reload()}
+window.SHELL={note(h,t){$('#bh').textContent=h;$('#bt').textContent=t;$('#box').hidden=false;$('[data-x]').focus()},planner(c){const o=$('#planner'),f=o.cloneNode();f.name='bk-'+c;f.src='couple.html';o.replaceWith(f);document.querySelector('[data-v=planner]').hidden=false;seen='planner';show('planner')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v);if(e.target.closest('[data-x]')||e.target.id==='box')$('#box').hidden=true});
+addEventListener('resize',()=>{was='';show(v)});addEventListener('storage',()=>setTimeout(draw,50));setInterval(draw,1000);
+/* GLO Books writes the made-up jobs first, then the customer's page opens */
+$('#desk').addEventListener('load',()=>{if(!$('#page').src)$('#page').src='page.html';show(v)},{once:true});
+if(BK.last().st==='booked')document.querySelector('[data-v=planner]').hidden=true;
+}</script></body></html>
