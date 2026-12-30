@@ -109,6 +109,7 @@ select ck('looking only: every change refused', bool_and(couple_as(kv('viw'),f,'
 select ck('unknown function refused', couple_as(kv('adm'),'couple_desk_list','{}')->>'error'='first' and couple_as(kv('adm'),null,'{}')->>'error'='first' and couple_as(kv('viw'),null,'{}')->>'error'='viewonly');
 select ck('driver: own trips and one number, nothing else', (select array_agg(x order by x) from jsonb_object_keys(d) x)=array['call','couple','kind','name','opts','trips'] and jsonb_array_length(d->'trips')=1 and d->'trips'->0->'to'->>'phone'='0110000000' and d->'trips'->0->>'date'='2027-02-04' and d->'call'->>'phone'='0770000001' and d::text !~ 'Secret|Mani|Makeup|300000') from couple_vendor_open(kv('drv')) d;
 select ck('vendor: own job only', d->>'role'='Makeup artist' and d->'call'->>'name'='Appa' and d::text !~ 'Secret|Kumar|Sample Hall|300000') from couple_vendor_open(kv('ven')) d;
+select ck('vendor without a date sees the wedding day', couple_vendor_open(kv('ven'))->>'wday'='2027-02-04');
 select ck('a driver or vendor link opens nothing more', bool_and(couple_as(kv(x),'couple_open','{}')->>'error'='stopped')) from unnest(array['drv','ven']) x;
 select ck('admin and view links are not driver links', couple_vendor_open(kv('adm')) is null and couple_vendor_open(kv('viw')) is null);
 select ck('guessed, empty and odd keys open nothing', bool_and(couple_as(x,'couple_open','{}')->>'error'='stopped')) from unnest(array[repeat('0',32),'',null,'%']) x;
@@ -158,6 +159,7 @@ select ck('brought back after somebody else took the day: no double booking', cc
 reset role; select ck('then the link says let us talk', (select _ccf_date_state(r)='talk' from ccf_date_requests r where bride='Meena')); set role authenticated;
 select ck('found by phone and day, with no customer link', ccf_link_cancel(kv('fid')::uuid,null,true)->>'ok'='true');
 reset role; select ck('only that quotation, not their other day', (select data->>'status' from docs where path='co/ccf/quotes/q2')='lost' and (select data->>'status' from docs where path='co/ccf/quotes/q3')='sent'); set role authenticated;
+reset role; update ccf_date_requests set opened=true where id=kv('mid')::uuid; update docs set data=jsonb_set(data,'{status}','"active"') where path='co/ccf/jobs/'||(select job_id from ccf_date_requests where bride='Meena'); set role authenticated; select ccf_link_cancel(kv('mid')::uuid,null,true); select ck('the owner had opened a busy day: it comes back as it was', ccf_link_cancel(kv('mid')::uuid,null,false)->>'busy'='false'); reset role; select ck('with its job', (select data->>'status'='active' from docs where path='co/ccf/jobs/'||(select job_id from ccf_date_requests where bride='Meena'))); set role authenticated;
 select ck('a quotation alone', ccf_link_cancel(null,'q5',true)='{"ok":true,"req":false,"busy":false}' and ccf_link_cancel(null,'q5',false)->>'ok'='true');
 select ck('booked quotation refused', ccf_link_cancel(null,'q4',true)->>'error'='booked' and ccf_link_cancel(null,'q9',true)->>'error'='gone');
 reset role; select set_config('t.who','manager|a',false) \g /dev/null

@@ -4,7 +4,8 @@
 (()=>{
 const CFG=window.GLO_CONFIG||{},$=s=>document.querySelector(s),{tc,secs,kind,ytId,driveId,unpack,pack,isUrl}=FILM;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const Q=new URLSearchParams(location.search),gid=Q.get('g')||'',view=Q.get('v')==='1',CHECKING=Q.get('check')==='1';
+const Q=new URLSearchParams(location.search),gid=Q.get('g')||'',fam=Q.get('v')==='1',view=fam||gid.startsWith('look-'),   /* fam: a link for family, only the films. view: watching only, also the couple's "View only" people */
+  CHECKING=Q.get('check')==='1';
 const ICON=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`,BACK=ICON('<path d="M15 5l-7 7 7 7"/>'),PLAY=ICON('<path d="M6 4l14 8-14 8z"/>');
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
@@ -59,11 +60,11 @@ function keep(f){const n=+set().keepDays;if(!n)return'We keep your films only fo
 /* ---------- top, tabs, list of films ---------- */
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';
 /* the way back only on a device that has opened the couple's page, never on a shared link (the same rule as gallery.html) */
-const homeUrl=()=>{const c=view?'':homeKey();return!c?'':'couple.html?'+(c.startsWith('s:')?'s='+encodeURIComponent(c.slice(2)):'c='+encodeURIComponent(c))};
+const homeUrl=()=>{const c=fam?'':homeKey();return!c?'':'couple.html?'+(c.startsWith('s:')?'s='+encodeURIComponent(c.slice(2)):'c='+encodeURIComponent(c))};
 const home=()=>{const c=homeUrl();return c?`<div class="nav"><a class="nbtn" href="${c}">${BACK}Our wedding</a></div>`:''};
 const top=h=>`${CHECKING?'<p class="info" style="margin:0;border-radius:0"><b>For checking only.</b> Try everything. Nothing you press is saved or sent.</p>':''}${home()}<header class="cover">${SPRIG}<div class="in"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame">${h}</div></header>`;
 const galLink=t=>`gallery.html?g=${encodeURIComponent(gid)}&tab=${t}${CHECKING?'&check=1':''}`;
-function tabs(){if(view)return'';const o=set().open||{},T=[];if(items('photo').length&&o.photos!==false)T.push(['photos','Photos']);if(items('album').length&&o.album!==false)T.push(['album','Album']);
+function tabs(){if(fam)return'';const o=set().open||{},T=[];if(items('photo').length&&o.photos!==false)T.push(['photos','Photos']);if(items('album').length&&o.album!==false)T.push(['album','Album']);
   return T.length?`<nav class="tabs" aria-label="Sections"><div class="in">${T.map(([k,l])=>`<a class="tab" href="${galLink(k)}">${l}</a>`).join('')}<a class="tab on" aria-current="page" href="#" data-a="all">Films</a></div></nav>`:''}
 function fail(msg,retry){$('#app').innerHTML=`${top('')}<div class="empty"><p>${esc(msg)}</p>${retry?'<button class="btn pri" onclick="location.reload()">Try again</button>':''}</div>`}
 const foot=()=>`<footer>Candid Cine Frame · ${esc(set().phone||'+94 77 300 0873')}<br>Wellawatte, Colombo · <a href="https://www.candidcineframe.com/plan/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 0">Book your date</a></footer>`;
