@@ -43,11 +43,19 @@ const foldAll=co=>{const all=foldIds(co).every(id=>isOpen(co,id));return`<button
 /* ---------- board ---------- */
 /* opt: {co, defs, stored, save(list), title?, fold?} */
 const live={};
+/* opt.up() = {id, keys}: a customer waits for an answer, so that widget is drawn first, whatever the saved order, until nobody waits.
+   A new key opens it once; if the owner folds it after that, it stays folded. When nobody waits any more it goes back to how it was. The saved layout is never changed. */
+const ukey=co=>'gloUp-'+co;
+function raise(co,u){let M={};try{M=JSON.parse(localStorage.getItem(ukey(co))||'{}')||{}}catch(e){}const K=M.k||[],N=u.keys;if(JSON.stringify(K)===JSON.stringify(N))return;
+  if(!K.length)M.was=isOpen(co,u.id)?1:0;if(N.some(k=>!K.includes(k)))setOpen(co,[u.id],true);else if(!N.length&&!M.was)setOpen(co,[u.id],false);
+  M.k=N;try{localStorage.setItem(ukey(co),JSON.stringify(M))}catch(e){}}
+function ups(co,items){let a=(items||[]).slice();for(const f of SRC[co]||[]){try{a=a.concat(f()||[])}catch(e){}}return a.filter(x=>x&&x.up).map(x=>x.up)}
 function board(opt){
   const {co,defs}=opt;const L=layout(defs,opt.stored);live[co]={...opt,L};
-  const ed=!!ui.edit[co];
+  const ed=!!ui.edit[co];let S=L;
+  if(opt.up&&!ed){const u=opt.up();if(u.keys.length&&defs[u.id]){raise(co,u);S=[L.find(x=>x.id===u.id)||{id:u.id,w:4,h:'a'},...L.filter(x=>x.id!==u.id)]}else if(!u.keys.length)raise(co,u)}
   const bar=`<div class="dwbar${opt.fold&&!ed?' dwq':''}"><span class="sm mut">${ed?'Drag a widget by ⠿ to move it, or use ◀ ▶. Change its width and height, or ✕ to take it off. Saved by itself.':(opt.fold?'Tap a title to open or close it. Arrange moves, resizes or removes widgets.':'Your dashboard. Tap Arrange to move, resize, add or remove widgets.')}</span><span class="sp"></span>${ed?`<button class="btn sm" data-dw="add" data-co="${co}">＋ Add widget</button><button class="btn sm" data-dw="reset" data-co="${co}">Reset</button>`:opt.fold?`<button class="btn sm" data-dw="add" data-co="${co}">＋ Add widget</button>`+foldAll(co):''}<button class="btn sm ${ed?'ok':''}" data-dw="edit" data-co="${co}">${ed?'Done':'Arrange'}</button></div>`;
-  const cards=L.map((x,i)=>{const d=defs[x.id];let body='';try{body=d.html()}catch(e){console.error('widget',x.id,e);body=`<p class="sm" style="color:var(--red)">This widget could not load: ${esc(e.message||e)}</p>`}
+  const cards=S.map((x,i)=>{const d=defs[x.id];let body='';try{body=d.html()}catch(e){console.error('widget',x.id,e);body=`<p class="sm" style="color:var(--red)">This widget could not load: ${esc(e.message||e)}</p>`}
     const fo=opt.fold&&!opt.fold.fixed.includes(x.id),o=isOpen(co,x.id);
     return`<section class="dw w${x.w} h${x.h}${ed?' ed':''}${fo?' fo':''}${o?'':' folded'}" data-wid="${esc(x.id)}" data-co="${co}">
       ${ed?`<div class="dwt"><button class="dwh" data-dw="grab" data-co="${co}" data-id="${esc(x.id)}" title="Drag to move" aria-label="Drag to move">⠿</button><b>${d.icon||''} ${esc(d.t)}</b><span class="sp"></span>
@@ -222,16 +230,16 @@ function sendReply(id,co){co=co||'gd';const m=(CCF.chats()||[]).find(x=>x.id===i
   const k=m.ch+'~'+X().uid(),d={ch:m.ch,from:'vasanth',text:t,ts:X().nowISO()};(CCF.chats()).push({...d,id:k});
   X().writeRaw('co/ccf/chat/'+k,d).then(()=>{X().toast('Sent ✓ to '+CCF.pname(m.from));try{CCF.markRead(m.ch)}catch(e){}msgModal(id,co)}).catch(e=>X().toast('Not sent: '+(e&&e.message||e)))}
 /* how many things wait in "Needs you", for the folded title */
-function needsCount(co,items){loadErr();let n=(items||[]).length+(((ui.err[co]||{}).rows)||[]).filter(r=>(r.action==='blocked'||r.action==='error')&&!clrOf(co,r.k)).length+qList(co).filter(x=>x.status!=='done').length+staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id))).length;
+function needsCount(co,items){loadErr();let n=(items||[]).length+(((ui.err[co]||{}).rows)||[]).filter(r=>(r.action==='blocked'||r.action==='error')&&!clrOf(co,r.k)).length+qList(co).filter(x=>x.status!=='done'&&!(items||[]).some(i=>i.ask===x.id)).length+staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id))).length;
   for(const f of SRC[co]||[]){try{n+=(f()||[]).length}catch(e){}}return n}
 /* items: [{icon,title,detail,btn}] from the company's own checks (approvals etc.) */
 function needsHtml(co,items){
   const err=ui.err[co];loadErr();
   const rows=(err&&err.rows)||[],nw=rows.filter(r=>!clrOf(co,r.k)),blk=nw.filter(r=>r.action==='blocked'),er=nw.filter(r=>r.action==='error'),done=rows.filter(r=>{const c=clrOf(co,r.k);return c&&Date.now()-Date.parse(c.ts)<2*864e5});
-  const Q=qList(co).filter(x=>x.status!=='done').sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+  const Q=qList(co).filter(x=>x.status!=='done'&&!(items||[]).some(i=>i.ask===x.id)).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
   const Qd=qList(co).filter(x=>x.status==='done'&&x.doneTs&&Date.now()-Date.parse(x.doneTs)<2*864e5);
   let ext=[];for(const f of SRC[co]||[]){try{ext=ext.concat(f()||[])}catch(e){}}
-  const all=[...(items||[]),...ext];
+  const all=[...(items||[]),...ext].sort((a,b)=>(b.up?1:0)-(a.up?1:0));
   const nm=staffMsgs(co).filter(m=>!clrOf(co,mkey(m.id))&&!replied(m)).length;const n=all.length+Q.length+blk.length+er.length+nm;
   return`<div class="row" style="margin-bottom:6px"><button class="nhd" data-dw="nall" data-co="${co}" title="Show everything in full"><b style="font-size:22px;color:${n?'var(--amb)':'var(--grn)'}">${n?n+' waiting':'✓ All clear'}</b></button><span class="sp"></span>${nw.length?rowBtn('Mark all as done',`data-dw="seen" data-co="${co}"`):''}</div>
   ${all.map(x=>`<div class="dwn nwt"><span>${x.icon||'🔔'}</span><span style="flex:1"><b>${esc(x.title)}</b>${x.detail?`<br><span class="sm mut">${esc(x.detail)}</span>`:''}${(x.links||[]).length?`<br>${x.links.map(([l,at])=>`<button class="lnk sm" ${at}>${esc(l)}</button>`).join(' · ')}`:''}</span>${x.btn||''}</div>`).join('')}
@@ -253,5 +261,5 @@ function noteSave(co){const el=document.getElementById('dwnote-'+co);if(!el)retu
 /* Shortcuts: big buttons to screens */
 function shortcuts(co,L){return`<div class="dwsc">${L.map(([tab,label,icon,sub])=>`<button class="hb" ${co==='ccf'?`data-ca="tab" data-v="${esc(tab)}"`:`data-dw="go" data-co="gd" data-v="${esc(tab)}" data-g="${esc(sub||'')}"`}><span>${icon}</span>${esc(label)}</button>`).join('')}</div>`}
 
-return{board,unfold:(co,id)=>setOpen(co,[id],true),resum,needsCount,needsHtml,onToast,block,ownerAsk,source,noteHtml,shortcuts,editing:co=>!!ui.edit[co],dragging:()=>!!ui.drag};
+return{board,ups,qDone,unfold:(co,id)=>setOpen(co,[id],true),resum,needsCount,needsHtml,onToast,block,ownerAsk,source,noteHtml,shortcuts,editing:co=>!!ui.edit[co],dragging:()=>!!ui.drag};
 })();
