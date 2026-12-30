@@ -1,6 +1,7 @@
 #!/bin/bash
 # setup-one-link.sql first, then setup-album-choice.sql, together in a throwaway Postgres: all checks of the couples' page test run with the real
 # gallery tables and both scripts, plus the checks below. ONE = a copy of glo-studio with setup-one-link.sql and tests/one-link; PORTAL = ccf-client-portal (branch claude/one-link).
+# The films on top of this gallery: OPEN=setup-album-choice.sql bash tests/one-link/run.sh
 set -e; H="$(cd "$(dirname "$0")/.." && pwd)"; ONE=${ONE:-$H}; W=$(mktemp -d); trap 'rm -rf $W' EXIT
 mkdir -p $W/a/tests/one-link $W/p/sql; cp $ONE/setup-*.sql $W/a/; cp $PORTAL/sql/*.sql $H/setup-gallery.sql $H/setup-album-choice.sql $W/p/sql/; cp $ONE/tests/one-link/run.sh $ONE/tests/one-link/films.sql $W/a/tests/one-link/
 python3 - "$ONE/tests/one-link/one-link.sql" "$W/a/tests/one-link/one-link.sql" <<'P'
@@ -30,4 +31,4 @@ reset role; update gallery set data='{"dir":"newfolder"}' where id='gal1'; set r
 s=s.replace("gal1","gal1-made-up-gallery-01")
 open(sys.argv[2],'w').write(s)
 P
-PORTAL=$W/p bash $W/a/tests/one-link/run.sh 2>&1 | grep -vE '^psql.*ok:|^$'
+NOFILMS=1 PORTAL=$W/p bash $W/a/tests/one-link/run.sh 2>&1 | grep -vE '^psql.*ok:|^$'
