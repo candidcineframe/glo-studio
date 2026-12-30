@@ -1599,7 +1599,7 @@ function tickStep(id,k,extra){
   const nj={...j,steps:{...(j.steps||{}),[k]:st},log:[...(j.log||[]),{ts:st.ts,by:mid,s:k}]};if(allDoneAfter(nj))nj.status='done';
   put('jobs',j.id,nj);const text=msgFor(nj,k,st);if(text&&nj.phone)setTimeout(()=>sendMsg(C.jobs.find(x=>x.id===id)||nj,k,text),150);else G.toast('Saved');
 }
-const galApi={drv:j=>drvRow(j),job:id=>C.jobs.find(x=>x.id===id),set,mgr,label:j=>jobLabel(j),tick:tickStep,saveSet:ch=>saveSet(ch),stepDone:(id,k)=>{const j=C.jobs.find(x=>x.id===id);return!!(j&&done(j,k))}};
+const galApi={drv:j=>drvRow(j),job:id=>C.jobs.find(x=>x.id===id),set,mgr,owner:()=>(me()||{}).role==='owner',label:j=>jobLabel(j),tick:tickStep,saveSet:ch=>saveSet(ch),stepDone:(id,k)=>{const j=C.jobs.find(x=>x.id===id);return!!(j&&done(j,k))}};
 
 /* ---------- public ---------- */
 function notifyOwner(text,imp){if(!myCid()||myCid()==='vasanth')return;const ch=dmCh(myCid(),'vasanth');put('chat',ch+'~'+G.uid(),{ch,from:myCid(),text:String(text).slice(0,2000),ts:G.nowISO(),auto:true,...(imp?{imp:true}:{})})}

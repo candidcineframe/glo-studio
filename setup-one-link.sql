@@ -254,6 +254,8 @@ begin
         if g.old then r := jsonb_set(r, '{job,links}', coalesce((select jsonb_object_agg(k, v) from jsonb_each(r->'job'->'links') e(k,v) where position(g.id in v::text) = 0), '{}')); end if;
         t := replace((r->'job')::text, 'g=' || g.id, 'g=' || public._gallery_look_key(s.key, g.id)); r := jsonb_set(r, '{job}', t::jsonb);
       end loop;
+      -- the full film is for the couple and those who can edit; someone who only looks keeps what is in a gallery of ours
+      r := jsonb_set(r, '{job,links}', coalesce((select jsonb_object_agg(k, v) from jsonb_each(r->'job'->'links') e(k,v) where k not in ('vpreview','vdelivered') or v::text like '%g=look-%'), '{}'));
     end if;
     if p_fn = 'couple_more' then r := (r - 'lines' - 'approvals' - 'unread' - 'vendors' - 'shares') || '{"unread":0}'; end if;
     if p_fn = 'couple_file_get' and not exists (select 1 from public.couple_file where id = (a->>'p_id')::uuid and code = c and kind in ('face','mood')) then return jsonb_build_object('error','gone'); end if;

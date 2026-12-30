@@ -8,12 +8,17 @@ const now=()=>new Date().toISOString();
 /* ---- Candid Cine Frame gallery ---- */
 let id=0;const photos=SECS.flatMap(([section,A])=>A.map(n=>({id:++id,kind:'photo',name:'IMG_'+n+'.jpg',section,path:'IMG_'+n+'.jpg',sort:id})));
 const pages=[1,2,3,4].map(n=>({id:100+n,kind:'album',name:'Design '+n+'.jpg',path:'page-0'+n+'.jpg',sort:n}));
-const S=store('gal',{picks:[1,5,7],notes:[],state:{},n:1});
-const gal={gallery_open:()=>({g:{id:GID,title:'Priya & Arun',data:{sheets:15,perSheet:8,sheetPrice:1000,msg:'Welcome! Tap the heart on the photos you would like in your album.',open:{}},state:S.v.state},items:[...photos,...pages,...(q.get('film')?[{id:200,kind:'video',name:'Highlight',url:'https://example.com/film.mp4',sort:1}]:[])],picks:S.v.picks,notes:S.v.notes,links:{}}),
+/* ---- films: made from the drawn pictures by films.sh; webm where mp4 can't play ---- */
+const X=document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')?'.mp4':'.webm',agoISO=n=>new Date(Date.now()-n*864e5).toISOString();
+const FILMS=[[201,"01 Bride's house",'Getting ready','bride','2103',60,[[0,'Dressing'],[15,'Flowers'],[30,'Family'],[45,'Leaving home']]],[202,"02 Groom's house",'Groom’s morning','groom','2110',36,[[0,'Getting ready'],[12,'Blessing by the parents'],[24,'Leaving home']]],[203,'03 Wedding','Full film','wedding','2101',90,[[0,'The hall'],[15,'Groom arrives'],[30,'Bride’s entry'],[45,'Thali tying'],[60,'Seven steps'],[75,'Family photos']]],[204,'04 Asirvadham','Blessings','asir','2104',36,[[0,'Parents'],[12,'Family'],[24,'Friends']]]];
+const filmItems=FILMS.map(([id,section,name,f,pic],i)=>({id,kind:'video',name,section,path:f+X,thumb:'IMG_'+pic+'.jpg',sort:i+1}));
+const filmData=Object.fromEntries(FILMS.map(([id,,,f,,len,ch])=>[id,{len,ch,...(id===203&&X==='.mp4'?{uhd:'pics/wedding-4k.mp4'}:id===203?{uhd:'pics/none.webm'}:{}),...(id===201?{done:true,doneAt:agoISO(3)}:{})}]));
+const S=store('gal2',{picks:[1,5,7],notes:[],state:{},n:1});
+const gal={gallery_open:()=>({g:{id:GID,title:'Priya & Arun',data:{sheets:15,perSheet:8,sheetPrice:1000,msg:'Welcome! Tap the heart on the photos you would like in your album.',open:{},films:filmData,keepDays:180,songs:true},state:S.v.state},items:[...photos,...pages,...filmItems],picks:S.v.picks,notes:S.v.notes,links:{}}),
  gallery_pick_set:a=>{S.v.picks=S.v.picks.filter(x=>x!==a.p_item);if(a.p_on)S.v.picks.push(a.p_item);return S.v.picks.length},
  gallery_note_add:a=>{S.v.notes.push({id:S.v.n,item:a.p_item,t:a.p_t,x:a.p_x,y:a.p_y,body:a.p_body,author:'client',round:1});return S.v.n++},
  gallery_note_del:a=>{S.v.notes=S.v.notes.filter(x=>x.id!==a.p_note);return true},
- gallery_send_logged:a=>{const s=S.v.state;if(a.p_what==='photos')s.photos={sent:now(),count:S.v.picks.length};else s.album={round:1,sent:now(),notes:S.v.notes.length,ok:a.p_what==='album_ok'?now():null};return s}};
+ gallery_send_logged:a=>{const s=S.v.state;const film=S.v.notes.filter(n=>n.item>200).length;if(a.p_what==='video')s.video={round:1,sent:now(),notes:film};else if(a.p_what==='photos')s.photos={sent:now(),count:S.v.picks.length};else s.album={round:1,sent:now(),notes:S.v.notes.length-film,ok:a.p_what==='album_ok'?now():null};return s}};
 window.supabase={createClient:()=>({rpc:async(f,a)=>{const data=JSON.parse(JSON.stringify(gal[f](a)));S.save();return{data,error:null}}})};
 /* ---- vendor's photos and GLO DIGITAL's gallery ask by fetch ---- */
 const A=store('glo',{picks:[2,4],sent:null,notes:[],n:1});
@@ -54,13 +59,13 @@ const over=()=>{const f=window.CCF_DEMO,day=n=>new Date(Date.now()+n*864e5).toLo
   const shoot={places:[{label:'Bride’s home',name:'Sample Lane, Colombo 3',lat:6.9058,lng:79.8521},{label:'Groom’s home',name:'Example Street, Colombo 13',lat:6.9447,lng:79.862},{label:'Wedding hall',name:'Sample Hall, Bambalapitiya',lat:6.8833,lng:79.8603}],
     times:[['05:45','Bride getting ready'],['05:45','Groom getting ready'],['06:30','Family blessings'],['07:15','Leave in the decorated car'],['07:30','Bride portraits'],['09:30','Groom arrival'],['10:07','Bride’s entry with the Tholi'],['11:00','Thali tying'],['11:20','Walk and ring game'],['11:50','Guest blessings'],['12:30','Group photos'],['13:30','Lunch'],['14:00','Couple shoot']].map(([time,title])=>({day:d,time,title}))};
   window.CCF_DEMO=async(fn,a)=>{const x=await f(fn,a);
-    if(fn==='couple_open'){x.job={...x.job,no:999,title:'Wedding – Priya & Arun',client:'Mrs. Sample Mother',events:[{date:d,name:'Wedding (Muhurtham)',time:'9.30 am',venue:'Sample Hall, Colombo'}],steps:{shot:true,backup:true,notified:true,edited:true,preview:true},links:{notified:'https://example.com/gallery.html?g='+GID,preview:'https://example.com/gallery.html?g='+GID}};x.money={total:450000,paid:450000,balance:0,due:day(-31)};x.galleries=[{id:GID,title:'Wedding',sections:SECS.map(([name,A])=>({name,count:A.length,thumb:'IMG_'+A[0]+'.jpg'}))}];x.data={}}
+    if(fn==='couple_open'){x.job={...x.job,no:999,title:'Wedding – Priya & Arun',client:'Mrs. Sample Mother',events:[{date:d,name:'Wedding (Muhurtham)',time:'9.30 am',venue:'Sample Hall, Colombo'}],steps:{shot:true,backup:true,notified:true,edited:true,preview:true,vpreview:true},links:{notified:'https://example.com/gallery.html?g='+GID,preview:'https://example.com/gallery.html?g='+GID,vpreview:'https://example.com/films.html?g='+GID}};x.money={total:450000,paid:450000,balance:0,due:day(-31)};x.galleries=[{id:GID,title:'Wedding',sections:SECS.map(([name,A])=>({name,count:A.length,thumb:'IMG_'+A[0]+'.jpg'}))}];x.data={}}
     if(fn==='couple_more'){x.shoot=shoot;x.lines={bill:[{what:'Gold package',amt:450000}],pays:[{at:day(-60),how:'Bank transfer',no:12,amt:450000}]};x.vendors={};x.opts.on=[]}
     return x};
   };
 mock();if(q.get('c')==='after')over();
 }
 /* links between the pages: what stands after the ? is handed over inside the browser */
-document.addEventListener('click',e=>{const l=e.target.closest('a[href]');if(!l)return;const m=/^(couple|gallery|vendor|glo-album|index)\.html(\?.*)?$/.exec(l.getAttribute('href'));if(!m)return;e.preventDefault();try{sessionStorage.setItem('demo-q-'+m[1],m[2]||'')}catch(x){}window.name='demo-'+m[1]+(m[2]||'');location.href=m[1]+'.html'},true);
+document.addEventListener('click',e=>{const l=e.target.closest('a[href]');if(!l)return;const m=/^(couple|gallery|films|vendor|glo-album|index)\.html(\?.*)?$/.exec(l.getAttribute('href'));if(!m)return;e.preventDefault();try{sessionStorage.setItem('demo-q-'+m[1],m[2]||'')}catch(x){}window.name='demo-'+m[1]+(m[2]||'');location.href=m[1]+'.html'},true);
 document.addEventListener('DOMContentLoaded',()=>{if(!document.getElementById('menu'))document.body.insertAdjacentHTML('afterbegin','<p style="margin:0;padding:4px 12px;background:#fff;color:#444;font:14px/1.4 system-ui,sans-serif">Test copy, made-up customers. <a href="index.html" style="color:#333;display:inline-block;padding:8px 4px">All pages</a></p>')});
 })();
