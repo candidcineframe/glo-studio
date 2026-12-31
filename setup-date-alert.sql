@@ -1,4 +1,4 @@
--- Wedding date requests from candidcineframe.com/plan/ ring on Vasanth's phone, and can be answered there. NOT on the live database until Vasanth says yes.
+-- Wedding date requests from candidcineframe.com/plan/ ring on Vasanth's phone, and can be answered there. On the live database since 31 Dec 2026.
 -- Why: until 30 Dec 2026 a request only showed in GLO Books (CCF Dashboard, Needs you). Nothing rang, and after an hour the couple was told the day looks free.
 -- First: deploy supabase/functions/staff-alert again (it knows the words for 'date' and 'datebook'). Then this script, then merge.
 -- 'date' = a couple asks if a day is free. 'datebook' = a couple chose a package and wants to book. Only the owner's phones ring (staff_alert('take')).
