@@ -71,12 +71,15 @@ create or replace function public._sl_assign(p_job text, p_to text, p_by text, p
 -- copy new and changed messages into link_chat
 create or replace function public._sl_chat() returns void language sql security definer set search_path = public as $$
   insert into public.link_chat select d.path, d.updated_at, d.data->>'ch', d.data->>'from', coalesce(d.data->>'text', ''), d.data->>'ts',
-      jsonb_strip_nulls(jsonb_build_object('img', case when coalesce(d.data->>'img', '') <> '' then 1 end, 'aud', case when coalesce(d.data->>'aud', '') <> '' then 1 end, 'secs', d.data->'secs', 'imp', case when d.data->>'imp' = 'true' then 1 end, 'file', d.data->'file'))
+      jsonb_strip_nulls(jsonb_build_object('img', case when coalesce(d.data->>'img', '') <> '' then 1 end, 'aud', case when coalesce(d.data->>'aud', '') <> '' then 1 end, 'secs', d.data->'secs', 'imp', case when d.data->>'imp' = 'true' then 1 end, 'file', d.data->'file', 're', d.data->'re'))
     from public.docs d where d.coll = 'co/ccf/chat' and not exists (select 1 from public.link_chat c where c.path = d.path and c.upd is not distinct from d.updated_at)
   on conflict (path) do update set upd = excluded.upd, ch = excluded.ch, sender = excluded.sender, body = excluded.body, ts = excluded.ts, x = excluded.x $$;
+-- "App improvements": one chat for the staff of both companies (owner, 30 Dec 2026). Off until the owner ticks it in GLO Books, Settings (settings.appsChat)
+create or replace function public._sl_apps() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select data->>'appsChat' = 'true' from public.docs where path = 'co/gd/cfg/settings'), false) $$;
 -- may this person see this chat? The team of the company, or a chat between them and someone of the same company
 create or replace function public._sl_mine(p_ch text, p_co text, p_sid text) returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(p_ch = 'all~' || p_co or exists (select 1 from public._sl_people(p_co) p where p.id <> p_sid and public._sl_dm(public._sl_cid(p_co, p_sid), public._sl_cid(p_co, p.id)) = p_ch), false) $$;
+  select coalesce(p_ch = 'all~' || p_co or (p_ch = 'all~apps' and public._sl_apps()) or exists (select 1 from public._sl_people(p_co) p where p.id <> p_sid and public._sl_dm(public._sl_cid(p_co, p_sid), public._sl_cid(p_co, p.id)) = p_ch), false) $$;
 -- a photo, sound or file as the phone sends it: only plain types, only up to a size
 create or replace function public._sl_data(p text, p_kind text, p_max int) returns text language sql immutable set search_path = pg_catalog as $$
   select case when length(p) <= p_max and left(p, 100) ~ (case p_kind when 'img' then '^data:image/jpeg;base64,' when 'aud' then '^data:audio/(mp4|webm|ogg|wav|mpeg)(;codecs=[a-z0-9.]+)?;base64,' else '^data:application/octet-stream;base64,' end)
@@ -206,7 +209,7 @@ begin
   select * into me from public._sl_people(p_co) where id = p_sid; own := me.role = 'owner'; cid := public._sl_cid(p_co, p_sid);
   with w as (select * from public._sl_jobs(p_co)), sh as (select * from public._sl_shoots(p_co)),
   g as (select * from public._sl_list('co/gd/handover') where p_co = 'gd' and (data->>'st' = 'asked' or data->>'ts' > public._sl_iso(now() - interval '2 days'))),
-  mc as (select 'all~' || p_co ch union select public._sl_dm(cid, public._sl_cid(p_co, p.id)) from public._sl_people(p_co) p where p.id <> p_sid),
+  mc as (select 'all~' || p_co ch union select 'all~apps' where public._sl_apps() union select public._sl_dm(cid, public._sl_cid(p_co, p.id)) from public._sl_people(p_co) p where p.id <> p_sid),
   ch as (select substr(c.path, 13) id, c.* from public.link_chat c join mc on mc.ch = c.ch where exists (select 1 from public.docs d where d.path = c.path)),
   pc as (select id, data->>'v' v from public._sl_list('co/' || p_co || '/avatar') where data->>'v' <> ''),
   rq as (select * from public._sl_list('co/' || p_co || '/leaveask') where case when own then data->>'st' = 'wait' else data->>'sid' = p_sid and (data->>'st' = 'wait' or (data->>'st' in ('yes', 'no') and data->'days'->>-1 >= today)) end),
@@ -216,6 +219,7 @@ begin
    'bossPhone', coalesce((select data->>'bossPhone' from public.docs where path = 'co/' || p_co || '/cfg/stafflink'), ''),
    'off', public._sl_off(p_co),
    'hol', coalesce((select jsonb_object_agg(e.key, e.value) from public._sl_list('co/gd/holidays') h, jsonb_each(case when jsonb_typeof(h.data->'days') = 'object' then h.data->'days' else '{}' end) e where h.id >= left(today, 7)), '{}'),
+   'reply', true,
    'limit', case when p_co = 'gd' then coalesce((select (data->>'leaveLimit')::numeric from public.docs where path = 'co/gd/cfg/settings'), 5) else 0 end,
    'work', coalesce((select jsonb_agg(to_jsonb(w) order by due) from w where who = p_sid or (own and due < public._sl_iso(now() + interval '45 days'))), '[]'),
    'gives', coalesce((select jsonb_agg(g.data || jsonb_build_object('id', g.id, 'name', w.name, 'item', w.item, 'due', w.due)) from g join w on w.id = g.data->>'job' where own or p_sid in (g.data->>'from', g.data->>'to')), '[]'),
@@ -230,6 +234,7 @@ begin
       select jsonb_build_object('id', w.id, 'name', w.name, 'item', w.item, 'due', w.due) z from w where w.who = so.data->>'sid' and public._sl_day(w.due::timestamptz) <= today
       union all select jsonb_build_object('id', sh.id, 'shoot', 1, 'name', sh.name, 'item', sh.kind) from sh where sh.day = today and sh.crew ? (so.data->>'sid')) q), '[]')) else '{}' end order by so.data->>'ts' desc) from so), '[]'),
    'chat', coalesce((select jsonb_agg(c.x || jsonb_build_object('id', c.id, 'ch', c.ch, 'from', c.sender, 'text', c.body, 'ts', c.ts) order by c.ts) from (select * from ch order by ts desc limit 300) c), '[]'),
+   'apps', case when public._sl_apps() then (select jsonb_object_agg(case when p.role = 'owner' then 'vasanth' else p.id end, p.name) from (values ('gd'), ('ccf')) c(k), lateral public._sl_people(c.k) p) end,   -- names of both companies for the chat App improvements
    'reads', coalesce((select data->'ch' from public.docs where path = 'co/ccf/reads/' || cid), '{}'),
    'seen', coalesce((select jsonb_object_agg(k, v) from (select e.key k, max(e.value #>> '{}') v from public._sl_people(p_co) p join public.docs d on d.path = 'co/ccf/reads/' || public._sl_cid(p_co, p.id), jsonb_each(case when jsonb_typeof(d.data->'ch') = 'object' then d.data->'ch' else '{}' end) e
       where p.id <> p_sid and e.key like 'dm~%' and cid = any(string_to_array(e.key, '~')) group by 1) s), '{}'),
@@ -307,7 +312,7 @@ begin
     v := coalesce(a->>'mid', ''); t := a->>'kind'; if v !~ '^[A-Za-z0-9_~.-]{1,200}$' then return gone; end if;
     if t = 'chat' then
       select data into d from public.docs where path = 'co/ccf/chat/' || v; if d is null or not public._sl_mine(d->>'ch', co, me.id) then return gone; end if;
-      txt := case when d ? 'file' then (select data->>'data' from public.docs where path = 'co/' || co || '/linkfile/' || (d->'file'->>'doc')) else coalesce(nullif(d->>'img', ''), d->>'aud') end;
+      txt := case when d ? 'file' then (select data->>'data' from public.docs where path = 'co/' || co || '/linkfile/' || (d->'file'->>'doc') or (d->>'ch' = 'all~apps' and path in ('co/gd/linkfile/' || (d->'file'->>'doc'), 'co/ccf/linkfile/' || (d->'file'->>'doc'))) limit 1) else coalesce(nullif(d->>'img', ''), d->>'aud') end;
     elsif t = 'story' then select f.data->>'data' into txt from public.docs s join public.docs f on f.path = 'co/' || co || '/linkfile/' || v where s.path = 'co/' || co || '/story/' || v and s.data->>'ts' > public._sl_iso(now() - interval '24 hours');
     elsif t = 'pic' then select data->>'img' into txt from public.docs where path = 'co/' || co || '/avatar/' || v and v in (select id from public._sl_people(co));
     elsif t = 'idea' then select data->'imgs'->>(case when a->>'n' ~ '^[0-9]$' then (a->>'n')::int else 0 end) into txt from public.docs where path = 'co/ccf/ideas/' || v and data->>'co' = co;
@@ -319,7 +324,7 @@ begin
 
   if p_act = 'say' then
     t := a->>'ch';
-    if not public._sl_mine(t, co, me.id) then return '{"ok":false,"error":"ch"}'; end if; x := case when (a->>'imp')::boolean then '{"imp":true}' else '{}' end;
+    if not public._sl_mine(t, co, me.id) then return '{"ok":false,"error":"ch"}'; end if; x := case when (a->>'imp')::boolean and t <> 'all~apps' then '{"imp":true}' else '{}' end;
     if a ? 'img' then x := x || jsonb_build_object('img', public._sl_data(a->>'img', 'img', 700000));
     elsif a ? 'aud' then if not (t like 'dm~%' and 'vasanth' = any(string_to_array(t, '~'))) then return '{"ok":false,"error":"ch"}'; end if;   -- voice messages only with Vasanth, as in the management app
       x := x || jsonb_build_object('aud', public._sl_data(a->>'aud', 'aud', 1100000), 'secs', least(60, greatest(1, coalesce((a->>'secs')::numeric, 1))));
@@ -331,11 +336,14 @@ begin
     if x ? 'file' then delete from public.docs f where f.coll = 'co/' || co || '/linkfile' and f.updated_at < now() - interval '2 days'      -- files whose message or story is gone
         and not exists (select 1 from public.docs s where s.path = replace(f.path, '/linkfile/', '/story/')) and not exists (select 1 from public.docs m where m.coll = 'co/ccf/chat' and m.data->'file'->>'doc' = regexp_replace(f.path, '^.*/', ''));
       insert into public.docs(path, coll, updated_at, data) values ('co/' || co || '/linkfile/' || aid, 'co/' || co || '/linkfile', now(), jsonb_build_object('data', a->'file'->>'data', 'by', me.id, 'ts', nowt)) on conflict (path) do nothing; end if;
+    -- an answer to one message of the same chat (setup-swipe-reply.sql): the phone names it, the short copy is made here
+    x := x || coalesce((select jsonb_build_object('re', jsonb_strip_nulls(jsonb_build_object('id', a->'re'->>'id', 'from', m.data->>'from', 'text', left(regexp_replace(coalesce(m.data->'file'->>'name', m.data->>'text', ''), '\s+', ' ', 'g'), 160),
+        'k', case when m.data ? 'file' then 'file' when coalesce(m.data->>'img', '') <> '' then 'photo' when coalesce(m.data->>'aud', '') <> '' then 'voice' end))) from public.docs m where m.path = 'co/ccf/chat/' || (a->'re'->>'id') and m.data->>'ch' = t), '{}');
     perform public._sl_say(t || '~' || aid, t, cid, txt, x); return ok;
   elsif p_act = 'unsay' then                                                                                -- own message within 15 minutes, Vasanth any time: as in the management app
     v := coalesce(a->>'mid', ''); select data into d from public.docs where path = 'co/ccf/chat/' || v; if d is null then return ok; end if;
     if not public._sl_mine(d->>'ch', co, me.id) or not (own or (d->>'from' = cid and d->>'ts' > public._sl_iso(now() - interval '15 minutes'))) then return gone; end if;
-    delete from public.docs where path = 'co/ccf/chat/' || v or path = 'co/' || co || '/linkfile/' || (d->'file'->>'doc'); delete from public.link_chat where path = 'co/ccf/chat/' || v; return ok;
+    delete from public.docs where path = 'co/ccf/chat/' || v or path = 'co/' || co || '/linkfile/' || (d->'file'->>'doc') or (d->>'ch' = 'all~apps' and path in ('co/gd/linkfile/' || (d->'file'->>'doc'), 'co/ccf/linkfile/' || (d->'file'->>'doc'))); delete from public.link_chat where path = 'co/ccf/chat/' || v; return ok;
 
   elsif p_act = 'idea' then                                                                                 -- the idea board of the management app (ideas.js)
     if coalesce(trim(a->>'title'), '') = '' then return '{"ok":false,"error":"text"}'; end if; txt := public._sl_data(a->>'img', 'img', 700000);
@@ -378,7 +386,7 @@ begin
   elsif p_act = 'unstory' then select data into d from public.docs where path = 'co/' || co || '/story/' || coalesce(a->>'sid', ''); if d is null then return ok; end if; if d->>'by' <> me.id and not own then return gone; end if;
     delete from public.docs where path in ('co/' || co || '/story/' || (a->>'sid'), 'co/' || co || '/linkfile/' || (a->>'sid')); return ok;
   elsif p_act = 'read' then
-    t := a->>'ch'; if t is null or not (t = 'all~' || co or (t like 'dm~%' and cid = any(string_to_array(t, '~')))) then return '{"ok":false,"error":"ch"}'; end if;
+    t := a->>'ch'; if t is null or not (t = 'all~' || co or (t = 'all~apps' and public._sl_apps()) or (t like 'dm~%' and cid = any(string_to_array(t, '~')))) then return '{"ok":false,"error":"ch"}'; end if;
     insert into public.docs(path, coll, updated_at, data) values ('co/ccf/reads/' || cid, 'co/ccf/reads', now(), '{"ch":{}}') on conflict (path) do nothing;
     update public.docs set updated_at = now(), data = data || jsonb_build_object('ch', coalesce(data->'ch', '{}') || jsonb_build_object(t, nowt)) where path = 'co/ccf/reads/' || cid; return ok;
 

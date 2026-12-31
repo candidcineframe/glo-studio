@@ -234,6 +234,8 @@ select ck('feedback: a fault in the alert never stops the customer', dt('co/gd/f
 delete from pin_sessions; set role authenticated;
 select ck('feedback: a studio device cannot read it, and cannot change it', (select count(*) = 0 from docs where path like 'co/gd/feedback/%') and fails($$insert into docs(path, coll, data) values ('co/gd/feedback/zzzzzz','co/gd/feedback','{}')$$));
 select pin_check('gd','owner','1111',true); select ck('feedback: with Vasanth''s PIN it can', (select count(*) = 3 from docs where path like 'co/gd/feedback/%')); reset role;
+\i tests/app-chat.sql
+\i tests/swipe-reply.sql
 -- the way back: everything of the staff link gone, the records and the closed doors stay; and it can be put in again
 create temp table n0 as select count(*) n from docs;
 \i undo-staff-link.sql
