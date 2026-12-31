@@ -19,6 +19,14 @@ const fit=async(p,n)=>{const r=await p.evaluate(()=>{const o=[],R=document.query
 const pic=async(p,n)=>{await fit(p,n);if(process.env.PICS)await p.screenshot({path:n+'.png'})};
 const latin=async(p,n,q='#root')=>{const t=(await p.evaluate(q=>document.querySelector(q).innerText,q)).replace(/Mrs?\.\s\w+|Ms\.\s\w+|PIN|CCF|GLO Books|GLO|DIGITAL|English|Shoot|Candid Cine Frame/g,'').match(/\b(You|Your|the|off|asks|Waiting|Approved|Late|Due|Send|today|Mon|Fri|Sat|Not|Yes)\b/g);ck(n+' has no English left: '+(t||''),!t)};
 let p;
+/* ---------- a couple asks for a day: only Vasanth, two taps, the reasons ---------- */
+if(sec('date')){p=await open();await as(p,'gd|own');await tap(p,'#tryD');await tap(p,'#tryA');await W(p,500);ck('date: comes with names and place',await has(p,'Are you free on')&&await has(p,'Malar & Kumaran')&&await has(p,'No job in GLO Books'));await pic(p,'date');
+ await btn(p,'Yes, free');ck('date: asks first',await has(p,'Tell them this day is free?'));await pic(p,'date-sure');await btn(p,'Back');ck('date: back',!(await has(p,'Tell them')));
+ await tap(p,'#tryN');await btn(p,'Yes, free');await btn(p,'Yes, send');ck('date: no signal says so and keeps it',await has(p,'Not sent')||await p.evaluate(()=>/Not sent/.test(document.querySelector('#over').innerText)));await tap(p,'#tryN');await btn(p,'Yes, send');ck('date: sent and gone',!(await has(p,'Malar')));
+ await tap(p,'#tryD');await tap(p,'#tryA');await W(p,500);ck('date: a day with a job can only be talked about',await has(p,'Talk to this couple')&&await has(p,'#900')&&await p.locator('button:has-text("Yes, free")').count()===0&&await p.locator('a[href="https://wa.me/94770000000"]').count()===1);await pic(p,'date-busy');
+ await tap(p,'#tryD');await tap(p,'#tryA');await W(p,500);ck('date: wants to book',await has(p,'They want to book')&&await has(p,'Rs 250,000')&&await has(p,'open GLO Books'));await pic(p,'date-book');
+ await p.evaluate(()=>{SL.lang('ta');STAFF.draw()});await fit(p,'date Tamil');await latin(p,'date Tamil','.card.ask[data-date]');await pic(p,'date-ta');
+ await as(p,'gd|kavin','en');ck('date: staff never see it',!(await has(p,'Nisha'))&&!(await has(p,'want to book')))}
 /* ---------- GLO: the whole round ---------- */
 if(sec('round')){p=await open(390,844,0,'America/New_York');await pic(p,'pin');await pin(p,'9999');ck('wrong PIN refused',await has(p,'Wrong PIN'));for(let i=0;i<4;i++)await pin(p,'9999');ck('locked after 5',await has(p,'Too many wrong'));await pin(p);ck('right PIN refused while locked',await has(p,'Too many wrong'));
 await tap(p,'#tryR');await W(p);await pin(p);ck('roster',await has(p,'Next 7 days')&&await has(p,'You work today')&&await has(p,'Arun is off'));await pic(p,'roster');ck('no CCF in GLO',!/CCF|Candid|Suren|Shoot mode/.test(await tx(p)));
