@@ -19,6 +19,7 @@ const bill=async(L,pick)=>{await p.evaluate(()=>GLOAPP.goTab('counter'));await w
 const s0={e4:await stock('e4'),m1:await stock('m1'),al:await stock('al100'),lam:await stock('lam')};
 let o=await bill(['p1','p1','p1','al2']);ok(o&&!o.ext,'prints and an album: billed, no question asked');ok(await stock('e4')===s0.e4-1,'three 4×6 prints take one envelope');ok(await stock('m1')===s0.m1-3,'and three sheets');ok(await stock('al100')===s0.al-1,'the album comes off');
 const el0=await stock('el'),pl0=await stock('pa');o=await bill(['h2']);ok(o&&o.total===500&&o.lines.length===2,'NIC: 400 and 100 for the envelope');ok(await stock('el')===el0-1&&await stock('pa')===pl0-1,'NIC takes one long envelope and one A4');
+const e30=await stock('e3'),e41=await stock('e4');o=await bill(['h3','i4','i2']);ok(o&&await stock('e3')===e30-1&&await stock('e4')===e41,'passport and visa photos on one bill take one small envelope');o=await bill(['h3','p1']);ok(o&&await stock('e3')===e30-2&&await stock('e4')===e41-1,'photos and 4×6 prints: one small and one 5×7');
 o=await bill(['c2']);const lamD=s0.lam-await stock('lam');ok(lamD>0&&lamD<.01,'one lamination takes a small part of the roll: '+lamD);
 
 // 2. where is the frame from
@@ -68,8 +69,8 @@ await p.evaluate(()=>{const b=document.createElement('button');b.dataset.stk='hi
 await p.evaluate(()=>{const b=document.createElement('button');b.dataset.stk='hist';b.dataset.id='g1216';document.body.append(b);b.click();b.remove()});await wait(300);await shot('8-history');await wide('history');await close();
 
 // links page
-await p.evaluate(()=>GLOAPP.goTab('stock','links'));await wait(400);t=await p.evaluate(()=>document.querySelector('#main').innerText);ok(/Not linked \(1\)/.test(t)&&/Envelope 3R/.test(t)&&/1 for the whole bill/.test(t)&&/1 covers about 236/.test(t),'the links page shows what is not linked');await shot('9-links');
-await click('[data-stk="link"][data-id="e3"]');await wait(200);await click('#lka');await wait(100);await put('[data-li="0"]','h3','change');await put('[data-lh="0"]','bill','change');await shot('10-link');await wide('link');await click('#lkg');await wait(300);ok(await p.evaluate(()=>{const r=GLOAPP.S.cfg.items.find(i=>i.id==='h3').recipe;return r.length===2&&r[1].m==='e3'&&r[1].per==='bill'}),'link saved, the old one kept');
+await p.evaluate(()=>GLOAPP.goTab('stock','links'));await wait(400);t=await p.evaluate(()=>document.querySelector('#main').innerText);ok(/Not linked \(1\)/.test(t)&&/Envelope big/.test(t)&&/1 for the whole bill/.test(t)&&/1 covers about 236/.test(t),'the links page shows what is not linked');await shot('9-links');
+await click('[data-stk="link"][data-id="eb"]');await wait(200);await click('#lka');await wait(100);await put('[data-li="0"]','p3','change');await put('[data-lh="0"]','bill','change');await shot('10-link');await wide('link');await click('#lkg');await wait(300);ok(await p.evaluate(()=>{const r=GLOAPP.S.cfg.items.find(i=>i.id==='p3').recipe;return r.length===2&&r[1].m==='eb'&&r[1].per==='bill'}),'link saved, the old one kept');
 
 // switched off = as before
 await as('own',null,(()=>{const D=stockData(data());D['co/gd/cfg/settings'].stk={on:false};return D})());ok(await stock('g812')===6-1-2-(await p.evaluate(()=>0))-(await p.evaluate(()=>GLOAPP.S.orders.filter(o=>o.id!=='k1'&&o.id!=='k3'&&o.status!=='cancelled').flatMap(o=>o.lines).filter(l=>l.iid==='f1').reduce((s,l)=>s+l.qty,0))),'switched off: every frame order comes off, as today');
