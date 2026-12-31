@@ -14,10 +14,11 @@ ok(await stock('g812')===5,'8×12 glass: 6 counted, 1 sold from the shelf, 2 fro
 let B=await bord('g812');ok(B.SP48A===3&&B['YADHU GOLD THIN']===2,'borders add up: '+JSON.stringify(B));
 
 // 1. links: one envelope for the whole bill, album, lamination
-const bill=async(L,pick)=>{await p.evaluate(()=>GLOAPP.goTab('counter'));await wait(250);for(const i of L)await act('add',{id:i});await wait(150);await p.evaluate(()=>{const c=[...document.querySelectorAll('[data-a]')].find(b=>/walk|No number/i.test(b.dataset.a+b.textContent));c&&c.click()});await wait(150);const k=await p.evaluate(()=>GLOAPP.S.orders.length);await act('bill');await wait(400);if(pick)await pick();await wait(400);
+const bill=async(L,pick)=>{await p.evaluate(()=>GLOAPP.goTab('counter'));await wait(250);for(const i of L)await act('add',{id:i});await wait(150);await p.evaluate(()=>{const c=[...document.querySelectorAll('[data-a]')].find(b=>/walk|No number/i.test(b.dataset.a+b.textContent));c&&c.click()});await wait(150);if(L.includes('h2')){await act('appfill',{v:'nic'});await wait(150);await p.fill('[data-af="fullName"]','Mala Test');await p.evaluate(()=>document.querySelector('#afgo').click());await wait(200)}const k=await p.evaluate(()=>GLOAPP.S.orders.length);await act('bill');await wait(400);if(pick)await pick();await wait(400);
   const o=await p.evaluate(()=>GLOAPP.S.orders.slice().sort((a,b)=>b.ts.localeCompare(a.ts))[0]);const k2=await p.evaluate(()=>GLOAPP.S.orders.length);await close();return k2===k+1?o:null};
 const s0={e4:await stock('e4'),m1:await stock('m1'),al:await stock('al100'),lam:await stock('lam')};
 let o=await bill(['p1','p1','p1','al2']);ok(o&&!o.ext,'prints and an album: billed, no question asked');ok(await stock('e4')===s0.e4-1,'three 4×6 prints take one envelope');ok(await stock('m1')===s0.m1-3,'and three sheets');ok(await stock('al100')===s0.al-1,'the album comes off');
+const el0=await stock('el'),pl0=await stock('pa');o=await bill(['h2']);ok(o&&o.total===500&&o.lines.length===2,'NIC: 400 and 100 for the envelope');ok(await stock('el')===el0-1&&await stock('pa')===pl0-1,'NIC takes one long envelope and one A4');
 o=await bill(['c2']);const lamD=s0.lam-await stock('lam');ok(lamD>0&&lamD<.01,'one lamination takes a small part of the roll: '+lamD);
 
 // 2. where is the frame from
