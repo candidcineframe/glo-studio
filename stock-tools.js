@@ -136,6 +136,7 @@ function lost(){const cut=new Date(Date.now()-60*864e5).toISOString(),used={};fo
   const has=new Set(items().filter(i=>i.active!==false).flatMap(i=>(i.recipe||[]).map(u=>X.matTo(u.m)))),M=new Set(X.stockMats().map(m=>m.id));return Object.keys(used).filter(m=>used[m]>1&&M.has(m)&&!has.has(m)&&!/lamination/i.test(matName(m)))}
 function quiet(){if(!on())return[];const R=[],days=t=>Math.floor((Date.now()-Date.parse(t))/864e5),L=lost(),go='<button class="btn sm" data-dw="go" data-co="gd" data-v="stock" data-g="links">Open</button>';
   if(L.length)R.push({icon:'🔗',title:`${L.length} stock item${L.length>1?'s':''} lost the link to the price list`,detail:L.map(m=>matName(m)).join(', ')+'. New bills do not take them off',btn:go});
+  const first=X.sckDue('all',1),all=X.stockMats().filter(m=>everHad(m.id)).length;if(first.length&&days(from())<14)R.push({icon:'📦',title:`First full count: ${all-first.length} of ${all} items counted`,detail:'Still to count: '+first.slice(0,8).map(m=>m.name).join(', ')+(first.length>8?` and ${first.length-8} more`:'')});
   const late=X.stockMats().filter(m=>X.matSect(m)==='photo'&&everHad(m.id)&&days(X.lastCount(m.id)||from())>8);
   if(late.length)R.push({icon:'📦',title:'The weekly paper and ink count was not done',detail:`${late.length} item${late.length>1?'s':''} not counted for more than 8 days`});
   const ink=X.stockMats().filter(isInk);if(ink.some(m=>everHad(m.id))&&days(from())>=10&&!S.moves.some(m=>(m.type==='use'||m.type==='waste')&&ink.some(i=>i.id===m.mat)&&days(m.ts)<10))R.push({icon:'🖨',title:'No opened ink was written for 10 days',detail:'Two or more bottles are opened in most fortnights. Ask who opened the last one'});
@@ -209,4 +210,4 @@ const sw=()=>`<div class="card" style="margin-bottom:10px"><label class="ck"><in
 
 document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&'stkon'in e.target.dataset&&isOwner()){X.saveSet({stk:{on:e.target.checked,ts:nowISO()}});toast('Saved');X.render()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stk]');if(!b)return;const d=b.dataset;if(d.stk==='enter')enter(d.id);if(d.stk==='hist')hist(d.id);if(d.stk==='link')linkEdit(d.id);if(d.stk==='match')window.OUT.check(d.id,()=>enter(d.id))});
-return{TA,on,webFrame,takes,borders,bordLine,needAsk,askFrame,picked,fixOrder,count,reqInfo,hist,waiting,list,card,needs,ask,enter,links,norm,dl,isFr}})();
+return{TA,on,everHad,webFrame,takes,borders,bordLine,needAsk,askFrame,picked,fixOrder,count,reqInfo,hist,waiting,list,card,needs,ask,enter,links,norm,dl,isFr}})();
