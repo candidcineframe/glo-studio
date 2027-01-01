@@ -1,4 +1,4 @@
--- Ready-made frames and albums (shop-pics.js) ordered on the website at their price. Asked with a decision card, 1 Jan 2027.
+-- Ready-made frames and albums (shop-pics.js) ordered on the website at their price. LIVE since 1 Jan 2027, 7:20 PM, on the owner's card answer "Yes, add to basket".
 -- Only glo_public_order changes, in one place: a new kind of item, type 'shop' {item: id in the price list, qty}. Everything else is as in setup-border-days.sql.
 -- Run BEFORE SHOPBUY is set to true in the website. Undo: run setup-border-days.sql again (and SHOPBUY false).
 CREATE OR REPLACE FUNCTION public.glo_public_order(p jsonb)
