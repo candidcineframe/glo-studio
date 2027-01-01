@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Days per frame border, test copy</title>
+<meta name="claude:search" content="Test copy for GLO Digital: how many days each frame border takes, on the website on a phone, on the customer iPad and in GLO Books, with a made-up shop.">
+<style>
+:root{color-scheme:light;--ink:#2b2f36;--card:#f4f4f6}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:15px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--card)}
+nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--ink);color:#fff}nav p{flex:1 1 200px;margin:0;font-size:12px}
+button{font:600 13px system-ui,sans-serif;min-height:44px;padding:0 11px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#fff;color:var(--ink)}button:focus-visible{outline:3px solid #d9b04f;outline-offset:2px}
+main{flex:1;min-height:0;position:relative;overflow:hidden}iframe{border:0;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0}
+</style></head><body>
+<nav><button data-v="web">Website</button><button data-v="ipad">iPad</button><button data-v="desk">Counter</button><button data-v="cat">Set the days</button><p><b>__V__.</b> Made-up shop. Nothing is ordered or sent.</p><button id="again">Start again</button></nav>
+<main><iframe title="Website on a phone" data-f="web" src="web/index.html"></iframe><iframe title="Customer iPad" data-f="ipad" src="ipad/index.html"></iframe><iframe title="GLO Books" data-f="desk" src="desk.html"></iframe></main>
+<script>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('main'),win=k=>$(`[data-f=${k}]`).contentWindow;let v='web';
+function fit(){const w=main.clientWidth,h=main.clientHeight,k=v==='cat'?'desk':v;$$('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ $$('iframe').forEach(f=>{const n=f.dataset.f;f.style.visibility=n===k?'visible':'hidden';let W=w,H=h,z=1;if(n==='web'&&w>500){W=390;H=Math.min(h,800)}if(n==='ipad'){[W,H]=h>w?[1024,1366]:[1366,1024];z=Math.min(w/W,h/H)}
+  f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${Math.max(0,(w-W*z)/2)}px,${n==='ipad'?Math.max(0,(h-H*z)/2):0}px) scale(${z})`})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const o=v;v=b.dataset.v;fit();
+ /* the other screens read the days again, as they do by themselves in the real shop */
+ if((v==='web'||v==='ipad')&&o!==v)win(v).location.reload();
+ const c=win('desk').document.querySelector('#bcat');if(v==='cat')win('desk').demoCat();else if(c)c.hidden=true});
+$('#again').onclick=()=>{win('ipad').demoStart();$$('iframe').forEach(f=>f.contentWindow.location.reload())};
+addEventListener('resize',fit);fit();
+}</script></body></html>
