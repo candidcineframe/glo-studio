@@ -63,7 +63,7 @@ function visa(){const P=small(),Z=sits(),R=[['',T('Visa photos')],...(P.length?[
 function prints(){const P=parts();if(!P[tab])tab=0;return row(P.map((x,k)=>[k,x[0]]),tab,'tab')+grid(P[tab][1].map(i=>tile(i)))}
 
 /* ---------- frames: border, frame, size and kind, as on the iPad and the online store ---------- */
-const MAT=[0,.4,1.2],WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},maxB=s=>[.5,.75,1,1.5,2,2.5,3].filter(x=>x<=Math.max(.75,s*.2)).pop(),bimg=c=>`assets/borders/${encodeURIComponent(c)}-s.jpg`;
+const MAT=[0,.4,1.2],WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},maxB=s=>[.5,.75,1,1.5,2,2.5,3].filter(x=>x<=Math.max(.75,s*.2)).pop(),bimg=c=>X.bordImg(c,'s');
 const sizes=k=>[...M.fr.values()].filter(f=>f.k===k).sort((a,b)=>a.w*a.h-b.w*b.h||a.w-b.w);
 function now(){const K=['glass','duro'].filter(k=>sizes(k).length);if(!F)F={k:K[0],s:'8×12',b:'',land:false,m:1,cw:8,ch:12};if(!K.includes(F.k))F.k=K[0];const L=sizes(F.k),own=F.s==='own',f=own?{w:Math.min(F.cw,F.ch),h:Math.max(F.cw,F.ch)}:L.find(x=>x.w+'×'+x.h===F.s)||L.find(x=>x.w===8)||L[0];if(!own)F.s=f.w+'×'+f.h;
   const lim=maxB(Math.min(f.w,f.h)),B=X.borders().filter(b=>b.w<=lim),b=B.find(x=>x.c===F.b)||B[0];F.b=b?b.c:'';return{f,L,B,b,K,own}}
