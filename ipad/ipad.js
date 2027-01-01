@@ -35,7 +35,7 @@ setInterval(pub,3e5);
 const dayT=n=>n==null?t('d12'):n===1?t('d1'):t('dn').replace('%n',n);
 /* under the chosen frame: how many days, that staff confirm it, and a border that is quicker */
 function dayLine(i,b){if(F.s==='own')return`<small class="dy">${t('dask')}</small>`;const g=F.k==='glass',n=g?(b?BDAYS.of(M.days,b.c,F.s):null):1,lim=maxB(Math.min(i.fr.w,i.fr.h)),Q=g&&b&&(n==null||n>1)?BDAYS.quicker(M.days,M.bord.filter(x=>x.w<=lim),b.c,F.s,2):[];
-  return`<small class="dy${n===1?' q':''}"><b>${dayT(n)}</b> ${t('dcon')}</small>${Q.length?`<small class="dq">${t('dalt')} ${Q.map(x=>`<button data-a="fr" data-id="b" data-v="${esc(x.c)}"><i style="background-image:url(${bimg(x.c)})"></i>${esc(x.c)}</button>`).join('')}</small>`:''}`}
+  return`<small class="dy${n===1?' q':''}"><b>${dayT(n)}</b> ${M.days&&M.days.cond&&lang==='en'?esc(M.days.cond):t('dcon')}</small>${Q.length?`<small class="dq">${t('dalt')} ${Q.map(x=>`<button data-a="fr" data-id="b" data-v="${esc(x.c)}"><i style="background-image:url(${bimg(x.c)})"></i>${esc(x.c)}</button>`).join('')}</small>`:''}`}
 function prepare(m){
   /* a frame in another size: no price here, the counter says it (the server knows these two ids as well) */
   for(const k of['glass','duro'])if(m.items.some(i=>i.kind==='frame'&&new RegExp('^'+k+' frame \\d','i').test(i.name)))m.items.push({id:'custom-'+k,name:(k==='glass'?'Glass':'Duro')+' frame, custom size',cat:'',kind:'frame',price:null,part:true});
@@ -47,7 +47,7 @@ function prepare(m){
   for(const i of L){const v=/^visa\s*[–-]\s*(.+?)\s*(\d+\s*[×x]\s*\d+)(\s*in\b)?/i.exec(i.name)||/^(.+?) visa\s+(\d+\s*[×x]\s*\d+)(\s*in\b)?/i.exec(i.name)||/^(canada pr)\s+(\d+\s*[×x]\s*\d+)()/i.exec(i.name);if(v)i.visa={c:v[1],size:v[2].replace(/\s*[×x]\s*/,' × ')+(v[3]?' '+W.en.inch:' mm'),n:(/\(([^)]*)\)/.exec(i.name)||[])[1]||'',f:(FLAG.find(x=>x[0].test(v[1]))||[])[1]||[]};
     /* a country without a flag here still gets its size group; "Visa – other" is no country */
     if(v&&!i.visa.f.length&&!/^other/i.test(v[1]))i.visa.own=1}
-  const out=new Set(m.out||[]),D=m.bord||PUB||{};m.days=D;m.bord=(window.IPADBORD||[]).filter(b=>m.out?!out.has(b[0]):!b[3]).map(([c,w,n])=>({c,w:+(D.w||{})[c]||w,n})).filter(b=>b.w>0);
+  const D=m.bord||PUB||{};m.days=D;m.bord=BDAYS.list({...D,out:m.out||D.out},(window.IPADBORD||[]).map(([code,w,name,out])=>({code,w,name,out}))).map(b=>({c:b.code,w:+b.w,n:b.name}));
   m.by=new Map(L.map(i=>[i.id,i]));m.show=L.filter(i=>!i.part);
   const g=(m.groups||[]).map(x=>({...x,L:m.show.filter(i=>i.cat===x.id).sort((a,b)=>(a.ord??999)-(b.ord??999))}));
   /* prints and sittings from small to large */
@@ -100,7 +100,7 @@ const pin=({k,i,q,p,own})=>`<label class="pi">Rs <input data-f="price" data-i="$
 const line=({k,i,q,p,note,own})=>{const c=ofLine(i,note);return`<div class="ln"><div class="nm">${esc(c?c.name+' '+t('visa'):nm(i).full.replace(/\s*\((1–\d+)[^)]*\)\s*$/,''))}${c?`<small>${esc(c.i.visa.size)}</small>`:note?`<small>${esc(note)}</small>`:''}${plus(i)?`<small>+ ${esc(i.plus.name)} ${rs(plus(i))}</small>`:''}${i.form&&FORM[i.form]?`<small>${t('fok')}</small>`:''}</div>${CTR?pin({k,i,q,p,own}):''}${qty(k,q)}<div class="amt">${p==null?t('ask'):rs(p*q+plus(i))}</div>${i.form&&FORM[i.form]&&q<MAXP?`<button class="ap" data-a="addp" data-id="${esc(i.id)}">+ ${t('addp')}</button>`:''}</div>`};
 const card=i=>{const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="it${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}"><span${/\S{13}/.test(w.big)?' class="long"':''}>${esc(w.big)}</span>${w.sub?`<small>${esc(w.sub)}</small>`:''}${i.more?`<small>${i.more.from} ${t('copies')}: ${rs(i.more.price)} ${t('each')}</small>`:''}<span class="pr">${(p=>p==null?t('ask'):rs(p))(i.price==null&&/^lamination\b/i.test(i.name)?(lines().find(l=>/^lamination\b/i.test(l.i.name))||{p:lam(lines())}).p:i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
 /* ---------- frames, chosen like on www.glodigitalstudio.com: border at the side, the frame in the middle, size and kind beside it ---------- */
-const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>`../assets/borders/${encodeURIComponent(c)}-s.jpg`;
+const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>BDAYS.img(M&&M.days,c,'s',`../assets/borders/${encodeURIComponent(c)}-s.jpg`);
 const maxB=s=>[.5,.75,1,1.5,2,2.5,3].filter(x=>x<=Math.max(.75,s*.2)).pop();         /* the website's rule for a border that is too heavy */
 const frames=k=>M.show.filter(i=>i.fr&&(!k||i.fr.k===k)).sort((a,b)=>a.fr.w*a.fr.h-b.fr.w*b.fr.h||a.fr.w-b.fr.w);
 function frameNow(){

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Days per frame border, test copy</title>
+<title>Borders, days and supplier dates, test copy</title>
 <meta name="claude:search" content="Test copy for GLO Digital: how many days each frame border takes, on the website on a phone, on the customer iPad and in GLO Books, with a made-up shop.">
 <style>
 :root{color-scheme:light;--ink:#2b2f36;--card:#f4f4f6}
@@ -9,7 +9,7 @@ nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;back
 button{font:600 13px system-ui,sans-serif;min-height:44px;padding:0 11px;border-radius:10px;border:1px solid #fff;background:transparent;color:#fff;cursor:pointer}button[aria-pressed=true]{background:#fff;color:var(--ink)}button:focus-visible{outline:3px solid #d9b04f;outline-offset:2px}
 main{flex:1;min-height:0;position:relative;overflow:hidden}iframe{border:0;background:#fff;position:absolute;left:0;top:0;transform-origin:0 0}
 </style></head><body>
-<nav><button data-v="web">Website</button><button data-v="ipad">iPad</button><button data-v="desk">Counter</button><button data-v="cat">Set the days</button><p><b>__V__.</b> Made-up shop. Nothing is ordered or sent.</p><button id="again">Start again</button></nav>
+<nav><button data-v="web">Website</button><button data-v="ipad">iPad</button><button data-v="desk">Counter</button><button data-v="cat">Borders and days</button><p><b>__V__.</b> Made-up shop. Nothing is ordered or sent.</p><button id="again">Start again</button></nav>
 <main><iframe title="Website on a phone" data-f="web" src="web/index.html"></iframe><iframe title="Customer iPad" data-f="ipad" src="ipad/index.html"></iframe><iframe title="GLO Books" data-f="desk" src="desk.html"></iframe></main>
 <script>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('main'),win=k=>$(`[data-f=${k}]`).contentWindow;let v='web';
