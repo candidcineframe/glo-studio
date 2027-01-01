@@ -114,8 +114,9 @@ async function make(L,o={}){await needLib();const {PDFDocument,degrees}=PDFLib,o
 async function pic(p,long){const c=await shot(p,long),g=c.getContext('2d');g.imageSmoothingQuality='high';for(const i of p.items){const w=i.w*Math.min(c.width,c.height),h=w*i.c.height/i.c.width;g.drawImage(i.c,i.x*c.width-w/2,i.y*c.height-h/2,w,h)}return c}
 
 /* ---------- the screen ---------- */
-let tab='scan';const TABS=[['scan','Scan and PDF'],['drive','Google Drive'],['docs','Letters and sheets']],goog=()=>!!window.OFG&&OFG.on()&&GW.can('files');
-const view=()=>{if(owner!==me().id){reset();owner=me().id;tab='scan'}if(!goog())tab='scan';setTimeout(()=>{const h=$('#ofhost');if(!h)return;if(tab!=='scan')return OFG.mount(tab,h);if(root.parentNode!==h){h.append(root);draw()}});return(goog()?`<div class="sub oftabs">${TABS.map(([v,t])=>`<button class="tab${tab===v?' on':''}" data-oftab="${v}">${T(t)}</button>`).join('')}</div>`:'')+'<div id="ofhost"></div>'};
+let tab='scan';const TABS=[['scan','Scan and PDF'],['drive','Google Drive'],['docs','Letters and sheets']],/* without a fresh PIN the tabs stay and lead to the PIN card; before, they were gone and nobody knew why */
+  goog=()=>!!window.OFG&&OFG.on()&&GW.can('files'),doors=()=>{const m=window.OFG&&OFG.on()&&GW.mine();return goog()||!!m&&!m.ok};
+const view=()=>{if(owner!==me().id){reset();owner=me().id;tab='scan'}if(!doors())tab='scan';setTimeout(()=>{const h=$('#ofhost');if(!h)return;if(tab!=='scan')return OFG.mount(tab,h);if(root.parentNode!==h){h.append(root);draw()}});return(doors()?`<div class="sub oftabs">${TABS.map(([v,t])=>`<button class="tab${tab===v?' on':''}" data-oftab="${v}">${T(t)}</button>`).join('')}</div>`:'')+'<div id="ofhost"></div>'};
 const go=t=>{tab=t;X.goTab('office')};document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-oftab]');if(x)go(x.dataset.oftab)});
 /* a file from Drive or a mail: opens here; pages that are not saved yet are never thrown away, the new ones are added behind them */
 const take=f=>{go('scan');setTimeout(()=>open([f]),80)};
