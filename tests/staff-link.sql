@@ -207,6 +207,7 @@ select ck('uploads: confirmed, who and when', sl('c1','upok','{"up":"j9~finished
 select ck('uploads: twice is no harm, Vasanth is told once', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}') @> '{"ok":true}' and sl('own','upok','{"co":"ccf","up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}')->>'error' = 'gone' and (select count(*) = 1 from docs where coll = 'co/ccf/chat' and data->>'text' like '%checked and confirmed: Job 741 Priya & Nathan, 48 finished photos%' and data->>'ch' = 'dm~c1~vasanth'));
 \i tests/staff-calls.sql
 \i tests/staff-claude.sql
+\i tests/date-alert.sql
 -- customer feedback: only Vasanth sees it, everything about it comes from the bill, and his phone rings for each one
 \i setup-feedback.sql
 \i setup-feedback-alert.sql
@@ -253,3 +254,4 @@ select ck('rota v2: 3 jobs, turned one place a day', cl2('2027-01-04') = 'Check 
 insert into docs(path, coll, data) values ('co/gd/roster/2027-01','co/gd/roster','{"leave":{"zambra":["2027-01-04"]}}') on conflict (path) do update set data = excluded.data;
 select ck('rota v2: someone on roster leave is skipped', cl2('2027-01-04') = 'Check and clean: Floor (sweep, then mop)=sagithyan | Check and clean: Eating area=dilukshan | Check and clean: Dustbins (empty & right bins)=monisha');
 select ck('rota v2: older days keep the old rule', (select count(*) from public._sl_clean('2026-12-20')) = 4);
+\i tests/staff-orders.sql

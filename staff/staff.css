@@ -116,3 +116,5 @@ svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .reb{flex:none;display:flex;align-items:center;gap:4px;padding:8px 6px 4px 14px;border-top:1px solid var(--line)}.reb .qt{flex:1}.reb button{width:44px;height:44px;display:grid;place-items:center;flex:none}.reb+.tools{border-top:0}
 .msg.hit{animation:hit 1.4s}@keyframes hit{0%,60%{outline:3px solid var(--dk);outline-offset:2px}100%{outline:3px solid transparent;outline-offset:2px}}
 @media(prefers-reduced-motion:reduce){.msg{transition:none}}
+/* order from suppliers (orders.js) */
+.ordl{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}.ordl input{width:24px;height:24px;flex:none;accent-color:var(--ink)}.ordr{display:flex;gap:10px;align-items:center}.ordr .fld{flex:1 1 0;min-width:0}.ordr .ordq{flex:0 1 110px}.ordm{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px;margin:0;padding:12px 14px;border-radius:14px;background:var(--card);max-height:34vh;overflow:auto}

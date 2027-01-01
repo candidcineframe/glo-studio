@@ -55,7 +55,8 @@ const toCheck=()=>films().filter(f=>!f.done&&!f.lock);
 const events=()=>{const m=new Map();for(const f of films()){if(!m.has(f.ev))m.set(f.ev,[]);m.get(f.ev).push(f)}return[...m]};
 const dur=f=>(PL&&PL.dur())||f.len||0;
 /* until when we keep the films: counted from the day a film was finished */
-function keep(f){const n=+set().keepDays;if(!n)return'We keep your films only for a limited time.';if(!f.doneAt)return`We keep your films for ${n} days after they are finished.`;return`We keep this film until ${fmtD(Date.parse(f.doneAt)+n*864e5)}. After that we may remove it.`}
+function keep(f){const n=+set().keepDays||365;   /* one year, or the number typed in the gallery window */
+  if(!f.doneAt)return`We keep your films for ${n} days after they are finished.`;return`We keep this film until ${fmtD(Date.parse(f.doneAt)+n*864e5)}. After that we may remove it.`}
 
 /* ---------- top, tabs, list of films ---------- */
 const SPRIG='<svg class="sprig" viewBox="0 0 150 210" fill="none" stroke="currentColor" stroke-width="1.300" aria-hidden="true"><path d="M140 4C112 50 98 104 96 206"/>'+[[128,28,-1],[118,50,1],[112,72,-1],[106,96,1],[102,122,-1],[99,148,1],[97,174,-1]].map(([x,y,s])=>`<path d="M${x} ${y}c${s*12}-16 ${s*30}-20 ${s*44}-14-6 14-24 22${s>0?'-':' '}44 14z"/><path d="M${x} ${y}l${s*32}-8"/>`).join('')+'</svg>';

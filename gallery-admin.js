@@ -168,7 +168,7 @@ function filmsBlock(g,c,V,s,vr){
   <p class="sm mut">The timeline, marked changes and the song test need a YouTube link or a file. A Google Drive film plays, but the couple must type the time.</p>
   ${notes||(st.sent&&X.mgr())?`<div class="row">${notes?'<button class="btn sm" data-ga="vtxt">Download all changes as text</button>':''}${st.sent&&X.mgr()?`<button class="btn sm" data-ga="round" data-v="video">Allow another round</button>`:''}</div>`:''}
   ${off.length?`<details><summary class="lnk" style="cursor:pointer">Removed films (${off.length})</summary>${off.map(v=>`<div class="row sm"><b>${esc(v.name)}</b><span class="sp"></span><button class="btn sm" data-ga="fback" data-id="${v.id}">Put back</button>${X.mgr()?`<button class="btn sm dang" data-ga="fdel" data-id="${v.id}">Delete for good</button>`:''}</div>`).join('')}</details>`:''}
-  ${X.mgr()&&on.length?`<div class="g2" style="margin-top:8px"><label>We keep the films (days after they are finished)<input id="fkeep" inputmode="numeric" value="${esc(d.keepDays||X.set().filmKeepDays||'')}" placeholder="e.g. 180"></label>${X.owner()?`<label class="ck"><input type="checkbox" id="fsongs" ${X.set().filmSongs?'checked':''}> Couples may test songs on their films (all galleries, owner only)</label>`:''}</div><div class="row end"><button class="btn sm" data-ga="fset">Save film settings</button></div>`:''}`}
+  ${X.mgr()&&on.length?`<div class="g2" style="margin-top:8px"><label>We keep the films (days after they are finished)<input id="fkeep" inputmode="numeric" value="${esc(d.keepDays||X.set().filmKeepDays||365)}" placeholder="365 = one year"></label>${X.owner()?`<label class="ck"><input type="checkbox" id="fsongs" ${X.set().filmSongs?'checked':''}> Couples may test songs on their films (all galleries, owner only)</label>`:''}</div><div class="row end"><button class="btn sm" data-ga="fset">Save film settings</button></div>`:''}`}
 function filmCard(g,c,v,vr){
   const m=fm(g,v.id),N=c.notes.filter(n=>+n.item_id===+v.id).sort((a,b)=>(+a.t||0)-(+b.t||0)),now=N.filter(n=>+n.round===vr&&!n.done).length,i=v.id;
   const inp=(k,l,val,ph,x='')=>`<label ${x}>${l}<input data-ff="${k}" value="${esc(val||'')}" placeholder="${esc(ph||'')}"></label>`;
@@ -185,7 +185,7 @@ function filmCard(g,c,v,vr){
 /* other staff may have saved in between, so the newest settings are read first */
 async function saveFilm(id,ch){const g=list.find(x=>x.id===open),{data}=await sb().from('gallery').select('data').eq('id',open).maybeSingle();if(data)g.data=data.data;
   const d=g.data||{},m={...fm(g,id),...ch};for(const k in m)if(m[k]===''||m[k]==null||m[k]===false||(Array.isArray(m[k])&&!m[k].length))delete m[k];
-  return saveG(open,{data:{...d,films:{...(d.films||{}),[id]:m},keepDays:d.keepDays||+X.set().filmKeepDays||null,songs:!!X.set().filmSongs}})}
+  return saveG(open,{data:{...d,films:{...(d.films||{}),[id]:m},keepDays:d.keepDays||+X.set().filmKeepDays||365,songs:!!X.set().filmSongs}})}
 async function fsave(id){
   const c=cache[open],v=c.items.find(i=>+i.id===+id),g=list.find(x=>x.id===open),box=$q(`[data-film="${id}"]`),q=k=>{const e=box.querySelector(`[data-ff="${k}"]`);return e.type==='checkbox'?e.checked:e.value.trim()},was=fm(g,id);
   for(const[k,l]of[['hd','watch'],['uhd','4K'],['dl','download'],['pic','picture']])if(q(k)&&!FILM.isUrl(q(k)))return G.toast(`The ${l} link must start with https://`);
@@ -357,7 +357,7 @@ document.addEventListener('click',async e=>{
     vlink:()=>addVideoLink(($q('#gyt')||{}).value),vtxt:filmTxt,fsave:()=>{fopen=+id;return fsave(id)},fxml:()=>giveXml(id),
     foff:async()=>{if(!twice('Tap again to remove'))return;if(await saveFilm(id,{off:new Date().toISOString()})){G.toast('Removed. You can put it back below.');draw()}},fback:async()=>{if(await saveFilm(id,{off:''}))draw()},
     fdel:async()=>{if(!twice('Tap again to delete for good'))return;const c=cache[open],i=c.items.find(x=>+x.id===+id),P=[i.path,i.thumb].filter(Boolean);if(P.length){const {error}=await sb().storage.from('gallery').remove(P);if(error)return G.toast(error.message)}const {error}=await sb().from('gallery_item').delete().eq('id',id);if(error)return G.toast(error.message);c.items=c.items.filter(x=>x!==i);await counts();draw()},
-    fset:async()=>{const n=Math.round(+$q('#fkeep').value)||null,so=$q('#fsongs'),ch={filmKeepDays:n};if(so)ch.filmSongs=so.checked;X.saveSet(ch);const songs=so?so.checked:!!X.set().filmSongs;let good=true;
+    fset:async()=>{const n=Math.round(+$q('#fkeep').value)||365,so=$q('#fsongs'),ch={filmKeepDays:n};if(so)ch.filmSongs=so.checked;X.saveSet(ch);const songs=so?so.checked:!!X.set().filmSongs;let good=true;
       if(so)for(const g of list)if(g.id!==open&&+((g.data||{}).counts||{}).video&&!!g.data.songs!==songs)good=await saveG(g.id,{data:{...g.data,songs}})&&good;
       const g=list.find(x=>x.id===open);if(await saveG(open,{data:{...g.data,keepDays:n,songs}})&&good){G.toast('Saved');draw()}},
     saveset:async()=>{const g=list.find(x=>x.id===open),d=JSON.parse(JSON.stringify(g.data||{}));d.open=d.open||{};let title=g.title;

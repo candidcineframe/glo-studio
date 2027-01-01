@@ -57,6 +57,7 @@ const GLO_SCREENS=[
  ['money','log','Changes to money records','changes history log who changed money deleted bill put back',owner],
  ['money','cheques','💰 Cheques','cheques cheque',mgr],
  ['money','export','📤 Reports & export','reports export excel download',mgr],
+ ['stock','','📦 Stock','stock arrived delivery bill photo wastage ink stock check frames collected',()=>!mgr()&&!!window.MENU&&MENU.on()],
  ['stock','levels','📦 Stock levels','stock levels inventory low stock materials',mgr],
  ['stock','stockin','📦 Stock in — stock arrived','stock update stock arrived stock in delivery received goods purchase',mgr],
  ['stock','waste','📦 Wastage','wastage waste damaged spoiled',mgr],
