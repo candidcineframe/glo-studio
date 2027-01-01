@@ -1,4 +1,4 @@
--- Online store: a glass frame with a one-day border may be ready in 1 day (1 Jan 2027). NOT run yet: needs the owner's yes.
+-- Online store: a glass frame with a one-day border may be ready in 1 day (1 Jan 2027). RUN on the live database 1 Jan 2027, on the owner's yes. This is now the live version, newer than the one in setup-live-extra.sql.
 -- Only glo_public_order changes, in two places: the page sends the days it showed (items[].days; without it 2 days as before), and the order says to check the frame first.
 -- Run BEFORE the website with the days goes live: without this the server moves the day one day later. Undo: run glo_public_order from setup-live-extra.sql again.
 CREATE OR REPLACE FUNCTION public.glo_public_order(p jsonb)
