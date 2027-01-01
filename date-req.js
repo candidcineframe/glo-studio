@@ -1,6 +1,7 @@
 /* Candid Cine Frame: wedding-date requests from the client link (owner request 24 Dec 2026).
    A couple asks for a date on candidcineframe.com/plan/. The owner answers here: Dashboard → Needs you.
    Day with no job: Free / Not free. With no answer after 1 hour the couple is told the date "looks free", and it stays here for a real answer.
+   Each request also rings on the owner's phone and can be answered there: staff/dates.js, setup-date-alert.sql.
    No booking is automatic: when a couple chooses a package it comes here, and only the owner's "Confirm booking" makes the job.
    The couple then sees how to pay the advance, and "reserved" once a payment on the job is received (a slip has to be confirmed on the job first).
    Day with a job: never booked online (owner's rule). The couple sees "we would like to talk to you"; the owner sees the job and their

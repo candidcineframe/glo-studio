@@ -207,6 +207,7 @@ select ck('uploads: confirmed, who and when', sl('c1','upok','{"up":"j9~finished
 select ck('uploads: twice is no harm, Vasanth is told once', sl('c1','upok','{"up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}') @> '{"ok":true}' and sl('own','upok','{"co":"ccf","up":"j9~finished","ts":"2026-12-25T05:00:00.000Z"}')->>'error' = 'gone' and (select count(*) = 1 from docs where coll = 'co/ccf/chat' and data->>'text' like '%checked and confirmed: Job 741 Priya & Nathan, 48 finished photos%' and data->>'ch' = 'dm~c1~vasanth'));
 \i tests/staff-calls.sql
 \i tests/staff-claude.sql
+\i tests/date-alert.sql
 -- customer feedback: only Vasanth sees it, everything about it comes from the bill, and his phone rings for each one
 \i setup-feedback.sql
 \i setup-feedback-alert.sql

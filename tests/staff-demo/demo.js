@@ -142,6 +142,10 @@ const calls=(()=>{const on={gd:true,ccf:true};let ks=[];const other=(k,sid)=>k.c
   const k=ks.find(k=>k.id===a.id);if(!k)return{ok:false,error:'gone'};if(act==='take')return{ok:true,sdp:'v=0'};if(act==='answer'){k.on=Date.now();return{ok:true}}if(act==='no'||act==='end'){end(k,act);return{ok:true}}
   if(act==='poll'){if(!k.end&&!k.on&&k.a===p.sid){const w=Date.now()-k.t;if(k.to==='arun'){if(w>12e3)end(k,'miss')}else if(w>4e3)k.on=Date.now()}return{ok:true,st:k.end||(k.on?'on':'ring'),n:1,an:k.on?1:0,...(k.a===p.sid&&k.on&&!a.an?{sdp:'v=0'}:{})}}return{ok:true}},
  line(on){let snd=null,shut=false;const up=()=>setTimeout(()=>{if(shut)return;on.up();try{snd=new Audio(sound(5));snd.volume=.5;snd.play().catch(()=>{})}catch(e){}},900);return{offer:async()=>'v=0',answer:async()=>{up();return'v=0'},accept:async()=>up(),tell(){},send(){},close(){shut=true;if(snd)snd.pause()}}}}})();
+/* a couple asks for a day on the price page: made up, "A couple asks for a day" in the strip brings one */
+let asks=[],askN=0;
+const dates=(tok,act,a)=>{const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||p.sid!=='own')return{ok:false,error:'who'};if(act!=='list')asks=asks.filter(x=>x.id!==a.id);return{ok:true,list:asks.map(x=>({...x}))}};
+dates.ask=()=>{const n=askN++%3,t=new Date().toISOString();asks=[...asks,{id:'dr'+askN,date:day(45+n*9),names:['Malar & Kumaran','Nisha & Ravi','Tharani & Dinesh'][n],phone:'0770000000',venue:['Town Hall, Colombo','','Sea View Hotel'][n],st:n===2?'requested':'waiting',ts:t,by:new Date(Date.now()+36e5).toISOString(),busy:n===1,jobs:n===1?['#900 Anjali & Suresh']:[],...(n===2?{pkg:'Silver Digital',total:250000}:{})}]};
 /* "Claude needs you" in the test copy: one made-up question, "Ask as Claude" in the strip brings another */
 let needs=[{id:'need1',ts:ago(12),text:'The new price list is ready. May it go live, or do you want to look at it first?',link:'https://claude.ai/'}],needN=1;
 const need=(tok,act,a)=>{const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p||p.sid!=='own')return{ok:false,error:'who'};if(act==='done')needs=needs.filter(x=>x.id!==a.id);return{ok:true,list:needs.map(x=>({...x}))}};
@@ -152,7 +156,7 @@ const ordNew=()=>({ok:true,studio:'Sample Studio',sups:[{id:'s1',name:'Paper sup
 const orders=(tok,act,a)=>{const p=D.phones.find(x=>x.tok===tok&&!x.off);if(!p)return{ok:false,error:'phone'};if(p.co!=='gd'||p.sid==='divya')return{ok:false,error:'shut'};const ORD=D.ord=D.ord||ordNew();let n=0;setTimeout(()=>save(),0);const J=x=>({...JSON.parse(JSON.stringify(ORD)),...x});
  if(act==='add')a.lines.forEach((l,i)=>ORD.items.push({k:'shelf:'+a.id+i,what:l.mat?ORD.mats.find(m=>m.id===l.mat).name:l.text,qty:l.qty,sup:a.sup,st:'todo',no:'',due:'',fr:l.bord?{model:l.bord.toUpperCase()}:null}));if(act==='drop')ORD.items=ORD.items.filter(x=>x.k!=='shelf:'+a.id);
  if(act==='sup'||act==='place'){for(const x of ORD.items)if(a.keys.includes(x.k)&&x.st==='todo'){n++;x.sup=a.sup;if(act==='place')Object.assign(x,{st:'ordered',ordTs:new Date().toISOString(),ordBy:p.sid,how:a.how})}if(!n)return J({ok:false,error:'gone'})}return J({n})};
-return{orders,boot,customer,calls,need,start(old,saver){try{D=old&&old.v===9&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
+return{orders,boot,customer,calls,need,dates,start(old,saver){try{D=old&&old.v===9&&old.made===day(0)?old:fresh()}catch(e){D=fresh()}save=()=>saver(D);save()},reset(){D=fresh();save()},phone,whois,PIN,CODES,sound,pic,
  who:tok=>D.phones.find(p=>p.tok===tok&&!p.off),
  rpc(tok,act,arg){if(act==='join')return join(arg.code,arg.lang);const p=this.who(tok);if(!p)return{ok:false,error:'phone'};if(arg&&arg.lang)p.lang=arg.lang;p.seen=new Date().toISOString();return JSON.parse(JSON.stringify(call(p,act,arg)))}}
 })();
