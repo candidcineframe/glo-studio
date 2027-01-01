@@ -57,7 +57,7 @@ const dl=()=>`<datalist id="stkbd">${known().map(b=>`<option value="${esc(b)}">`
 const needAsk=c=>on()&&!c.frPick&&!c.frame.supplier&&c.lines.some(l=>l.kind==='frame');
 function askFrame(c,go){const L=[...new Map(c.lines.filter(l=>l.kind==='frame').map(l=>[l.name,l])).values()],P={},one=L.length===1;c.frAsk=true;
   const mat=l=>{const u=((items().find(i=>i.id===l.iid)||{}).recipe||[]).find(u=>isFr(u.m));return u&&X.matTo(u.m)};
-  const row=(l,i)=>{const m=mat(l),B=m?borders(m).filter(x=>x.q>0):[],md=norm(c.frame.model);B.sort((a,b)=>(b.b===md)-(a.b===md));const sup=X.supSug(l.name,c.frame.model),fast=!/duro/i.test(l.name)&&md&&BDAYS.of({...X.bordPub(),std:null},md.replace(/\s+/g,''),X.sizeKey(l.name))===1&&!B.some(x=>x.b===md);
+  const row=(l,i)=>{const m=mat(l),B=m?borders(m).filter(x=>x.q>0):[],md=norm(c.frame.model);B.sort((a,b)=>(b.b===md)-(a.b===md));const sup=X.supSug(l.name,c.frame.model),fast=!/duro/i.test(l.name)&&md&&BDAYS.of({...X.bordPub(),std:null,r:{}},md.replace(/\s+/g,''),X.sizeKey(l.name))===1&&!B.some(x=>x.b===md);
     const btn=(v,t,s)=>`<button class="btn big" data-fw="${i}" data-v="${esc(v)}" style="justify-content:space-between;text-align:left;width:100%;margin-bottom:6px"><b>${t}</b><span class="sm">${s}</span></button>`;
     return`<div style="margin-bottom:12px"><h3 style="margin:8px 0 6px">${esc(l.name)}${l.qty>1?' ×'+l.qty:''}</h3>${B.map(x=>btn('s|'+x.b,`${T('Our shelf')} · ${esc(bName(x.b))}`,`${x.q} ${T('on the shelf')}`)).join('')}
     <div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input data-fb="${i}" list="stkbd" placeholder="${T('Our shelf, another border')}" aria-label="${T('Border number or name')}" style="flex:1" autocomplete="off"><button class="btn" data-fo="${i}">OK</button></div>

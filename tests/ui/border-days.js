@@ -10,8 +10,8 @@ const wide=async w=>ok(await ev(()=>document.documentElement.scrollWidth<=innerW
 const of=(D,c,s)=>ev(([D,c,s])=>BDAYS.of(D,c,s),[D,c,s]);
 const A=stockData(data());A['co/gd/cfg/settings'].ipad={on:true};await as('own','',A);
 
-let D=await pub();ok(D.std===null&&await of(D,'Y20','12×18')===1&&await of(D,'Y90B','8×12')===1&&await of(D,'SP44C','8×12')===1,'the 17 Yadhu borders and SP44C: 1 day');ok(await of(D,'SP61','8×12')===null,'a Samanala border nobody decided: no number');
-ok(await of(D,'SP48A','8×12')===1&&await of(D,'SP48A','12×16')===null,'SP48A lies on our shelf in 8×12: 1 day there, not in 12×16');ok(D.out.includes('Y40')&&D.out.includes('SP44C')&&!D.out.includes('Y10'),'without a width hidden from customers');
+let D=await pub();ok(D.std===null&&await of(D,'Y20','12×18')===1&&await of(D,'Y90B','8×12')===1&&await of(D,'SP44C','8×12')===1,'the 17 Yadhu borders and SP44C: 1 day');const thu=await ev(()=>BDAYS.comes({wd:[4],cut:[1,12],at:16,fit:1}).n);ok(await of(D,'SP61','8×12')===thu,'a Samanala border: until their Thursday, '+thu+' days');
+ok(await of(D,'SP48A','8×12')===1&&await of(D,'SP48A','12×16')===thu,'SP48A lies on our shelf in 8×12: 1 day there, not in 12×16');ok(D.out.includes('Y40')&&D.out.includes('SP44C')&&!D.out.includes('Y10'),'without a width hidden from customers');
 ok(await ev(()=>BDAYS.quicker(GLOAPP.bordPub(),GLOAPP.borders(),'SP66','12×16',2).map(b=>b.c).join())==='Y45C,Y45B','black 1 inch in 12×16: the black ones of 1 inch are offered: '+await ev(()=>BDAYS.quicker(GLOAPP.bordPub(),GLOAPP.borders(),'SP66','12×16',2).map(b=>b.c).join()));
 
 // the catalogue
@@ -30,7 +30,7 @@ const bill=async(iid,model,v)=>{await ev(()=>GLOAPP.goTab('counter'));await wait
 let r=await bill('f2','Y20','k');ok(/1 day/.test(r.hint)&&/check that the frame is there/.test(r.hint),'the bill says 1 day, check first: '+r.hint);ok(/I asked the supplier/.test(r.q)&&/not asked yet/.test(r.q),'the question before the day is given');ok(r.o&&dd(r.o.due)===1&&r.o.ext[0].chk&&r.o.log[0].note.includes('checked'),'asked: ready in 1 day, who checked is kept '+(r.o&&dd(r.o.due)));ok(r.o&&r.o.ext[0].sup==='s4','Yadhu is suggested');
 r=await bill('f2','Y20','o');ok(r.o&&dd(r.o.due)===2&&!r.o.ext[0].chk,'not asked: the normal days');
 r=await bill('f1','SP48A','s|SP48A');ok(r.o&&dd(r.o.due)===1&&r.o.ext[0].sup==='stock','from our shelf: 1 day '+(r.o&&dd(r.o.due)));
-r=await bill('f2','SP61','o');ok(/usually 1 to 2 days/.test(r.hint)&&/instead/.test(r.hint)&&/Y45B/.test(r.hint),'another border is offered: '+r.hint.replace(/\n/g,' '));ok(r.o&&dd(r.o.due)===2&&!/I asked/.test(r.q),'an ordered border as before');
+r=await bill('f2','SP61','o');ok((r.hint.startsWith(thu===1?'1 day':thu+' days'))&&/instead/.test(r.hint)&&/Y45B/.test(r.hint),'another border is offered: '+r.hint.replace(/\n/g,' '));ok(r.o&&dd(r.o.due)===thu&&!/I asked/.test(r.q),'an ordered border: the Thursday they come');
 ok(await ev(()=>{const o=GLOAPP.S.orders.find(o=>o.frame&&o.frame.model==='Y20');return GLOAPP.supMsg({name:'Yadhu'},[{o,e:o.ext[0]}])}).then(t=>/Border SP20/.test(t)&&!/Y20/.test(t)),'the message to Yadhu has their own number');
 await ev(()=>GLOAPP.closeModal());ok(!p.errs.length,'no errors '+p.errs.slice(0,2).join());
 
