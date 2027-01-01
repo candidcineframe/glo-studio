@@ -1222,7 +1222,10 @@ const bCatUrl=()=>location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+'frames.ht
 let bLast='';
 async function bPublish(){try{const P=bPub(),body=JSON.stringify({...P,ts:nowISO()});bLast=JSON.stringify(P);if(G_online())await Store.sb.storage.from('gallery').upload('site/borders-out.json',new Blob([body],{type:'application/json'}),{upsert:true,cacheControl:'60',contentType:'application/json'});else localStorage.setItem('gloBordDays',body)}catch(e){bLast='';console.warn('borders publish',e)}}
 /* the shelf changes with every bill: the counter and the office publish it again when it did */
-setInterval(()=>{if(!me||document.hidden||!STK.on()||!(isMgr()||me.id===counterPerson()))return;const t=JSON.stringify(bPub());if(!bLast){bLast=t;if(G_online())return}if(t!==bLast)bPublish()},60000);
+setInterval(()=>{if(!me||document.hidden||!STK.on()||!(isMgr()||me.id===counterPerson()))return;const t=JSON.stringify(bPub());if(!bLast&&G_online()){if(t!==bSeen){bSeen=t;return}bCheck(t);return}if(t!==bLast)bPublish()},60000);
+/* after opening: what the customers see now is read once (when two looks a minute apart agree), and published again only if it differs or is not there yet */
+let bSeen='';
+async function bCheck(t){try{const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/storage/v1/object/public/gallery/site/borders-out.json?t='+Date.now());let old='';if(r.ok){const{ts,...P}=await r.json();old=JSON.stringify(P)}else if(r.status!==404&&r.status!==400)return;if(old===t)bLast=t;else await bPublish()}catch(e){console.warn('borders check',e)}}
 function G_online(){return Store.mode==='supabase'&&!!Store.sb}
 let bcatState={w:'',all:false,pick:null};
 function borderPick(pick){bcatState.pick=pick;let ov=$('#bcat');if(!ov){ov=document.createElement('div');ov.id='bcat';ov.className='bcat';document.body.appendChild(ov)}ov.hidden=false;bDraw()}
