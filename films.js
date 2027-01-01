@@ -55,7 +55,7 @@ const toCheck=()=>films().filter(f=>!f.done&&!f.lock);
 const events=()=>{const m=new Map();for(const f of films()){if(!m.has(f.ev))m.set(f.ev,[]);m.get(f.ev).push(f)}return[...m]};
 const dur=f=>(PL&&PL.dur())||f.len||0;
 /* until when we keep the films: counted from the day a film was finished */
-function keep(f){const n=+set().keepDays||365;   /* one year unless the studio typed another number */
+function keep(f){const n=+set().keepDays||365;   /* one year, or the number typed in the gallery window */
   if(!f.doneAt)return`We keep your films for ${n} days after they are finished.`;return`We keep this film until ${fmtD(Date.parse(f.doneAt)+n*864e5)}. After that we may remove it.`}
 
 /* ---------- top, tabs, list of films ---------- */
