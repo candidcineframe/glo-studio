@@ -170,3 +170,5 @@ html:is([lang=ta],[lang=si]) .ppl>b{font-size:21px}@media(max-height:900px){.ppl
 .cc .ad1{min-height:66px;font-size:19px;line-height:1.15;padding:6px 8px}html:is([lang=ta],[lang=si]) .cc .ad1{font-size:15px}
 /* days of the chosen border (1 Jan 2027) */
 .wall p{width:100%}.wall p .dy,.wall p .dq{display:block;font-size:15px;font-weight:500;line-height:1.35;margin-top:4px}.wall p .dy b{font-size:18px}.wall p .dy.q b{color:var(--grn,#2e7d4f)}.wall p .dq button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;margin:2px 3px;border-radius:12px;border:1px solid var(--line);background:var(--card,#fff);font:600 16px inherit;color:inherit}.wall p .dq i{width:34px;height:12px;background-size:auto 100%;border-radius:2px}
+/* the real photo of a ready-made frame or album (shop-pics.js in GLO Books) */
+.it .shp{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:10px;display:block;margin-bottom:6px}.qp .shq{display:block;max-width:90%;height:92cqh;object-fit:contain}

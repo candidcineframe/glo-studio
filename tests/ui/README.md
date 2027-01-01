@@ -51,3 +51,5 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 
 "FAIL" or "bad" above 0 means something broke. The reminder pop-ups of the app are closed by the test itself.
 | `one-look.js` | Pages customers open, against `tests/one-look-demo`: same colours, letters and logo on the couple's page, gallery and vendor's page, the way there and back, Film and Album tabs, GLO's gallery only GLO, four sizes |
+
+`shop-pics.js` (`m` = phone size): photos of ready-made items in the price list, what customers get, and the photos on the iPad's item cards in the Counter.
