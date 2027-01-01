@@ -14,6 +14,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `staff-link.js` | Staff link: a whole round between staff and the owner, codes, no signal, Shoot mode, chat tools, stories, ideas, cleaning, information, clock, own first screen, English and Tamil, five screen sizes. `PART=more` (or round, home, shoot, 360, 390, 320, 1280, 844) runs one part |
 | `staff-alert.js` | Alerts of the staff link with the real page and service worker (turning on, an alert, the tap on it), and the Phone code button |
 | `staff-calls.js` | Voice calls: several made-up phones, the real server rules in a throwaway Postgres 16, a real line with a made-up microphone: answer, decline, missed, busy, mute, a new way in the middle, companies apart, no microphone, Tamil |
+| `menu.js` (`WHO=own-gd`, `own-ccf`, `acc-gd`, `ctr-gd`, `ph-gd`, `cam-ccf`, `arrange` or `off` = one part) | Short menu: every page of the old menu is reached, Money groups, staff stock buttons, Arrange, old menu, English and Tamil |
 | `icons.js` (`m` = phone) | Line icons on every tab of both companies, no emojis left, typed text unchanged; Candid Cine Frame Home: quick buttons, Weather and Messages widgets, + Add widget |
 | `pictures.js` (`W=390x844` = one size, `SHOT=folder/` = pictures) | Pictures tab of the Counter: normal counter unchanged, choosing, typed prices, bill, countries, frames, every item can be reached, Tamil |
 | `ipad-talk.js` (`1024x1366` = a size) | Claude talking with the customer in the test copy: a made-up Claude and microphone, a customer who changes their mind, paying only after the read back, no answer, typing. What is sent and let through: `node tests/ipad-talk.mjs` |
@@ -34,6 +35,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `couples.js` (`m` = phone) | Couples' messages: number in the menu, pop-up, Later, tab, answering, button on the job, lost internet, Switch user, who may see them |
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
+| `stock.js` (`m` = phone) | New way of keeping stock on the made-up shop of `../stock-demo`: where a frame is from, links, purchases, blind count by border with reasons, history, switched off = as before |
 | `google.js` (`m` = phone) | Email page, Google Drive, Letters and sheets with only the PIN, against `fake-google.js`: a made-up Google with the server's real rules (`core.js`) in front; owner, Prakash, Anusha, counter and a crew member each see only theirs; a request to the real Google fails the test |
 | `album-desk.js <built test copy>` (`m` = phone) | Album making orders, customer page and GLO Books together, on the copy made by `tests/album-demo/build.js` |
 | `swipe-reply.js` (`phone` or `books` = one part) | Swipe a message to answer it, with real touch movements: staff phones and GLO Books, both companies, no signal, Tamil, small phone; the arrow on a computer |

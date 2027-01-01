@@ -137,6 +137,8 @@ reset role;
 insert into docs(path,coll,data) values ('co/ccf/quotes/q1','co/ccf/quotes',jsonb_build_object('client','Meena','phone','+94 77 222 2222','status','sent','link',kv('pk'),'events','[{"date":"2027-07-01"}]'::jsonb)),
  ('co/ccf/quotes/q2','co/ccf/quotes','{"client":"Farah","phone":"0773333333","events":[{"date":"2027-08-01"}]}'),('co/ccf/quotes/q3','co/ccf/quotes','{"client":"Farah","phone":"0773333333","status":"sent","events":[{"date":"2027-12-01"}]}'),('co/ccf/quotes/q4','co/ccf/quotes','{"client":"B","status":"booked"}'),('co/ccf/quotes/q5','co/ccf/quotes','{"client":"No phone","status":"sent"}');
 insert into k select 'mid', id::text from ccf_date_requests where bride='Meena'; insert into k select 'fid', id::text from ccf_date_requests where bride='Farah';
+-- the date alert on Vasanth's phone (setup-date-alert.sql, live since 31 Dec 2026): rings when a couple asks or wants to book, never for what we press
+reset role; create table link_push(x int); insert into link_push values(1); create table link_alert(id text primary key, co text, k text, ch text); create function _sl_wake() returns void language sql as 'select'; \i sql/alert.sql
 select own(); set role authenticated;
 select ccf_date_answer(kv('mid')::uuid,'free') \g /dev/null
 reset role; select bye(); set role anon; select ccf_date_request(jsonb_build_object('pkg','g','dateToken',kv('m'))) \g /dev/null
@@ -160,6 +162,7 @@ reset role; select ck('then the link says let us talk', (select _ccf_date_state(
 select ck('found by phone and day, with no customer link', ccf_link_cancel(kv('fid')::uuid,null,true)->>'ok'='true');
 reset role; select ck('only that quotation, not their other day', (select data->>'status' from docs where path='co/ccf/quotes/q2')='lost' and (select data->>'status' from docs where path='co/ccf/quotes/q3')='sent'); set role authenticated;
 reset role; update ccf_date_requests set opened=true where id=kv('mid')::uuid; update docs set data=jsonb_set(data,'{status}','"active"') where path='co/ccf/jobs/'||(select job_id from ccf_date_requests where bride='Meena'); set role authenticated; select ccf_link_cancel(kv('mid')::uuid,null,true); select ck('the owner had opened a busy day: it comes back as it was', ccf_link_cancel(kv('mid')::uuid,null,false)->>'busy'='false'); reset role; select ck('with its job', (select data->>'status'='active' from docs where path='co/ccf/jobs/'||(select job_id from ccf_date_requests where bride='Meena'))); set role authenticated;
+reset role; select ck('alert: one ring for the booking, none for confirm, not booking and bring back', (select count(*)=1 and min(k)='datebook' from link_alert)); set role authenticated;
 select ck('a quotation alone', ccf_link_cancel(null,'q5',true)='{"ok":true,"req":false,"busy":false}' and ccf_link_cancel(null,'q5',false)->>'ok'='true');
 select ck('booked quotation refused', ccf_link_cancel(null,'q4',true)->>'error'='booked' and ccf_link_cancel(null,'q9',true)->>'error'='gone');
 reset role; select set_config('t.who','manager|a',false) \g /dev/null

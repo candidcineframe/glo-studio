@@ -2,6 +2,8 @@
 const {open,day,done}=require('./lib.js');const fs=require('fs'),os=require('os'),path=require('path');let n=0,bad=0;const ok=(c,t)=>{n++;if(!c)bad++;console.log((c?'ok   ':'FAIL ')+t)};const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const M=process.argv[2]==='m',SH=process.env.SHOT;
 (async()=>{const {b,p}=await open({me:'ctr|'+day(0)+'|counter',co:'gd',w:M?390:1280,h:M?844:900,touch:M});
+/* yes, and keep the old ready date when a bill was promised earlier than the supplier comes */
+const yes=async()=>{await p.click('#poyes');await p.waitForTimeout(150);if(await p.$('#ltk'))await p.click('#ltk')};
 const shot=async x=>{if(SH)await p.screenshot({path:`${SH}${M?'m-':''}${x}.png`})},txt=()=>p.evaluate(()=>document.querySelector('#modal.on')?.innerText||''),close=()=>p.evaluate(()=>GLOAPP.closeModal());
 const as=async(id,sect)=>{await p.evaluate(g=>localStorage.setItem('gloMe',g),id+'|'+day(0)+(sect?'|'+sect:''));await p.evaluate(()=>localStorage.setItem('gloCo','gd'));await p.reload();await wait(1600);await close()};
 const part=(no,i=0)=>p.evaluate(([no,i])=>GLOAPP.S.orders.find(o=>o.no===no)?.ext[i],[no,i]),act=a=>p.evaluate(a=>{const b=document.createElement('button');b.dataset.a=a;document.querySelector('#main').append(b);b.click();b.remove()},a);
@@ -38,16 +40,16 @@ await p.fill('#ponum','0770000003');await p.click('[data-how="wa"]');await wait(
 ok(await p.evaluate(()=>/wa\.me\/94770000003/.test(OPENED[0])&&/Duro%20frame/.test(OPENED[0])),'WhatsApp opens with the order');ok(await p.evaluate(()=>GLOAPP.S.cfg.suppliers.find(s=>s.id==='s3').wa)==='0770000003','the number is kept on the supplier');
 ok(/Is the order placed/.test(await txt())&&(await part(o1.no)).st==='todo','opening WhatsApp alone does not mark it ordered');await shot('3-placed');
 await p.click('#pono');await wait(200);t=await txt();ok(/not confirmed/.test(t)&&(await part(o1.no)).st==='todo','Not yet: stays on the list, "not confirmed"');await shot('4-not-confirmed');
-await p.click('[data-xo="s3"]');await p.click('[data-how="wa"]');await wait(200);await p.fill('#ponote','Mr. Silva');await p.click('#poyes');await wait(300);
+await p.click('[data-xo="s3"]');await p.click('[data-how="wa"]');await wait(200);await p.fill('#ponote','Mr. Silva');await yes();await wait(300);
 let e=await part(o1.no);ok(e.st==='ordered'&&e.how==='wa'&&e.ordBy==='ctr'&&e.ordTs&&e.ordNote==='Mr. Silva'&&!e.tried,'Yes: ordered, with who, when, how and the note');
 t=await txt();ok(/Ordered, waiting \(2\)/.test(t)&&/WhatsApp · Nila · Mr. Silva/.test(t),'and it shows in the list');await shot('5-ordered');
-await p.click('[data-xo="s2"]');await p.click('[data-how="msg"]');await wait(200);ok(await p.evaluate(()=>/Glass frame 8×12/.test(CLIP)),'message: the text is copied');await shot('6-message');await p.click('#poyes');await wait(200);
+await p.click('[data-xo="s2"]');await p.click('[data-how="msg"]');await wait(200);ok(await p.evaluate(()=>/Glass frame 8×12/.test(CLIP)),'message: the text is copied');await shot('6-message');await yes();await wait(200);
 ok((await part(o2.no,1)).how==='msg'||(await part(o2.no,0)).how==='msg','kept as ordered by message');
-await p.click('[data-xo="s4"]');await p.click('[data-how="other"]');await wait(150);await p.click('#poyes');await wait(150);ok((await part(o4.no)).st==='todo','another way: must say how');await p.fill('#ponote','Told him in the shop');await p.click('#poyes');await wait(200);ok((await part(o4.no)).how==='other','another way is kept');
+await p.click('[data-xo="s4"]');await p.click('[data-how="other"]');await wait(150);await yes();await wait(150);ok((await part(o4.no)).st==='todo','another way: must say how');await p.fill('#ponote','Told him in the shop');await yes();await wait(200);ok((await part(o4.no)).how==='other','another way is kept');
 // change the supplier before ordering
 await p.selectOption('[data-xsup]','s4');await wait(300);ok((await part(o3.no)).sup==='s4','choose a supplier for the glass frame');
 await p.click('[data-xch]');await wait(100);await p.locator('[data-xsup]:visible').first().selectOption('s2');await wait(300);ok((await part(o3.no)).sup==='s2','and change it');
-await p.click('[data-xo="s2"]');await p.click('[data-how="phone"]');await wait(150);await p.click('#poyes');await wait(200);ok((await part(o3.no)).how==='phone','phone is kept');await close();
+await p.click('[data-xo="s2"]');await p.click('[data-how="phone"]');await wait(150);await yes();await wait(200);ok((await part(o3.no)).how==='phone','phone is kept');await close();
 
 // arrived but never ordered: the work goes on, the person is told, the owner is informed
 await as('own');await p.evaluate(()=>GLOAPP.goTab('settings','sups'));await wait(300);t=await p.innerText('#main');ok(/Suggest for/i.test(t)&&await p.inputValue('[data-sp="s3"][data-f="for"]')==='duro','Settings: the word duro stands at Fancy Museum');ok(!await p.$('[data-outset="outRule"]')&&!await p.isChecked('[data-outset="outRemind"]')&&await p.inputValue('[data-sp="s2"][data-f="borders"]')==='SP*','the reminder starts off; SP* stands at Samanala');await shot('7-settings');

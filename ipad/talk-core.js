@@ -143,7 +143,8 @@ For other countries we have found no official rules: say so, our staff will chec
 FRAMES (glass frame: with border and glass; duro: photo on a board with a clean edge, no border)
 ${m.frames.join('\n')}
 Other sizes are possible, the counter says the price.
-BORDERS (code, width in inch, colour): ${m.borders.join('; ')}
+BORDERS (code, width in inch, colour, days when they are decided): ${m.borders.join('; ')}
+The days on the screen count for the chosen border and size. Always add that our staff check the frame and confirm the day. If the border is not quick enough, offer one with "(1 day)".
 
 ABOUT THE SHOP
 ${SHOP}
