@@ -2320,8 +2320,9 @@ document.addEventListener('click',e=>{
     nrchat:()=>{closeModal();if(window.WA)WA.staff();if(window.CCF){CCF.ui.ch='dm~'+[me.id,'vasanth'].sort().join('~')}ui.tab='chat';location.hash='#chat';render()},
     nrsend:()=>{const t=($('#nrtx')||{}).value||'';if(!t.trim()){toast('Write a message first');return}CCF.dmOwner(me.id,'🔒 (app locked) '+t.trim());$('#nrtx').value='';toast('Sent to Vasanth ✓')},
     nrunlock:()=>{const r=CCF.readsOf('vasanth')||{};CCF.setReads('vasanth',{unlock:{...(r.unlock||{}),[v]:{day:todayK(),at:nowISO()}}});toast('Unlocked ✓');render()},
-    logout:()=>{if(restrictedSid){Store.sb.auth.signOut().then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');pinEnd();me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
-    signout:()=>{Store.sb.auth.signOut().then(()=>{me=null;render()})},
+    logout:()=>{if(restrictedSid){Store.sb.auth.signOut({scope:'local'}).then(()=>location.reload());return}if(me&&me.co==='ccf'&&CCF.presence)CCF.presence('switch');ls.set('gloNoAuto','1');pinEnd();me=null;mySect=null;ui.lsect=null;ls.set('gloMe',null);render()},
+    /* local: only this device. Without it Supabase ends the shared shop sign-in on every computer (2 Jan 2027, the counter's Photo app was locked out) */
+    signout:()=>{Store.sb.auth.signOut({scope:'local'}).then(()=>{me=null;render()})},
     forgotpw:()=>{const em=($('#ae')&&$('#ae').value||'').trim();if(!em){toast('Type the email first, then tap Forgot password');return}
       Store.sb.auth.resetPasswordForEmail(em,{redirectTo:new URL('reset.html',location.href).href}).then(({error})=>toast(error?('Could not send: '+error.message):'Reset email sent to '+em+'. Open it on this phone.'))},
     cat:()=>{},grp:()=>{ui.grp=v||null;drawPick();window.scrollTo({top:0,behavior:'smooth'})},
