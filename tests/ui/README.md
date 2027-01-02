@@ -34,6 +34,7 @@ Needs Node, Google Chrome and `playwright-core` (`npm i playwright-core` in anot
 | `couples.js` (`m` = phone) | Couples' messages: number in the menu, pop-up, Later, tab, answering, button on the job, lost internet, Switch user, who may see them |
 | `switch.js` | Switch user: no private message stays on the sign-in page; it stays unread for its reader |
 | `orders.js` (`m` = phone) | Orders to suppliers, supplier bill check, bill photo, To check list, both switches |
+| `own-stock.js` (`m` = phone) | Used from our stock: off the order list and off the shelf once, one of two, already ordered, old bills, put back, the question while billing |
 | `stock.js` (`m` = phone) | New way of keeping stock on the made-up shop of `../stock-demo`: where a frame is from, links, purchases, blind count by border with reasons, history, switched off = as before |
 | `google.js` (`m` = phone) | Email page, Google Drive, Letters and sheets with only the PIN, against `fake-google.js`: a made-up Google with the server's real rules (`core.js`) in front; owner, Prakash, Anusha, counter and a crew member each see only theirs; a request to the real Google fails the test |
 | `album-desk.js <built test copy>` (`m` = phone) | Album making orders, customer page and GLO Books together, on the copy made by `tests/album-demo/build.js` |

@@ -39,14 +39,19 @@ function took(o,ids,since){const R=[];if(o.status==='cancelled')return R;let onc
     else if(o.ts>since){if(u.per==='bill')once=Math.max(once,num(u.q));else R.push({q:num(u.q)*num(l.qty),ts:o.ts,bord:'',o})}}
   if(once)R.push({q:once,ts:o.ts,bord:'',o});return R}
 /* for stockOf in app.js: null = this order is counted the old way */
-const takes=(o,ids,since)=>on()&&o.ts>=from()?sum(took(o,ids,since),x=>x.q):null;
+const takes=(o,ids,since)=>!on()?null:o.ts>=from()?sum(took(o,ids,since),x=>x.q):o.ts<=since&&o.status!=='cancelled'&&(o.ext||[]).some(e=>e.own)?sum(lateOwn(o,ids,since),x=>x.q):null;
+/* a bill from before the new way, whose frame staff marked "used from our stock" afterwards (out-orders.js) */
+const lateOwn=(o,ids,since)=>o.status==='cancelled'||o.ts>since?[]:(o.ext||[]).filter(e=>e.own&&e.sup==='stock'&&ids.has(e.own.mat)&&e.gotTs>since).map(e=>({q:num(e.qty)||1,ts:e.gotTs,bord:norm(e.bord),o}));
+/* the stock item of a frame on a bill */
+const frMat=iid=>{const u=((items().find(i=>i.id===iid)||{}).recipe||[]).find(u=>isFr(u.m));return u&&X.matTo(u.m)};
+const frameMat=(o,e)=>{const l=(o.lines||[]).find(l=>l.kind==='frame'&&l.name===e.what);if(!l)return'';const u=(l.use||[]).find(u=>isFr(u.m));return u?X.matTo(u.m):frMat(l.iid)||''};
 const idsOf=mid=>new Set(mats().filter(m=>X.matTo(m.id)===mid).map(m=>m.id).concat(mid));
 const lastC=mid=>S.moves.filter(m=>m.type==='count'&&m.mat===mid).reduce((a,m)=>!a||m.ts>=a.ts?m:a,null);
 /* how many of each border; '' holds the rest, so the borders always add up to the stock */
 function borders(mid){const c=lastC(mid),since=c?c.ts:'',B={},ids=idsOf(mid),add=(b,q)=>{b=norm(b);B[b]=(B[b]||0)+q};
   for(const[b,q]of Object.entries((c&&c.borders)||{}))if(b)add(b,num(q));
   for(const m of S.moves)if(ids.has(m.mat)&&m.ts>since&&m.bord){if(m.type==='buy')add(m.bord,num(m.qty));if(m.type==='waste'||m.type==='use')add(m.bord,-num(m.qty))}
-  for(const o of S.orders)if(o.ts>=from())for(const x of took(o,ids,since))if(x.bord)add(x.bord,-x.q);
+  for(const o of S.orders)for(const x of o.ts>=from()?took(o,ids,since):lateOwn(o,ids,since))if(x.bord)add(x.bord,-x.q);
   delete B[''];const rest=r1(stockOf(mid)-sum(Object.values(B),q=>q));
   return Object.entries(B).filter(([,q])=>r1(q)).map(([b,q])=>({b,q:r1(q)})).sort((x,y)=>y.q-x.q).concat(rest?[{b:'',q:rest}]:[])}
 const bordLine=mid=>{if(!on()||!isFr(mid))return'';const L=borders(mid);return L.length?`<div class="sm mut">${L.map(x=>`${esc(bName(x.b))} <b>${x.q}</b>`).join(' · ')}</div>`:''};
@@ -54,10 +59,11 @@ const known=()=>[...new Set([...X.borders().map(b=>b.c),...S.moves.flatMap(m=>[m
 const dl=()=>`<datalist id="stkbd">${known().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>`;
 
 /* ---------- where is the frame from? asked once while billing ---------- */
-const needAsk=c=>on()&&!c.frPick&&!c.frame.supplier&&c.lines.some(l=>l.kind==='frame');
+/* a supplier chosen in the frame details: asked all the same when our own shelf has that size and border (Monisha, 2 Jan 2027) */
+const onShelf=(l,c)=>{const m=frMat(l.iid),md=norm(c.frame.model);return!!m&&borders(m).some(x=>x.q>0&&(!md||x.b===md))};
+const needAsk=c=>on()&&!c.frPick&&c.frame.supplier!=='stock'&&c.lines.some(l=>l.kind==='frame'&&(!c.frame.supplier||onShelf(l,c)));
 function askFrame(c,go){const L=[...new Map(c.lines.filter(l=>l.kind==='frame').map(l=>[l.name,l])).values()],P={},one=L.length===1;c.frAsk=true;
-  const mat=l=>{const u=((items().find(i=>i.id===l.iid)||{}).recipe||[]).find(u=>isFr(u.m));return u&&X.matTo(u.m)};
-  const row=(l,i)=>{const m=mat(l),B=m?borders(m).filter(x=>x.q>0):[],md=norm(c.frame.model);B.sort((a,b)=>(b.b===md)-(a.b===md));const sup=X.supSug(l.name,c.frame.model),fast=!/duro/i.test(l.name)&&md&&BDAYS.of({...X.bordPub(),std:null,r:{}},md.replace(/\s+/g,''),X.sizeKey(l.name))===1&&!B.some(x=>x.b===md);
+  const row=(l,i)=>{const m=frMat(l.iid),B=m?borders(m).filter(x=>x.q>0):[],md=norm(c.frame.model);B.sort((a,b)=>(b.b===md)-(a.b===md));const sup=c.frame.supplier||X.supSug(l.name,c.frame.model),fast=!/duro/i.test(l.name)&&md&&BDAYS.of({...X.bordPub(),std:null,r:{}},md.replace(/\s+/g,''),X.sizeKey(l.name))===1&&!B.some(x=>x.b===md);
     const btn=(v,t,s)=>`<button class="btn big" data-fw="${i}" data-v="${esc(v)}" style="justify-content:space-between;text-align:left;width:100%;margin-bottom:6px"><b>${t}</b><span class="sm">${s}</span></button>`;
     return`<div style="margin-bottom:12px"><h3 style="margin:8px 0 6px">${esc(l.name)}${l.qty>1?' ×'+l.qty:''}</h3>${B.map(x=>btn('s|'+x.b,`${T('Our shelf')} · ${esc(bName(x.b))}`,`${x.q} ${T('on the shelf')}`)).join('')}
     <div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input data-fb="${i}" list="stkbd" placeholder="${T('Our shelf, another border')}" aria-label="${T('Border number or name')}" style="flex:1" autocomplete="off"><button class="btn" data-fo="${i}">OK</button></div>
@@ -212,4 +218,4 @@ const sw=()=>`<div class="card" style="margin-bottom:10px"><label class="ck"><in
 
 document.addEventListener('change',e=>{if(e.target&&e.target.dataset&&'stkon'in e.target.dataset&&isOwner()){X.saveSet({stk:{on:e.target.checked,ts:nowISO()}});toast('Saved');X.render()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-stk]');if(!b)return;const d=b.dataset;if(d.stk==='enter')enter(d.id);if(d.stk==='hist')hist(d.id);if(d.stk==='link')linkEdit(d.id);if(d.stk==='match')window.OUT.check(d.id,()=>enter(d.id))});
-return{TA,on,everHad,webFrame,takes,borders,bordLine,needAsk,askFrame,picked,asked,fixOrder,count,reqInfo,hist,waiting,list,card,needs,ask,enter,links,norm,dl,isFr}})();
+return{TA,on,frameMat,everHad,webFrame,takes,borders,bordLine,needAsk,askFrame,picked,asked,fixOrder,count,reqInfo,hist,waiting,list,card,needs,ask,enter,links,norm,dl,isFr}})();
