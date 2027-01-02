@@ -102,7 +102,7 @@ const line=({k,i,q,p,note,own})=>{const c=ofLine(i,note);return`<div class="ln">
 const shopImg=i=>(x=>x?x.img:'')(((M.days||{}).shop||[]).find(x=>x.id===i.id));
 const card=i=>{const w=nm(i),q=(cart.get(i.id)||{}).q||0;return`<div class="it${q?' in':''}"><button data-a="add" data-id="${esc(i.id)}">${shopImg(i)?`<img class="shp" src="${esc(shopImg(i))}" alt="">`:''}<span${/\S{13}/.test(w.big)?' class="long"':''}>${esc(w.big)}</span>${w.sub?`<small>${esc(w.sub)}</small>`:''}${i.more?`<small>${i.more.from} ${t('copies')}: ${rs(i.more.price)} ${t('each')}</small>`:''}<span class="pr">${(p=>p==null?t('ask'):rs(p))(i.price==null&&/^lamination\b/i.test(i.name)?(lines().find(l=>/^lamination\b/i.test(l.i.name))||{p:lam(lines())}).p:i.price)}</span></button>${q?qty(i.id,q):''}</div>`};
 /* ---------- frames, chosen like on www.glodigitalstudio.com: border at the side, the frame in the middle, size and kind beside it ---------- */
-const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',1.75:'1¾',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>BDAYS.img(M&&M.days,c,'s',`../assets/borders/${encodeURIComponent(c)}-s.jpg?v=2`);
+const WL={0.5:'½',0.75:'¾',1:'1',1.5:'1½',1.75:'1¾',2:'2',2.5:'2½',3:'3'},MAT=[0,.4,1.2],bimg=c=>BDAYS.img(M&&M.days,c,'s',`../assets/borders/${encodeURIComponent(c)}-s.jpg?v=3`);
 const maxB=s=>[.5,.75,1,1.5,1.75,2,2.5,3].filter(x=>x<=Math.max(.75,s*.2)).pop();         /* the website's rule for a border that is too heavy */
 const frames=k=>M.show.filter(i=>i.fr&&(!k||i.fr.k===k)).sort((a,b)=>a.fr.w*a.fr.h-b.fr.w*b.fr.h||a.fr.w-b.fr.w);
 function frameNow(){
