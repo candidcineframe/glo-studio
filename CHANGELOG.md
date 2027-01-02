@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2027-01-02 · Claude · iPad, Counter pictures and website: borders shown with their original photos, without drawn light or colour (owner, typed, 12:46 PM: "pls use the original pic", "border"). Way back: branch backup-2027-01-02-before-original-photos.
 - 2027-01-02 · Claude · iPad and Counter pictures: the frame is drawn with depth on a canvas (frame-draw.js), and the border pictures were straightened or cut again from the real corner photos, also on the website. Asked by the owner by voice, 2 Jan, 12:21 PM ("misaligned", "flat paper like"). Way back: branch backup-2027-01-02-before-frame-look.
 - 2027-01-01 · Claude · Live database: glo_public_order takes ready-made items (type shop) at the price of the price list, at most 20 of each; the website's button is "Add to basket". On the owner's card answer "Yes, add to basket", 7:17 PM. Undo: setup-border-days.sql. Test: tests/shop-order.sh.
 - 2027-01-01 · Claude · Real photos of ready-made frames and albums on the website's Gift page and the iPad, added and changed by the owner in Settings > Price list > Photo (shop-pics.js, Settings shop, published in borders-out.json); the first three: double-side frame 5×7, plastic design frame 4×6, album 300. On the owner's card answer "Website and counter iPad", 7:04 PM. No database change. Way back: branch backup-2027-01-01-before-shop-photos. Test: tests/ui/shop-pics.js.
