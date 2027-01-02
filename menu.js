@@ -7,9 +7,9 @@ const X=()=>window.GLOAPP,T=s=>window.GLOT(s),$=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* name on the menu: its pages, the first one opens */
 const G={gd:{home:['🏠','Home',['dash','today'],'Today and the dashboard'],counter:['💵','Counter',['counter'],'New bill'],jobs:['🧰','Jobs',['jobs','orders'],'Work to do and all bills'],money:['💰','Money',['money'],'Day close, bills, bank, reports'],stock:['📦','Stock',['stock'],'Stock arrived, counts, wastage'],team:['👥','Team',['team'],'Attendance, roster, who is working'],chat:['💬','Chat',['chat'],'Messages'],mail:['📧','Email',['mail'],'Studio email'],office:['🖨','Office',['office'],'Scan, PDF, letters'],assets:['🖥','Assets',['assets'],'Cameras, computers, printers'],ideas:['💡','Ideas',['ideas'],'Ideas for the studio'],settings:['⚙️','Settings',['settings'],'Prices, staff, suppliers']},
- ccf:{home:['🏠','Home',['home'],'Your first page'],cal:['📅','Calendar',['cal'],'Events by month'],jobs:['🧰','Jobs',['jobs','gal','drives'],'Jobs, galleries, drives'],money:['💰','Money',['money','quotes','pay'],'Payments, quotations, commissions'],team:['👥','Team',['team','now'],'Team and who is working'],chat:['💬','Chat',['chat','couples'],'Team and couples'],mail:['📧','Email',['mail'],'Studio email'],ideas:['💡','Ideas',['ideas'],'Ideas for the studio'],settings:['⚙️','Settings',['set'],'Packages, team, rates']}};
+ ccf:{home:['🏠','Home',['home'],'Your first page'],cal:['📅','Calendar',['cal'],'Events by month'],jobs:['🧰','Jobs',['jobs','gal','drives'],'Jobs, galleries, drives'],money:['💰','Money',['money','quotes','pay'],'Payments, quotations, commissions'],team:['👥','Team',['team','now'],'Team and who is working'],chat:['💬','Chat',['chat','couples','cwa'],'Team and couples'],mail:['📧','Email',['mail'],'Studio email'],ideas:['💡','Ideas',['ideas'],'Ideas for the studio'],settings:['⚙️','Settings',['set'],'Packages, team, rates']}};
 /* one page of a name can stand on the menu by itself */
-const LEAF={gd:{orders:['🧾','All bills'],today:['📋',"Today's plan"]},ccf:{gal:['🖼','Galleries'],drives:['💾','Drives'],quotes:['🧾','Quotations'],pay:['💵','Commissions'],now:['👥','Working now'],couples:['💬','Couples']}};
+const LEAF={gd:{orders:['🧾','All bills'],today:['📋',"Today's plan"]},ccf:{gal:['🖼','Galleries'],drives:['💾','Drives'],quotes:['🧾','Quotations'],pay:['💵','Commissions'],now:['👥','Working now'],couples:['💬','Couples'],cwa:['💬','WhatsApp']}};
 const PAGE={gd:{dash:'Dashboard',today:"Today's plan",jobs:'Work',orders:'All bills'},ccf:{chat:'Team chat'}};
 const DEF={gd:{mgr:['home','counter','jobs','money','stock','team'],staff:['counter','jobs','stock','chat']},ccf:{mgr:['home','cal','jobs','money','team'],staff:['home','cal','jobs','chat']}};
 const PH={gd:{mgr:['home','jobs','money','stock'],staff:['counter','jobs','stock','chat']},ccf:{mgr:['home','cal','jobs','money'],staff:['home','cal','jobs','chat']}};
@@ -63,7 +63,7 @@ function after(){document.body.classList.toggle('mn',on());document.body.classLi
 /* ---------- arrange ---------- */
 let who='',ac='gd',W=null;
 const people=c=>{const o=X().staff?(X().S.cfg.staff||[]).filter(s=>s.active!==false):[],L=c==='gd'?o:[...o.filter(isMgr),...((window.CCF&&CCF.team())||[]).filter(t=>t.active!==false&&t.role!=='owner')];return L};
-const person=()=>people(ac).find(p=>p.id===who)||me(),allowed=(c,k,m)=>isMgr(m)||!(c==='gd'?['home','money','assets','settings']:['money','settings','quotes','team','couples']).includes(k);
+const person=()=>people(ac).find(p=>p.id===who)||me(),allowed=(c,k,m)=>isMgr(m)||!(c==='gd'?['home','money','assets','settings']:['money','settings','quotes','team','couples','cwa']).includes(k);
 function load(){const m=person();W={bar:barOf(ac,m).slice(),ph:phOf(ac,m).slice()}}
 const nm=(c,k)=>T((G[c][k]||LEAF[c][k])[1]);
 function draw(){const m=person(),F=new Set(cfg().menuFor||[]),all=[...Object.keys(G[ac]),...Object.keys(LEAF[ac])].filter(k=>!W.bar.includes(k)&&allowed(ac,k,m));
