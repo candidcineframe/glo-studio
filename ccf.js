@@ -43,7 +43,7 @@ function start(api){
   if(!G.restrictedSid()){for(const c of ['quotes','money','aus','exp','todo','mail','oldorders'])sub(c,L=>{C[c]=L;G.schedule()})}
   setInterval(()=>presence('beat'),5*60000);if(G.restrictedSid())setTimeout(()=>presence('in'),3000);
   setTimeout(()=>{if(!C.loaded){C.loaded=true;G.schedule()}},6000);
-  linkStart();if(window.COUPLES)COUPLES.start(G);if(window.PVIS)PVIS.start(G);if(window.WA)WA.start(G);
+  linkStart();if(window.COUPLES)COUPLES.start(G);if(window.PVIS)PVIS.start(G);if(window.WA)WA.start(G);if(window.CWA)CWA.start(G);
   if(window.GAL)GAL.start(G,galApi);
   if(window.SHARE)SHARE.start(G,{set,saveSet:ch=>saveSet(ch),put,sub,mgr});
 }
@@ -227,7 +227,7 @@ function tabs(){
   const n=unread();
   const L=[['home','Home'],['jobs','Jobs'],['cal','Calendar']];
   if(mgr())L.push(['quotes','Quotations'],['money','Payments']);
-  L.push(['now','Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')]);if(window.OFG&&OFG.on()&&GW.can('mail'))L.push(['mail','Email']);{const ct=window.COUPLES&&COUPLES.tab();if(ct)L.push(ct)}L.push(['pay',mgr()?'Commissions':'My pay']);if(window.IDEAS)L.push(['ideas','Ideas']);
+  L.push(['now','Working now']);L.push(['gal','Galleries'],['drives','Drives'],['chat','Chat'+(n?' ('+n+')':'')]);if(window.OFG&&OFG.on()&&GW.can('mail'))L.push(['mail','Email']);{const ct=window.COUPLES&&COUPLES.tab();if(ct)L.push(ct)}{const wt=window.CWA&&CWA.tab();if(wt)L.push(wt)}L.push(['pay',mgr()?'Commissions':'My pay']);if(window.IDEAS)L.push(['ideas','Ideas']);
   if(mgr())L.push(['team','Team'],['set','Settings']);
   return L;
 }
@@ -235,7 +235,7 @@ function view(){
   if(!C.loaded)return'<p class="mut">Loading Candid Cine Frame…</p>';
   if(!C.settings&&!C.jobs.length)return mgr()?`<div class="empty"><img src="assets/ccf-logo.png?r=4" alt="Candid Cine Frame" style="max-width:260px;border-radius:12px"><h2>Set up Candid Cine Frame</h2><p class="mut">Loads the 2026–27 packages, commission rates, team, your drives (01–05, WD), jobs 689–720 from the file-management sheet, the old jobs waiting for selection or confirmation, and the Austriya ledger.</p><button class="btn pri big" data-ca="seed">Load CCF starter data</button></div>`:'<div class="empty">Candid Cine Frame is not set up yet. Ask the owner.</div>';
   if(!tabs().find(t=>t[0]===ui.tab.replace(/^aus$/,'money')))ui.tab='home';if(ui.tab==='aus'){ui.tab='money';ui.ptab='sup'}
-  return({couples:()=>COUPLES.view(),ideas:()=>window.IDEAS?IDEAS.view():'',gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,mail:()=>OFG.mailView(),pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
+  return({couples:()=>COUPLES.view(),cwa:()=>CWA.view(),ideas:()=>window.IDEAS?IDEAS.view():'',gal:()=>window.GAL?GAL.view():'',home:vHome,jobs:vJobs,cal:vCal,quotes:vQuotes,money:vMoney,drives:vDrives,chat:vChat,mail:()=>OFG.mailView(),pay:vPay,team:vTeamC,set:vSet,now:vNow})[ui.tab]();
 }
 function strip(){
   const A=C.jobs.filter(j=>j.status==='active');let late=0,wait=0,soon=0,one=0;
@@ -1096,7 +1096,7 @@ let popShown='';function popCheck(){if(!me()||!C.chat)return;const L=popList(),e
 /* a message that comes while the page is hidden (another tab, or a photo tab of the GLO Photo app) stays unread: it pops up, and counts as read when the person is back */
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!G||!me()||!C.chat)return;if($q('#cbox'))markRead(ui.ch);if(fui.open&&$q('#fbox'))markRead(fui.ch);liveChat();popCheck()});
 /* nobody is signed in: the pop-up, the chat panel and an open photo of the last person close at once (app.js render) */
-function away(){covShut();if(window.COUPLES)COUPLES.away();if(window.PVIS)PVIS.away();if(window.WA)WA.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
+function away(){covShut();if(window.COUPLES)COUPLES.away();if(window.PVIS)PVIS.away();if(window.WA)WA.away();if(window.CWA)CWA.away();for(const e of document.querySelectorAll('#chatpop,#chatfab,#chatpanel,.cbig,#ctralert'))e.remove();const t=$q('#toast.tap');if(t){t.classList.remove('on','tap');t.textContent='';t.onclick=null}document.body.classList.remove('fpopen');popShown='';fui.open=false;fui.key='';fui.me=''}
 function popSeen(){const id=myCid(),chs=new Set(popList().map(x=>x.ch));for(const ch of chs){markRead(ch)}const e=$q('#chatpop');if(e)e.remove()}
 setInterval(()=>{if(G&&me())popCheck()},20000);setTimeout(()=>{try{if(G&&me())popCheck()}catch(e){}},4000);
 function markRead(ch){let L={};try{L=JSON.parse(localStorage.getItem('gloChatRead')||'{}')}catch(e){}L[myCid()+'|'+ch]=G.nowISO();try{localStorage.setItem('gloChatRead',JSON.stringify(L))}catch(e){}pushRead(ch)}

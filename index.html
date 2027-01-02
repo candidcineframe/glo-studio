@@ -198,6 +198,8 @@ header.own{row-gap:4px}header.own .me{order:1;margin-left:auto;flex-wrap:nowrap}
 /* price page visits (plan-visits.js) */
 .pvts{margin:12px 0}.pvt{border:1px solid var(--line);text-align:left;font:inherit;color:inherit;cursor:pointer}.pvn{flex:1 1 220px;min-width:0;min-height:44px;padding:4px 0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.pvn b,.pvn span{display:block;overflow-wrap:anywhere}
 @media(max-width:700px){.pvts{grid-template-columns:1fr 1fr}.pvis .btn,.pvis .lnk{min-height:44px}.pvis a.lnk{display:inline-flex;align-items:center}}
+/* WhatsApp of Candid Cine Frame (ccf-wa.js). Green = answered, asked for by the owner for this page only (2 Jan 2027) */
+:root{--cwok:light-dark(#2f6b45,#8fcba6)}.cwst{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--c-mut)}.cwst.wait{padding:1px 8px;border-radius:10px;background:var(--c-gold);color:var(--c-on)}.cwst.done{color:var(--cwok)}.cwbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--c-line);background:var(--c-pan);font-size:14px}.cwbar .btn,.cwbar .lnk{min-height:44px}.cwbar .sp{flex:1}.cwset{display:flex;flex-direction:column;gap:2px}.cwset label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}.cwset input{width:20px;height:20px;min-height:0;margin:0;flex:none}
 /* couples' messages (couples.js) */
 #cplpop{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:240;width:min(360px,calc(100vw - 36px))}#cplpop .cp-box{padding:12px 14px;border-radius:14px}#cplpop h2{font-size:16px;margin:0 0 8px}#cplpop .cp-list{max-height:240px;overflow:auto;margin-bottom:10px}
 .cplrow{display:block;width:100%;min-height:44px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.cplrow b,.cplrow span,.cplrow small{display:block;overflow-wrap:anywhere}.cplrow span{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cplrow small{font-size:12px;color:var(--mut)}.cplrow em{float:right;font-style:normal;font-weight:700;font-size:13px;color:var(--red)}
@@ -299,7 +301,7 @@ body.mn:has(#main :is(input:not([type=checkbox],[type=radio],[type=file],[type=b
 <div id="app"><main><p class="mut">Opening GLO Books…</p></main></div>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script>window.APP_BUILD="202701021925"</script>
+<script>window.APP_BUILD="202701022210"</script>
 <script src="config.js?v=20261202a"></script>
 <script src="embed.js?v=20261226a"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
@@ -310,8 +312,9 @@ body.mn:has(#main :is(input:not([type=checkbox],[type=radio],[type=file],[type=b
 <script src="palette.js?v=20261226b"></script>
 <script src="icons.js?v=20261225v"></script>
 <script src="swipe-reply.js?v=20261230sr"></script>
-<script src="ccf.js?v=20261230al"></script>
+<script src="ccf.js?v=20270102a"></script>
 <script src="couples.js?v=20261225a"></script>
+<script src="ccf-wa.js?v=20270102a"></script>
 <script src="plan-visits.js?v=20261229b"></script>
 <script src="wa.js?v=20261228v"></script>
 <script src="ccf-win.js?v=20261225v"></script>
@@ -319,7 +322,7 @@ body.mn:has(#main :is(input:not([type=checkbox],[type=radio],[type=file],[type=b
 <script src="out-orders.js?v=20270102s"></script>
 <script src="border-days.js?v=20270101e"></script>
 <script src="stock-tools.js?v=20270102s"></script>
-<script src="menu.js?v=20270101n"></script>
+<script src="menu.js?v=20270102a"></script>
 <script src="app.js?v=20270102t"></script>
 <script src="money-log.js?v=20261225a"></script>
 <script src="staff/feedback-words.js?v=13"></script>
