@@ -20,4 +20,5 @@ reset(); await core.due(); ck("reminder: approved wording, once for each", sent(
 reset(); meta = async () => Response.json({ error: { message: "No card" } }, { status: 400 }); ck("Meta refuses: written down", (await core.send("a", { phone: "9", body: "x" })).status === 502 && calls.find((c) => c.act === "failed").arg.err === "No card");
 const w = words({ k: "cwa", ch: "", co: "ccf", lang: "en", name: "Nila" }); ck("the phone alert names nobody", /wrote on WhatsApp/.test(w.t) && !JSON.stringify(w).includes("Nila"));
 const ui = fs.readFileSync(new URL("../ccf-wa.js", import.meta.url), "utf8"); ck("the page never touches GLO DIGITAL's chats", !/['"]wa_|invoke\('whatsapp'/.test(ui));
+const F = (f) => fs.readFileSync(new URL("../supabase/functions/" + f, import.meta.url), "utf8"); ck("the helpers are the same as GLO DIGITAL's", F("whatsapp/core.mjs").includes(F("ccf-whatsapp/meta.mjs").split("\n").slice(1).join("\n").trim()) && F("whatsapp/join.mjs") === F("ccf-whatsapp/join.mjs"));
 process.exit(bad ? 1 : 0);

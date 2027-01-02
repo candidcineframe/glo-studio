@@ -1,4 +1,4 @@
--- WhatsApp of Candid Cine Frame (0701 6000 29) inside GLO Books. NOT on the live database until Vasanth says yes. Goes with supabase/functions/ccf-whatsapp.
+-- WhatsApp of Candid Cine Frame (0701 6000 29) inside GLO Books. On the live database since 2 Jan 2027 (his yes by voice, 10:11 PM), both ticks off. Goes with supabase/functions/ccf-whatsapp.
 -- Run after setup-pin.sql, setup-office-google.sql (office_who) and setup-staff-alerts.sql. Safe to run twice. Changes no table or function of GLO DIGITAL's WhatsApp or of the planner; it only reads jobs and date requests.
 -- Decided by Vasanth, 2 Jan 2027: only he sees and answers these chats, no staff. A new inquiry gets the planner link by itself, once. One reminder after 2 days when they have not started. Everything else waits for him, with an alert.
 -- A number that stands on a job is a customer, not an inquiry: no link, it goes straight to him.

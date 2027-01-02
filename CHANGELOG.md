@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2027-01-02 · Claude · Candid Cine Frame WhatsApp: setup-ccf-whatsapp.sql run on the live database and the function ccf-whatsapp deployed, without keys and with both ticks off, so nothing is sent or received yet; staff-alert knows the alert "A couple wrote on WhatsApp". Owner's yes by voice, 10:11 PM.
 - 2027-01-02 · Claude · Candid Cine Frame's own WhatsApp (0701 6000 29), built and tested with made-up couples, NOT live: planner link to new inquiries, one reminder after 2 days, inbox for the owner only (ccf-wa.js, setup-ccf-whatsapp.sql, supabase/functions/ccf-whatsapp; HANDOVER.md rule 45). Asked by the owner by voice, 9:50 PM.
 - 2027-01-02 · Claude · GLO Books: "Sign out" ends the sign-in only on the device where it is pressed (app.js, scope local; tests/signout.mjs). Before, it ended the shared shop sign-in on every shop computer, which locked out the Photo app at the counter on 2 Jan, 6:42 PM. Asked by the owner by voice, 7:24 PM.
 - 2027-01-02 · Claude · iPad, Counter pictures and website: borders shown with their original photos, without drawn light or colour (owner, typed, 12:46 PM: "pls use the original pic", "border"). Way back: branch backup-2027-01-02-before-original-photos.

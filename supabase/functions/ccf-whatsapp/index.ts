@@ -2,10 +2,10 @@
 // Apart from GLO DIGITAL's function `whatsapp`: own keys, own tables (cw_*), own private bucket. Needs setup-ccf-whatsapp.sql and these secrets, typed by the owner into Supabase, never in a file or a chat:
 //   CCF_WA_TOKEN  the lasting key of Meta's system user    CCF_WA_SECRET  the app's secret    CCF_WA_VERIFY  a word of our own, the same one typed in Meta
 //   CCF_WA_NUMBER  the number's ID in Meta (not the phone number)    CCF_WA_ACCOUNT  the WhatsApp account's ID    CCF_WA_VERSION  optional, e.g. v26.0
-// Deploy with "Verify JWT" off, together with ../whatsapp/core.mjs and ../whatsapp/join.mjs: Meta has no sign-in. Everything is checked here.
+// Deploy with "Verify JWT" off: Meta has no sign-in. Everything is checked here.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { make, wanted } from "./core.mjs";
-import { join } from "../whatsapp/join.mjs";
+import { join } from "./join.mjs";
 const E = (k: string) => (Deno.env.get(k) || "").trim(), url = E("SUPABASE_URL"), ORIGIN = "https://candidcineframe.github.io", version = E("CCF_WA_VERSION") || "v26.0", token = E("CCF_WA_TOKEN"), account = E("CCF_WA_ACCOUNT");
 const admin = createClient(url, E("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } }), box = admin.storage.from("ccf-whatsapp");
 const core = make({

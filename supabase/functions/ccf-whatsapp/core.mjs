@@ -1,6 +1,5 @@
 // The rules of Candid Cine Frame's WhatsApp, without anything of the server, so tests/ccf-whatsapp.mjs can run them in Node.
-// signed, read and ext are the same plain helpers as in GLO DIGITAL's function (../whatsapp/core.mjs goes along when this is deployed). No data, key or table is shared.
-import { signed, read, ext } from "../whatsapp/core.mjs";
+import { signed, read, ext } from "./meta.mjs";
 export const PLAN = "https://www.candidcineframe.com/plan/";
 export const LINK = `Vanakkam! Thank you for contacting Candid Cine Frame. Start planning your day here: ${PLAN}\n\nChoose what you need, and Vasanth will contact you personally.`;
 /* more than 24 hours after they wrote, so Meta has to approve it: name plan_reminder, English, category Marketing (Meta charges a small amount for each) */
