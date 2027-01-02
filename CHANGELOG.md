@@ -2,6 +2,7 @@
 
 One line per change, newest first: date · tool · what changed and why. Every tool (Claude, Antigravity, ChatGPT, human) adds its line before finishing.
 
+- 2027-01-02 · Claude · GLO Books: "Sign out" ends the sign-in only on the device where it is pressed (app.js, scope local; tests/signout.mjs). Before, it ended the shared shop sign-in on every shop computer, which locked out the Photo app at the counter on 2 Jan, 6:42 PM. Asked by the owner by voice, 7:24 PM.
 - 2027-01-02 · Claude · iPad, Counter pictures and website: borders shown with their original photos, without drawn light or colour (owner, typed, 12:46 PM: "pls use the original pic", "border"). Way back: branch backup-2027-01-02-before-original-photos.
 - 2027-01-02 · Claude · iPad and Counter pictures: the frame is drawn with depth on a canvas (frame-draw.js), and the border pictures were straightened or cut again from the real corner photos, also on the website. Asked by the owner by voice, 2 Jan, 12:21 PM ("misaligned", "flat paper like"). Way back: branch backup-2027-01-02-before-frame-look.
 - 2027-01-01 · Claude · Live database: glo_public_order takes ready-made items (type shop) at the price of the price list, at most 20 of each; the website's button is "Add to basket". On the owner's card answer "Yes, add to basket", 7:17 PM. Undo: setup-border-days.sql. Test: tests/shop-order.sh.

@@ -83,6 +83,7 @@ Two apps in one repo, plain HTML/CSS/JavaScript, no build step.
 | `pay-tools.js`, `hr-tools.js` | Salary, payslips, letters (owner approval needed for changes) |
 | `roster-tools.js` + `setup-roster.sql` | Roster saving (one person + one day per save, server-side), set-month lock, same-section rule, leave requests (`leavereq`) for the owner. See rule 14 |
 | `att-fix.js` | Fix attendance window for the owner (change, add, remove taps) |
+| `tests/signout.mjs` | The shop computers and the GLO Photo app share ONE studio sign-in. `signout` and `logout` in app.js use `signOut({scope:'local'})`, so only the device where it is pressed is signed out; never call `signOut()` without it there (2 Jan 2027) |
 | `embed.js` | Counter, Jobs, Orders and Chat inside the GLO Photo app (does nothing in a normal browser). Its other half is `studio_page.py` in the private repo glo-photo-studio |
 | `out-orders.js` | Outside work, placing orders with suppliers, supplier bill check, bill photo, To check list. See rule 21. Loaded before app.js |
 | `office-link.js`, `office-google.js` | Email page; Google Drive, Letters and sheets on the Office page. The first file talks to our own server function (`window.GW`), the second is the screens (`window.OFG`). See rule 22 |
